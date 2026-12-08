@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<base href="/" />
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<script>window.__rmHyperionDetailDeepLink=location.hash==='#hyperion-detail';</script>
+<script>window.__rmSaraswatiDetailDeepLink=location.hash==='#saraswati-detail';</script>
+<script>window.__rmShapleyDetailDeepLink=location.hash==='#shapley-detail';</script>
+<script>window.__rmSloanDetailDeepLink=location.hash==='#sloan-detail';</script>
+<script>window.__rmComaDetailDeepLink=location.hash==='#coma-detail';</script>
+<script>window.__rmPerseusPiscesDetailDeepLink=location.hash==='#perseus-pisces-detail';</script>
+<script>window.__rmUniverseCatalogDeepLink=(location.hash.match(/^#universe-catalog-([a-z0-9-]+)$/)||[])[1]||'';</script>
+<script src="route-identity.js?v=20261114-route-identity-1"></script>
+<script src="view-state-isolation.js?v=20261202-earth-rain-url-state-3"></script>
+<script>(function(){var q=new URLSearchParams(location.search),parts=location.pathname.split('/').filter(Boolean),key=parts[0]||'earth';window.__rmEntryOverview={route:key,wanted:parts.length<2&&!q.has('z')&&!q.has('lat')&&!q.has('lng')};window.__rmWidePlanetHomePending=!!((key==='moon'||key==='mars')&&q.get('g')!=='1'&&parts.length<2&&!q.has('z')&&!q.has('lat')&&!q.has('lng'));})();</script>
+<script>(function(){try{var route=window.RMRouteIdentity&&window.RMRouteIdentity.resolve(location.href),q=new URLSearchParams(location.search||'');if(route&&route.key==='laniakea'&&route.projection==='2d'&&q.get('z')==='3'&&q.get('lat')==='-10.268999'&&q.get('lng')==='-10.445313'){q.set('lat','-10.2');q.set('lng','-70');q.set('z','3.2');history.replaceState(history.state,'',location.pathname+'?'+q.toString()+location.hash)}}catch(e){}})();</script>
+<script>if(/^\/(?:universe|laniakea|local-group|milkyway|stars|solar|mars|moon)(?:\/|$)/.test(location.pathname))document.documentElement.setAttribute('data-rm-universe-loading','');</script>
+<style>html[data-rm-universe-loading],html[data-rm-universe-loading] body,html[data-rm-universe-loading] #map,body.universe #map{background:#000!important}</style>
+<title>Earth - More Maps</title>
+<link rel="icon" type="image/png" sizes="192x192" href="favicon.png" />
+<link rel="stylesheet" href="app-core.css?v=20261018-native-host-1">
+<script>
+(function(){
+  var html=document.documentElement, query=new URLSearchParams(location.search||''), ids=String(query.get('v')||'').split('-');
+  var bases={'31':'physical','32':'photo','33':'osm','34':'night','35':'dark','36':'blank','39':'rail','41':'hot','42':'weather','43':'osm','45':'openfreemap','46':'macrostrat','47':'openinframap','48':'soilgrids','49':'koppen','50':'worldcover','51':'osm'};
+  var base='';
+  for(var i=0;i<ids.length;i++){if(bases[ids[i]]){base=bases[ids[i]];break;}}
+  if(!base&&query.get('g')==='1'){try{base=String(localStorage.getItem('rm_countries_bg_v1')||'physical').toLowerCase();}catch(e){}}
+  function apply(key){var blank=String(key||'').toLowerCase()==='blank';html.classList.toggle('rm-earth-base-blank-canvas',blank);html.classList.toggle('rm-earth-base-light-canvas',!blank);}
+  apply(base||'physical');
+  document.addEventListener('click',function(event){var button=event.target&&event.target.closest&&event.target.closest('.rm-earth-basemap-thumb');if(button)apply(button.getAttribute('data-k'));},true);
+})();
+</script>
+<style id="rm-earth-lighting-startup-hide">#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-countries-overlay-control .rm-earth-lighting-controls,#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-planet-lighting-control .rm-earth-lighting-controls,#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-integrated-earth-layers .rm-earth-lighting-controls,#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-planet-lighting-control .rm-planet-options .rm-planet-lighting-controls{display:none!important}</style>
+<link rel="stylesheet" href="css.css?v=20261207-capitals-label-stability-1" />
+<link rel="stylesheet" href="astro-labels.css?v=20261018-native-host-1">
+<link rel="stylesheet" href="search.css?v=20261020-icon-search-share-1" />
+<script>
+(function(){var route=window.RMRouteIdentity&&window.RMRouteIdentity.resolve(location.href);if(route&&route.key!=="earth"&&route.projection==="2d"){var q=new URLSearchParams(location.search);if(route.key==="laniakea"&&Number(q.get("lat"))===0&&Number(q.get("lng"))===0&&Number(q.get("z"))===4){q.set("z","3");history.replaceState(history.state,"",location.pathname+"?"+q.toString()+location.hash);}window[route.key==="moon"?"__rmMoonFlatBoot":route.key==="mars"?"__rmMarsFlatBoot":route.key==="solar"?"__rmSolarFlatBoot":route.key==="stars"?"__rmStarsFlatBoot":route.key==="milkyway"?"__rmMilkyWayFlatBoot":route.key==="local-group"?"__rmLocalGroupFlatBoot":route.key==="laniakea"?"__rmLaniakeaFlatBoot":"__rmUniverseFlatBoot"]={lat:q.get("lat"),lng:q.get("lng"),z:q.get("z")};}})();
+(function(){try{if((location.pathname==='/'||location.pathname==='')&&!location.search&&!location.hash){window.__rmCleanRootEntry=true;history.replaceState(null,'','/earth?v=33-37')}}catch(e){}})();
+(function(){try{var q=new URLSearchParams(location.search||''),v=q.get('v');if(v){var ids=v.split('-');if(ids.indexOf('37')!==-1&&ids.indexOf('3')!==-1){q.set('v',ids.filter(function(id){return id!=='3'}).join('-'));history.replaceState(history.state,'',location.pathname+'?'+q.toString()+location.hash)}}}catch(e){}})();
+(function(){try{var q=new URLSearchParams(location.search||''),ids=String(q.get('v')||'').split('-'),stored=localStorage.getItem('rm_countries_base_visible_v1');var on=ids.indexOf('37')!==-1?true:(q.has('v')||ids.indexOf('3')!==-1||ids.indexOf('5')!==-1||ids.indexOf('6')!==-1?false:stored!=='0');if(!on)document.documentElement.classList.add('rm-countries-base-hidden')}catch(e){}})();
+</script>
+<script src="app-core.js?v=20261018-native-host-1"></script>
+<script src="marker-gestures.js?v=20261020-map-cursors-1"></script>
+
+<script>
+/* Filled asynchronously by lazy.js after the UI boots. */
+var json_countries={type:"FeatureCollection",features:[]};
+window.__rmCountriesDataReady=false;
+</script>
+<script src="data/flags.js?v=20261129-flag-wiki-1">
+</script>
+<script src="data/centroids.js?v=20261018-native-host-1">
+</script>
+<script src="data/cities.js?v=20261129-city-wiki-1">
+</script>
+</head>
+<body>
+<div id="map" style="width:100vw;max-width:100vw;height:100vh;max-height:100vh;overflow:hidden"></div>
+<svg id="svgs" aria-hidden="true" focusable="false">
+<defs>
+<linearGradient id="prvni" x1="100%" y1="0%" x2="0%" y2="100%">
+<stop offset="50%" style="stop-color: #fab393; stop-opacity: 1" />
+<stop offset="100%" style="stop-color: #ebe2e6; stop-opacity: 1" />
+</linearGradient>
+<linearGradient id="druhy" x1="100%" y1="0%" x2="0%" y2="100%">
+<stop offset="50%" style="stop-color: #9b8fc4; stop-opacity: 1" />
+<stop offset="100%" style="stop-color: #ebe2e6; stop-opacity: 1" />
+</linearGradient>
+<linearGradient id="treti" x1="100%" y1="0%" x2="0%" y2="100%">
+<stop offset="50%" style="stop-color: BurlyWood; stop-opacity: 1" />
+<stop offset="100%" style="stop-color: #ebe2e6; stop-opacity: 1" />
+</linearGradient>
+<linearGradient id="ctvrty" x1="100%" y1="0%" x2="0%" y2="100%">
+<stop offset="50%" style="stop-color: #89c764; stop-opacity: 1" />
+<stop offset="100%" style="stop-color: #ebe2e6; stop-opacity: 1" />
+</linearGradient>
+<linearGradient id="paty" x1="100%" y1="0%" x2="0%" y2="100%">
+<stop offset="50%" style="stop-color: pink; stop-opacity: 1" />
+<stop offset="100%" style="stop-color: #ebe2e6; stop-opacity: 1" />
+</linearGradient>
+<linearGradient id="sesty" x1="100%" y1="0%" x2="0%" y2="100%">
+<stop offset="50%" style="stop-color: #c66953; stop-opacity: 1" />
+<stop offset="100%" style="stop-color: #ebe2e6; stop-opacity: 1" />
+</linearGradient>
+<linearGradient id="sedmy" x1="100%" y1="0%" x2="0%" y2="100%">
+<stop offset="50%" style="stop-color: gray; stop-opacity: 1" />
+<stop offset="100%" style="stop-color: #ebe2e6; stop-opacity: 1" />
+</linearGradient>
+<linearGradient id="aaa" x1="100%" y1="0%" x2="0%" y2="100%">
+<stop offset="50%" style="stop-color: darkblue; stop-opacity: 1" />
+<stop offset="100%" style="stop-color: blue; stop-opacity: 1" />
+</linearGradient>
+<linearGradient id="bbb" x1="100%" y1="0%" x2="0%" y2="100%">
+<stop offset="50%" style="stop-color: RoyalBlue; stop-opacity: 1" />
+<stop offset="100%" style="stop-color: LightSkyBlue; stop-opacity: 1" />
+</linearGradient>
+<linearGradient id="hoverek" x1="100%" y1="0%" x2="0%" y2="100%">
+<stop offset="40%" style="stop-color: red; stop-opacity: 0.5" />
+<stop offset="100%" style="stop-color: green; stop-opacity: 0.5" />
+</linearGradient>
+</defs>
+</svg>
+<script src="rm.js?v=20261125-cz-18-map-audit-5"></script>
+<script src="ui.js?v=20261207-country-source-links-1"></script>
+<script src="scene-contract.js?v=20261114-earth-globe-camera-contract-1"></script>
+<script src="data/austria-country.js?v=20261107-wikidata-q40-1"></script>
+<script src="country-explorer.js?v=20261107-austria-tabs-1"></script>
+<script>
+if(typeof json_coats==='undefined'){var json_coats={type:'FeatureCollection',name:'coats',features:[]};}
+</script>
+<script src="earth2d.js?v=20261025-earth-group-fast-toggle-1"></script>
+<script src="world.js?v=20261207-capitals-3d-performance-1"></script>
+<script src="earth-country-detail.js?v=20261124-screen-stable-borders-2"></script>
+<script src="space.js?v=20261129-space-wiki-3"></script>
+<script src="planet2d.js?v=20261018-native-host-1"></script>
+<script src="solar2d.js?v=20261019-solar-dwarf-orbits-1"></script>
+<script src="stars2d.js?v=20261018-native-host-1"></script>
+<script src="astro-style.js?v=20261018-native-host-1"></script>
+<script src="globe.js?v=20261129-earth-terrain-external-1"></script>
+<script src="measure.js?v=20261118-visible-universe-domain-1"></script>
+<script src="independent-space-views.js?v=20261118-visible-universe-domain-1"></script>
+<script src="lazy.js?v=20261208-countries-en-1"></script>
+<script src="routes.js?v=20261202-earth-precipitation-icon-1"></script>
+
+<script src="titles.js?v=20261118-visible-universe-domain-1"></script>
+<script src="six-maps-state.js?v=20261125-cz-18-map-audit-4"></script>
+<script src="router.js?v=20261207-perseus-pisces-photo-2"></script>
+<script src="search.js?v=20261020-icon-search-share-1"></script>
+
+
+<script src="support.js?v=20261018-native-host-1"></script>
+<script src="earth-globe-options.js?v=20261127-lighting-state-1"></script>
+<script src="earth-clouds.js?v=20261127-clouds-hidden-pause-1"></script>
+<script src="earth-precipitation.js?v=20261202-radar-url-v-4"></script>
+<script src="earth-atmosphere.js?v=20261018-native-host-1"></script>
+<script src="earth-rotation.js?v=20261127-globe-idle-render-1"></script>
+<script src="earth-night-detail.js?v=20261018-native-host-1"></script>
+<script src="earth-day-night.js?v=20261127-earth-aurora-hidden-pause-1"></script>
+<script src="moon-mars-lighting.js?v=20261127-lighting-hidden-pause-1"></script>
+<script src="earth-lighting-buttons.js?v=20261206-earth-mobile-lighting-row-2"></script>
+<script src="mobile-map-menu-controls.js?v=20261102-mobile-compact-basemaps-6"></script>
+<script src="mars-html-detail.js?v=20261105-mars-html-details-1"></script>
+<div id="basemap-tiles">
+<div class="tile" data-map="physical">
+</div>
+<div class="tile" data-map="photo">
+</div>
+<div class="tile" data-map="osm">
+</div>
+<div class="tile" data-map="dark">
+</div>
+</div>
+
+<svg style="position:absolute;width:0;height:0" aria-hidden="true">
+<defs>
+<pattern id="tex-jupiter" patternUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
+<image id="tex-jupiter-image" href="/images/solar/jupiter.webp" xlink:href="/images/solar/jupiter.webp" x="0" y="0" width="100" height="100" preserveAspectRatio="xMidYMid slice" />
+</pattern>
+</defs>
+</svg>
+<script src="/cz/language-switch.js?v=20261125-1"></script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

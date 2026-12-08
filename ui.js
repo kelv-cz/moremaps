@@ -1,0 +1,5260 @@
+/* Earth compact globe cards share the Universe pointer, including the legacy
+   Earth detail class whose stylesheet used to hide its ::after tip. */
+(function(){
+ if(document.getElementById('rm-shared-compact-popup-tip'))return;
+ var style=document.createElement('style');style.id='rm-shared-compact-popup-tip';
+ style.textContent='#map#map#map#map#map#map#map#map .rm-countries-globe-popup.rm-universe-compact::after{content:""!important;display:block!important;position:absolute!important;left:50%!important;top:auto!important;bottom:-10px!important;width:20px!important;height:20px!important;background:#fff!important;border:0!important;border-radius:0!important;transform:translateX(-50%) rotate(45deg)!important;box-shadow:3px 3px 8px rgba(0,0,0,.12)!important;pointer-events:none!important;}';
+ document.head.appendChild(style);
+})();
+/* One compact card layout for the Universe, Moon and Mars 3D feature popups. */
+window.rmCompactPopupCardLayout=function(container,pop,options){
+ options=options||{};
+ if(!container||!pop)return null;
+ var w=container.clientWidth||0,h=container.clientHeight||0,breakpoint=Number(options.breakpoint)||790;
+ var body=pop.firstElementChild;
+ if(body&&body.tagName==='BUTTON')body=body.nextElementSibling;
+ if(w>breakpoint){
+  pop.classList.remove('rm-universe-compact','rm-space-mobile-popup','rm-mobile-detail-sheet','rm-mobile-detail-sheet-expanded');
+  ['position','width','max-width','height','max-height','top','bottom','left','right','transform','overflow','overflow-y','box-sizing'].forEach(function(key){pop.style.removeProperty(key);});
+  if(body){['max-height','overflow-y','box-sizing','padding-top'].forEach(function(key){body.style.removeProperty(key);});}
+  return null;
+ }
+ pop.classList.remove('rm-space-mobile-popup');
+ pop.classList.add('rm-universe-compact','rm-mobile-detail-sheet');
+ var expanded=pop.classList.contains('rm-mobile-detail-sheet-expanded');
+ var maxSheet='calc(100dvh - 16px)',maxBody='calc(100dvh - 42px)';
+ pop.style.setProperty('position','fixed','important');
+ pop.style.setProperty('left','0','important');pop.style.setProperty('right','0','important');
+ pop.style.setProperty('top','auto','important');pop.style.setProperty('bottom','0','important');
+ pop.style.setProperty('transform','none','important');
+ pop.style.setProperty('width','100vw','important');pop.style.setProperty('max-width','100vw','important');
+ pop.style.setProperty('height',expanded?maxSheet:'auto','important');
+ pop.style.setProperty('max-height',expanded?maxSheet:'250px','important');
+ pop.style.setProperty('overflow','hidden','important');pop.style.setProperty('box-sizing','border-box','important');
+ if(body){body.style.setProperty('max-height',expanded?maxBody:'226px','important');body.style.setProperty('overflow-y','auto','important');body.style.setProperty('overscroll-behavior','contain','important');body.style.setProperty('box-sizing','border-box','important');body.style.setProperty('padding-top','26px','important');}
+ pop.style.setProperty('--rm-pop-tip-x','50%');
+ var height=pop.offsetHeight;
+ return{width:w,height:height,containerWidth:w,containerHeight:h};
+};
+// Escape belongs to the open lightbox before it belongs to the map detail.
+document.addEventListener('keydown',function(event){
+ var lightbox=document.querySelector('.rm-lightbox.show');
+ if(event.key==='Escape'&&lightbox){
+  event.preventDefault();event.stopImmediatePropagation();lightbox.click();
+ }
+},true);
+/* Arrows replace their popup on pointerdown. Consume the physical release click
+   before map/selection handlers, even when its original button was removed.
+   Synthetic button.click() from the shared hold navigation still proceeds. */
+document.addEventListener('click',function(event){
+ if(event.isTrusted&&Date.now()<(window.__rmArrowHoldClickUntil||0)){
+  event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
+ }
+},true);
+/* Navigation anchor from the largest polygon, with longitudes unwrapped at the dateline. */
+function rmNavigationPolygonAnchor(layer){
+ var g=layer&&layer.feature&&layer.feature.geometry;if(!g||!['Polygon','MultiPolygon'].includes(g.type))return layer.getBounds().getCenter();
+ var polygons=g.type==='Polygon'?[g.coordinates]:g.coordinates,best=null,bestArea=-1;
+ polygons.forEach(function(poly){var ring=poly&&poly[0];if(!ring||ring.length<3)return;
+  var pts=[],prev=Number(ring[0][0]);ring.forEach(function(p){var x=Number(p[0]);while(x-prev>180)x-=360;while(x-prev<-180)x+=360;pts.push([x,Number(p[1])]);prev=x;});
+  var a=0,cx=0,cy=0;for(var i=0;i<pts.length;i++){var p=pts[i],q=pts[(i+1)%pts.length],cross=p[0]*q[1]-q[0]*p[1];a+=cross;cx+=(p[0]+q[0])*cross;cy+=(p[1]+q[1])*cross;}
+  if(Math.abs(a)<1e-10)return;cx/=3*a;cy/=3*a;var area=Math.abs(a)*Math.cos(cy*Math.PI/180);
+  if(area>bestArea){bestArea=area;best=[cy,((cx+180)%360+360)%360-180];}
+ });return best?RMCore.latLng(best[0],best[1]):layer.getBounds().getCenter();
+}
+/* Overlay placement is owned by the native scenes and host popup. */
+
+(function () {
+  function initial3dState() {
+    try {
+      var identity = window.RMRouteIdentity && window.RMRouteIdentity.resolve(location.href);
+      return !!(identity && identity.projection === "3d");
+    } catch (e) {
+      return false;
+    }
+  }
+  window.__rmEnsureProjectionDock = function () {
+    try {
+      var top = document.querySelector(".mm-top.mm-left");
+      if (!top) return null;
+      var dock = top.querySelector(".rm-projection-docked");
+      if (!dock) {
+        dock = document.createElement("div");
+        dock.className = "mm-control rm-projection-docked";
+        dock.setAttribute("aria-label", "Projection view");
+        var share = top.querySelector(".rm-share-control");
+        if (share && share.parentNode === top) top.insertBefore(dock, share.nextSibling);
+        else top.appendChild(dock);
+      }
+      if (!dock.children.length) {
+        var is3d = initial3dState();
+        dock.innerHTML =
+          '<div class="rm-moon-mode rm-projection-early-placeholder" role="tablist" aria-label="Projection view">' +
+          '<button type="button" class="rm-moon-mode-btn' + (is3d ? '' : ' is-active') + '" title="Map" aria-label="Map" aria-pressed="' + (is3d ? 'false' : 'true') + '">' +
+          '<span class="rm-countries-mode-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 6.5l5-1.8 5 1.8 5-1.8v12.8l-5 1.8-5-1.8-5 1.8z"/><path d="M9.5 4.7v12.8M14.5 6.5v12.8"/></svg></span></button>' +
+          '<button type="button" class="rm-moon-mode-btn' + (is3d ? ' is-active' : '') + '" title="3D" aria-label="3D" aria-pressed="' + (is3d ? 'true' : 'false') + '">' +
+          '<span class="rm-countries-mode-icon rm-countries-mode-icon-spheres"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2 2.1 3 4.8 3 8s-1 5.9-3 8M12 4c-2 2.1-3 4.8-3 8s1 5.9 3 8"/></svg></span></button></div>';
+      }
+      return dock;
+    } catch (e) {
+      return null;
+    }
+  };
+  window.__rmEnsureProjectionDock();
+})();
+
+/* Compact, keyboard-accessible toolbar for the map utility controls. */
+(function () {
+  "use strict";
+  if (window.__rmCompactToolsMenu) return;
+  window.__rmCompactToolsMenu = true;
+
+  var menu = null;
+  var toggle = null;
+
+  function closeMenu() {
+    if (!menu || !toggle) return;
+    menu.hidden = true;
+    toggle.setAttribute("aria-expanded", "false");
+  }
+
+  function controlFor(selector) {
+    var node = document.querySelector(selector);
+    return node && node.closest ? node.closest(".mm-control") : null;
+  }
+
+  function install() {
+    var top = document.querySelector(".mm-top.mm-left");
+    if (!top) return false;
+    var mapsControl = top.querySelector(".rm-maps-control");
+    if (mapsControl && mapsControl.style) mapsControl.style.setProperty("margin-top", "0", "important");
+
+    var locationControl = document.querySelector(".mm-control-locate");
+    var search = document.querySelector(".rm-search-control");
+    var share = top.querySelector(".rm-share-control");
+    var controls = [
+      { element: search, label: "Search" },
+      { element: share, label: "Share URL" },
+      { element: locationControl, label: "My location" },
+      { element: top.querySelector(".rm-ui-bar-control"), label: "Show / hide UI" },
+      { element: controlFor(".rm-topcoords"), label: "Make Point" },
+      { element: controlFor(".rm-topmeasure"), label: "Measure" },
+    ];
+    if (controls.some(function (item) { return !item.element; })) return false;
+    locationControl.classList.add('rm-location-search');
+    locationControl.removeAttribute('data-rm-tool-label');
+    var home = top.querySelector(".mm-control-zoomhome");
+    if (!home) return false;
+    home.classList.add("rm-home-standalone");
+    if (home.parentNode !== top) top.appendChild(home);
+
+    var wrap = top.querySelector(".rm-tools-control");
+    if (!wrap) {
+      wrap = document.createElement("div");
+      wrap.className = "mm-control rm-tools-control";
+      wrap.innerHTML =
+        '<button type="button" class="rm-tools-toggle" aria-label="More functions" title="More functions" aria-expanded="false" aria-controls="rm-tools-menu">' +
+        '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="currentColor" stroke="none"><circle cx="6" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="18" cy="12" r="1"/></g></svg>' +
+        '<span class="rm-visually-hidden">More functions</span></button>' +
+        '<div class="rm-tools-panel" id="rm-tools-menu" role="group" aria-label="Map tools" hidden></div>';
+      top.appendChild(wrap);
+      toggle = wrap.querySelector(".rm-tools-toggle");
+      menu = wrap.querySelector(".rm-tools-panel");
+      toggle.addEventListener("click", function () {
+        var open = menu.hidden;
+        menu.hidden = !open;
+        toggle.setAttribute("aria-expanded", open ? "true" : "false");
+        if (open && !toggle.__rmDwellActivating) {
+          var first = menu.querySelector(".rm-search-input,button:not(.rm-search-mobile-toggle),a[href]");
+          if (first) first.focus();
+        }
+      });
+      wrap.addEventListener("keydown", function (event) {
+        if (event.key !== "Escape") return;
+        closeMenu();
+        toggle.focus();
+      });
+      menu.addEventListener("click", function (event) {
+        if (!event.target || !event.target.closest) return;
+        var action = event.target.closest("button,a[href]");
+        if (!action || action.classList.contains("rm-search-mobile-toggle") || action.classList.contains("rm-search-submit") || action.__rmDwellActivating) return;
+        setTimeout(closeMenu, 0);
+      });
+      /* Keep the menu open while the pointer moves between its trigger and items. */
+      document.addEventListener("pointerdown", function (event) {
+        if (wrap && !wrap.contains(event.target)) closeMenu();
+      }, true);
+      document.addEventListener("click", function (event) {
+        if (!wrap.contains(event.target)) closeMenu();
+      }, true);
+      try {
+        if (window.RMCore && RMCore.DomEvent) {
+          RMCore.DomEvent.disableClickPropagation(wrap);
+          RMCore.DomEvent.disableScrollPropagation(wrap);
+        }
+      } catch (_eLeaflet) {}
+    } else {
+      toggle = wrap.querySelector(".rm-tools-toggle");
+      menu = wrap.querySelector(".rm-tools-panel");
+    }
+
+    controls.forEach(function (item) {
+      if (item.label === "Search") item.element.removeAttribute("data-rm-tool-label");
+      else item.element.setAttribute("data-rm-tool-label", item.label);
+      if (item.element.parentNode !== menu) menu.appendChild(item.element);
+    });
+    top.classList.add("rm-tools-ready");
+    var wideMenu = window.matchMedia("(min-width: 1200px)");
+    var quickbar = top.querySelector(".rm-tools-quickbar");
+    if (!quickbar) {
+      quickbar = document.createElement("div");
+      quickbar.className = "rm-tools-quickbar";
+      quickbar.setAttribute("role", "toolbar");
+      quickbar.setAttribute("aria-label", "Map tools");
+      quickbar.hidden = true;
+      top.appendChild(quickbar);
+    }
+    var hideUiControl = controls[3].element;
+    var quickControls = controls.filter(function (item) { return item.element !== hideUiControl; });
+    function syncWideMenu() {
+      if (wideMenu.matches) {
+        quickControls.forEach(function (item) {
+          if (item.element.parentNode !== quickbar) quickbar.appendChild(item.element);
+        });
+        if (hideUiControl.parentNode !== menu) menu.appendChild(hideUiControl);
+        quickbar.hidden = false;
+      } else {
+        controls.forEach(function (item) {
+          if (item.element.parentNode !== menu) menu.appendChild(item.element);
+        });
+        quickbar.hidden = true;
+      }
+      menu.hidden = true;
+      toggle.setAttribute("aria-expanded", "false");
+    }
+    syncWideMenu();
+    if (!wrap.__rmWideMenuListener) {
+      if (wideMenu.addEventListener) wideMenu.addEventListener("change", syncWideMenu);
+      else if (wideMenu.addListener) wideMenu.addListener(syncWideMenu);
+      wrap.__rmWideMenuListener = true;
+    }
+    return true;
+  }
+
+  var attempts = 0;
+  var timer = setInterval(function () {
+    attempts++;
+    if (install() || attempts > 160) clearInterval(timer);
+  }, 100);
+  if (document.readyState !== "loading") install();
+  else document.addEventListener("DOMContentLoaded", install, { once: true });
+})();
+
+
+
+(!(function () {
+  function e(e) {
+    try {
+      e = e || {};
+      var t = new URLSearchParams(location.search || ""),
+        r = null;
+      Object.keys(e).forEach(function (a) {
+        var n = e[a];
+        if ("lb" === a || "lbf" === a || "lbc" === a)
+          return (t.delete("lb"), t.delete("lbf"), t.delete("lbc"), void (n && (r = a)));
+        null != n && String(n) ? t.set(a, String(n)) : t.delete(a);
+      });
+      var a = t.toString();
+      r && (a = a ? a + "&" + r : r);
+      var n = "";
+      try {
+        n = location && location.hash ? String(location.hash) : "";
+      } catch (e) {
+        n = "";
+      }
+      history.replaceState(null, "", location.pathname + (a ? "?" + a : "") + n);
+    } catch (e) {}
+  }
+  var t = null;
+  function a(a) {
+    try {
+      if (a && "object" == typeof a && a.type) {
+        try {
+          a.preventDefault && a.preventDefault();
+          a.stopPropagation && a.stopPropagation();
+        } catch (_eLightboxCloseEvent) {}
+        a = !1;
+      }
+    } catch (e) {}
+    var n = document.querySelector(".rm-lightbox");
+    try {
+      var i = n ? n.querySelector(".lb-frame") : null;
+      i && i.__rmLbOnKey && (document.removeEventListener("keydown", i.__rmLbOnKey, !0), (i.__rmLbOnKey = null));
+    } catch (e) {}
+    if (n && window.__rmLbSelectedPolygon) { var selectedPolygon = window.__rmLbSelectedPolygon; window.__rmLbSelectedPolygon = null; setTimeout(function(){ try { if(window.rmSelectLayer) window.rmSelectLayer(selectedPolygon); } catch(e){} },0); }
+    n && n.remove();
+    try {
+      document && document.body && document.body.classList.remove("rm-lightbox-open");
+    } catch (e) {}
+    try {
+      t && (document.removeEventListener("keydown", t), (t = null));
+    } catch (e) {}
+    if (!a)
+      try {
+        var o = new URLSearchParams(location.search || "");
+        try {
+          (o.delete("lb"), o.delete("lbf"), o.delete("lbc"));
+        } catch (e) {}
+        try {
+          (o.delete("moon"),
+            o.delete("mars"),
+            o.delete("solar"),
+            o.delete("stars"),
+            o.delete("milkyway"),
+            o.delete("milkyway"));
+        } catch (e) {}
+        var l = o.toString(),
+          s = "";
+        try {
+          s = location && location.hash ? String(location.hash) : "";
+        } catch (e) {
+          s = "";
+        }
+        history.replaceState(null, "", location.pathname + (l ? "?" + l : "") + s);
+      } catch (t) {
+        try {
+          !(function () {
+            try {
+              e({ lb: !1, lbf: !1, lbc: !1 });
+            } catch (e) {}
+          })();
+        } catch (e) {}
+      }
+  }
+  function n(e, n, i, o) {
+    a(!0);
+    var l = document.createElement("div");
+    l.className = "rm-lightbox";
+    var s = document.createElement("div");
+    s.className = "lb-frame";
+    try {
+      var c = String(i || "").trim();
+      if (c) {
+        var u = document.createElement("div");
+        ((u.className = "lb-title"), (u.textContent = c), s.appendChild(u));
+      }
+    } catch (e) {}
+    var p = document.createElement("img");
+    ((p.src = e), (p.alt = n || ""), s.appendChild(p));
+    var d = document.createElement("div");
+    ((d.className = "lb-desc"), (d.style.display = "none"), s.appendChild(d));
+    try {
+      var m = String(o || "").trim();
+      if (m) {
+        try {
+          var f = document.createElement("textarea");
+          ((f.innerHTML = m), (m = f.value));
+        } catch (e) {}
+        ((d.innerHTML = m), (d.style.display = ""));
+      }
+    } catch (e) {}
+    try {
+      !(function e(t) {
+        null == t && (t = 40);
+        var r = window.__rmLbNavPending;
+        if (r && r.id) {
+          var a = String(r.space || "")
+            .trim()
+            .toLowerCase();
+          "milkyway" === a && (a = "milkyway");
+          var n = String(r.nav || "")
+              .trim()
+              .toLowerCase(),
+            i = String(r.kind || "img")
+              .trim()
+              .toLowerCase(),
+            o = String(r.id || "").trim(),
+            l = !!a,
+            c = "countries" === n,
+            __rmKeepPopup = !!r.keepPopup;
+          if (
+            (l || c) &&
+            (!l ||
+              "moon" === a ||
+              "mars" === a ||
+              "solar" === a ||
+              "stars" === a ||
+              "milkyway" === a ||
+              "localgroup" === a ||
+              "laniakea" === a ||
+              "universe" === a ||
+              "earth" === a)
+          ) {
+            try {
+              if (s && s.querySelector && s.querySelector(".rm-lb-arrow")) {
+                try {
+                  window.__rmLbNavPending = null;
+                } catch (e) {}
+                return;
+              }
+            } catch (e) {}
+            var u = [],
+              p = null;
+            if (l)
+              u = (function () {
+                var e = [];
+                try {
+                  if ("solar" === a || "mars" === a || "moon" === a) {
+                    try {
+                      for (
+                        var t =
+                            "solar" === a
+                              ? "undefined" != typeof json_solar && json_solar && json_solar.features
+                                ? json_solar.features
+                                : "undefined" != typeof json_planet && json_planet && json_planet.features
+                                  ? json_planet.features
+                                  : []
+                              : "moon"===a
+                                ? (typeof json_moon!=="undefined"&&json_moon.features||[])
+                                : (typeof json_mars!=="undefined"&&json_mars.features||[]),
+                          r = 0;
+                        r < t.length;
+                        r++
+                      ) {
+                        var n = t[r],
+                          i = n && n.properties ? n.properties : {},
+                          o = k(i);
+                        if (o) {
+                          var l = "";
+                          try {
+                            l = null != i.img ? String(i.img) : "";
+                          } catch (e) {
+                            l = "";
+                          }
+                          if ((l = String(l || "").trim())) {
+                            var s = RMCore(l),
+                              c = "";
+                            try {
+                              c = null != i.name ? String(i.name) : null != i.ms_name ? String(i.ms_name) : "";
+                            } catch (e) {
+                              c = "";
+                            }
+                            c = String(c || "").trim();
+                            var u = "";
+                            try {
+                              var p =
+                                "function" == typeof rmSpacePopupSchema
+                                  ? rmSpacePopupSchema(i, a)
+                                  : i;
+                              u = p
+                                ? String(null != p.__rm_desc_full ? p.__rm_desc_full : null != p.desc ? p.desc : "")
+                                : "";
+                            } catch (e) {
+                              try {
+                                u = null != i.desc ? String(i.desc) : "";
+                              } catch (e) {
+                                u = "";
+                              }
+                            }
+                            ((u = String(u || "").trim()), e.push({ id: o, time: r, src: s, title: c, desc: u }));
+                          }
+                        }
+                      }
+                    } catch (e) {}
+                    return e;
+                  }
+                  if ("stars" === a) {
+                    try {
+                      for (
+                        var d =
+                            "undefined" != typeof json_stars && json_stars && json_stars.features
+                              ? json_stars.features
+                              : [],
+                          m = 0;
+                        m < d.length;
+                        m++
+                      ) {
+                        var f = d[m],
+                          y = f && f.properties ? f.properties : {},
+                          g = k(y);
+                        if (g) {
+                          var v = "";
+                          try {
+                            v = null != y.img ? String(y.img) : "";
+                          } catch (e) {
+                            v = "";
+                          }
+                          if ((v = String(v || "").trim())) {
+                            var h = RMCore(v),
+                              w = "";
+                            try {
+                              w = null != y.name ? String(y.name) : "";
+                            } catch (e) {
+                              w = "";
+                            }
+                            w = String(w || "").trim();
+                            var _ = "";
+                            try {
+                              var S = "function" == typeof rmSpacePopupSchema ? rmSpacePopupSchema(y, "stars") : y;
+                              _ = S
+                                ? String(null != S.__rm_desc_full ? S.__rm_desc_full : null != S.desc ? S.desc : "")
+                                : "";
+                            } catch (e) {
+                              try {
+                                _ = null != y.desc ? String(y.desc) : "";
+                              } catch (e) {
+                                _ = "";
+                              }
+                            }
+                            ((_ = String(_ || "").trim()), e.push({ id: g, time: m, src: h, title: w, desc: _ }));
+                          }
+                        }
+                      }
+                    } catch (e) {}
+                    return e;
+                  }
+                  if ("milkyway" === a) {
+                    try {
+                      for (
+                        var b =
+                            "undefined" != typeof json_milkyway_0 && json_milkyway_0 && json_milkyway_0.features
+                              ? json_milkyway_0.features
+                              : "undefined" != typeof json_milkyway && json_milkyway && json_milkyway.features
+                                ? json_milkyway.features
+                                : [],
+                          C = 0;
+                        C < b.length;
+                        C++
+                      ) {
+                        var P = b[C],
+                          N = P && P.properties ? P.properties : {},
+                          j = k(N);
+                        if (j) {
+                          var x = "";
+                          try {
+                            x = null != N.img ? String(N.img) : "";
+                          } catch (e) {
+                            x = "";
+                          }
+                          if ((x = String(x || "").trim())) {
+                            var A = RMCore(x),
+                              z = "";
+                            try {
+                              z = null != N.name ? String(N.name) : "";
+                            } catch (e) {
+                              z = "";
+                            }
+                            z = String(z || "").trim();
+                            var O = "";
+                            try {
+                              var D = "function" == typeof rmSpacePopupSchema ? rmSpacePopupSchema(N, "milkyway") : N;
+                              O = D
+                                ? String(null != D.__rm_desc_full ? D.__rm_desc_full : null != D.desc ? D.desc : "")
+                                : "";
+                            } catch (e) {
+                              try {
+                                O = null != N.desc ? String(N.desc) : "";
+                              } catch (e) {
+                                O = "";
+                              }
+                            }
+                            ((O = String(O || "").trim()), e.push({ id: j, time: C, src: A, title: z, desc: O }));
+                          }
+                        }
+                      }
+                    } catch (e) {}
+                    return e;
+                  }
+                  if ("localgroup" === a) {
+                    try {
+                      for (
+                        var T =
+                            "undefined" != typeof json_localgroup && json_localgroup && json_localgroup.features
+                              ? json_localgroup.features
+                              : [],
+                          F = 0;
+                        F < T.length;
+                        F++
+                      ) {
+                        var E = T[F],
+                          B = E && E.properties ? E.properties : {},
+                          q = k(B);
+                        if (q) {
+                          var I = "";
+                          try {
+                            I = null != B.img ? String(B.img) : null != B.image ? String(B.image) : "";
+                          } catch (e) {
+                            I = "";
+                          }
+                          if ((I = String(I || "").trim())) {
+                            var M = RMCore(I),
+                              R = "";
+                            try {
+                              R = null != B.name ? String(B.name) : "";
+                            } catch (e) {
+                              R = "";
+                            }
+                            R = String(R || "").trim();
+                            var U = "";
+                            try {
+                              var H =
+                                "function" == typeof window.rmBuildLocalGroupPopupData
+                                  ? window.rmBuildLocalGroupPopupData(B)
+                                  : null;
+                              U = H && null != H.desc ? String(H.desc) : null != B.desc ? String(B.desc) : "";
+                            } catch (e) {
+                              try {
+                                U = null != B.desc ? String(B.desc) : "";
+                              } catch (e) {
+                                U = "";
+                              }
+                            }
+                            U = String(U || "").trim();
+                            var K = Number(B.distance_mly);
+                            e.push({
+                              id: q,
+                              time: isFinite(K) ? K : Number.POSITIVE_INFINITY,
+                              src: M,
+                              title: R,
+                              desc: U,
+                              name: R,
+                            });
+                          }
+                        }
+                      }
+                      e.sort(function (e, t) {
+                        var r = Number(e && e.time),
+                          a = Number(t && t.time);
+                        if (isFinite(r) && isFinite(a) && r !== a) return r - a;
+                        var n = String(e && null != e.name ? e.name : "").toLowerCase(),
+                          i = String(t && null != t.name ? t.name : "").toLowerCase();
+                        return n < i ? -1 : n > i ? 1 : 0;
+                      });
+                    } catch (e) {}
+                    return e;
+                  }
+                  if ("laniakea" === a) {
+                    try {
+                      for (
+                        var V =
+                            "undefined" != typeof json_laniakea && json_laniakea && json_laniakea.features
+                              ? json_laniakea.features
+                              : [],
+                          Z = 0;
+                        Z < V.length;
+                        Z++
+                      ) {
+                        var $ = V[Z],
+                          G = $ && $.properties ? $.properties : {},
+                          J = k(G);
+                        if (J) {
+                          var Y = "";
+                          try {
+                            Y = null != G.img ? String(G.img) : "";
+                          } catch (e) {
+                            Y = "";
+                          }
+                          if ((Y = String(Y || "").trim())) {
+                            var W = RMCore(Y),
+                              X = "";
+                            try {
+                              X = null != G.name ? String(G.name) : "";
+                            } catch (e) {
+                              X = "";
+                            }
+                            X = String(X || "").trim();
+                            var Q = "";
+                            try {
+                              var ee =
+                                "function" == typeof window.rmBuildLaniakeaPopupData
+                                  ? window.rmBuildLaniakeaPopupData(G)
+                                  : null;
+                              Q = ee && null != ee.desc ? String(ee.desc) : null != G.desc ? String(G.desc) : "";
+                            } catch (e) {
+                              try {
+                                Q = null != G.desc ? String(G.desc) : "";
+                              } catch (e) {
+                                Q = "";
+                              }
+                            }
+                            ((Q = String(Q || "").trim()), e.push({ id: J, time: Z, src: W, title: X, desc: Q }));
+                          }
+                        }
+                      }
+                    } catch (e) {}
+                    return e;
+                  }
+                  if ("universe" === a) {
+                    try {
+                      for (
+                        var te =
+                            "undefined" != typeof json_universe && json_universe && json_universe.features
+                              ? json_universe.features
+                              : [],
+                          re = 0;
+                        re < te.length;
+                        re++
+                      ) {
+                        var ae = te[re],
+                          ne = ae && ae.properties ? ae.properties : {},
+                          ie = k(ne);
+                        if (ie) {
+                          var oe = "";
+                          try {
+                            oe = null != ne.img ? String(ne.img) : "";
+                          } catch (e) {
+                            oe = "";
+                          }
+                          if ((oe = String(oe || "").trim())) {
+                            var le = RMCore(oe),
+                              se = "";
+                            try {
+                              se = null != ne.name ? String(ne.name) : "";
+                            } catch (e) {
+                              se = "";
+                            }
+                            se = String(se || "").trim();
+                            var ce = "";
+                            try {
+                              var ue =
+                                "function" == typeof window.rmBuildUniversePopupData
+                                  ? window.rmBuildUniversePopupData(ne)
+                                  : null;
+                              ce = ue && null != ue.desc ? String(ue.desc) : null != ne.desc ? String(ne.desc) : "";
+                            } catch (e) {
+                              try {
+                                ce = null != ne.desc ? String(ne.desc) : "";
+                              } catch (e) {
+                                ce = "";
+                              }
+                            }
+                            ((ce = String(ce || "").trim()),
+                              e.push({ id: ie, time: re, src: le, title: se, desc: ce }));
+                          }
+                        }
+                      }
+                    } catch (e) {}
+                    return e;
+                  }
+                  var pe = "mars" === a ? ".rm-mars-type-cb" : ".rm-moon-type-cb",
+                    de = document.querySelectorAll(pe),
+                    me = [];
+                  if (de && de.length)
+                    for (var fe = 0; fe < de.length; fe++) {
+                      var ye = de[fe];
+                      if (ye && ye.checked) {
+                        var ge = String(ye.getAttribute("data-t") || "").trim();
+                        ge && me.push(ge);
+                      }
+                    }
+                  else {
+                    var ve = "mars" === a ? window.layer_mars_types || null : window.layer_moon_types || null;
+                    if (ve) for (var he in ve) Object.prototype.hasOwnProperty.call(ve, he) && me.push(String(he));
+                  }
+                  for (var we = 0; we < me.length; we++) {
+                    var _e = String(me[we] || "").trim();
+                    if (_e && "Rover tracks" !== _e && "Volcano" !== _e && "Pole" !== _e) {
+                      var Se = null;
+                      (Se =
+                        "moon" === a
+                          ? window.layer_moon_types
+                            ? window.layer_moon_types[_e]
+                            : null
+                          : window.layer_mars_types
+                            ? window.layer_mars_types[_e]
+                            : null) &&
+                        Se.eachLayer &&
+                        Se.eachLayer(function (t) {
+                          try {
+                            var r = t && t.feature && t.feature.properties ? t.feature.properties : {},
+                              n = r.date,
+                              i = n ? new Date(n) : null;
+                            if (!i || isNaN(i.getTime())) return;
+                            var o = k(r);
+                            if (!o) return;
+                            var l = "";
+                            try {
+                              l = null != r.img ? String(r.img) : "";
+                            } catch (e) {
+                              l = "";
+                            }
+                            var s = RMCore((l = String(l || "").trim())),
+                              c = "";
+                            try {
+                              c = null != r.name ? String(r.name) : null != r.ms_name ? String(r.ms_name) : "";
+                            } catch (e) {
+                              c = "";
+                            }
+                            c = String(c || "").trim();
+                            var u = "";
+                            try {
+                              var p = "function" == typeof rmSpacePopupSchema ? rmSpacePopupSchema(r, a) : null;
+                              u = p
+                                ? String(null != p.__rm_desc_full ? p.__rm_desc_full : null != p.desc ? p.desc : "")
+                                : "";
+                            } catch (e) {
+                              try {
+                                u = null != r.desc ? String(r.desc) : "";
+                              } catch (e) {
+                                u = "";
+                              }
+                            }
+                            ((u = String(u || "").trim()),
+                              e.push({ id: o, time: i.getTime(), src: s, title: c, desc: u }));
+                          } catch (e) {}
+                        });
+                    }
+                  }
+                } catch (e) {}
+                return (
+                  e.sort(function (e, t) {
+                    return e.time - t.time;
+                  }),
+                  e
+                );
+              })();
+            else if (
+              c &&
+              window.rmCountriesNavData &&
+              "function" == typeof window.rmCountriesNavData.getRootLayer &&
+              "function" == typeof window.rmCountriesNavData.collectItems
+            ) {
+              try {
+                ((p = window.rmCountriesNavData.getRootLayer()), (u = window.rmCountriesNavData.collectItems(p, i)));
+              } catch (e) {
+                u = [];
+              }
+              if (o.indexOf("city-") === 0 && i === "img") {
+                try {
+                  var cityFeatures =
+                      typeof json_cities !== "undefined" && json_cities && json_cities.features
+                        ? json_cities.features
+                        : [],
+                    cityItems = [];
+                  function cityNavSlug(value) {
+                    return String(value == null ? "" : value)
+                      .trim()
+                      .toLowerCase()
+                      .normalize("NFD")
+                      .replace(/[\u0300-\u036f]/g, "")
+                      .replace(/[’']/g, "")
+                      .replace(/[^a-z0-9]+/g, "-")
+                      .replace(/^-+|-+$/g, "");
+                  }
+                  for (var cityIndex = 0; cityIndex < cityFeatures.length; cityIndex++) {
+                    var cityFeature = cityFeatures[cityIndex],
+                      cityProps = cityFeature && cityFeature.properties ? cityFeature.properties : {},
+                      cityId = String(cityProps.id || cityProps.name || "").trim(),
+                      cityName = String(cityProps.name || "").trim(),
+                      cityCountry = String(cityProps.country || "").trim();
+                    if (!cityId || !cityName || !cityCountry) continue;
+                    cityItems.push({
+                      id: cityId,
+                      name: cityName,
+                      title: cityName,
+                      desc: String(cityProps.__rm_desc_full || cityProps.desc || "").trim(),
+                      src: RMCore(
+                        "images/cities/" + cityNavSlug(cityName) + "-" + cityNavSlug(cityCountry) + ".jpg",
+                      ),
+                    });
+                  }
+                  cityItems.sort(function (left, right) {
+                    var leftName = String(left.name || "").toLowerCase(),
+                      rightName = String(right.name || "").toLowerCase();
+                    if (leftName < rightName) return -1;
+                    if (leftName > rightName) return 1;
+                    return String(left.id || "").localeCompare(String(right.id || ""));
+                  });
+                  if (cityItems.length) u = cityItems;
+                } catch (_eCityLightboxItems) {}
+              }
+              try {
+                u = (u || []).filter(function (e) {
+                  return e && String(e.src || "").trim();
+                });
+              } catch (e) {}
+            }
+            if (!u || !u.length)
+              return t > 0
+                ? setTimeout(function () {
+                    e(t - 1);
+                  }, 120)
+                : void 0;
+            for (var d = -1, m = 0; m < u.length; m++)
+              if (String(u[m].id) === o) {
+                d = m;
+                break;
+              }
+            if (d < 0 && c && o.indexOf("eez-") === 0) {
+              var countryId = "country-" + o.slice(4);
+              for (var countryIndex = 0; countryIndex < u.length; countryIndex++)
+                if (String(u[countryIndex].id) === countryId) {
+                  d = countryIndex;
+                  break;
+                }
+            }
+            if (d < 0)
+              return t > 0
+                ? setTimeout(function () {
+                    e(t - 1);
+                  }, 120)
+                : void 0;
+            try {
+              window.__rmLbNavPending = null;
+            } catch (e) {}
+            try {
+              s.style.position = s.style.position || "relative";
+            } catch (e) {}
+            var f = -1,
+              y = 1;
+            if ((("solar" !== a && "stars" !== a) || ((f = 1), (y = -1)), "milkyway" === a))
+              try {
+                for (var g = -1, v = -1, h = 0; h < u.length; h++) {
+                  var w = u[h] || {},
+                    _ = String(w.id || "").toLowerCase(),
+                    S = String(w.title || "").toLowerCase();
+                  if (
+                    (g < 0 && (-1 !== _.indexOf("earth") || -1 !== S.indexOf("earth") || "earth" === _) && (g = h),
+                    v < 0 &&
+                      (-1 !== _.indexOf("sag") ||
+                        -1 !== S.indexOf("sag") ||
+                        -1 !== _.indexOf("sgr") ||
+                        -1 !== S.indexOf("sgr")) &&
+                      (v = h),
+                    g >= 0 && v >= 0)
+                  )
+                    break;
+                }
+                g >= 0 && v >= 0 ? (g < v ? ((f = 1), (y = -1)) : ((f = -1), (y = 1))) : ((f = 1), (y = -1));
+              } catch (e) {
+                ((f = 1), (y = -1));
+              }
+            (s.appendChild(P(-1, f)), s.appendChild(P(1, y)));
+            try {
+              var b = function (e) {
+                if (e)
+                  if ("ArrowLeft" === e.key) {
+                    e.preventDefault();
+                    try {
+                      e.stopPropagation();
+                    } catch (e) {}
+                    try {
+                      e.stopImmediatePropagation();
+                    } catch (e) {}
+                    C(d + f, __rmKeepPopup);
+                  } else if ("ArrowRight" === e.key) {
+                    e.preventDefault();
+                    try {
+                      e.stopPropagation();
+                    } catch (e) {}
+                    try {
+                      e.stopImmediatePropagation();
+                    } catch (e) {}
+                    C(d + y, __rmKeepPopup);
+                  }
+              };
+              (document.addEventListener("keydown", b, !0), (s.__rmLbOnKey = b));
+            } catch (e) {}
+            C(d, __rmKeepPopup);
+          }
+        }
+        function RMCore(e) {
+          return (e = String(null == e ? "" : e).trim()) ? (-1 !== e.indexOf("/") ? e : "images/space/" + e) : "";
+        }
+        function k(e) {
+          try {
+            var t = e && (null != e.id ? e.id : null != e.seq ? e.seq : "");
+            return String(null == t ? "" : t).trim();
+          } catch (e) {
+            return "";
+          }
+        }
+        function C(e, keepPopup) {
+          try {
+            var previousIndex = d,
+              previousItem = u[previousIndex],
+              previousId = String((previousItem && previousItem.id) || "").trim();
+            e = (e + u.length) % u.length;
+            var t = u[(d = e)];
+            var targetId = String((t && t.id) || "").trim(),
+              isCityLightboxItem = c && targetId.indexOf("city-") === 0,
+              cityDirection =
+                e === (previousIndex + 1) % u.length
+                  ? 1
+                  : e === (previousIndex - 1 + u.length) % u.length
+                    ? -1
+                    : 0;
+            try {
+              if (!keepPopup && !isCityLightboxItem) (function (e) {
+                try {
+                  if (!(e = String(null == e ? "" : e).trim())) return;
+                  if (c) {
+                    try {
+                      if (window.rmOpenEarthDetail && window.rmOpenEarthDetail(e)) return;
+                    } catch (_eEarthLightboxSync) {}
+                    try {
+                      var t = p;
+                      try {
+                        !t &&
+                          window.rmCountriesNavData &&
+                          "function" == typeof window.rmCountriesNavData.getRootLayer &&
+                          (t = window.rmCountriesNavData.getRootLayer());
+                      } catch (P) {}
+                      var r = null;
+                      try {
+                        window.rmCountriesNavData &&
+                          "function" == typeof window.rmCountriesNavData.findLayerById &&
+                          (r = window.rmCountriesNavData.findLayerById(t, e));
+                      } catch (N) {
+                        r = null;
+                      }
+                      if (!r) return;
+                      var n = window.map || null,
+                        i = null;
+                      try {
+                        r && r.getLatLng && (i = r.getLatLng());
+                      } catch (j) {}
+                      try {
+                        !i && r && r.getBounds && (i = rmNavigationPolygonAnchor(r));
+                      } catch (x) {}
+                      var o = r && r.feature && r.feature.properties ? r.feature.properties : null,
+                        l = "countries";
+                      try {
+                        r && r.__rmRouteKey
+                          ? (l = String(r.__rmRouteKey))
+                          : o && o.__rm_route
+                            ? (l = String(o.__rm_route))
+                            : t && t.options && "layer_eez_map" === String(t.options.layerName || "") && (l = "eez");
+                      } catch (A) {}
+                      var s = "earth",
+                        u = "";
+                      try {
+                        "function" == typeof window.rmSlugForFeature &&
+                          (u = String(window.rmSlugForFeature(l, o) || "").trim());
+                      } catch (z) {}
+                      (!u && o && (u = String(o.slug || o.id || o.s_id || o.name || o.title || "").trim()),
+                        (u = (function (e) {
+                          try {
+                            var t = String(null == e ? "" : e)
+                              .trim()
+                              .toLowerCase();
+                            if (!t) return "";
+                            try {
+                              t.normalize && (t = t.normalize("NFKD").replace(/[\u0300-\u036f]/g, ""));
+                            } catch (e) {}
+                            return t.replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+                          } catch (e) {
+                            return "";
+                          }
+                        })(u)));
+                      try {
+                        n && n.closePopup && n.closePopup();
+                      } catch (O) {}
+                      try {
+                        (window.innerWidth || 0) <= 700 && i && n && n.panTo && n.panTo(i);
+                      } catch (D) {}
+                      try {
+                        if (r && r.__rmEnsurePopup)
+                          try {
+                            r.__rmEnsurePopup();
+                          } catch (T) {}
+                        if (r && r.openPopup && i) r.openPopup(i);
+                        else if (r && r.openPopup) r.openPopup();
+                        else if (r && r._popup && n && i) {
+                          try {
+                            r._popup.setLatLng(i);
+                          } catch (F) {}
+                          r._popup.openOn(n);
+                        }
+                      } catch (E) {}
+                      try {
+                        var detail = r && r.getPopup && r.getPopup(), el = detail && detail.getElement && detail.getElement();
+                        if ((l === "countries" || l === "eez" || l === "earth") && r.setStyle && window.rmSelectLayer) { window.__rmLbSelectedPolygon = r; window.rmSelectLayer(r); }
+                      } catch (_selectionError) {}
+                      if (u)
+                        try {
+                          var d = new URLSearchParams(location.search || ""),
+                            m = "";
+                          try {
+                            (d.has("lb") ? (m = "lb") : d.has("lbf") ? (m = "lbf") : d.has("lbc") && (m = "lbc"),
+                              d.delete("lb"),
+                              d.delete("lbf"),
+                              d.delete("lbc"));
+                          } catch (B) {}
+                          try {
+                            n && n.getZoom && d.set("z", String(n.getZoom()));
+                          } catch (q) {}
+                          try {
+                            var f = i || (n && n.getCenter ? n.getCenter() : null);
+                            f && (d.set("lat", Number(f.lat).toFixed(6)), d.set("lng", Number(f.lng).toFixed(6)));
+                          } catch (I) {}
+                          try {
+                            if ("eez" === l) {
+                              var y = String(d.get("v") || "")
+                                .split("-")
+                                .map(function (e) {
+                                  return String(e).trim();
+                                })
+                                .filter(Boolean);
+                              (-1 === y.indexOf("3") && y.push("3"), d.set("v", y.join("-")));
+                            }
+                          } catch (M) {}
+                          var g = d.toString();
+                          m && (g = g ? g + "&" + m : m);
+                          var v = "";
+                          try {
+                            v = location && location.hash ? String(location.hash) : "";
+                          } catch (R) {
+                            v = "";
+                          }
+                          history.replaceState(
+                            null,
+                            "",
+                            "/" + s + "/" + encodeURIComponent(u) + (g ? "?" + g : "") + v,
+                          );
+                          try {
+                            "function" == typeof window.rmStorePopupLatLng && i && window.rmStorePopupLatLng(s, u, i);
+                          } catch (U) {}
+                        } catch (H) {}
+                    } catch (K) {}
+                    return;
+                  }
+                  if (!a) return;
+                  if(window.rmOpenAstroDetail&&window.rmOpenAstroDetail(a,e))return;
+                  function h(t) {
+                    var r = null;
+                    try {
+                      if (!t || !t.eachLayer) return null;
+                      t.eachLayer(function (t) {
+                        try {
+                          if (r) return;
+                          var a = (function (e) {
+                            try {
+                              var t = e && (null != e.id ? e.id : null != e.seq ? e.seq : "");
+                              return String(null == t ? "" : t).trim();
+                            } catch (e) {
+                              return "";
+                            }
+                          })(t && t.feature && t.feature.properties ? t.feature.properties : {});
+                          a && a === e && (r = t);
+                        } catch (e) {}
+                      });
+                    } catch (e) {}
+                    return r;
+                  }
+                  var w = null;
+                  if ("moon" === a) {
+                    var _ = window.layer_moon_types || null;
+                    if (_) for (var S in _) if (Object.prototype.hasOwnProperty.call(_, S) && (w = h(_[S]))) break;
+                    !w && window.layer_moon && window.layer_moon.eachLayer && (w = h(window.layer_moon));
+                  } else if ("mars" === a) {
+                    var b = window.layer_mars_types || null;
+                    if (b) for (var RMCore in b) if (Object.prototype.hasOwnProperty.call(b, RMCore) && (w = h(b[RMCore]))) break;
+                    !w && window.layer_mars && window.layer_mars.eachLayer && (w = h(window.layer_mars));
+                  } else
+                    "solar" === a
+                      ? window.layer_balls && (w = h(window.layer_balls))
+                      : "stars" === a
+                        ? window.layer_stars && (w = h(window.layer_stars))
+                        : "milkyway" === a
+                          ? window.layer_milkyway_0 && (w = h(window.layer_milkyway_0))
+                          : "laniakea" === a && window.layer_laniakea && (w = h(window.layer_laniakea));
+                  if (!w) return;
+                  var k = window.map || null;
+                  try {
+                    k && k.closePopup && k.closePopup();
+                  } catch (V) {}
+                  var C = null;
+                  try {
+                    w && w.getLatLng && (C = w.getLatLng());
+                  } catch (Z) {}
+                  try {
+                    !C && w && w.getBounds && (C = rmNavigationPolygonAnchor(w));
+                  } catch ($) {}
+                  try {
+                    (window.innerWidth || 0) <= 700 && C && k && k.panTo && k.panTo(C);
+                  } catch (G) {}
+                  try {
+                    if (w && w.__rmEnsurePopup) w.__rmEnsurePopup();
+                    
+                    if (w && w.openPopup) w.openPopup();
+                    else if (w && w._popup && k && C) {
+                      try {
+                        w._popup.setLatLng(C);
+                      } catch (J) {}
+                      w._popup.openOn(k);
+                    }
+                  } catch (Y) {}
+                } catch (W) {}
+              })(t && null != t.id ? t.id : "");
+            } catch (e) {}
+            if (isCityLightboxItem && previousId && previousId !== targetId && cityDirection) {
+              try {
+                if (window.rmCountriesPopupNav) window.rmCountriesPopupNav(previousId, cityDirection);
+              } catch (_eCityLightboxNav) {}
+            }
+            try {
+              var r = s.querySelector(".lb-title");
+              r && (r.textContent = String(t.title || ""));
+            } catch (e) {}
+            try {
+              var n = s.querySelector("img");
+              n && ((n.src = String(t.src || "")), (n.alt = ""));
+            } catch (e) {}
+            try {
+              var i = s.querySelector(".lb-desc");
+              if (i) {
+                var o = String(t.desc || "").trim();
+                if (o) {
+                  try {
+                    var l = document.createElement("textarea");
+                    ((l.innerHTML = o), (o = l.value));
+                  } catch (e) {}
+                  ((i.innerHTML = o), (i.style.display = ""));
+                } else ((i.innerHTML = ""), (i.style.display = "none"));
+              }
+            } catch (e) {}
+          } catch (e) {}
+        }
+        function P(e, t) {
+          var r = document.createElement("button");
+          return (
+            (r.type = "button"),
+            (r.className = "rm-lb-arrow rm-lb-" + (e < 0 ? "prev" : "next")),
+            (r.textContent = e < 0 ? "‹" : "›"),
+            (r.style.position = "absolute"),
+            (r.style.top = "50%"),
+            (r.style.transform = "translateY(-50%)"),
+            (r.style.width = "44px"),
+            (r.style.height = "44px"),
+            (r.style.borderRadius = "22px"),
+            (r.style.border = "0"),
+            (r.style.cursor = "pointer"),
+            (r.style.zIndex = "10000001"),
+            (r.style.background = "rgba(0,0,0,0.45)"),
+            (r.style.color = "#fff"),
+            (r.style.fontSize = "34px"),
+            (r.style.lineHeight = "44px"),
+            (r.style.textAlign = "center"),
+            (r.style.padding = "0"),
+            (r.style.userSelect = "none"),
+            (r.style.outline = "none"),
+            e < 0 ? (r.style.left = "18px") : (r.style.right = "18px"),
+            r.addEventListener("click", function (r) {
+              try {
+                (r && (r.preventDefault(), r.stopPropagation()), C(d + (null != t ? t : e), __rmKeepPopup));
+              } catch (e) {}
+            }),
+            r.addEventListener("mousedown", function (e) {
+              try {
+                e && (e.preventDefault(), e.stopPropagation());
+              } catch (e) {}
+            }),
+            r.addEventListener(
+              "touchend",
+              function (e) {
+                try {
+                  e && (e.preventDefault(), e.stopPropagation());
+                } catch (e) {}
+              },
+              { passive: !1 },
+            ),
+            r
+          );
+        }
+      })();
+    } catch (e) {}
+    l.appendChild(s);
+    try {
+      document && document.body && document.body.classList.add("rm-lightbox-open");
+      window.__rmLbRouteRestorePending = false;
+    } catch (e) {}
+    (l.addEventListener("click", a),
+      (t = function (e) {
+        "Escape" === e.key && a();
+      }),
+      document.addEventListener("keydown", t),
+      document.body.appendChild(l));
+    try {
+      setTimeout(function () {
+        try {
+          void 0 !== window.__rmLbNavPending && window.__rmLbNavPending && attachLbNav();
+        } catch (e) {}
+      }, 0);
+    } catch (e) {}
+    requestAnimationFrame(function () {
+      l.classList.add("show");
+    });
+  }
+  try {
+    ((window.openLightbox = n), (window.closeLightbox = a));
+  } catch (e) {}
+  (function restoreEarthLightboxFromPopup() {
+    var isEarthPopup = /^\/earth\//.test(String(location.pathname || ""));
+    var isAstronomicalPopup = /^\/(?:solar|moon|mars|stars|milkyway|local-group|laniakea|universe)(?:\/|$)/.test(String(location.pathname || ""));
+    if (!isEarthPopup && !isAstronomicalPopup) return;
+    var observer = null;
+    var interval = null;
+    var timeout = null;
+    function stop() {
+      if (observer) observer.disconnect();
+      if (interval) clearInterval(interval);
+      if (timeout) clearTimeout(timeout);
+    }
+    function restore() {
+      try {
+        var params = new URLSearchParams(location.search || "");
+        var mode = params.has("lb") ? "lb" : params.has("lbf") ? "lbf" : params.has("lbc") ? "lbc" : "";
+        if (document.querySelector(".rm-lightbox")) return stop();
+        if (!mode) return;
+        var selector = mode === "lb" ? ".rm-pop .rm-pop-photo" : mode === "lbf" ? ".rm-pop .rm-pop-flag" : ".rm-pop .rm-pop-coat";
+        var photo = document.querySelector(selector);
+        if (!photo && mode === "lb" && isEarthPopup) {
+          var earthViewIds = String(params.get("v") || "").split("-");
+          var fallbackSelector = earthViewIds.indexOf("6") !== -1
+            ? ".rm-pop .rm-pop-coat"
+            : earthViewIds.indexOf("5") !== -1
+              ? ".rm-pop .rm-pop-flag"
+              : "";
+          if (fallbackSelector) photo = document.querySelector(fallbackSelector);
+        }
+        if (!photo) return;
+        var src = String(photo.getAttribute("data-rm-full") || photo.getAttribute("src") || "").trim();
+        if (!src || typeof window.openLightbox !== "function") return;
+        var imageKind = String(photo.getAttribute("data-rm-kind") || "img").trim().toLowerCase();
+        var popup = photo.closest(".rm-pop");
+        var heading = popup && popup.querySelector("h1,h2,h3,h4,.rm-pop-title,.pop-title");
+        var title = String((heading && heading.textContent) || "").trim();
+        var content = photo.closest(".leaflet-popup-content");
+        var description = content && content.querySelector(".pop-desc,.rm-pop-desc");
+        var wrap = photo.closest(".pop-wrap");
+        var id = wrap && wrap.getAttribute("data-rm-id");
+        var space = wrap && String(wrap.getAttribute("data-rm-space") || "").trim();
+        if (isAstronomicalPopup && id && mode === "lb" && space)
+          window.__rmLbNavPending = { space: space, id: String(id), kind: "img" };
+        else if (id && wrap.getAttribute("data-rm-nav") === "countries")
+          window.__rmLbNavPending = {
+            nav: "countries",
+            id: String(id),
+            kind:
+              imageKind === "flag" || mode === "lbf"
+                ? "flag"
+                : imageKind === "coat" || mode === "lbc"
+                  ? "coat"
+                  : "img",
+            keepPopup: false,
+          };
+        window.openLightbox(
+          new URL(src, location.origin + "/").href,
+          title,
+          title,
+          String((description && description.textContent) || ""),
+        );
+        stop();
+      } catch (_eRestoreEarthLb) {}
+    }
+    observer = new MutationObserver(restore);
+    observer.observe(document.documentElement, { childList: true, subtree: true });
+    interval = setInterval(restore, 80);
+    timeout = setTimeout(stop, 8000);
+    restore();
+  })();
+  document.addEventListener(
+    "click",
+    function (t) {
+      var r = t.target && t.target.closest ? t.target.closest("img") : null;
+      if (r) {
+        var a = null;
+        try {
+          a = r.closest ? r.closest(".mm-popup, .mm-popup-content, .rm-countries-globe-popup") : null;
+        } catch (e) {}
+        if (a && (!r.classList || !r.classList.contains("mm-marker-icon"))) {
+          (t.preventDefault(), t.stopPropagation());
+          var i = "";
+          try {
+            i = String(r.getAttribute("data-rm-kind") || "")
+              .trim()
+              .toLowerCase();
+          } catch (e) {
+            i = "";
+          }
+          if (
+            i &&
+            ("photo" === i && (i = "img"), "space" === i && (i = "img"), "img" === i || "flag" === i || "coat" === i)
+          ) {
+            var o = (function (e) {
+              try {
+                if (!e) return "";
+                var t = e.getAttribute && e.getAttribute("data-rm-full");
+                return t ? String(t) : e.src || "";
+              } catch (t) {
+                return e && e.src ? e.src : "";
+              }
+            })(r);
+            if (o) {
+              var l = "",
+                s = "";
+              try {
+                var c = r.closest ? r.closest(".mm-popup, .rm-countries-globe-popup") : null;
+                c || (c = r.closest ? r.closest(".mm-popup-content") : null);
+                try {
+                  var u = r.closest ? r.closest(".pop-wrap") : null;
+                  u && u.getAttribute && (s = String(u.getAttribute("data-rm-desc") || "").trim());
+                } catch (e) {}
+                var p = c ? c.querySelector(".pop-title") : null;
+                if ((p && (l = String(p.textContent || "").trim()), !s)) {
+                  var d = c ? c.querySelector(".pop-desc") : null;
+                  d && (s = String(d.textContent || "").trim());
+                }
+                if (!s)
+                  try {
+                    var m = r.closest ? r.closest(".pop-wrap") : null,
+                      f =
+                        m && m.getAttribute
+                          ? String(m.getAttribute("data-rm-space") || "")
+                              .trim()
+                              .toLowerCase()
+                          : "",
+                      y = m && m.getAttribute ? String(m.getAttribute("data-rm-id") || "").trim() : "";
+                    if (f && y) {
+                      var g = [];
+                      if (
+                        ("moon" === f
+                          ? (g =
+                              "undefined" != typeof json_moon && json_moon && json_moon.features
+                                ? json_moon.features
+                                : [])
+                          : "mars" === f
+                            ? (g =
+                                "undefined" != typeof json_mars && json_mars && json_mars.features
+                                  ? json_mars.features
+                                  : [])
+                            : "solar" === f
+                              ? (g =
+                                  "undefined" != typeof json_solar && json_solar && json_solar.features
+                                    ? json_solar.features
+                                    : [])
+                              : "stars" === f
+                                ? (g =
+                                    "undefined" != typeof json_stars && json_stars && json_stars.features
+                                      ? json_stars.features
+                                      : [])
+                                : "milkyway" === f || "milkyway" === f
+                                  ? (g =
+                                      "undefined" != typeof json_milkyway_0 &&
+                                      json_milkyway_0 &&
+                                      json_milkyway_0.features
+                                        ? json_milkyway_0.features
+                                        : "undefined" != typeof json_milkyway && json_milkyway && json_milkyway.features
+                                          ? json_milkyway.features
+                                          : [])
+                                  : "localgroup" === f || "local-group" === f
+                                    ? (g =
+                                        "undefined" != typeof json_localgroup &&
+                                        json_localgroup &&
+                                        json_localgroup.features
+                                          ? json_localgroup.features
+                                          : [])
+                                    : "laniakea" === f
+                                      ? (g =
+                                          "undefined" != typeof json_laniakea && json_laniakea && json_laniakea.features
+                                            ? json_laniakea.features
+                                            : [])
+                                      : "universe" === f &&
+                                        (g =
+                                          "undefined" != typeof json_universe && json_universe && json_universe.features
+                                            ? json_universe.features
+                                            : []),
+                        g && g.length)
+                      )
+                        for (var v = 0; v < g.length; v++) {
+                          var h = g[v],
+                            w = h && h.properties ? h.properties : {},
+                            _ = "";
+                          try {
+                            _ = null != w.id ? String(w.id) : null != w.seq ? String(w.seq) : "";
+                          } catch (e) {
+                            _ = "";
+                          }
+                          if ((_ = String(_ || "").trim()) === y) {
+                            try {
+                              if (
+                                ("localgroup" !== f && "local-group" !== f) ||
+                                "function" != typeof window.rmBuildLocalGroupPopupData
+                              )
+                                if ("laniakea" === f && "function" == typeof window.rmBuildLaniakeaPopupData) {
+                                  var S = window.rmBuildLaniakeaPopupData(w);
+                                  s = S && null != S.desc ? String(S.desc) : "";
+                                } else if ("universe" === f && "function" == typeof window.rmBuildUniversePopupData) {
+                                  var b = window.rmBuildUniversePopupData(w);
+                                  s = b && null != b.desc ? String(b.desc) : "";
+                                } else {
+                                  var RMCore =
+                                    "function" != typeof rmSpacePopupSchema ||
+                                    ("moon" !== f && "mars" !== f && "solar" !== f && "stars" !== f && "milkyway" !== f)
+                                      ? null
+                                      : rmSpacePopupSchema(w, f);
+                                  s = String(
+                                    RMCore &&
+                                      null !=
+                                        (null != RMCore.__rm_desc_full ? RMCore.__rm_desc_full : null != RMCore.desc ? RMCore.desc : null)
+                                      ? null != RMCore.__rm_desc_full
+                                        ? RMCore.__rm_desc_full
+                                        : RMCore.desc
+                                      : null != w.desc
+                                        ? w.desc
+                                        : null != w.s_desc
+                                          ? w.s_desc
+                                          : null != w.description
+                                            ? w.description
+                                            : null != w.s_description
+                                              ? w.s_description
+                                              : "",
+                                  ).trim();
+                                }
+                              else {
+                                var k = window.rmBuildLocalGroupPopupData(w);
+                                s = k && null != k.desc ? String(k.desc) : "";
+                              }
+                            } catch (e) {}
+                            break;
+                          }
+                        }
+                    }
+                  } catch (e) {}
+              } catch (e) {}
+              try {
+                var C = (function () {
+                  try {
+                    var e = "undefined" != typeof window && window.baseMaps ? window.baseMaps : null,
+                      t =
+                        "undefined" != typeof window && window.map
+                          ? window.map
+                          : "undefined" != typeof map
+                            ? map
+                            : null;
+                    if (e && t && t.hasLayer)
+                      for (var r in e)
+                        if (Object.prototype.hasOwnProperty.call(e, r) && e[r] && t.hasLayer(e[r])) return String(r);
+                  } catch (e) {}
+                  try {
+                    if ("undefined" != typeof window && window.__rmLastBasemapName)
+                      return String(window.__rmLastBasemapName || "");
+                  } catch (e) {}
+                  try {
+                    return (
+                      (r = (function () {
+                        try {
+                          var e = (location && location.pathname ? String(location.pathname) : "")
+                              .replace(/^\/+/, "")
+                              .split("/"),
+                            t = e[0] || "";
+                          return "layer" === String(t).toLowerCase() && e[1]
+                            ? String(e[1] || "").toLowerCase()
+                            : String(t || "").toLowerCase();
+                        } catch (e) {
+                          return "";
+                        }
+                      })()),
+                      String(
+                        {
+                          earth: "Earth",
+                          countries: "Countries",
+                          eez: "Territories",
+                          flags: "National Flags",
+                          coats: "Coats of Arms",
+                          measure: "Measure",
+                          gallery: "Gallery",
+                          moon: "Moon",
+                          mars: "Mars © NASA MOLA",
+                          solar: "Solar System",
+                          stars: "Nearest Stars",
+                          milkyway: "Milky Way",
+                          laniakea: "Laniakea Supercluster",
+                          universe: "Visible Universe",
+                        }[r] || "",
+                      )
+                    );
+                  } catch (e) {}
+                  return "";
+                })();
+                if (C && l) {
+                  var P = " - " + C;
+                  l.slice(-P.length) === P && (l = l.slice(0, -P.length).trim());
+                }
+              } catch (e) {}
+              var N = r.closest ? r.closest(".pop-wrap") : null,
+                j = N && N.getAttribute ? String(N.getAttribute("data-rm-id") || "") : "",
+                T = N && N.getAttribute ? String(N.getAttribute("data-rm-type") || "").trim().toLowerCase() : "";
+              if ((j = String(j || "").trim())) {
+                if (("flag" === T && "flag" === i) || ("coat" === T && "coat" === i)) e({ lb: !0 });
+                else "img" === i ? e({ lb: !0 }) : "flag" === i ? e({ lbf: !0 }) : "coat" === i && e({ lbc: !0 });
+              }
+              try {
+                var x = null;
+                try {
+                  x = r.closest ? r.closest(".pop-wrap") : null;
+                } catch (e) {
+                  x = null;
+                }
+                if (x && x.getAttribute) {
+                  var A = String(x.getAttribute("data-rm-space") || "").trim();
+                  "milkyway" === String(A).toLowerCase() && (A = "milkyway");
+                  var z = String(x.getAttribute("data-rm-nav") || "")
+                      .trim()
+                      .toLowerCase(),
+                    O = String(x.getAttribute("data-rm-id") || "").trim();
+                  A && O && "img" === i
+                    ? (window.__rmLbNavPending = { space: A, id: O, kind: i })
+                    : "countries" === z &&
+                      O &&
+                      (window.__rmLbNavPending = {
+                        nav: z,
+                        id: O,
+                        kind: i,
+                        keepPopup: false,
+                      });
+                }
+              } catch (e) {}
+              n(o, r.alt || "", l, s);
+            }
+          }
+        }
+      }
+    },
+    !0,
+  );
+})(),
+  (function () {
+    function e() { return; }
+    "undefined" != typeof map &&
+      map &&
+      map.on &&
+      ((window.rmCountriesNavData = window.rmCountriesNavData || {}),
+      (window.rmCountriesNavData.pickId = function (e) {
+        try {
+          var t =
+            e &&
+            ((null != e.id ? e.id : null) ||
+              (null != e.s_id ? e.s_id : null) ||
+              (null != e.code2 ? e.code2 : null) ||
+              (null != e.iso2 ? e.iso2 : null) ||
+              (null != e.iso_a2 ? e.iso_a2 : null) ||
+              (null != e.code ? e.code : null));
+          return (
+            !(t = String(null == t ? "" : t).trim()) && e && null != e.name && (t = String(e.name || "").trim()),
+            t
+          );
+        } catch (e) {
+          return "";
+        }
+      }),
+      (window.rmCountriesNavData.pickName = function (e) {
+        try {
+          return String(e && null != e.name ? e.name : "").trim();
+        } catch (e) {
+          return "";
+        }
+      }),
+      (window.rmCountriesNavData.pickDesc = function (e) {
+        try {
+          return String(
+            e &&
+              (null != e.desc
+                ? e.desc
+                : null != e.s_desc
+                  ? e.s_desc
+                  : null != e.description
+                    ? e.description
+                    : null != e.s_description
+                      ? e.s_description
+                      : ""),
+          ).trim();
+        } catch (e) {
+          return "";
+        }
+      }),
+      (window.rmCountriesNavData.pickCode = function (e, t) {
+        try {
+          t = String(t || "")
+            .trim()
+            .toLowerCase();
+          var r;
+          return (
+            (r =
+              "coat" === t
+                ? e && (null != e.coat ? e.coat : null != e.s_coats ? e.s_coats : null != e.code2 ? e.code2 : e.s_kod)
+                : "flag" === t
+                  ? e && (null != e.flag ? e.flag : null != e.s_flags ? e.s_flags : null != e.code2 ? e.code2 : e.s_kod)
+                  : e && (null != e.code2 ? e.code2 : null != e.flag ? e.flag : null != e.s_kod ? e.s_kod : e.s_flags)),
+            String(null == r ? "" : r)
+              .trim()
+              .toLowerCase()
+          );
+        } catch (e) {
+          return "";
+        }
+      }),
+      (window.rmCountriesNavData.itemSrc = function (e, t) {
+        try {
+          if (
+            "flag" ===
+            (t = String(t || "")
+              .trim()
+              .toLowerCase())
+          ) {
+            var r = window.rmCountriesNavData.pickCode(e, "flag");
+            return r ? "markers/flags/" + r + ".svg" : "";
+          }
+          if ("coat" === t) {
+            var a = window.rmCountriesNavData.pickCode(e, "coat");
+            return a ? "markers/coats/" + a + ".svg" : "";
+          }
+          var n = String(e && null != e.img ? e.img : "").trim();
+          if (n) return -1 !== n.indexOf("/") ? n : "images/space/" + n;
+          var i = window.rmCountriesNavData.pickCode(e, "img");
+          return i ? "images/countries/" + i + ".jpg" : "";
+        } catch (e) {
+          return "";
+        }
+      }),
+      (window.rmCountriesNavData.isNavRoot = function (e) {
+        try {
+          if (!e) return !1;
+          if (e.collectNavItems && e.findFeatureById && e.openFeaturePopupById) return !0;
+          if (!e._layers) return !1;
+          var t = String((e.options && e.options.layerName) || "")
+            .trim()
+            .toLowerCase();
+          if (
+            "layer_staty_1" === t ||
+            "layer_eez_map" === t ||
+            "layer_capitals" === t ||
+            "layer_capitals_spheres" === t ||
+            "layer_centroids_map" === t ||
+            "layer_centroids_spheres_flags" === t ||
+            "layer_coaty_1" === t ||
+            "layer_coaty_spheres" === t ||
+            "layer_earth_src" === t
+          )
+            return !0;
+          for (var r in e._layers)
+            if (Object.prototype.hasOwnProperty.call(e._layers, r)) {
+              var a = e._layers[r];
+              if (a && a.feature && a.feature.properties) return !0;
+            }
+        } catch (e) {}
+        return !1;
+      }),
+      (window.rmCountriesNavData.getRootLayer = function () {
+        try {
+          for (
+            var e = window.map || null,
+              t = [
+                "undefined" != typeof window ? window.layer_eez_globe : null,
+                "undefined" != typeof window ? window.layer_countries_globe : null,
+              ],
+              r = 0;
+            r < t.length;
+            r++
+          )
+            try {
+              if (t[r] && e && e.hasLayer && e.hasLayer(t[r])) return t[r];
+            } catch (e) {}
+        } catch (e) {}
+        try {
+          if (window.map && window.map._popup && window.map._popup._source) {
+            var a = window.map._popup._source;
+            try {
+              if (a && a._eventParents)
+                for (var n in a._eventParents)
+                  if (Object.prototype.hasOwnProperty.call(a._eventParents, n)) {
+                    var i = a._eventParents[n];
+                    if (window.rmCountriesNavData.isNavRoot(i)) return i;
+                  }
+            } catch (e) {}
+          }
+        } catch (e) {}
+        try {
+          for (
+            var o = [
+                "undefined" != typeof layer_staty_1 ? layer_staty_1 : null,
+                "undefined" != typeof layer_eez_map ? layer_eez_map : null,
+                "undefined" != typeof layer_capitals ? layer_capitals : null,
+                "undefined" != typeof layer_capitals_spheres ? layer_capitals_spheres : null,
+                "undefined" != typeof layer_centroids_map ? layer_centroids_map : null,
+                "undefined" != typeof layer_centroids_spheres_flags ? layer_centroids_spheres_flags : null,
+                "undefined" != typeof layer_coaty_1 ? layer_coaty_1 : null,
+                "undefined" != typeof layer_coaty_spheres ? layer_coaty_spheres : null,
+                "undefined" != typeof layer_earth_src ? layer_earth_src : null,
+                "undefined" != typeof window ? window.layer_staty_1 : null,
+                "undefined" != typeof window ? window.layer_eez_map : null,
+                "undefined" != typeof window ? window.layer_capitals : null,
+                "undefined" != typeof window ? window.layer_capitals_spheres : null,
+                "undefined" != typeof window ? window.layer_centroids_map : null,
+                "undefined" != typeof window ? window.layer_centroids_spheres_flags : null,
+                "undefined" != typeof window ? window.layer_coaty_1 : null,
+                "undefined" != typeof window ? window.layer_coaty_spheres : null,
+                "undefined" != typeof window ? window.layer_earth_src : null,
+              ],
+              l = 0;
+            l < o.length;
+            l++
+          )
+            if (window.rmCountriesNavData.isNavRoot(o[l])) return o[l];
+        } catch (e) {}
+        return null;
+      }),
+      (window.rmCountriesNavData.collectItems = function (e, t) {
+        var r = [];
+        try {
+          if (e && "function" == typeof e.collectNavItems) return e.collectNavItems(t);
+          if (!e || !e._layers) return r;
+          for (var a in e._layers)
+            if (Object.prototype.hasOwnProperty.call(e._layers, a)) {
+              var n = e._layers[a],
+                i = n && n.feature && n.feature.properties ? n.feature.properties : null,
+                o = window.rmCountriesNavData.pickId(i);
+              if (
+                o &&
+                (e._isEez || String((e.options && e.options.layerName) || "").trim().toLowerCase() === "layer_eez_map") &&
+                /^\s*(?:overlapping\s+claim|joint\s+regime)\b/i.test(String((i && i.name) || ""))
+              ) continue;
+              o &&
+                r.push({
+                  id: o,
+                  name: window.rmCountriesNavData.pickName(i),
+                  title: window.rmCountriesNavData.pickName(i),
+                  desc: window.rmCountriesNavData.pickDesc(i),
+                  src: window.rmCountriesNavData.itemSrc(i, t),
+                });
+            }
+          r.sort(function (e, t) {
+            var r = String(e && null != e.name ? e.name : "").toLowerCase(),
+              a = String(t && null != t.name ? t.name : "").toLowerCase();
+            if (r < a) return -1;
+            if (r > a) return 1;
+            var n = String(e && null != e.id ? e.id : ""),
+              i = String(t && null != t.id ? t.id : "");
+            return n < i ? -1 : n > i ? 1 : 0;
+          });
+        } catch (e) {}
+        return r;
+      }),
+      (window.rmCountriesNavData.findLayerById = function (e, t) {
+        try {
+          if (!(t = String(null == t ? "" : t).trim()) || !e) return null;
+          if ("function" == typeof e.findFeatureById && "function" == typeof e.openFeaturePopupById) {
+            var r = e.findFeatureById(t);
+            return r
+              ? {
+                  feature: r,
+                  _map: window.map || null,
+                  getPopup: function () {
+                    return !0;
+                  },
+                  getBounds: function () {
+                    var t = e.getFeatureCenter ? e.getFeatureCenter(r) : null,
+                      a =
+                        RMCore && RMCore.latLng
+                          ? RMCore.latLng((t && t.lat) || 0, (t && t.lon) || 0)
+                          : { lat: (t && t.lat) || 0, lng: (t && t.lon) || 0 };
+                    return {
+                      getCenter: function () {
+                        return a;
+                      },
+                    };
+                  },
+                  openPopup: function () {
+                    e.openFeaturePopupById(t);
+                  },
+                }
+              : null;
+          }
+          if (!e._layers) return null;
+          for (var a in e._layers)
+            if (Object.prototype.hasOwnProperty.call(e._layers, a)) {
+              var n = e._layers[a],
+                i = n && n.feature && n.feature.properties ? n.feature.properties : null,
+                o = window.rmCountriesNavData.pickId(i);
+              if (o && String(o) === t) return n;
+            }
+        } catch (e) {}
+        return null;
+      }),
+      (window.rmCountriesPopupNav = function (e, t) {
+        try {
+          if (((e = String(null == e ? "" : e).trim()), (t = t < 0 ? -1 : 1), !e)) return;
+          try {
+            var r =
+              window.rmCountriesNavData && window.rmCountriesNavData.getRootLayer
+                ? window.rmCountriesNavData.getRootLayer()
+                : null;
+            if (r && "function" == typeof r.collectNavItems && "function" == typeof r.openFeaturePopupById) {
+              for (var a = r.collectNavItems("img"), n = -1, i = 0; i < a.length; i++)
+                if (String(a[i] && a[i].id) === e) {
+                  n = i;
+                  break;
+                }
+              if (n >= 0 && a.length) {
+                var o = a[(n + t + a.length) % a.length],
+                  l = String((o && o.id) || "").trim();
+                if (l) return void r.openFeaturePopupById(l);
+              }
+            }
+          } catch (RMCore) {}
+          try {
+            if (
+              String(e).indexOf("city-") === 0 &&
+              window.layer_countries_globe &&
+              "function" == typeof window.layer_countries_globe._openCapitalPopupForFeature &&
+              document.querySelector(".rm-countries-globe-capital-popup")
+            ) {
+              var __cf = null;
+              var __cfa =
+                "undefined" != typeof json_cities && json_cities && json_cities.features ? json_cities.features : [];
+              var __cn = [];
+              for (var __ci = 0; __ci < __cfa.length; __ci++) {
+                var __cp = __cfa[__ci] && __cfa[__ci].properties ? __cfa[__ci].properties : {};
+                var __cid = String(__cp.id || __cp.name || "").trim();
+                if (__cid) __cn.push({ id: __cid, name: String(__cp.name || ""), feature: __cfa[__ci] });
+              }
+              __cn.sort(function (a, b) {
+                var an = a.name.toLowerCase(),
+                  bn = b.name.toLowerCase();
+                return an < bn ? -1 : an > bn ? 1 : 0;
+              });
+              var __ci2 = -1;
+              for (var __ci3 = 0; __ci3 < __cn.length; __ci3++) {
+                if (__cn[__ci3].id === e) {
+                  __ci2 = __ci3;
+                  break;
+                }
+              }
+              if (__ci2 >= 0 && __cn.length) {
+                var __cnx = __cn[(__ci2 + t + __cn.length) % __cn.length];
+                if (__cnx && __cnx.feature) {
+                  window.layer_countries_globe._openCapitalPopupForFeature(__cnx.feature);
+                  return;
+                }
+              }
+            }
+          } catch (__ecap) {}
+          function s(e) {
+            try {
+              var t =
+                e &&
+                ((null != e.id ? e.id : null) ||
+                  (null != e.s_id ? e.s_id : null) ||
+                  (null != e.code2 ? e.code2 : null) ||
+                  (null != e.iso2 ? e.iso2 : null) ||
+                  (null != e.iso_a2 ? e.iso_a2 : null) ||
+                  (null != e.code ? e.code : null));
+              return (
+                !(t = String(null == t ? "" : t).trim()) && e && null != e.name && (t = String(e.name || "").trim()),
+                t
+              );
+            } catch (e) {
+              return "";
+            }
+          }
+          function c(e) {
+            try {
+              return String(e && null != e.name ? e.name : "").trim();
+            } catch (e) {
+              return "";
+            }
+          }
+          var u = (function () {
+              function e(e) {
+                try {
+                  if (!e || !e._layers) return !1;
+                  var t = String((e.options && e.options.layerName) || "")
+                    .trim()
+                    .toLowerCase();
+                  if (
+                    "layer_staty_1" === t ||
+                    "layer_eez_map" === t ||
+                    "layer_capitals" === t ||
+                    "layer_capitals_spheres" === t ||
+                    "layer_centroids_map" === t ||
+                    "layer_centroids_spheres_flags" === t ||
+                    "layer_coaty_1" === t ||
+                    "layer_coaty_spheres" === t
+                  )
+                    return !0;
+                  for (var r in e._layers)
+                    if (Object.prototype.hasOwnProperty.call(e._layers, r)) {
+                      var a = e._layers[r];
+                      if (a && a.feature && a.feature.properties) return !0;
+                    }
+                } catch (e) {}
+                return !1;
+              }
+              try {
+                if (window.map && window.map._popup && window.map._popup._source) {
+                  var t = window.map._popup._source;
+                  try {
+                    if (t && t._eventParents)
+                      for (var r in t._eventParents)
+                        if (Object.prototype.hasOwnProperty.call(t._eventParents, r)) {
+                          var a = t._eventParents[r];
+                          if (e(a)) return a;
+                        }
+                  } catch (e) {}
+                }
+              } catch (e) {}
+              try {
+                for (
+                  var n = [
+                      "undefined" != typeof layer_staty_1 ? layer_staty_1 : null,
+                      "undefined" != typeof layer_eez_map ? layer_eez_map : null,
+                      "undefined" != typeof layer_capitals ? layer_capitals : null,
+                      "undefined" != typeof layer_capitals_spheres ? layer_capitals_spheres : null,
+                      "undefined" != typeof layer_centroids_map ? layer_centroids_map : null,
+                      "undefined" != typeof layer_centroids_spheres_flags ? layer_centroids_spheres_flags : null,
+                      "undefined" != typeof layer_coaty_1 ? layer_coaty_1 : null,
+                      "undefined" != typeof layer_coaty_spheres ? layer_coaty_spheres : null,
+                      "undefined" != typeof window ? window.layer_staty_1 : null,
+                      "undefined" != typeof window ? window.layer_eez_map : null,
+                      "undefined" != typeof window ? window.layer_capitals : null,
+                      "undefined" != typeof window ? window.layer_capitals_spheres : null,
+                      "undefined" != typeof window ? window.layer_centroids_map : null,
+                      "undefined" != typeof window ? window.layer_centroids_spheres_flags : null,
+                      "undefined" != typeof window ? window.layer_coaty_1 : null,
+                      "undefined" != typeof window ? window.layer_coaty_spheres : null,
+                    ],
+                    i = 0;
+                  i < n.length;
+                  i++
+                )
+                  if (e(n[i])) return n[i];
+              } catch (e) {}
+              return null;
+            })(),
+            p = (function (e) {
+              var t = [];
+              try {
+                if (!e || !e._layers) return t;
+                var isEez = !!e._isEez || String((e.options && e.options.layerName) || "").trim().toLowerCase() === "layer_eez_map";
+                for (var r in e._layers)
+                  if (Object.prototype.hasOwnProperty.call(e._layers, r)) {
+                    var a = e._layers[r],
+                      n = a && a.feature && a.feature.properties ? a.feature.properties : null,
+                      i = s(n);
+                    if (isEez && /^\s*(?:overlapping\s+claim|joint\s+regime)\b/i.test(String((n && n.name) || ""))) continue;
+                    i && !t.some(function (item) { return String(item.id) === String(i); }) && t.push({ id: i, name: c(n) });
+                  }
+                t.sort(function (e, t) {
+                  var r = String(e && null != e.name ? e.name : "").toLowerCase(),
+                    a = String(t && null != t.name ? t.name : "").toLowerCase();
+                  if (r < a) return -1;
+                  if (r > a) return 1;
+                  var n = String(e && null != e.id ? e.id : ""),
+                    i = String(t && null != t.id ? t.id : "");
+                  return n < i ? -1 : n > i ? 1 : 0;
+                });
+              } catch (e) {}
+              return t;
+            })(u);
+          if (!p || !p.length) return;
+          for (var d = -1, m = 0; m < p.length; m++)
+            if (String(p[m].id) === e) {
+              d = m;
+              break;
+            }
+          if (d < 0) return;
+          var f = (d + t + p.length) % p.length,
+            y = p[f];
+          (y && null != y.id) || (y = p[(f = (d + (t > 0 ? 1 : -1) + p.length) % p.length)]);
+          var g = String((y && y.id) || "").trim();
+          if (!g) return;
+          var v = (function (e, t) {
+            try {
+              if (!(t = String(null == t ? "" : t).trim())) return null;
+              if (!e || !e._layers) return null;
+              for (var r in e._layers)
+                if (Object.prototype.hasOwnProperty.call(e._layers, r)) {
+                  var a = e._layers[r],
+                    n = s(a && a.feature && a.feature.properties ? a.feature.properties : null);
+                  if (n && String(n) === t) return a;
+                }
+            } catch (e) {}
+            return null;
+          })(u, g);
+          if (!v) return;
+          try {
+            if (window.rmSelectLayer) window.rmSelectLayer(v);
+          } catch (_eSelectNav) {}
+          var h = window.map || null,
+            w = null;
+          try {
+            if (v && v.getLatLng) w = v.getLatLng();
+            else if (v && v.getBounds) w = rmNavigationPolygonAnchor(v);
+          } catch (k) {
+            w = null;
+          }
+          function _() {
+            try {
+              var _gDone = false;
+              try {
+                var _vp = v && v.feature && v.feature.properties ? v.feature.properties : {};
+                if (
+                  String(_vp.id || "").indexOf("city-") === 0 &&
+                  window.layer_earth_globe &&
+                  "function" == typeof window.layer_earth_globe._openCapitalPopupForFeature &&
+                  document.querySelector(".rm-countries-globe-capital-popup")
+                ) {
+                  var _cf = null;
+                  try {
+                    var _cfa =
+                      "undefined" != typeof json_cities && json_cities && json_cities.features
+                        ? json_cities.features
+                        : [];
+                    for (var _ci = 0; _ci < _cfa.length; _ci++) {
+                      if (String((_cfa[_ci] && _cfa[_ci].properties ? _cfa[_ci].properties : {}).id || "") === g) {
+                        _cf = _cfa[_ci];
+                        break;
+                      }
+                    }
+                  } catch (_ex) {}
+                  if (_cf) {
+                    window.layer_earth_globe._openCapitalPopupForFeature(_cf);
+                    _gDone = true;
+                  }
+                }
+              } catch (_eg) {}
+              if (!_gDone) {
+                if (v && v.__rmEnsurePopup)
+                  try {
+                    v.__rmEnsurePopup();
+                  } catch (e) {}
+                if (v && v.openPopup && w) v.openPopup(w);
+                else if (v && v.openPopup) v.openPopup();
+                else if (v && v._popup && h && w) {
+                  try {
+                    v._popup.setLatLng(w);
+                  } catch (e) {}
+                  v._popup.openOn(h);
+                }
+              }
+            } catch (e) {}
+            try {
+              !(function (e) {
+                try {
+                  var t = v && v.feature && v.feature.properties ? v.feature.properties : null,
+                    r = "";
+                  try {
+                    "function" == typeof window.rmSlugForFeature &&
+                      (r = String(window.rmSlugForFeature("countries", t) || "").trim());
+                  } catch (e) {
+                    r = "";
+                  }
+                  if (
+                    (!r && t && (r = String(t.slug || t.id || t.name || t.title || "").trim()),
+                    !(r = (function (e) {
+                      try {
+                        var t = String(null == e ? "" : e)
+                          .trim()
+                          .toLowerCase();
+                        if (!t) return "";
+                        try {
+                          t.normalize && (t = t.normalize("NFKD"));
+                        } catch (e) {}
+                        return (t = t.replace(/[\u0300-\u036f]/g, ""))
+                          .replace(/[^a-z0-9]+/g, "-")
+                          .replace(/^-+|-+$/g, "");
+                      } catch (e) {
+                        return "";
+                      }
+                    })(r)))
+                  )
+                    return;
+                  var a = null;
+                  try {
+                    a = new URLSearchParams(location.search || "");
+                  } catch (e) {
+                    a = new URLSearchParams();
+                  }
+                  try {
+                    a.set("z", String(h && h.getZoom ? h.getZoom() : 0));
+                  } catch (e) {}
+                  try {
+                    var n = e || (h && h.getCenter ? h.getCenter() : null);
+                    n && (a.set("lat", Number(n.lat).toFixed(6)), a.set("lng", Number(n.lng).toFixed(6)));
+                  } catch (e) {}
+                  var i = a.toString(),
+                    o = "/earth/" + encodeURIComponent(r) + (i ? "?" + i : "") + (location.hash || "");
+                  try {
+                    history.pushState(null, "", o);
+                  } catch (e) {}
+                } catch (e) {}
+              })(w);
+            } catch (e) {}
+          }
+          try {
+            h && h.closePopup && h.closePopup();
+          } catch (C) {}
+          try {
+            if (w && h && h.panTo) {
+              var S = !1,
+                b = function () {
+                  try {
+                    if (S) return;
+                    S = !0;
+                  } catch (e) {}
+                  _();
+                };
+              try {
+                h.once && h.once("moveend", b);
+              } catch (P) {}
+              try {
+                var navCenter = w;
+                if ((window.innerWidth || 0) <= 700) {
+                  var navZoom = h.getZoom ? h.getZoom() : 0;
+                  var navPoint = h.project(w, navZoom);
+                  navCenter = h.unproject(navPoint.add([0, 50]), navZoom);
+                }
+                h.panTo(navCenter);
+              } catch (N) {
+                b();
+              }
+              try {
+                setTimeout(b, 220);
+              } catch (j) {}
+            } else _();
+          } catch (x) {
+            _();
+          }
+        } catch (A) {}
+      }),
+      (window.rmSpacePopupNav = function (e, t, r) {
+        try {
+          if (
+            ("milkyway" ===
+              (e = String(e || "")
+                .trim()
+                .toLowerCase()) && (e = "milkyway"),
+            (t = String(null == t ? "" : t).trim()),
+            (r = r < 0 ? -1 : 1),
+            !e || !t)
+          )
+            return;
+          function a(e) {
+            try {
+              var t = e && (null != e.id ? e.id : null != e.seq ? e.seq : "");
+              return String(null == t ? "" : t).trim();
+            } catch (e) {
+              return "";
+            }
+          }
+          var n = (function () {
+            var t = [];
+            try {
+              if ("solar" === e) {
+                for (
+                  var r =
+                      "undefined" != typeof json_solar && json_solar && json_solar.features
+                        ? json_solar.features
+                        : "undefined" != typeof json_planet && json_planet && json_planet.features
+                          ? json_planet.features
+                          : [],
+                    n = 0;
+                  n < r.length;
+                  n++
+                ) {
+                  var i = a(r[n] && r[n].properties ? r[n].properties : {});
+                  i && t.push({ id: i, time: n });
+                }
+                return t;
+              }
+              if ("stars" === e) {
+                for (
+                  var o =
+                      "undefined" != typeof json_stars && json_stars && json_stars.features ? json_stars.features : [],
+                    l = 0;
+                  l < o.length;
+                  l++
+                ) {
+                  var s = a(o[l] && o[l].properties ? o[l].properties : {});
+                  s && t.push({ id: s, time: l });
+                }
+                return t;
+              }
+              if ("milkyway" === e) {
+                for (
+                  var c =
+                      "undefined" != typeof json_milkyway_0 && json_milkyway_0 && json_milkyway_0.features
+                        ? json_milkyway_0.features
+                        : "undefined" != typeof json_milkyway && json_milkyway && json_milkyway.features
+                          ? json_milkyway.features
+                          : [],
+                    u = 0;
+                  u < c.length;
+                  u++
+                ) {
+                  var p = a(c[u] && c[u].properties ? c[u].properties : {});
+                  p && t.push({ id: p, time: u });
+                }
+                return t;
+              }
+              if ("laniakea" === e) {
+                for (
+                  var d =
+                      "undefined" != typeof json_laniakea && json_laniakea && json_laniakea.features
+                        ? json_laniakea.features
+                        : [],
+                    m = 0;
+                  m < d.length;
+                  m++
+                ) {
+                  var f = a(d[m] && d[m].properties ? d[m].properties : {});
+                  f && t.push({ id: f, time: m });
+                }
+                return t;
+              }
+              if ("universe" === e) {
+                for (
+                  var uf =
+                      "undefined" != typeof json_universe && json_universe && json_universe.features
+                        ? json_universe.features
+                        : [],
+                    ui = 0;
+                  ui < uf.length;
+                  ui++
+                ) {
+                  var uj = a(uf[ui] && uf[ui].properties ? uf[ui].properties : {});
+                  uj && t.push({ id: uj, time: ui });
+                }
+                return t;
+              }
+              if ("localgroup" === e) {
+                for (
+                  var y =
+                      "undefined" != typeof json_localgroup && json_localgroup && json_localgroup.features
+                        ? json_localgroup.features
+                        : [],
+                    g = 0;
+                  g < y.length;
+                  g++
+                ) {
+                  var v = y[g] && y[g].properties ? y[g].properties : {},
+                    h = a(v);
+                  if (h) {
+                    var w = Number(v.distance_mly),
+                      _ = String(v.name || "");
+                    t.push({ id: h, time: isFinite(w) ? w : Number.POSITIVE_INFINITY, name: _ });
+                  }
+                }
+                return (
+                  t.sort(function (e, t) {
+                    var r = Number(e && e.time),
+                      a = Number(t && t.time);
+                    if (isFinite(r) && isFinite(a) && r !== a) return r - a;
+                    var n = String(e && null != e.name ? e.name : "").toLowerCase(),
+                      i = String(t && null != t.name ? t.name : "").toLowerCase();
+                    return n < i ? -1 : n > i ? 1 : 0;
+                  }),
+                  t
+                );
+              }
+              if ("earth" === e) {
+                var S = {},
+                  b = window.layer_earth || null;
+                return (
+                  b &&
+                    b.eachLayer &&
+                    b.eachLayer(function (e) {
+                      try {
+                        if (!e || !e.eachLayer) return;
+                        e.eachLayer(function (e) {
+                          try {
+                            if (!e || !e.eachLayer) return;
+                            e.eachLayer(function (e) {
+                              try {
+                                var r = e && e.feature && e.feature.properties ? e.feature.properties : {},
+                                  n = a(r);
+                                if (!n || S[n]) return;
+                                ((S[n] = 1), t.push({ id: n, name: String(r.name || "") }));
+                              } catch (e) {}
+                            });
+                          } catch (e) {}
+                        });
+                      } catch (e) {}
+                    }),
+                  t.sort(function (e, t) {
+                    var r = String(e && null != e.name ? e.name : "").toLowerCase(),
+                      a = String(t && null != t.name ? t.name : "").toLowerCase();
+                    if (r < a) return -1;
+                    if (r > a) return 1;
+                    var n = String(e && null != e.id ? e.id : ""),
+                      i = String(t && null != t.id ? t.id : "");
+                    return n < i ? -1 : n > i ? 1 : 0;
+                  }),
+                  t
+                );
+              }
+              if ("solar" === e || "mars" === e || "moon" === e) {
+                for (
+                  var RMCore =
+                      "solar" === e
+                        ? "undefined" != typeof json_solar && json_solar && json_solar.features
+                          ? json_solar.features
+                          : "undefined" != typeof json_planet && json_planet && json_planet.features
+                            ? json_planet.features
+                            : []
+                        : "moon" === e
+                          ? "undefined" != typeof json_moon && json_moon && json_moon.features
+                            ? json_moon.features
+                            : []
+                          : "undefined" != typeof json_mars && json_mars && json_mars.features
+                            ? json_mars.features
+                            : [],
+                    k = 0;
+                  k < RMCore.length;
+                  k++
+                ) {
+                  var C = RMCore[k] && RMCore[k].properties ? RMCore[k].properties : {},
+                    P = a(C);
+                  P && String(null != C.img ? C.img : "").trim() && t.push({ id: P, time: k });
+                }
+                return t;
+              }
+            } catch (e) {}
+            return t;
+          })();
+          if (!n || !n.length) return;
+          for (var i = -1, o = 0; o < n.length; o++)
+            if (String(n[o].id) === t) {
+              i = o;
+              break;
+            }
+          if (i < 0) return;
+          var l = r;
+          if ((("solar" !== e && "stars" !== e) || (l = -r), "milkyway" === e))
+            try {
+              for (
+                var s = -1,
+                  c = -1,
+                  u =
+                    "undefined" != typeof json_milkyway_0 && json_milkyway_0 && json_milkyway_0.features
+                      ? json_milkyway_0.features
+                      : "undefined" != typeof json_milkyway && json_milkyway && json_milkyway.features
+                        ? json_milkyway.features
+                        : [],
+                  p = 0;
+                p < u.length;
+                p++
+              ) {
+                var d = u[p] && u[p].properties ? u[p].properties : {},
+                  m = String(a(d) || "").toLowerCase(),
+                  f = String(d.name || "").toLowerCase();
+                if (
+                  (s < 0 && (-1 !== m.indexOf("earth") || -1 !== f.indexOf("earth") || "earth" === m) && (s = p),
+                  c < 0 &&
+                    (-1 !== m.indexOf("sag") ||
+                      -1 !== f.indexOf("sag") ||
+                      -1 !== m.indexOf("sgr") ||
+                      -1 !== f.indexOf("sgr")) &&
+                    (c = p),
+                  s >= 0 && c >= 0)
+                )
+                  break;
+              }
+              l = s >= 0 && c >= 0 ? (s < c ? (r < 0 ? 1 : -1) : r < 0 ? -1 : 1) : r < 0 ? 1 : -1;
+            } catch (S) {
+              l = r < 0 ? 1 : -1;
+            }
+          var y = (i + l + n.length) % n.length,
+            g = n[y];
+          (g && null != g.id) || (g = n[(y = (i + (r > 0 ? 1 : -1) + n.length) % n.length)]);
+          var v = String((g && g.id) || "").trim();
+          if (!v) return;
+          try {
+            if (
+              "moon" === e &&
+              window.layer_moon_globe &&
+              window.map &&
+              window.map.hasLayer &&
+              window.map.hasLayer(window.layer_moon_globe) &&
+              "function" == typeof window.layer_moon_globe.openFeaturePopupById
+            )
+              return void window.layer_moon_globe.openFeaturePopupById(v);
+          } catch (b) {}
+          var h = (function (t) {
+            function r(e) {
+              var r = null;
+              try {
+                !(function e(a) {
+                  try {
+                    if (!a || r) return;
+                    var n = (function (e) {
+                      try {
+                        var t = e && (null != e.id ? e.id : null != e.seq ? e.seq : "");
+                        return String(null == t ? "" : t).trim();
+                      } catch (e) {
+                        return "";
+                      }
+                    })((a && a.feature && a.feature.properties ? a.feature.properties : null) || {});
+                    if (n && n === t) return void (r = a);
+                    a.eachLayer &&
+                      a.eachLayer(function (t) {
+                        try {
+                          if (r) return;
+                          e(t);
+                        } catch (e) {}
+                      });
+                  } catch (e) {}
+                })(e);
+              } catch (e) {}
+              return r;
+            }
+            var a = null;
+            if ("moon" === e) {
+              var n = window.layer_moon_types || null;
+              if (n) for (var i in n) if (Object.prototype.hasOwnProperty.call(n, i) && (a = r(n[i]))) break;
+              !a && window.layer_moon && window.layer_moon.eachLayer && (a = r(window.layer_moon));
+            } else if ("mars" === e) {
+              var o = window.layer_mars_types || null;
+              if (o) for (var l in o) if (Object.prototype.hasOwnProperty.call(o, l) && (a = r(o[l]))) break;
+              !a && window.layer_mars && window.layer_mars.eachLayer && (a = r(window.layer_mars));
+            } else if ("solar" === e) window.layer_balls && (a = r(window.layer_balls));
+            else if ("stars" === e) window.layer_stars && (a = r(window.layer_stars));
+            else if ("milkyway" === e) window.layer_milkyway_0 && (a = r(window.layer_milkyway_0));
+            else if ("localgroup" === e) window.layer_localgroup && (a = r(window.layer_localgroup));
+            else if ("laniakea" === e) window.layer_laniakea && (a = r(window.layer_laniakea));
+            else if ("universe" === e) window.layer_universe && (a = r(window.layer_universe));
+            else if ("earth" === e) {
+              var s = window.layer_earth_types || null;
+              if (s) for (var c in s) if (Object.prototype.hasOwnProperty.call(s, c) && (a = r(s[c]))) break;
+              !a && window.layer_earth && window.layer_earth.eachLayer && (a = r(window.layer_earth));
+            }
+            return a;
+          })(v);
+          if (!h) return;
+          var w = window.map || null;
+          try {
+            w && w.closePopup && w.closePopup();
+          } catch (RMCore) {}
+          var _ = null;
+          try {
+            h && h.getLatLng && (_ = h.getLatLng());
+          } catch (k) {}
+          try {
+            !_ && h && h.getBounds && (_ = rmNavigationPolygonAnchor(h));
+          } catch (C) {}
+          try {
+            (window.innerWidth || 0) <= 700 && _ && w && w.panTo && w.panTo(_);
+          } catch (P) {}
+          try {
+            if (h && h.__rmEnsurePopup) h.__rmEnsurePopup();
+            
+            if (h && h.openPopup) h.openPopup();
+            else if (h && h._popup && w && _) {
+              try {
+                h._popup.setLatLng(_);
+              } catch (N) {}
+              h._popup.openOn(w);
+            }
+          } catch (j) {}
+        } catch (x) {}
+      }),
+      (function () {
+        try {
+          if (window.__rmPopArrowDelegationInstalled) return;
+          ((window.__rmPopArrowDelegationInstalled = !0),
+            document.addEventListener(
+              "click",
+              function (e) {
+                try {
+                  var t = e && e.target ? e.target : null;
+                  if (!t) return;
+                  var r = t.closest ? t.closest("button.rm-pop-arrow[data-rm-dir]") : null;
+                  if (!r) return;
+                  if (e.isTrusted && Date.now() < (window.__rmArrowHoldClickUntil || 0)) {
+                    e.preventDefault(); e.stopImmediatePropagation(); return;
+                  }
+                  try {
+                    (e.preventDefault(), e.stopPropagation());
+                  } catch (e) {}
+                  var a = 0;
+                  try {
+                    a = parseInt(String(r.getAttribute("data-rm-dir") || "0"), 10) || 0;
+                  } catch (e) {
+                    a = 0;
+                  }
+                  if (!a) return;
+                  var n = r.closest ? r.closest(".pop-wrap") : null,
+                    i = n && n.getAttribute ? String(n.getAttribute("data-rm-space") || "").trim() : "";
+                  "milkyway" === String(i).toLowerCase() && (i = "milkyway");
+                  var o =
+                      n && n.getAttribute
+                        ? String(n.getAttribute("data-rm-nav") || "")
+                            .trim()
+                            .toLowerCase()
+                        : "",
+                    l = n && n.getAttribute ? String(n.getAttribute("data-rm-id") || "").trim() : "";
+                  try {
+                    if (!l && n && n.id) {
+                      var s = String(n.id || "")
+                        .trim()
+                        .match(/^country-([a-z]{2})$/i);
+                      s && s[1] && (l = String(s[1]).toUpperCase());
+                    }
+                  } catch (e) {}
+                  try {
+                    if ((!i || !l || !o) && window.map && window.map._popup && window.map._popup._source) {
+                      var c = window.map._popup._source,
+                        u = c && c.feature && c.feature.properties ? c.feature.properties : null;
+                      if (
+                        (!i && u && u.__rm_space && (i = String(u.__rm_space || "").trim()),
+                        !o &&
+                          u &&
+                          u.__rm_nav &&
+                          (o = String(u.__rm_nav || "")
+                            .trim()
+                            .toLowerCase()),
+                        !l && u)
+                      ) {
+                        var p =
+                          null != u.id
+                            ? u.id
+                            : null != u.s_id
+                              ? u.s_id
+                              : null != u.seq
+                                ? u.seq
+                                : null != u.code2
+                                  ? u.code2
+                                  : null != u.iso2
+                                    ? u.iso2
+                                    : "";
+                        l = String(null == p ? "" : p).trim();
+                      }
+                    }
+                  } catch (e) {}
+                  if (!l) return;
+                  if (("milkyway" === String(i).toLowerCase() && (i = "milkyway"), !i && "countries" !== o)) return;
+                  if (window.rmFlashPopupArrow) window.rmFlashPopupArrow(a);
+                  i
+                    ? window.rmSpacePopupNav && window.rmSpacePopupNav(i, l, a)
+                    : window.rmCountriesPopupNav && window.rmCountriesPopupNav(l, a);
+                } catch (e) {}
+              },
+              !0,
+            ));
+          try {
+            window.__rmPopArrowKeyInstalled ||
+              ((window.__rmPopArrowKeyInstalled = !0),
+              document.addEventListener(
+                "keydown",
+                function (e) {
+                  try {
+                    if (!e) return;
+                    try {
+                      if (
+                        document.body &&
+                        document.body.classList &&
+                        document.body.classList.contains("rm-lightbox-open")
+                      )
+                        return;
+                      if (document.querySelector && document.querySelector(".rm-lightbox")) return;
+                    } catch (e) {}
+                    if ("ArrowLeft" !== e.key && "ArrowRight" !== e.key) return;
+                    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+                    try {
+                      var t = e.target || null;
+                      if (t) {
+                        var r = (t.tagName || "").toUpperCase();
+                        if ("INPUT" === r || "TEXTAREA" === r || "SELECT" === r) return;
+                        if (t.isContentEditable) return;
+                      }
+                    } catch (e) {}
+                    var a = null;
+                    try {
+                      a =
+                        document.querySelector(".mm-popup .pop-wrap[data-rm-id]") ||
+                        document.querySelector(".pop-wrap[data-rm-id]");
+                    } catch (e) {
+                      a = null;
+                    }
+                    if (!a) return;
+                    var n = null;
+                    try {
+                      n = a.querySelector ? a.querySelector(".rm-pop-arrows") : null;
+                    } catch (e) {
+                      n = null;
+                    }
+                    if (!n) return;
+                    var i = "",
+                      o = "",
+                      l = "";
+                    try {
+                      i = String(a.getAttribute("data-rm-space") || "").trim();
+                    } catch (e) {
+                      i = "";
+                    }
+                    try {
+                      o = String(a.getAttribute("data-rm-nav") || "")
+                        .trim()
+                        .toLowerCase();
+                    } catch (e) {
+                      o = "";
+                    }
+                    try {
+                      l = String(a.getAttribute("data-rm-id") || "").trim();
+                    } catch (e) {
+                      l = "";
+                    }
+                    if (("milkyway" === String(i).toLowerCase() && (i = "milkyway"), !l)) return;
+                    if (!i && "countries" !== o) return;
+                    var s = "ArrowLeft" === e.key ? -1 : 1;
+                    if (window.rmFlashPopupArrow) window.rmFlashPopupArrow(s);
+                    try {
+                      e.preventDefault();
+                    } catch (e) {}
+                    try {
+                      e.stopPropagation();
+                    } catch (e) {}
+                    try {
+                      e.stopImmediatePropagation();
+                    } catch (e) {}
+                    try {
+                      i
+                        ? window.rmSpacePopupNav && window.rmSpacePopupNav(i, l, s)
+                        : "countries" === o && window.rmCountriesPopupNav && window.rmCountriesPopupNav(l, s);
+                    } catch (e) {}
+                  } catch (e) {}
+                },
+                !0,
+              ));
+          } catch (e) {}
+        } catch (e) {}
+      })(),
+      (window.rmSetLightboxDesc = function (e) {
+        try {
+          var t = document.querySelector(".rm-lightbox");
+          if (!t) return;
+          var r = t.querySelector(".lb-frame") || t,
+            a = t.querySelector(".lb-desc");
+          a ||
+            (((a = document.createElement("div")).className = "lb-desc"), (a.style.display = "none"), r.appendChild(a));
+          var n = String(e || "").trim();
+          if (!n) return;
+          try {
+            var i = document.createElement("textarea");
+            ((i.innerHTML = n), (n = i.value));
+          } catch (e) {}
+          ((a.innerHTML = n), (a.style.display = ""));
+        } catch (e) {}
+      }),
+      map.on("popupopen", function (t) {
+        var r =
+          (t && t.popup && (t.popup.getElement ? t.popup.getElement() : null)) ||
+          (t && t.popup && t.popup._container) ||
+          null;
+        if (r) {
+          try {
+            var a = (f = t && t.popup ? t.popup : null) && f._source ? f._source : null,
+              n = null;
+            try {
+              a &&
+                a.feature &&
+                a.feature.properties &&
+                null != a.feature.properties.type &&
+                (n = String(a.feature.properties.type || "").trim());
+            } catch (e) {
+              n = null;
+            }
+            var i = "";
+            n &&
+              (i = String(n)
+                .toLowerCase()
+                .replace(/[^a-z0-9]+/g, "-")
+                .replace(/^-+|-+$/g, ""));
+            try {
+              var o = r.__rmTypeClass || "";
+              (o && r.classList.remove(o), (r.__rmTypeClass = ""), i && (r.classList.add(i), (r.__rmTypeClass = i)));
+            } catch (e) {}
+          } catch (e) {}
+          try {
+            window.rmUiOnPopupOpen && window.rmUiOnPopupOpen(r, t && t.popup);
+          } catch (e) {}
+          try {
+            var l = r.querySelector ? r.querySelector(".pop-wrap") : null,
+              s = l && l.getAttribute ? String(l.getAttribute("data-rm-space") || "").trim() : "";
+            "milkyway" === String(s).toLowerCase() && (s = "milkyway");
+            var c =
+                l && l.getAttribute
+                  ? String(l.getAttribute("data-rm-nav") || "")
+                      .trim()
+                      .toLowerCase()
+                  : "",
+              u = l && l.getAttribute ? String(l.getAttribute("data-rm-id") || "").trim() : "",
+              p = r.querySelector ? r.querySelector(".rm-pop-arrows") : null;
+            if (p && u && (s || "countries" === c))
+              for (
+                var d = p.querySelectorAll ? p.querySelectorAll("button[data-rm-dir]") : [], m = 0;
+                m < (d ? d.length : 0);
+                m++
+              )
+                (function (e) {
+                  try {
+                    if (!e || e.__rmBound) return;
+                    ((e.__rmBound = !0),
+                      e.addEventListener(
+                        "click",
+                        function (t) {
+                          try {
+                            t && (t.preventDefault(), t.stopPropagation());
+                          } catch (e) {}
+                          var r = 0;
+                          try {
+                            r = parseInt(String(e.getAttribute("data-rm-dir") || "0"), 10) || 0;
+                          } catch (e) {
+                            r = 0;
+                          }
+                          if (r)
+                            try {
+                              s
+                                ? window.rmSpacePopupNav && window.rmSpacePopupNav(s, u, r)
+                                : "countries" === c && window.rmCountriesPopupNav && window.rmCountriesPopupNav(u, r);
+                            } catch (e) {}
+                        },
+                        { passive: !1 },
+                      ),
+                      e.addEventListener(
+                        "mousedown",
+                        function (e) {
+                          try {
+                            e && (e.preventDefault(), e.stopPropagation());
+                          } catch (e) {}
+                        },
+                        { passive: !1 },
+                      ),
+                      e.addEventListener(
+                        "touchend",
+                        function (e) {
+                          try {
+                            e && (e.preventDefault(), e.stopPropagation());
+                          } catch (e) {}
+                        },
+                        { passive: !1 },
+                      ));
+                  } catch (e) {}
+                })(d[m]);
+          } catch (e) {}
+          var f = t && t.popup ? t.popup : null;
+          try {
+            (setTimeout(w, 0), setTimeout(w, 120), setTimeout(w, 400));
+          } catch (e) {}
+          try {
+            r.__rmCenterToken = Date.now();
+          } catch (e) {}
+          requestAnimationFrame(function () {
+            e(r, { token: r.__rmCenterToken, attempt: 0 });
+          });
+          var y = 0,
+            g = null;
+          try {
+            "undefined" != typeof ResizeObserver &&
+              (g = new ResizeObserver(function () {
+                _();
+              })).observe(r);
+          } catch (e) {
+            g = null;
+          }
+          if (!g)
+            try {
+              for (var v = r.querySelectorAll("img"), h = 0; h < v.length; h++)
+                v[h].complete ||
+                  v[h].addEventListener(
+                    "load",
+                    function () {
+                      _();
+                    },
+                    { once: !0 },
+                  );
+            } catch (e) {}
+          setTimeout(function () {
+            try {
+              g && g.disconnect();
+            } catch (e) {}
+          }, 1800);
+        }
+        function w() {
+          try {
+            f && f.update && f.update();
+          } catch (e) {}
+        }
+        function _() {
+          (clearTimeout(y),
+            (y = setTimeout(function () {
+              try {
+                w();
+              } catch (e) {}
+              e(r, { token: r.__rmCenterToken, attempt: 0 });
+            }, 120)));
+        }
+      }));
+  })(),
+  (function () {
+    var bodyClasses = ["rm-earth-point-selected", "rm-earth-point-selected-capital", "rm-earth-point-selected-flag", "rm-earth-point-selected-coat"];
+    var selectedType = "";
+    var selectedSrc = "";
+    var zooming = false;
+    var syncPending = false;
+    var mapPointerStart = null;
+    var mapPointerDragged = false;
+    function typeOf(el) {
+      if (!el) return "";
+      if (el.classList && el.classList.contains("rm-countries-globe-capital")) return "capital";
+      if (el.classList && el.classList.contains("rm-countries-globe-flag")) return "flag";
+      if (el.classList && el.classList.contains("rm-countries-globe-coat")) return "coat";
+      var src = el.getAttribute ? el.getAttribute("src") || "" : "";
+      if (src.indexOf("markers/flags/") !== -1) return "flag";
+      if (src.indexOf("markers/coats/") !== -1) return "coat";
+      if (/markers\/gold\.svg(?:[?#]|$)/i.test(src)) return "capital";
+      return "";
+    }
+    function targetOf(node) {
+      if (!node || !node.closest) return null;
+      var el = node.closest("img.mm-marker-icon,.rm-countries-globe-capital,.rm-countries-globe-flag,.rm-countries-globe-coat");
+      return typeOf(el) ? el : null;
+    }
+    function iconSrc(el) {
+      try {
+        var img = el && el.matches && el.matches("img") ? el : el && el.querySelector ? el.querySelector("img") : null;
+        return String((img && img.getAttribute("src")) || "").split(/[?#]/)[0];
+      } catch (_e) {}
+      return "";
+    }
+    function clear(keepIdentity) {
+      document.querySelectorAll(".rm-earth-point-icon.rm-selected,.rm-earth-point-icon.rm-hovered").forEach(function (el) {
+        el.classList.remove("rm-earth-point-icon", "rm-selected", "rm-hovered");
+      });
+      if (document.body) bodyClasses.forEach(function (name) { document.body.classList.remove(name); });
+      if (!keepIdentity) {
+        selectedType = "";
+        selectedSrc = "";
+      }
+    }
+    function select(el, forcedType) {
+      var type = forcedType || typeOf(el);
+      if (!el || !type) return false;
+      clear(true);
+      selectedType = type;
+      selectedSrc = iconSrc(el);
+      el.classList.add("rm-earth-point-icon", "rm-selected");
+      if (document.body) document.body.classList.add("rm-earth-point-selected", "rm-earth-point-selected-" + type);
+      return true;
+    }
+    function sync() {
+      syncPending = false;
+      if (!selectedType) return false;
+      var el = null;
+      try {
+        if (window.map && map._popup && map._popup._source && typeOf(map._popup._source._icon) === selectedType)
+          el = map._popup._source._icon;
+      } catch (_ePopupSource) {}
+      if (!el && selectedSrc && selectedType !== "capital") {
+        document.querySelectorAll("img.mm-marker-icon,.rm-countries-globe-icon img").forEach(function (img) {
+          if (!el && iconSrc(img) === selectedSrc) el = targetOf(img) || img;
+        });
+      }
+      if (el) return select(el, selectedType);
+      return false;
+    }
+    function syncSoon() {
+      if (syncPending || !selectedType) return;
+      syncPending = true;
+      requestAnimationFrame(function () {
+        sync();
+        setTimeout(sync, 80);
+      });
+    }
+    window.rmEarthPointSelection = { clear: clear, select: select, sync: syncSoon, typeOf: typeOf };
+    document.addEventListener("pointerdown", function (ev) {
+      try {
+        if (!ev.target || !ev.target.closest || !ev.target.closest("#map")) return;
+        if (ev.target.closest(".mm-popup,.rm-countries-globe-popup,.mm-control")) return;
+        mapPointerStart = { x: Number(ev.clientX), y: Number(ev.clientY) };
+        mapPointerDragged = false;
+      } catch (_ePointerDown) {}
+    }, true);
+    document.addEventListener("pointermove", function (ev) {
+      if (!mapPointerStart) return;
+      if (Math.abs(Number(ev.clientX) - mapPointerStart.x) + Math.abs(Number(ev.clientY) - mapPointerStart.y) > 6)
+        mapPointerDragged = true;
+    }, true);
+    document.addEventListener("pointerup", function () {
+      mapPointerStart = null;
+      setTimeout(function () { mapPointerDragged = false; }, 0);
+    }, true);
+    document.addEventListener("pointerover", function (ev) {
+      var el = targetOf(ev.target);
+      if (el && !el.classList.contains("rm-selected")) el.classList.add("rm-earth-point-icon", "rm-hovered");
+    }, true);
+    document.addEventListener("pointerout", function (ev) {
+      var el = targetOf(ev.target);
+      if (el) el.classList.remove("rm-hovered");
+    }, true);
+    document.addEventListener("click", function (ev) {
+      /* The lightbox lives outside the popup, so closing it must not count as
+         a click on the map that would drop the selected point and its popup. */
+      try {
+        if (document.body && document.body.classList.contains("rm-lightbox-open")) return;
+        if (ev.target && ev.target.closest && ev.target.closest(".rm-lightbox")) return;
+      } catch (_eLightbox) {}
+      var el = targetOf(ev.target);
+      if (el) select(el);
+      else if (!(ev.target && ev.target.closest && ev.target.closest(".mm-popup,.rm-countries-globe-popup"))) {
+        if (mapPointerDragged) {
+          mapPointerDragged = false;
+          syncSoon();
+          return;
+        }
+        var pointWasSelected = !!selectedType;
+        if (pointWasSelected) {
+          try {
+            if (typeof map !== "undefined" && map && map.closePopup) map.closePopup();
+            else if (window.map && window.map.closePopup) window.map.closePopup();
+          } catch (_eCloseMapPopup) {}
+          try {
+            [window.layer_countries_globe, window.layer_eez_globe].forEach(function (layer) {
+              if (!layer || !layer._popup) return;
+              if (layer._closePopupAndUrl) layer._closePopupAndUrl();
+              else if (layer._closePopup) layer._closePopup();
+            });
+          } catch (_eCloseGlobePopup) {}
+        }
+        clear();
+      }
+    }, true);
+    function bindMap() {
+      if (!window.map || !map.on || map.__rmEarthPointSelectionBound) return false;
+      map.__rmEarthPointSelectionBound = true;
+      map.on("popupopen", function (ev) {
+        var source = ev && ev.popup ? ev.popup._source : null;
+        var icon = source && source._icon ? source._icon : null;
+        if (typeOf(icon)) select(icon);
+      });
+      map.on("zoomstart", function () { zooming = true; });
+      map.on("zoomanim", syncSoon);
+      map.on("zoomend", function () { zooming = false; syncSoon(); });
+      map.on("popupclose", function () { if (!zooming) clear(); });
+      if (map._popup && map._popup._source && typeOf(map._popup._source._icon)) select(map._popup._source._icon);
+      return true;
+    }
+    if (!bindMap()) {
+      var tries = 80;
+      var timer = setInterval(function () { if (bindMap() || --tries <= 0) clearInterval(timer); }, 100);
+    }
+    try {
+      new MutationObserver(function () { syncSoon(); }).observe(document.getElementById("map") || document.body, {
+        childList: true,
+        subtree: true,
+      });
+    } catch (_eObserver) {}
+  })());
+var selectedLayer = null,
+  hoverLayer = null;
+function rmNowVectorStyleFromParents(e) {
+  try {
+    if (!e || !e._eventParents) return;
+    for (var t in e._eventParents)
+      try {
+        e._eventParents[t].resetStyle(e);
+      } catch (e) {}
+  } catch (e) {}
+}
+function rmClearHover() {
+  try {
+    if (!hoverLayer) return;
+    if (selectedLayer === hoverLayer) return void (hoverLayer = null);
+    rmNowVectorStyleFromParents(hoverLayer);
+  } catch (e) {}
+  hoverLayer = null;
+}
+function hoverCountry(e) {
+  var t = hoverLayer;
+  hoverLayer = e.target;
+  try {
+    t && t !== hoverLayer && t !== selectedLayer && rmNowVectorStyleFromParents(t);
+  } catch (e) {}
+  selectedLayer !== hoverLayer &&
+    (hoverLayer
+      .setStyle({ color: "#FFC107", opacity: 1, weight: 5, lineCap: "round", lineJoin: "round" })
+      .bringToFront(),
+    selectedLayer && selectedLayer.bringToFront());
+}
+function resetHighlight(e) {
+  var t = e.target;
+  if (selectedLayer !== t) {
+    for (var r in t._eventParents) t._eventParents[r].resetStyle(t);
+    hoverLayer === t && (hoverLayer = null);
+  }
+}
+function rmIsCountryProxyDom(e, t) {
+  try {
+    for (; e; e = e.parentNode) if (e.__rmCountryProxyLayer === t) return !0;
+  } catch (e) {}
+  return !1;
+}
+function calculateSize(e) {
+  return { 0: 6, 1: 6, 2: 15, 3: 20, 4: 30, 5: 40, 6: 50, 7: 70, 8: 90, 9: 100, 10: 200 }[e] || 400;
+}
+function createCustomIcon(e, t) {
+  return RMCore.icon({ iconUrl: e, iconSize: [null, t], iconAnchor: [16, 0.5 * t] });
+}
+(!(function () {
+  var e = !1;
+  function t() {
+    try {
+      if (e) return;
+      if (!window.map || !window.map.on) return;
+      ((e = !0),
+        window.map.on("mousemove", function (e) {
+          try {
+            if (!hoverLayer || selectedLayer === hoverLayer) return;
+            var t = e && e.originalEvent ? e.originalEvent.target : null;
+            if (!t) return void rmClearHover();
+            if (hoverLayer._path && t === hoverLayer._path) return;
+            if (rmIsCountryProxyDom(t, hoverLayer)) return;
+            rmClearHover();
+          } catch (e) {}
+        }),
+        window.map.on("mouseout", function () {
+          try {
+            rmClearHover();
+          } catch (e) {}
+        }));
+    } catch (e) {}
+  }
+  try {
+    t();
+    var r = 0,
+      a = setInterval(function () {
+        (r++, t(), (e || r > 40) && clearInterval(a));
+      }, 100);
+  } catch (e) {}
+})(),
+  (function () {
+    function e(e) {
+      try {
+        return String(null == e ? "" : e)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      } catch (t) {
+        return String(null == e ? "" : e);
+      }
+    }
+    function t(e) {
+      try {
+        return String(e || "")
+          .replace(/^https?:\/\/(www\.)?/i, "")
+          .replace(/\/$/, "");
+      } catch (t) {
+        return String(e || "");
+      }
+    }
+    function r(e) {
+      try {
+        if (null == e || "" === e) return "";
+        var t = "number" == typeof e ? e : String(e).match(/^-?\d+(?:\.\d+)?$/) ? parseFloat(e) : null;
+        return null != t && isFinite(t)
+          ? "undefined" != typeof window && "function" == typeof window.formatNumber
+            ? window.formatNumber(t)
+            : t.toLocaleString("en-US")
+          : String(e);
+      } catch (t) {
+        return String(null == e ? "" : e);
+      }
+    }
+    var a = [
+        "date",
+        "country",
+        "type",
+        "year",
+        "capital",
+        "code2",
+        "code3",
+        "size",
+        "galaxies",
+        "mass",
+        "area",
+        "population",
+        "eez",
+        "areaeez",
+        "web",
+        "web_text",
+      ],
+      n = {
+        desc: "",
+        img: "",
+        web: "Web",
+        flag: "Flag",
+        coat: "Coat",
+        capital: "Capital",
+        country: "Country",
+        code2: "Code2",
+        code3: "Code3",
+        type: "Type",
+        size: "Size",
+        galaxies: "Galaxies",
+        mass: "Mass",
+        area: "Area",
+        population: "Population",
+        eez: "Exclusive Economic Zone",
+        areaeez: "Exclusive Economic Zone area",
+        date: "Date",
+        year: "Year",
+      },
+      i = { area: " km²", eez: " km²", areaeez: " km²" };
+    function o(e) {
+      try {
+        return String(null == e ? "" : e).replace(
+          /(^|[^A-Za-z0-9])(~?-?\d+(?:\.\d+)?)(?=([^A-Za-z0-9]|$))/g,
+          function (e, t, a) {
+            var n = String(a || "").replace(/^~/, "");
+            if (!/^-?\d+(?:\.\d+)?$/.test(n)) return e;
+            var i = r(n);
+            return t + ("~" === String(a).charAt(0) ? "~" : "") + i;
+          },
+        );
+      } catch (t) {
+        return String(null == e ? "" : e);
+      }
+    }
+    window.rmUniversalPopupHtml = function (l) {
+      var s = e(null != (l = l || {}).name ? String(l.name) : ""),
+        c = (null != l.type ? String(l.type) : "").trim().toLowerCase();
+      function u(t) {
+        var r,
+          a = "",
+          n = "";
+        try {
+          a =
+            null != l.id
+              ? String(l.id)
+              : null != l.s_id
+                ? String(l.s_id)
+                : null != l.seq
+                  ? String(l.seq)
+                  : null != l.code2
+                    ? String(l.code2)
+                    : null != l.iso2
+                      ? String(l.iso2)
+                      : "";
+        } catch (e) {
+          a = "";
+        }
+        a = String(a || "").trim();
+        try {
+          n = null != l.__rm_desc_full ? String(l.__rm_desc_full) : null != l.desc ? String(l.desc) : "";
+        } catch (e) {
+          n = "";
+        }
+        return (
+          (n = String(n || "").trim()),
+          '<div class="pop-wrap"' +
+            (l && l.__rm_space ? ' data-rm-space="' + e(String(l.__rm_space)) + '"' : "") +
+            (l && l.__rm_nav ? ' data-rm-nav="' + e(String(l.__rm_nav)) + '"' : "") +
+            (c ? ' data-rm-type="' + e(c) + '"' : "") +
+            (a ? ' data-rm-id="' + e(a) + '"' : "") +
+            (n ? ' data-rm-desc="' + e(((r = n), String(null == r ? "" : r).replace(/'/g, "&#39;"))) + '"' : "") +
+            '><div class="rm-pop">' +
+            t +
+            (l &&
+            ((l.__rm_space && String(l.__rm_space).toLowerCase()) ||
+              "countries" === String(l.__rm_nav || "").toLowerCase())
+              ? '<div class="arrows rm-pop-arrows" aria-hidden="false">' +
+                (l.__rm_skip_nav_arrows
+                  ? ""
+                  : '<button type="button" class="rm-pop-arrow rm-pop-prev" data-rm-dir="-1" aria-label="Previous">‹</button><button type="button" class="rm-pop-arrow rm-pop-next" data-rm-dir="1" aria-label="Next">›</button>') +
+                "</div>"
+              : "") +
+            "</div></div>"
+        );
+      }
+      function p(e, t, r) {
+        var a = '<div class="rm-pop-main"><div class="rm-pop-col rm-pop-col-text">' + (t = t || "") + "</div>";
+        return (
+          (r = r || "") && (a += '<div class="rm-pop-col rm-pop-col-media">' + r + "</div>"),
+          ((e = e || "") ? '<div class="rm-pop-head">' + e + "</div>" : "") + a + "</div>"
+        );
+      }
+      function d(t) {
+        if (!t) return "";
+        var r = e(String(t).trim().toLowerCase()),
+          a = "markers/flags/" + r + ("flag" === c ? ".svg" : ".png");
+        return (
+          '<img class="rm-pop-flag" data-rm-kind="flag" data-rm-full="' +
+          e("markers/flags/" + r + ".svg") +
+          '" src="' +
+          a +
+          '" alt="" loading="lazy">'
+        );
+      }
+      function m(t) {
+        if (!t) return "";
+        var r = e(String(t).trim().toLowerCase()),
+          a = "markers/coats/" + r + ("coat" === c ? ".svg" : ".png");
+        return (
+          '<img class="rm-pop-coat" data-rm-kind="coat" data-rm-full="' +
+          e("markers/coats/" + r + ".svg") +
+          '" src="' +
+          a +
+          '" alt="" loading="lazy">'
+        );
+      }
+      function f(e, t) {
+        var r = "",
+          a = d(e),
+          n = m(t);
+        return (
+          (r += '<div class="rm-pop-ident' + (a || n ? "" : " rm-pop-ident-empty") + '">'),
+          a && (r += a),
+          n && (r += n),
+          r + "</div>"
+        );
+      }
+      function y(t, r, a, n) {
+        if (!t) return "";
+        n =
+          String(n || "")
+            .trim()
+            .toLowerCase() || "img";
+        var i = a ? ' data-rm-full="' + e(String(a)) + '"' : "";
+        return (
+          '<img class="' +
+          (r || "rm-pop-img") +
+          '" data-rm-kind="' +
+          e(n) +
+          '" src="' +
+          e(String(t)) +
+          '"' +
+          i +
+          ' alt="" loading="lazy">'
+        );
+      }
+      function cityPhotoSlug(t) {
+        return String(t == null ? "" : t)
+          .trim()
+          .toLowerCase()
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .replace(/[’']/g, "")
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-+|-+$/g, "");
+      }
+      function g(t, r) {
+        if (!t) return "";
+        var a = r ? ' data-rm-full="' + e(String(r)) + '"' : "";
+        return (
+          '<img class="rm-pop-photo" data-rm-kind="img" src="' + e(String(t)) + '"' + a + ' alt="" loading="lazy">'
+        );
+      }
+      function countryPhoto(path, code) {
+        var full = String(path || "").trim();
+        if (full) {
+          if (full.indexOf("/") < 0) full = "images/countries/" + full;
+          var thumb = full.replace(/^images\/countries\//, "images/countries/thumbs/");
+          return g(thumb, full);
+        }
+        code = String(code || "").trim().toLowerCase();
+        return code ? g("images/countries/thumbs/" + e(code) + ".jpg", "images/countries/" + e(code) + ".jpg") : "";
+      }
+      function v(r, a, n, countryLabels) {
+        return (
+          (n = !1 !== n),
+          (r = (null != r ? String(r) : "").trim()),
+          (a = (null != a ? String(a) : "").trim()),
+          r || a
+            ? (n ? '<div class="official">Official links</div>' : "") +
+              '<div class="pop-links">' +
+              (a
+                ? '<a class="pop-link pop-link-tour" target="_blank" href="' +
+                  e(a) +
+                  '">' +
+                  (countryLabels ? '<span class="pop-link-label">Tourism website:</span>' : '<svg class="link-ico link-ico-tour" viewBox="0 0 24 24" aria-hidden="true"><path fill="#06b6d4" d="M12 2.2a7 7 0 0 0-7 7c0 5 7 12.6 7 12.6S19 14.2 19 9.2a7 7 0 0 0-7-7z"/><circle cx="12" cy="9.2" r="2.4" fill="#e0f2fe"/><path fill="#0ea5e9" d="M18.8 18.4l1.8 1.8-1.2 1.2-1.8-1.8z"/></svg>') +
+                  '<span class="pop-link-value">' +
+                  e(t(a)) +
+                  "</span></a>"
+                : "") +
+              (r
+                ? '<a class="pop-link pop-link-gov" target="_blank" href="' +
+                  e(r) +
+                  '">' +
+                  (countryLabels ? '<span class="pop-link-label">Government website:</span>' : '<svg class="link-ico link-ico-gov" viewBox="0 0 24 24" aria-hidden="true"><path fill="#f59e0b" d="M7.5 4.5h9l2.2 3.2v11.8H5.3V7.7z"/><path fill="#fff3c4" d="M9 8h6.2v1.8H9zm0 3.1h6.2v1.8H9zm0 3.1h4.2V16H9z"/><path fill="#b45309" d="M4 19.5h16v1.8H4z"/><path fill="#fde68a" d="M14.8 4.5l1.7-2h1.8l-1.9 2z"/></svg>') +
+                  '<span class="pop-link-value">' +
+                  e(t(r)) +
+                  "</span></a>"
+                : "") +
+              "</div>"
+            : ""
+        );
+      }
+      if ("flag" === c || "coat" === c) {
+        var h = "";
+        if ("flag" === c) {
+          if (l.flag) h += d(l.flag);
+          else if (l.code2) h += d(l.code2);
+          else if (l.img)
+            try {
+              var w = String(l.img)
+                .split("/")
+                .pop()
+                .replace(/\.[a-z0-9]+$/i, "");
+              w && (h += d(w));
+            } catch (Oe) {
+              h += y(l.img, "rm-pop-img");
+            }
+        } else if (l.coat) h += m(l.coat);
+        else if (l.flag) h += m(l.flag);
+        else if (l.code2) h += m(l.code2);
+        else if (l.img)
+          try {
+            var _ = String(l.img)
+              .split("/")
+              .pop()
+              .replace(/\.[a-z0-9]+$/i, "");
+            _ && (h += m(_));
+          } catch (De) {
+            h += y(l.img, "rm-pop-img");
+          }
+        var S = '<div class="pop-title"><b>' + s + "</b></div>",
+          b = "";
+        try {
+          b = (null != l.desc ? String(l.desc) : "").trim();
+        } catch (Te) {
+          b = "";
+        }
+        if (c === "flag" || b) {
+          var symbolData = c === "flag" ? window.json_flags : window.json_coats;
+          var symbolCode = c === "flag" ? l.flag : l.coat;
+          var symbolField = c === "flag" ? "s_flags" : "s_coats";
+          var symbolWiki = l.wiki;
+          if (!symbolWiki && symbolData) {
+            var symbolRecord = symbolData.features.find(function (feature) {
+              return feature.properties.id === l.id || (symbolCode && feature.properties[symbolField] === symbolCode);
+            });
+            symbolWiki = symbolRecord && symbolRecord.properties.wiki;
+          }
+          if (typeof symbolWiki === "string" && /^https:\/\/en\.wikipedia\.org\/wiki\/[^\s]+$/.test(symbolWiki)) {
+            var symbolLink = ' <a href="' + e(symbolWiki) + '" target="_blank" rel="noopener noreferrer">Wikipedia</a>';
+            b = /<\/p>\s*$/i.test(b) ? b.replace(/<\/p>(\s*)$/i, function (end) { return symbolLink + end; }) : b + symbolLink;
+          }
+        }
+        if (b) {
+          var RMCore = p(S, '<div class="pop-desc">' + b + "</div>", h);
+          return u((RMCore = RMCore.replace('<div class="rm-pop-main">', '<div class="rm-pop-main rm-pop-main-hasdesc">')));
+        }
+        return u(p(S, "", h));
+      }
+      var k =
+          '<svg class="info-ico info-ico-capital" viewBox="0 0 24 24" aria-hidden="true"><path fill="#2563eb" d="M12 2L2 8h20z"/><path fill="#3b82f6" d="M4 9.4h16v1.8H4zm1.6 2.8h2v6.2h-2zm3.6 0h2v6.2h-2zm3.6 0h2v6.2h-2zm3.6 0h2v6.2h-2z"/><path fill="#1d4ed8" d="M3 19.3h18v2H3z"/></svg>',
+        C =
+          '<svg class="info-ico info-ico-population" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7.7" r="3.2" fill="#42a5f5"/><circle cx="16.6" cy="9.1" r="2.6" fill="#ab47bc"/><path fill="#26a69a" d="M4.2 19c.6-3 3.1-4.9 6.3-4.9s5.6 1.9 6.1 4.9v.8H4.2z"/><path fill="#ff7043" d="M13.1 18.9c.3-2.2 2.1-3.8 4.6-3.8 1.1 0 2.2.3 3.1 1 .6.4 1 .9 1 1.7v2.1h-8.7z"/></svg>';
+      if ("country" === c || "a" === c) {
+        var P = null != l.population ? l.population : null,
+          N = null != l.capital ? l.capital : null,
+          j = null != l.area ? l.area : null,
+          x = (null != l.code2 ? String(l.code2) : "").trim().toLowerCase(),
+          A = (null != l.flag ? String(l.flag) : "").trim().toLowerCase(),
+          z = l.web,
+          O = l.web_text,
+          D =
+            '<svg class="info-ico info-ico-area" viewBox="0 0 24 24" aria-hidden="true"><path fill="#16a34a" d="M3 4.5l6-2 6 2 6-2v16l-6 2-6-2-6 2z"/><path fill="#dcfce7" d="M5 6.8l3.2-1v11.3L5 18.2zm5.2-1l3.6 1.2v11.1l-3.6-1.2zm5.6 1.2L19 5.9v11.3L15.8 18z"/><path fill="#15803d" d="M8.2 5.8h2v11.3h-2zm5.6 1.2h2V18h-2z"/></svg>',
+          T = "";
+        (null != N &&
+          "" !== String(N).trim() &&
+          (T +=
+            '<div class="pop-row pop-row-icon pop-row-capital"><span class="pop-row-label">Capital:</span><span class="pop-row-value">' +
+            e(String(N).trim()) +
+            "</span></div>"),
+          null != P &&
+            "" !== P &&
+            (T += '<div class="pop-row pop-row-icon pop-row-population"><span class="pop-row-label">Population:</span><span class="pop-row-value">' + e(r(P)) + "</span></div>"),
+          null != j &&
+            "" !== j &&
+            (T += '<div class="pop-row pop-row-icon pop-row-area"><span class="pop-row-label">Area:</span><span class="pop-row-value">' + e(r(j)) + " km²</span></div>"));
+        var F = '<div class="pop-title"><b>' + s + "</b></div>",
+          E = "";
+        ((E += f(A, l.coat || A)), (E += T));
+        var countrySummary = "";
+        try {
+          if (x === "at" && typeof window.rmCountryExplorerSummaryHtml === "function")
+            countrySummary = window.rmCountryExplorerSummaryHtml(l);
+        } catch (_countrySummaryError) {}
+        E += countrySummary;
+        E += v(z, O, !1, !0);
+        try {
+          var B = (null != l.desc ? String(l.desc) : "").trim();
+          var countryWikiUrl = String(l.wikipedia || "").trim();
+          if (B && /^https:\/\/(?:[a-z-]+\.)?wikipedia\.org\//i.test(countryWikiUrl)) {
+            var countryWikiLink = ' <a href="' + e(countryWikiUrl) + '" target="_blank" rel="noopener noreferrer">Wikipedia</a>';
+            B = /<\/p>\s*$/i.test(B) ? B.replace(/<\/p>(\s*)$/i, function (end) { return countryWikiLink + end; }) : B + countryWikiLink;
+          }
+          B && (E += '<div class="pop-desc">' + B + "</div>");
+        } catch (Fe) {}
+        var q = "",
+          countryExplorer = "";
+        try {
+          if (x === "at" && typeof window.rmCountryExplorerHtml === "function")
+            countryExplorer = window.rmCountryExplorerHtml(l);
+        } catch (_countryExplorerError) {}
+        return (
+          (q += countryPhoto(l.img, x)),
+          u(p(F, E, q) + countryExplorer)
+        );
+      }
+      if ("eez" === c) {
+        var I = (null != l.code2 ? String(l.code2) : "").trim().toLowerCase(),
+          M = null != l.area ? l.area : null,
+          R = null != l.eez ? l.eez : null,
+          U = null != l.areaeez ? l.areaeez : null,
+          H = null != l.population ? l.population : null,
+          K = null != l.capital ? l.capital : null,
+          V = (null != l.flag ? String(l.flag) : "").trim().toLowerCase(),
+          Z = l.web,
+          $ = l.web_text;
+        function G(e) {
+          try {
+            var t = "number" == typeof e ? e : parseFloat(String(e).replace(/,/g, ""));
+            return isFinite(t) ? t : 0;
+          } catch (e) {
+            return 0;
+          }
+        }
+        var J = null != M && "" !== M ? G(M) : 0,
+          Y = null != U && "" !== U ? G(U) : 0,
+          W = null != R && "" !== R ? G(R) : 0,
+          X = !1,
+          Q = 0;
+        (W > 0 ? ((X = !0), (Q = W)) : Y > 0 && (X = J > 0 && Y > J && (Q = Y - J) > 0),
+          (D =
+            '<svg class="info-ico info-ico-area" viewBox="0 0 24 24" aria-hidden="true"><path fill="#16a34a" d="M3 4.5l6-2 6 2 6-2v16l-6 2-6-2-6 2z"/><path fill="#dcfce7" d="M5 6.8l3.2-1v11.3L5 18.2zm5.2-1l3.6 1.2v11.1l-3.6-1.2zm5.6 1.2L19 5.9v11.3L15.8 18z"/><path fill="#15803d" d="M8.2 5.8h2v11.3h-2zm5.6 1.2h2V18h-2z"/></svg>'));
+        var ee = "";
+        (null != K &&
+          "" !== String(K).trim() &&
+          (ee +=
+            '<div class="pop-row pop-row-icon pop-row-capital"><span class="pop-row-label">Capital:</span><span class="pop-row-value">' +
+            e(String(K).trim()) +
+            "</span></div>"),
+          null != H &&
+            "" !== String(H).trim() &&
+            (ee += '<div class="pop-row pop-row-icon pop-row-population"><span class="pop-row-label">Population:</span><span class="pop-row-value">' + e(r(H)) + "</span></div>"),
+          J > 0 &&
+            (ee += '<div class="pop-row pop-row-icon pop-row-area"><span class="pop-row-label">Area:</span><span class="pop-row-value">' + e(r(J)) + " km²</span></div>"),
+          X &&
+            (ee +=
+              '<div class="pop-row pop-row-icon pop-row-areaeez"><span class="pop-row-label">Exclusive Economic Zone area:</span><span class="pop-row-value">' +
+              e(r(Q)) +
+              " km²</span></div>"));
+        var te = '<div class="pop-title"><b>' + s + "</b></div>",
+          re = "";
+        ((re += f(V, l.coat || V)), (re += ee), (re += v(Z, $, !1, !0)));
+        try {
+          var ae = (null != l.desc ? String(l.desc) : "").trim();
+          if (ae && W > 0) {
+            var eezWikiLink = ' <a href="https://en.wikipedia.org/wiki/Exclusive_economic_zone" target="_blank" rel="noopener noreferrer">Wikipedia</a>';
+            ae = /<\/p>\s*$/i.test(ae) ? ae.replace(/<\/p>(\s*)$/i, function (end) { return eezWikiLink + end; }) : ae + eezWikiLink;
+          }
+          ae && (re += '<div class="pop-desc">' + ae + "</div>");
+        } catch (Ee) {}
+        var ne = "";
+        return (
+          ne += countryPhoto(l.img, I),
+          u(p(te, re, ne))
+        );
+      }
+      if ("night" === c || "world-at-night" === c || "world at night" === c) {
+        var ie = (null != l.flag ? String(l.flag) : "").trim().toLowerCase(),
+          oe = (null != l.code2 ? String(l.code2) : "").trim().toLowerCase(),
+          le = l.web,
+          se = l.web_text,
+          ce = '<div class="pop-title"><b>' + s + "</b></div>",
+          ue = "";
+        ((ue += f(ie, l.coat || ie)),
+          (ue +=
+            v(le, se) +
+            (function (e) {
+              return e
+                ? '<a class="pop-link" href="https://en.wikipedia.org/wiki/' +
+                    encodeURIComponent(String(e).replace(/_/g, " ")) +
+                    '" target="_blank" rel="noopener"><img class="link-ico" src="css/images/wiki.svg"><span>en.wikipedia.org</span></a>'
+                : "";
+            })(s)));
+        var pe = "";
+        return (
+          l.img
+            ? (pe += y(l.img, "rm-pop-img"))
+            : oe && (pe += g("images/countries/thumbs/" + e(oe) + ".jpg", "images/countries/" + e(oe) + ".jpg")),
+          u(p(ce, ue, pe))
+        );
+      }
+      if ("capital" === c || "capitals" === c || "city" === c) {
+        var de = null != l.country ? String(l.country) : "",
+          me = null != l.population && "" !== l.population ? l.population : null,
+          fe = l.web,
+          ye = l.web_text,
+          ge = '<div class="pop-title"><b>' + s + "</b></div>",
+          ve = "",
+          photo = "";
+        null != me && (ve += '<div class="pop-row pop-row-capital-population"><span>Population: ' + e(r(me)) + "</span></div>");
+          try {
+            var cityDesc = (null != l.desc ? String(l.desc) : "").trim();
+            var cityWiki = l.wiki;
+            if (!cityWiki && window.json_cities) {
+              var cityRecord = window.json_cities.features.find(function (feature) {
+                return feature.properties.id === l.id || (feature.properties.name === l.name && feature.properties.country === l.country);
+              });
+              cityWiki = cityRecord && cityRecord.properties.wiki;
+            }
+            if (typeof cityWiki === "string" && /^https:\/\/en\.wikipedia\.org\/wiki\/[^\s]+$/.test(cityWiki)) {
+              var cityLink = ' <a href="' + e(cityWiki) + '" target="_blank" rel="noopener noreferrer">Wikipedia</a>';
+              cityDesc = /<\/p>\s*$/i.test(cityDesc) ? cityDesc.replace(/<\/p>(\s*)$/i, function (end) { return cityLink + end; }) : cityDesc + cityLink;
+            }
+            cityDesc && (ve += '<div class="pop-desc">' + cityDesc + "</div>");
+          } catch (cityDescError) {}
+        var he = "";
+        if (de && l.name) {
+          var photoName = cityPhotoSlug(l.name) + "-" + cityPhotoSlug(de) + ".jpg";
+          photo = g("images/cities/thumbs/" + photoName, "images/cities/" + photoName);
+        }
+        var countryFlag = "";
+        if (de && typeof rmCountryFeatureFromProps === "function") {
+          try {
+            var countryFeature = rmCountryFeatureFromProps({ name: de });
+            var countryProps = countryFeature && countryFeature.properties;
+            var countryFlagCode = String(countryProps && (countryProps.flag || countryProps.code2 || countryProps.iso_a2) || "").toLowerCase();
+            if (/^[a-z0-9-]{2,12}$/.test(countryFlagCode)) countryFlag = '<img class="pop-country-flag" src="markers/flags/' + countryFlagCode + '.png" alt="" aria-hidden="true" style="width:24px;height:16px;object-fit:cover;vertical-align:middle;border-radius:2px" onerror="this.remove()"> ';
+          } catch (countryFlagError) {}
+        }
+        return ((he += f("", "")), u(p(ge, (he += ve + v(fe, ye, !1, !0) + (de ? '<div class="pop-row pop-row-capital-country"><span>Country: ' + countryFlag + e(de) + "</span></div>" : "")), photo)));
+      }
+      var we = "";
+      function _e(a, l) {
+        if (null != l && "" !== (l = "string" == typeof l ? l.trim() : l) && !1 !== l) {
+          var s = n[a] || a,
+            c =
+              "date" === a
+                ? e(
+                    (function (e) {
+                      try {
+                        var t = String(null == e ? "" : e).trim();
+                        if (!t) return "";
+                        var r = t.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+                        if (!r) return t;
+                        var a = Number(r[1]),
+                          n = Number(r[2]),
+                          i = Number(r[3]);
+                        return !isFinite(a) || !isFinite(n) || !isFinite(i) || n < 1 || n > 12 || i < 1 || i > 31
+                          ? t
+                          : [
+                              "January",
+                              "February",
+                              "March",
+                              "April",
+                              "May",
+                              "June",
+                              "July",
+                              "August",
+                              "September",
+                              "October",
+                              "November",
+                              "December",
+                            ][n - 1] +
+                              " " +
+                              i +
+                              ", " +
+                              a;
+                      } catch (t) {
+                        return String(null == e ? "" : e);
+                      }
+                    })(l),
+                  )
+                : "area" === a ||
+                    "eez" === a ||
+                    "areaeez" === a ||
+                    "population" === a ||
+                    "radius_km" === a ||
+                    "gravity_ms2" === a ||
+                    "distance_ly" === a
+                  ? r(l) + (i[a] || "")
+                  : "size" === a
+                    ? e(o(l)) + (/\blight years?\b/i.test(String(l)) ? "" : " light years")
+                    : "galaxies" === a
+                      ? e(o(l))
+                      : "mass" === a
+                        ? e(o(String(l))) + (/\bSuns\b/i.test(String(l)) ? "" : " Suns")
+                        : e(String(l));
+          if ("web" !== a) we += '<div class="pop-row"><span>' + e(s) + ": " + c + "</span></div>";
+          else
+            try {
+              var u = String(l);
+              we +=
+                '<div class="pop-row"><span>' +
+                e(s) +
+                ': <a class="pop-link" target="_blank" href="' +
+                e(u) +
+                '">' +
+                e(t(u)) +
+                "</a></span></div>";
+            } catch (t) {
+              we += '<div class="pop-row"><span>' + e(s) + ": " + c + "</span></div>";
+            }
+        }
+      }
+      var Se = !1;
+      try {
+        var be = String(l.__rm_space || "").toLowerCase(),
+          Le = String(l.desc || "");
+        Se = ("solar" === be || "stars" === be || "milkyway" === be) && /(?:Distance|Size|Mass):/i.test(Le);
+      } catch (Be) {}
+      for (var ke = 0; ke < a.length; ke++) {
+        var Ce = a[ke];
+        "desc" !== Ce &&
+          "img" !== Ce &&
+          "flag" !== Ce &&
+          "coat" !== Ce &&
+          (("year" === Ce && null != l.date) ||
+            ((!Se || ("size" !== Ce && "mass" !== Ce)) && null != l[Ce] && _e(Ce, l[Ce])));
+      }
+      var Pe = "";
+      try {
+        (b = (null != l.desc ? String(l.desc) : "").trim()) && (Pe = '<div class="pop-desc">' + b + "</div>");
+      } catch (qe) {}
+      var Ne = '<div class="pop-title"><b>' + s + "</b></div>",
+        je = "";
+      try {
+        je += f(l.flag, l.coat);
+      } catch (Ie) {}
+      var isSpacePopup = /^(solar|stars|milkyway|moon|mars|localgroup|laniakea|universe)$/.test(String(l.__rm_space || "").toLowerCase());
+      je += isSpacePopup ? Pe + we : we + Pe;
+      var xe = "";
+      try {
+        if (l.img) {
+          var Ae = String(l.img),
+            ze = -1 !== Ae.indexOf("/") || -1 !== Ae.indexOf("\\") ? Ae : "images/space/" + Ae;
+          xe += g(
+            (function (e) {
+              try {
+                if (!(e = String(null == e ? "" : e).trim())) return "";
+                if (/^images\/space\/thumbs\//i.test(e)) return e;
+                if (/^images\/space\//i.test(e)) return e.replace(/^images\/space\//i, "images/space/thumbs/");
+                if (-1 === e.indexOf("/") && -1 === e.indexOf("\\")) return "images/space/thumbs/" + e;
+              } catch (e) {}
+              return String(null == e ? "" : e);
+            })(ze),
+            ze,
+          );
+        }
+      } catch (Me) {
+        xe = "";
+      }
+      return u(p(Ne, je, xe));
+    };
+  })(),
+  (function () {
+    function e(e) {
+      try {
+        var t = Number(e);
+        return isFinite(t) ? t.toFixed(6) : "";
+      } catch (e) {
+        return "";
+      }
+    }
+    function t(e) {
+      try {
+        if (!(e = String(e || ""))) return;
+        if (navigator && navigator.clipboard && "function" == typeof navigator.clipboard.writeText)
+          return void navigator.clipboard.writeText(e).catch(function () {});
+        var t = document.createElement("textarea");
+        ((t.value = e),
+          t.setAttribute("readonly", "readonly"),
+          (t.style.position = "fixed"),
+          (t.style.left = "-9999px"),
+          (t.style.top = "0"),
+          document.body.appendChild(t),
+          t.select());
+        try {
+          document.execCommand("copy");
+        } catch (e) {}
+        document.body.removeChild(t);
+      } catch (e) {}
+    }
+    var r = null,
+      a = null,
+      n = null,
+      i = null,
+      o = null,
+      l = "",
+      s = null,
+      c = !1;
+    function u() {
+      try {
+        if (!(c && r && s && map && "function" == typeof map.latLngToContainerPoint)) return;
+        var e = map.latLngToContainerPoint(s),
+          t = e.x,
+          a = e.y;
+        ((r.style.left = Math.round(t) + "px"), (r.style.top = Math.round(a) + "px"));
+      } catch (e) {}
+    }
+    function p() {
+      try {
+        ((c = !1), r && (r.style.display = "none"), (l = ""), (s = null));
+      } catch (e) {}
+    }
+    try {
+      window.rmCoordsPanelHide = p;
+    } catch (e) {}
+  })(),
+  (function () {
+    function e(e) {
+      try {
+        if (!e || !e.classList) return null;
+        for (var t = 0; t < e.classList.length; t++) {
+          var r = String(e.classList[t] || "");
+          if (
+            /^rm-solar-/.test(r) &&
+            "rm-solar-feature" !== r &&
+            0 !== r.indexOf("rm-solar-type-") &&
+            0 !== r.indexOf("rm-solar-size-")
+          )
+            return r.replace(/^rm-solar-/, "");
+        }
+      } catch (e) {}
+      return null;
+    }
+    function t(t) {
+      try {
+        if (!t || "function" != typeof t.getBBox) return;
+        var r = e(t);
+        if (!r) return;
+        try {
+          if (!t.hasAttribute("data-rm-solar-fill")) {
+            var a = t.getAttribute("fill");
+            ((null != a && "" !== a) || (a = "#ffffff"), t.setAttribute("data-rm-solar-fill", a));
+          }
+        } catch (e) {}
+        var n = t.ownerSVGElement,
+          i = t.parentNode;
+        if (!n || !i) return;
+        var o = t.getAttribute("data-rm-center") || "",
+          l = t.getAttribute("data-rm-edge") || "",
+          s = null,
+          c = null,
+          u = null;
+        if (o && l && map && "function" == typeof map.latLngToLayerPoint)
+          try {
+            var p = o.split(","),
+              d = l.split(","),
+              m = map.latLngToLayerPoint([Number(p[0]), Number(p[1])]),
+              f = map.latLngToLayerPoint([Number(d[0]), Number(d[1])]),
+              y = Math.hypot(Number(f.x) - Number(m.x), Number(f.y) - Number(m.y));
+            isFinite(y) && y > 0 && ((s = 2 * y), (c = m.x - y), (u = m.y - y));
+          } catch (e) {}
+        if (!(isFinite(s) && isFinite(c) && isFinite(u) && s > 0)) {
+          var g = t.getBBox();
+          if (
+            !g ||
+            !isFinite(g.x) ||
+            !isFinite(g.y) ||
+            !isFinite(g.width) ||
+            !isFinite(g.height) ||
+            g.width <= 0 ||
+            g.height <= 0
+          )
+            return;
+          ((s = Math.max(g.width, g.height)), (c = g.x + (g.width - s) / 2), (u = g.y + (g.height - s) / 2));
+        }
+        var v = n.querySelector("defs");
+        v ||
+          ((v = document.createElementNS("http://www.w3.org/2000/svg", "defs")),
+          n.insertBefore(v, n.firstChild || null));
+        var h = "rm-clip-solar-" + r,
+          w = "rm-img-solar-" + r,
+          _ = "/images/solar/" + r + ".webp",
+          S = n.querySelector("#" + h);
+        for (
+          S ||
+          ((S = document.createElementNS("http://www.w3.org/2000/svg", "clipPath")).setAttribute("id", h),
+          S.setAttribute("clipPathUnits", "userSpaceOnUse"),
+          v.appendChild(S));
+          S.firstChild;
+        )
+          S.removeChild(S.firstChild);
+        var b = t.cloneNode(!1);
+        (b.removeAttribute("class"),
+          b.removeAttribute("style"),
+          b.removeAttribute("fill"),
+          b.removeAttribute("stroke"),
+          S.appendChild(b));
+        var RMCore = n.querySelector("#" + w);
+        (RMCore
+          ? (RMCore.setAttributeNS("http://www.w3.org/1999/xlink", "href", _),
+            RMCore.setAttribute("href", _),
+            RMCore.setAttribute("clip-path", "url(#" + h + ")"))
+          : ((RMCore = document.createElementNS("http://www.w3.org/2000/svg", "image")).setAttribute("id", w),
+            RMCore.setAttribute("class", "rm-solar-image rm-solar-image-" + r),
+            RMCore.setAttributeNS("http://www.w3.org/1999/xlink", "href", _),
+            RMCore.setAttribute("href", _),
+            RMCore.setAttribute("preserveAspectRatio", "xMidYMid slice"),
+            RMCore.setAttribute("clip-path", "url(#" + h + ")"),
+            RMCore.setAttribute("pointer-events", "none")),
+          RMCore.setAttribute("x", String(c)),
+          RMCore.setAttribute("y", String(u)),
+          RMCore.setAttribute("width", String(s)),
+          RMCore.setAttribute("height", String(s)),
+          (RMCore.parentNode !== i || RMCore.nextSibling !== t) && i.insertBefore(RMCore, t),
+          t.setAttribute("fill", "transparent"));
+      } catch (e) {}
+    }
+    function r() {
+      try {
+        for (var e = document.querySelectorAll("path.rm-solar-feature"), t = 0; t < e.length; t++)
+          try {
+            var r = e[t].getAttribute("data-rm-solar-fill");
+            null != r && "" !== r && e[t].setAttribute("fill", r);
+          } catch (e) {}
+        for (var a = document.querySelectorAll("image.rm-solar-image"), n = 0; n < a.length; n++)
+          try {
+            a[n] && a[n].parentNode && a[n].parentNode.removeChild(a[n]);
+          } catch (e) {}
+        for (var i = document.querySelectorAll('clipPath[id^="rm-clip-solar-"]'), o = 0; o < i.length; o++)
+          try {
+            i[o] && i[o].parentNode && i[o].parentNode.removeChild(i[o]);
+          } catch (e) {}
+      } catch (e) {}
+    }
+    function a() {
+      try {
+        var a = "";
+        try {
+          a = String(location && location.pathname ? location.pathname : "").toLowerCase();
+        } catch (e) {
+          a = "";
+        }
+        if ("/solar" !== a && 0 !== a.indexOf("/solar/") && 0 !== a.indexOf("/layer/solar")) return void r();
+        var n = document.querySelectorAll("path.rm-solar-feature");
+        if (!n || !n.length) return void r();
+        var i = null;
+        try {
+          i = map && "function" == typeof map.getZoom ? Number(map.getZoom()) : null;
+        } catch (e) {
+          i = null;
+        }
+        if (null == i && !map) return void r();
+        for (var o = {}, l = 0; l < n.length; l++) {
+          try {
+            var s = e(n[l]);
+            s && (o["rm-img-solar-" + s] = !0);
+          } catch (e) {}
+          t(n[l]);
+        }
+        try {
+          for (var c = document.querySelectorAll("image.rm-solar-image"), u = 0; u < c.length; u++) {
+            var p = "";
+            try {
+              p = String(c[u].id || "");
+            } catch (e) {
+              p = "";
+            }
+            if (p && !o[p])
+              try {
+                c[u] && c[u].parentNode && c[u].parentNode.removeChild(c[u]);
+              } catch (e) {}
+          }
+          for (var d = document.querySelectorAll('clipPath[id^="rm-clip-solar-"]'), m = 0; m < d.length; m++) {
+            var f = "";
+            try {
+              f = String(d[m].id || "").replace(/^rm-clip-solar-/, "rm-img-solar-");
+            } catch (e) {
+              f = "";
+            }
+            if (f && !o[f])
+              try {
+                d[m] && d[m].parentNode && d[m].parentNode.removeChild(d[m]);
+              } catch (e) {}
+          }
+        } catch (e) {}
+      } catch (e) {}
+    }
+    function n() {
+      !(function (e) {
+        try {
+          requestAnimationFrame(function () {
+            requestAnimationFrame(e);
+          });
+        } catch (t) {
+          setTimeout(e, 0);
+        }
+      })(a);
+    }
+    try {
+      (document.addEventListener("DOMContentLoaded", n),
+        "undefined" != typeof map &&
+          map &&
+          "function" == typeof map.on &&
+          (map.on("zoomstart movestart resize viewreset", n),
+          map.on(
+            "zoom move zoomend moveend resize viewreset layeradd overlayadd layerremove overlayremove baselayerchange",
+            n,
+          )));
+      var i = null;
+      function o() {
+        try {
+          var e = document.querySelector(".mm-pane_space_data-pane");
+          if (!e || i) return;
+          (i = new MutationObserver(function () {
+            n();
+          })).observe(e, { childList: !0, subtree: !0, attributes: !1 });
+        } catch (e) {}
+      }
+      (o(), setTimeout(o, 500), setTimeout(n, 100), setTimeout(n, 300), setTimeout(n, 800));
+    } catch (l) {}
+  })());
+
+/* Rawmaps UI integration: formerly index.patches.js. */
+/* rm-final-panel-fixes-js */
+(function () {
+  function qsa(sel, root) {
+    return Array.prototype.slice.call((root || document).querySelectorAll(sel));
+  }
+  function hasText(el, text) {
+    return el && String(el.textContent || "").indexOf(text) !== -1;
+  }
+  function setImportant(el, prop, value) {
+    try {
+      el.style.setProperty(prop, value, "important");
+    } catch (e) {}
+  }
+  function clearInline(el, props) {
+    props.forEach(function (prop) {
+      try {
+        el.style.removeProperty(prop);
+      } catch (e) {}
+    });
+  }
+  function removeMoveUiButton() {
+    qsa(".easy-button-button.rm-ui-sem").forEach(function (button) {
+      try {
+        if (button.parentNode) button.parentNode.removeChild(button);
+      } catch (e) {}
+    });
+  }
+  function currentProjectionMap() {
+    var name = "";
+    try {
+      if (window.rmCurrentBasemapName) name = String(window.rmCurrentBasemapName() || "");
+    } catch (e) {}
+    try {
+      if (!name) name = String(window.__rmLastBasemapName || "");
+    } catch (e) {}
+    if (name === "Countries" || name === "Earth") return "earth";
+    if (name === "Moon") return "moon";
+    if (name === "Mars") return "mars";
+    if (name === "Solar System") return "solar";
+    if (name === "Nearest Stars") return "stars";
+    if (name === "Milky Way") return "milkyway";
+    if (name === "Local Galaxies") return "local-group";
+    if (name === "Laniakea Supercluster" || name === "Laniakea") return "laniakea";
+    if (name === "Visible Universe" || name === "Universe" || name === "Visible Universe") return "universe";
+    try {
+      if (document.body.classList.contains("earth") || document.body.classList.contains("countries")) return "earth";
+      if (document.body.classList.contains("moon")) return "moon";
+      if (document.body.classList.contains("mars")) return "mars";
+      if (document.body.classList.contains("solar")) return "solar";
+      if (document.body.classList.contains("stars")) return "stars";
+      if (document.body.classList.contains("milkyway")) return "milkyway";
+      if (document.body.classList.contains("local-group")) return "local-group";
+      if (document.body.classList.contains("laniakea")) return "laniakea";
+      if (document.body.classList.contains("universe") || document.body.classList.contains("observable-universe")) return "universe";
+    } catch (e) {}
+    return "";
+  }
+  function dockProjectionSwitch() {
+    var top = document.querySelector(".mm-top.mm-left");
+    if (!top) return;
+    var dock = window.__rmEnsureProjectionDock ? window.__rmEnsureProjectionDock() : top.querySelector(".rm-projection-docked");
+    if (!dock) {
+      dock = document.createElement("div");
+      dock.className = "mm-control rm-projection-docked";
+      dock.setAttribute("aria-label", "Projection view");
+      var share = top.querySelector(".rm-share-control");
+      if (share && share.parentNode === top) top.insertBefore(dock, share.nextSibling);
+      else top.appendChild(dock);
+    }
+    var mapName = currentProjectionMap();
+    var projectionMapLabels = {
+      "Countries spheres mode":"earth", "Zobrazení států":"earth", "Earth projection mode":"earth", "Zobrazení Země":"earth",
+      "Sea zones spheres mode":"eez", "Zobrazení států a mořských oblastí":"eez",
+      "Moon projection":"moon", "Zobrazení Měsíce":"moon", "Mars projection mode":"mars", "Zobrazení Marsu":"mars",
+      "Solar System view":"solar", "Sluneční soustava view":"solar", "Zobrazení Sluneční soustavy":"solar",
+      "Nearest Stars view":"stars", "Zobrazení nejbližších hvězd":"stars", "Milky Way view":"milkyway", "Zobrazení Mléčné dráhy":"milkyway",
+      "Local Galaxies view":"local-group", "Zobrazení místní skupiny galaxií":"local-group",
+      "Laniakea Supercluster view":"laniakea", "Zobrazení nadkupy galaxií Laniakea":"laniakea",
+      "Visible Universe view":"universe", "Zobrazení pozorovatelného vesmíru":"universe"
+    };
+    qsa(".rm-countries-spheres-mode,.rm-moon-projection-mode").forEach(function (el) {
+      if (el.hasAttribute("data-rm-projection-map")) return;
+      var key = String(el.getAttribute("aria-label") || "").trim(), projectionMap = projectionMapLabels[key];
+      if (projectionMap) el.setAttribute("data-rm-projection-map", projectionMap);
+    });
+    /* Countries is the real Earth map control. The older Earth projection
+       control is a disconnected duplicate and must not be shown or docked. */
+    qsa(".rm-earth-projection-mode").forEach(function (el) {
+      try {
+        if (el.parentNode) el.parentNode.removeChild(el);
+      } catch (e) {}
+    });
+    var selector = mapName === "earth"
+      ? '.rm-countries-spheres-mode[data-rm-projection-map="earth"]'
+      : mapName && mapName !== "eez"
+        ? '.rm-moon-projection-mode[data-rm-projection-map="' + mapName + '"]'
+        : "";
+    var wanted = selector ? document.querySelector(selector) : null;
+    var current = dock.querySelector('.rm-countries-spheres-mode[data-rm-projection-map],.rm-moon-projection-mode[data-rm-projection-map]');
+    if (current && current !== wanted) {
+      var home = current.__rmProjectionHome;
+      if (home && home.parent && document.documentElement.contains(home.parent)) {
+        if (home.next && home.next.parentNode === home.parent) home.parent.insertBefore(current, home.next);
+        else home.parent.appendChild(current);
+      }
+    }
+    if (wanted && wanted.parentNode !== dock) {
+      wanted.__rmProjectionHome = { parent: wanted.parentNode, next: wanted.nextSibling };
+      var earlyPlaceholder = dock.querySelector(".rm-projection-early-placeholder");
+      if (earlyPlaceholder && earlyPlaceholder.parentNode) earlyPlaceholder.parentNode.removeChild(earlyPlaceholder);
+      dock.appendChild(wanted);
+    }
+    try {
+      var placeholder = dock.querySelector(".rm-projection-early-placeholder");
+      if (placeholder && dock.children.length > 1) placeholder.parentNode.removeChild(placeholder);
+    } catch (e) {}
+    dock.style.display = "";
+  }
+  function normalizeProjection3dLabels() {
+    qsa(".rm-projection-docked .rm-moon-mode-btn:last-child").forEach(function (button) {
+      try {
+        var viewLabel = document.documentElement.lang === "cs" || /^\/cz(?:\/|$)/.test(location.pathname) ? "3D pohled" : "3D View";
+        button.setAttribute("title", viewLabel);
+        button.setAttribute("aria-label", viewLabel);
+        button.setAttribute("aria-pressed", String(button.classList.contains("is-active")));
+        if (!button.__rmToggle3dBound) {
+          button.__rmToggle3dBound = true;
+          button.addEventListener("click", function (event) {
+            if (!button.classList.contains("is-active")) return;
+            var mapButton = button.parentNode.querySelector(".rm-moon-mode-btn:first-child");
+            if (!mapButton || mapButton === button) return;
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            mapButton.click();
+          }, true);
+        }
+      } catch (e) {}
+    });
+  }
+  function syncEarthGlobeBaseLock() {
+    var panel = document.querySelector(".rm-earth-basemaps-control");
+    if (!panel) return;
+    var locked = false;
+    var wasLocked = panel.classList.contains("rm-globe-base-locked");
+    if (locked && !wasLocked) {
+      try {
+        panel.dataset.rmRestoreBase = String(window.__rmCountriesBaseKey || window.__rmEarthBaseKey || "physical");
+      } catch (e) {}
+    }
+    panel.classList.toggle("rm-globe-base-locked", locked);
+    qsa(".rm-earth-basemap-thumb", panel).forEach(function (button) {
+      var isBlank = String(button.getAttribute("data-k") || "") === "blank";
+      button.disabled = locked;
+      button.tabIndex = locked ? -1 : 0;
+      if (locked) {
+        button.classList.toggle("is-active", isBlank);
+        button.setAttribute("aria-pressed", isBlank ? "true" : "false");
+      }
+    });
+    if (!locked) {
+      if (wasLocked) {
+        var restoreKey = String(
+          panel.dataset.rmRestoreBase || window.__rmCountriesBaseKey || window.__rmEarthBaseKey || "physical",
+        ).toLowerCase();
+        qsa(".rm-earth-basemap-thumb", panel).forEach(function (button) {
+          var active = String(button.getAttribute("data-k") || "") === restoreKey;
+          button.classList.toggle("is-active", active);
+          button.setAttribute("aria-pressed", active ? "true" : "false");
+        });
+        try {
+          if (window.rmSetCountriesBackgroundBase) window.rmSetCountriesBackgroundBase(restoreKey);
+        } catch (e) {}
+        try {
+          if (window.rmSyncCountriesBackgroundVisibility) window.rmSyncCountriesBackgroundVisibility("Countries");
+        } catch (e) {}
+      }
+      return;
+    }
+    try {
+      var background = window.layer_countries_background_map;
+      if (background && window.map && map.hasLayer && map.hasLayer(background)) map.removeLayer(background);
+    } catch (e) {}
+    try {
+      if (window.layer_countries_globe && typeof window.layer_countries_globe.setBaseKey === "function") {
+        window.layer_countries_globe.setBaseKey("blank");
+      }
+    } catch (e) {}
+  }
+  function isCustomPanel(el) {
+    if (!el || !el.querySelector) return false;
+    if (el.querySelector(".rm-ui-toggle,.rm-ui-sem")) return false;
+    if (
+      el.classList.contains("rm-maps-control") ||
+      el.classList.contains("rm-subcontrol") ||
+      el.classList.contains("rm-earth-basemaps-control") ||
+      el.classList.contains("rm-support")
+    )
+      return true;
+    return (
+      hasText(el, "Countries") ||
+      hasText(el, "Earth") ||
+      hasText(el, "Territories") ||
+      hasText(el, "Territories") ||
+      hasText(el, "Labels")
+    );
+  }
+  function fixPanels() {
+    removeMoveUiButton();
+    dockProjectionSwitch();
+    normalizeProjection3dLabels();
+    syncEarthGlobeBaseLock();
+    var top = document.querySelector(".mm-top.mm-left");
+    if (!top) return;
+    var panels = qsa(".mm-control-layers, .rm-subcontrol, .rm-support", top)
+      .filter(isCustomPanel)
+      .filter(function (el) {
+        var cs = window.getComputedStyle ? getComputedStyle(el) : null;
+        return (
+          !(cs && (cs.display === "none" || cs.visibility === "hidden")) &&
+          !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length)
+        );
+      });
+    panels.sort(function (a, b) {
+      var ab = a && a.classList && a.classList.contains("rm-earth-basemaps-control") ? 1 : 0;
+      var bb = b && b.classList && b.classList.contains("rm-earth-basemaps-control") ? 1 : 0;
+      return ab - bb;
+    });
+    var rightMode = document.body && document.body.classList.contains("rm-ui-right");
+    var y = 15;
+    if (rightMode) {
+      qsa(".mm-control", top)
+        .filter(function (el) {
+          return panels.indexOf(el) < 0;
+        })
+        .forEach(function (el) {
+          var r = el.getBoundingClientRect();
+          if (r && r.bottom > y) y = r.bottom;
+        });
+      y += 15;
+    }
+    var narrow = !!(window.matchMedia && window.matchMedia("(max-width: 480px)").matches);
+    panels.forEach(function (panel, panelIndex) {
+      if (panel.classList.contains("rm-maps-control")) {
+        var mapsToggle = panel.querySelector(".mm-control-layers-toggle");
+        var mapsList = panel.querySelector(".mm-control-layers-list");
+        [panel, mapsToggle].forEach(function (el) {
+          if (el) ["width", "min-width", "max-width"].forEach(function (prop) { el.style.removeProperty(prop); });
+        });
+        if (mapsList && mapsList.dataset.rmForcedCollapsed) {
+          mapsList.style.removeProperty("display");
+          delete mapsList.dataset.rmForcedCollapsed;
+        }
+        var mapsDockLeft = (panel.getBoundingClientRect().right + 6) + "px";
+        if (document.documentElement.style.getPropertyValue("--rm-maps-dock-left") !== mapsDockLeft) document.documentElement.style.setProperty("--rm-maps-dock-left", mapsDockLeft);
+        return;
+      }
+      if (panel.classList.contains("rm-subcontrol") && panel.closest(".mm-bottom")) {
+        var layerTriggerWidth = window.innerWidth <= 700 ? "34px" : "160px";
+        ["width", "min-width", "max-width"].forEach(function (key) { setImportant(panel, key, layerTriggerWidth); });
+        ["height", "min-height", "max-height"].forEach(function (key) { setImportant(panel, key, window.innerWidth <= 700 ? "34px" : "36px"); });
+        setImportant(panel, "margin-top", "0");
+        var overlayToggle = panel.querySelector("a.mm-control-layers-toggle");
+        if (overlayToggle) {
+          if (window.rmSyncLayerButtonLabels) window.rmSyncLayerButtonLabels();
+          ["width", "min-width", "max-width"].forEach(function (key) { setImportant(overlayToggle, key, layerTriggerWidth); });
+          ["height", "min-height", "max-height"].forEach(function (key) { setImportant(overlayToggle, key, window.innerWidth <= 700 ? "34px" : "36px"); });
+        }
+        return;
+      }
+      var list = panel.querySelector(".mm-control-layers-list");
+      var hasExpandedClass = !!(
+        panel.classList && panel.classList.contains("mm-control-layers-expanded")
+      );
+      var panelRectBefore = panel.getBoundingClientRect ? panel.getBoundingClientRect() : null;
+      var visuallyCollapsedMaps = !!(
+        panel.classList &&
+        panel.classList.contains("rm-maps-control") &&
+        panelRectBefore &&
+        panelRectBefore.height <= 50
+      );
+      if (list && hasExpandedClass && !visuallyCollapsedMaps && list.dataset.rmForcedCollapsed === "1") {
+        list.style.removeProperty("display");
+        delete list.dataset.rmForcedCollapsed;
+      }
+      var listHidden = !!(list && window.getComputedStyle && getComputedStyle(list).display === "none");
+      var collapsed = visuallyCollapsedMaps || listHidden || !hasExpandedClass;
+      if (collapsed && !hasExpandedClass && list) {
+        setImportant(list, "display", "none");
+        list.dataset.rmForcedCollapsed = "1";
+      }
+      var panelWidth = collapsed ? (narrow ? "34px" : "104px") : "210px";
+      setImportant(panel, "width", panelWidth);
+      setImportant(panel, "min-width", panelWidth);
+      setImportant(panel, "max-width", panelWidth);
+      setImportant(panel, "box-sizing", "border-box");
+      setImportant(
+        panel,
+        "margin-top",
+        rightMode
+          ? "0"
+          : panel.classList && panel.classList.contains("rm-earth-basemaps-control")
+            ? "0"
+            : panelIndex
+              ? "10px"
+              : "-10px",
+      );
+      if (rightMode) {
+        setImportant(panel, "position", "fixed");
+        setImportant(panel, "right", "10px");
+        setImportant(panel, "left", "auto");
+        setImportant(panel, "top", Math.round(y) + "px");
+        setImportant(panel, "z-index", "10000");
+        setImportant(panel, "margin-left", "0");
+        setImportant(panel, "margin-right", "0");
+        setImportant(panel, "flex", "0 0 " + panelWidth);
+        y += panel.getBoundingClientRect().height + 15;
+      } else {
+        ["position", "right", "left", "top", "z-index", "margin-left", "margin-right"].forEach(function (prop) {
+          try {
+            panel.style.removeProperty(prop);
+          } catch (e) {}
+        });
+        if (collapsed) {
+          var toggle = panel.querySelector("a.mm-control-layers-toggle");
+          if (toggle) {
+            var toggleWidth = narrow ? "32px" : "102px";
+            setImportant(toggle, "width", toggleWidth);
+            setImportant(toggle, "max-width", toggleWidth);
+            setImportant(toggle, "min-width", toggleWidth);
+          }
+        }
+      }
+      if (list) {
+        setImportant(list, "padding-top", "8px");
+        setImportant(list, "padding-bottom", "8px");
+      }
+    });
+    var mapsPanel = panels.filter(function (el) {
+      return el.classList.contains("rm-maps-control") || hasText(el, "Nearest Stars") || hasText(el, "Solar System");
+    })[0];
+    if (mapsPanel) {
+      qsa(".rm-layer-section-title", mapsPanel).forEach(function (el) {
+        setImportant(el, "display", "none");
+      });
+      qsa(".rm-map-row,label", mapsPanel).forEach(function (el) {
+        Array.prototype.forEach.call(el.childNodes || [], function (node) {
+          if (node && node.nodeType === 3) {
+            node.nodeValue = String(node.nodeValue || "")
+              .replace("Laniakea Supercluster", "Laniakea")
+              .replace("Visible Universe", "Visible Universe");
+          }
+        });
+        qsa("span", el).forEach(function (span) {
+          if (span && span.childNodes && span.childNodes.length === 1 && span.firstChild.nodeType === 3) {
+            span.firstChild.nodeValue = String(span.firstChild.nodeValue || "")
+              .replace("Laniakea Supercluster", "Laniakea")
+              .replace("Visible Universe", "Visible Universe");
+          }
+        });
+      });
+      qsa(".mm-control-layers-base, .rm-map-row, label", mapsPanel).forEach(function (el) {
+        setImportant(el, "border-top", "0");
+        setImportant(el, "border-bottom", "0");
+        setImportant(el, "border-left", "0");
+      });
+      qsa(".rm-map-row", mapsPanel).forEach(function (el) {
+        setImportant(el, "min-height", "34px");
+        setImportant(el, "padding-top", "4px");
+        setImportant(el, "padding-bottom", "4px");
+        setImportant(el, "gap", "8px");
+        setImportant(el, "border-radius", "12px");
+        if (el.classList && el.classList.contains("is-active")) {
+          setImportant(el, "background", "transparent");
+          setImportant(el, "background-color", "transparent");
+          setImportant(el, "color", "green");
+        } else {
+          clearInline(el, ["background", "background-color", "color", "box-shadow", "font-weight"]);
+        }
+      });
+      qsa(
+        ".rm-map-row:nth-child(2),.rm-map-row:nth-child(3),.rm-map-row:nth-child(5),.rm-map-row:nth-child(6)",
+        mapsPanel,
+      ).forEach(function (el) {
+        setImportant(el, "margin-top", "0");
+        setImportant(el, "margin-bottom", "0");
+      });
+      qsa(
+        'input[type="radio"], input[name="rm-custom-basemap"], input.mm-control-layers-selector',
+        mapsPanel,
+      ).forEach(function (input) {
+        if (input.closest && input.closest(".rm-integrated-earth-layers")) return;
+        setImportant(input, "position", "absolute");
+        setImportant(input, "opacity", "0");
+        setImportant(input, "width", "0");
+        setImportant(input, "height", "0");
+        setImportant(input, "margin", "0");
+        setImportant(input, "padding", "0");
+        setImportant(input, "border", "0");
+        setImportant(input, "pointer-events", "none");
+        try {
+          input.style.setProperty("appearance", "none", "important");
+          input.style.setProperty("-webkit-appearance", "none", "important");
+        } catch (e) {}
+      });
+    }
+    qsa(".mm-control-layers-overlays label, .mm-control-layers-base label", top).forEach(function (el) {
+      if (!mapsPanel || !mapsPanel.contains(el)) {
+        setImportant(el, "padding-top", "4px");
+        setImportant(el, "padding-bottom", "4px");
+        setImportant(el, "min-height", "26px");
+        setImportant(el, "box-sizing", "border-box");
+      }
+    });
+    qsa(".rm-moon-toprow", top).forEach(function (el) {
+      setImportant(el, "margin-bottom", "6px");
+    });
+    qsa('.rm-moon-mode-btn[data-mode="flags"]', top).forEach(function (el) {
+      setImportant(el, "color", "#111");
+      setImportant(el, "-webkit-text-fill-color", "#111");
+      qsa("*", el).forEach(function (child) {
+        setImportant(child, "color", "#111");
+        setImportant(child, "-webkit-text-fill-color", "#111");
+        setImportant(child, "background", "transparent");
+      });
+    });
+  }
+  function boot() {
+    fixPanels();
+    setTimeout(fixPanels, 50);
+    setTimeout(fixPanels, 250);
+    setTimeout(fixPanels, 1000);
+    try {
+      if (window.map && map.on)
+        map.on("baselayerchange rmroute", function () {
+          setTimeout(function () {
+            dockProjectionSwitch();
+            syncEarthGlobeBaseLock();
+          }, 0);
+        });
+      window.addEventListener("popstate", function () {
+        setTimeout(function () {
+          dockProjectionSwitch();
+          syncEarthGlobeBaseLock();
+        }, 0);
+      });
+      document.addEventListener("click", function (ev) {
+        var target = ev && ev.target && ev.target.closest ? ev.target.closest(".rm-countries-mode-btn") : null;
+        if (target) {
+          setTimeout(syncEarthGlobeBaseLock, 0);
+          setTimeout(syncEarthGlobeBaseLock, 80);
+        }
+      });
+      document.addEventListener(
+        "click",
+        function (ev) {
+          var target =
+            ev && ev.target && ev.target.closest
+              ? ev.target.closest(".mm-control-layers-toggle,.rm-ctl-close")
+              : null;
+          if (target) {
+            setTimeout(fixPanels, 0);
+            setTimeout(fixPanels, 80);
+          }
+        },
+        true,
+      );
+    } catch (e) {}
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot, { once: true });
+  else boot();
+  try {
+    new MutationObserver(function () {
+      fixPanels();
+    }).observe(document.documentElement, { childList: true, subtree: true });
+  } catch (e) {}
+  try {
+    window.addEventListener("resize", fixPanels);
+  } catch (e) {}
+})();
+
+/* Native Web Share opens outside the page, so keep the toolbar button active ourselves. */
+(function () {
+  try {
+    if (window.__rmNativeShareButtonState) return;
+    window.__rmNativeShareButtonState = true;
+    var timer = null;
+    function setOpen(open) {
+      try {
+        if (!document || !document.body) return;
+        document.body.classList.toggle("rm-share-dialog-open", !!open);
+        if (timer) clearTimeout(timer);
+        timer = open
+          ? setTimeout(function () {
+              setOpen(false);
+            }, 30000)
+          : null;
+      } catch (e) {}
+    }
+    document.addEventListener(
+      "click",
+      function (ev) {
+        try {
+          var target =
+            ev && ev.target && ev.target.closest
+              ? ev.target.closest(".easy-button-button.rm-share-active,.rm-share-control .easy-button-button")
+              : null;
+          if (target) setOpen(true);
+        } catch (e) {}
+      },
+      true,
+    );
+    window.addEventListener("focus", function () {
+      setTimeout(function () {
+        setOpen(false);
+      }, 160);
+    });
+    document.addEventListener("visibilitychange", function () {
+      try {
+        if (!document.hidden)
+          setTimeout(function () {
+            setOpen(false);
+          }, 160);
+      } catch (e) {}
+    });
+  } catch (e) {}
+})();
+
+/* Keep Make Point's toolbar state in sync when the coordinates popup is closed. */
+(function () {
+  try {
+    if (window.__rmCoordsCloseTopSync) return;
+    window.__rmCoordsCloseTopSync = true;
+    function turnMakePointOff() {
+      try {
+        if (typeof window.rmCoordsTopEnable === "function") window.rmCoordsTopEnable(false);
+      } catch (e) {}
+      try {
+        if (typeof window.__rmTopToolsSyncButtons === "function") window.__rmTopToolsSyncButtons();
+      } catch (e) {}
+    }
+    document.addEventListener(
+      "click",
+      function (ev) {
+        try {
+          var target = ev && ev.target && ev.target.closest ? ev.target.closest(".rm-coords-close") : null;
+          if (!target) return;
+          if (target.closest && target.closest(".rm-measure-tooltip,.rm-measure-tip,.rm-measure-popup")) return;
+          if (target.closest && !target.closest(".rm-coords-panel")) return;
+          setTimeout(turnMakePointOff, 0);
+          setTimeout(turnMakePointOff, 80);
+        } catch (e) {}
+      },
+      true,
+    );
+    try {
+      if (window.map && map.on) {
+        map.on("popupclose", function (ev) {
+          try {
+            try {
+              if (!window.__rmCoordsUserPopupClose || Date.now() - window.__rmCoordsUserPopupClose > 800) return;
+            } catch (_e) {
+              return;
+            }
+            var source = ev && ev.popup && ev.popup._source;
+            if (window.__rmCoordsMarker && source !== window.__rmCoordsMarker) return;
+            if (
+              !window.__rmCoordsMarker &&
+              !(
+                ev &&
+                ev.popup &&
+                ev.popup._container &&
+                ev.popup._container.querySelector &&
+                ev.popup._container.querySelector(".rm-coords-panel")
+              )
+            )
+              return;
+            setTimeout(turnMakePointOff, 0);
+            setTimeout(turnMakePointOff, 80);
+          } catch (e) {}
+        });
+      }
+    } catch (e) {}
+  } catch (e) {}
+})();
+
+/* Leaflet controls live in a stacking context above popup panes. Hide only
+   controls whose rectangles overlap the active popup, then restore them. */
+(function () {
+  try {
+    if (!window.map || map.__rmPopupControlOcclusion) return;
+    map.__rmPopupControlOcclusion = true;
+    var queued = false;
+    function visiblePopup() {
+      var nodes = map.getContainer().querySelectorAll(".mm-popup,.rm-countries-globe-popup");
+      for (var i = nodes.length - 1; i >= 0; i--) {
+        var style = getComputedStyle(nodes[i]);
+        if (style.display !== "none" && style.visibility !== "hidden" && nodes[i].getBoundingClientRect().width > 0)
+          return nodes[i];
+      }
+      return null;
+    }
+    function sync() {
+      queued = false;
+      var controls = document.querySelectorAll("#map .mm-control,.rm-search-control");
+      for (var i = 0; i < controls.length; i++) controls[i].classList.remove("rm-control-behind-popup");
+      try {
+        var size = map.getSize ? map.getSize() : null;
+        if (size && size.x > 790) return;
+      } catch (e) {}
+      var popup = visiblePopup();
+      if (!popup) return;
+      var p = popup.getBoundingClientRect();
+      for (var j = 0; j < controls.length; j++) {
+        var control = controls[j];
+        if (control.closest && control.closest(".rm-tools-panel")) continue;
+        if (control.contains(popup) || popup.contains(control)) continue;
+        var c = control.getBoundingClientRect();
+        if (
+          c.width > 0 &&
+          c.height > 0 &&
+          c.left < p.right &&
+          c.right > p.left &&
+          c.top < p.bottom &&
+          c.bottom > p.top
+        ) {
+          control.classList.add("rm-control-behind-popup");
+        }
+      }
+    }
+    var settleTimer1 = 0,
+      settleTimer2 = 0;
+    function schedule() {
+      if (!queued) {
+        queued = true;
+        requestAnimationFrame(sync);
+      }
+      clearTimeout(settleTimer1);
+      clearTimeout(settleTimer2);
+      settleTimer1 = setTimeout(sync, 60);
+      settleTimer2 = setTimeout(sync, 260);
+    }
+    map.on("popupopen popupclose moveend zoomend", schedule);
+    new MutationObserver(schedule).observe(map.getContainer(), { childList: true, subtree: true });
+    window.addEventListener("resize", schedule);
+    schedule();
+  } catch (e) {}
+})();
+
+/* Recalculate the map and the open detail after a phone orientation change. */
+(function () {
+  try {
+    if (!window.map || map.__rmOrientationResizePatched) return;
+    map.__rmOrientationResizePatched = true;
+    var orientationTimer = 0;
+    function refreshAfterOrientation() {
+      clearTimeout(orientationTimer);
+      orientationTimer = setTimeout(function () {
+        try { map.invalidateSize({ animate: false, pan: false }); } catch (_eInvalidate) {}
+        try {
+          if (map._popup && map._popup.update) map._popup.update();
+          map.fire("resize", { newSize: map.getSize ? map.getSize() : null });
+        } catch (_ePopupUpdate) {}
+        try {
+          if (window.layer_countries_globe && window.layer_countries_globe._resize)
+            window.layer_countries_globe._resize();
+        } catch (_eGlobeResize) {}
+      }, 120);
+    }
+    window.addEventListener("orientationchange", refreshAfterOrientation);
+    if (window.visualViewport) window.visualViewport.addEventListener("resize", refreshAfterOrientation);
+  } catch (_eOrientationPatch) {}
+})();
+
+/* Dock the actual popup outside Leaflet's moving map pane. */
+(function () {
+  if (!window.map || map.__rmWidePopupPanelDocked) return;
+  map.__rmWidePopupPanelDocked = true;
+  var root = map.getContainer();
+  var queued = false;
+  function sync() {
+    queued = false;
+    var wide = root.clientWidth > 790;
+    root.querySelectorAll(".mm-popup,.rm-countries-globe-popup").forEach(function (popup) {
+      // A docked popup is a direct map child: keep its selection gestures
+      // away from Leaflet's drag handler without cancelling browser selection.
+      if (!popup.__rmSelectionEventsBound) {
+        popup.__rmSelectionEventsBound = true;
+        ["pointerdown", "mousedown", "touchstart", "dblclick"].forEach(function (type) {
+          popup.addEventListener(type, function (event) { event.stopPropagation(); });
+        });
+      }
+      if (popup.matches(".rm-coords-popup,.rm-countries-globe-coords-popup,.rm-moon-globe-coords-popup,.rm-mars-globe-coords-popup,.rm-stars3d-coords")) return;
+      var scrollPanel = popup.querySelector(".mm-popup-scrolled");
+      if (!scrollPanel && popup.matches(".rm-countries-globe-popup")) {
+        Array.prototype.some.call(popup.children, function (child) {
+          if (!child.classList.contains("rm-countries-globe-popup-close")) { scrollPanel = child; return true; }
+          return false;
+        });
+      }
+      if (scrollPanel && !scrollPanel.__rmDockedScrollCloseBound) {
+        scrollPanel.__rmDockedScrollCloseBound = true;
+        var syncScrolledClose = function () { popup.classList.toggle("rm-popup-panel-scrolled", scrollPanel.scrollTop > 0.5); };
+        scrollPanel.addEventListener("scroll", syncScrolledClose, { passive: true });
+        syncScrolledClose();
+      }
+      if (popup.matches('.rm-countries-globe-popup') && (popup.querySelector('.pop-wrap[data-rm-type="country"],.pop-wrap[data-rm-type="eez"]') || (!popup.matches('.rm-earth-flat-popup') && popup.querySelector('.pop-wrap[data-rm-type="flag"],.pop-wrap[data-rm-type="coat"]')))) {
+        popup.classList.toggle('rm-earth-compact-detail', !wide);
+      }
+      if (wide) {
+        popup.classList.add("rm-popup-docked");
+        // Leaflet can reinsert a reused popup into its moving pane.
+        if (popup.parentNode !== root) {
+          popup.__rmPopupHome = popup.parentNode;
+          root.appendChild(popup);
+        }
+      } else if (popup.classList.contains("rm-popup-docked")) {
+        popup.classList.remove("rm-popup-docked");
+        var home = popup.__rmPopupHome;
+        if (home && root.contains(home)) home.appendChild(popup);
+        delete popup.__rmPopupHome;
+
+      }
+    });
+  }
+  function schedule() {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(sync);
+  }
+  map.on("popupopen", sync);
+  map.on("resize", schedule);
+  new MutationObserver(schedule).observe(root, { childList: true, subtree: true });
+  window.addEventListener("resize", schedule);
+  sync();
+})();
+
+/* A user switching maps or projection starts with no selected feature. */
+(function () {
+  function turnOffMeasurementForSwitch() {
+    try { if (typeof window.rmMeasureTopEnable === "function") window.rmMeasureTopEnable(false); } catch (_e) {}
+    try { if (typeof window.rmMeasureClearAll === "function") window.rmMeasureClearAll(); } catch (_e) {}
+    try { if (typeof window.rmMeasureHardOff === "function") window.rmMeasureHardOff(); } catch (_e) {}
+  }
+  function clearSelectionForSwitch(destinationKey) {
+    turnOffMeasurementForSwitch();
+    try { if (window.rmCancelProjectionDetail) window.rmCancelProjectionDetail(); } catch (_) {}
+    try { if (window.map && map.closePopup) map.closePopup(); } catch (_e) {}
+    try {
+      if (window.map && map.eachLayer) map.eachLayer(function (layer) {
+        if (layer && typeof layer._closePopup === "function") layer._closePopup(true);
+      });
+    } catch (_eActivePopup) {}
+    ["layer_countries_globe", "layer_eez_globe", "layer_earth_globe", "layer_moon_globe", "layer_mars_globe", "layer_stars_globe", "layer_localgroup_globe"].forEach(function (key) {
+      try {
+        var layer = window[key];
+        if (layer && layer._closePopup) layer._closePopup(true);
+      } catch (_e) {}
+    });
+    try { if (window.rmClearSelected) window.rmClearSelected(); } catch (_e) {}
+    try { if (window.rmEarthPointSelection) window.rmEarthPointSelection.clear(); } catch (_e) {}
+    try { if (window.rmClearHover) window.rmClearHover(); } catch (_e) {}
+    try {
+      var parts = location.pathname.split("/").filter(Boolean);
+      var root = destinationKey ? "/" + destinationKey : parts[0] === "layer" ? "/layer/" + (parts[1] || "earth") : "/" + (parts[0] || "earth");
+      var params = new URLSearchParams(location.search || "");
+      ["lb", "lbf", "lbc"].forEach(function (key) { params.delete(key); });
+      var query = params.toString();
+      history.replaceState(null, "", root + (query ? "?" + query : "") + (location.hash || ""));
+    } catch (_e) {}
+  }
+  document.addEventListener("click", function (event) {
+    var target = event.target && event.target.closest ? event.target : null;
+    if (!target) return;
+    if (target.closest(".rm-map-row, .rm-projection-docked .rm-moon-mode-btn, .rm-countries-mode-btn, .rm-eez-mode-btn, .rm-earth-projection-btn, [data-projection], [data-proj]")) {
+      var row=target.closest('.rm-map-row'),input=row&&row.querySelector('[data-map-name]');
+      var key=input&&({'Earth':'earth','Moon':'moon','Mars':'mars','Solar System':'solar','Nearest Stars':'stars','Milky Way':'milkyway','Local Galaxies':'local-group','Laniakea':'laniakea','Laniakea Supercluster':'laniakea','Visible Universe':'universe','Visible Universe':'universe'})[input.getAttribute('data-map-name')];
+      window.__rmRequestedMapRoot=key||null;
+      window.__rmWidePlanetHomePending=!!(key&&window.rmMapViewStateIsolation&&window.rmMapViewStateIsolation.shouldUseWidePlanetHome(key));
+      clearSelectionForSwitch(key);
+      // Layer activation can finish by restoring its remembered route. Clear
+      // the previous detail after those synchronous activation handlers too.
+      if (key) requestAnimationFrame(function () { clearSelectionForSwitch(key); });
+    }
+  }, true);
+  try {
+    if (window.map && map.on) map.on("baselayerchange rmroute", turnOffMeasurementForSwitch);
+  } catch (_eMapEvents) {}
+  // A removed 3D layer must not retain its detail when it is opened again.
+  try {
+    if (window.map && map.on) map.on("layerremove", function (event) {
+      var layer = event && event.layer;
+      if (layer && typeof layer._closePopup === "function") layer._closePopup(true);
+    });
+  } catch (_eLeavingPopup) {}
+})();
+
+/* Keep the layer trigger label visible and tied to the active map. */
+(function () {
+  function sync() {
+    var name = "";
+    try { name = String(window.rmCurrentBasemapName && window.rmCurrentBasemapName() || window.__rmLastBasemapName || ""); } catch (e) {}
+    var path = location.pathname.split("/")[1];
+    if (/^(Countries|Territories|Earth)$/.test(name)) name = "Earth";
+    if (!name) name = ({earth:"Earth",countries:"Earth",moon:"Moon",mars:"Mars",solar:"Solar System",stars:"Nearest Stars"})[path] || "Earth";
+    var label = name + " Layers";
+    document.querySelectorAll(".mm-bottom .mm-control-layers-toggle").forEach(function (button) {
+      if (button.closest(".rm-planet-lighting-control")) return;
+      var buttonLabel = button.closest(".rm-earth-basemaps-control") ? "Map backgrounds" : label;
+      if (button.textContent !== buttonLabel) button.textContent = buttonLabel;
+      button.setAttribute("aria-label", buttonLabel);
+      button.setAttribute("title", buttonLabel);
+    });
+  }
+  window.rmSyncLayerButtonLabels = sync;
+  var pending = false;
+  new MutationObserver(function () {
+    if (pending) return;
+    pending = true;
+    requestAnimationFrame(function () { pending = false; sync(); });
+  }).observe(document.body, {childList:true,subtree:true});
+  window.addEventListener("popstate", sync);
+  sync();
+})();
+
+/* Hold popup arrows across popup replacements, always reading the current item. */
+(function () {
+  var timer = null, direction = 0;
+  function step() {
+    var wrap = document.querySelector(".mm-popup .pop-wrap[data-rm-id]") || document.querySelector(".pop-wrap[data-rm-id]");
+    var button = wrap && wrap.querySelector('button.rm-pop-arrow[data-rm-dir="' + direction + '"]');
+    if (button) button.click();
+  }
+  function stop() {
+    if (timer !== null) {
+      clearInterval(timer); timer = null;
+      window.__rmArrowHoldClickUntil = Date.now() + 500;
+    }
+  }
+  document.addEventListener("pointerdown", function (event) {
+    var button = event.target.closest && event.target.closest("button.rm-pop-arrow[data-rm-dir]");
+    if (!button || event.button > 0) return;
+    stop();
+    direction = Number(button.getAttribute("data-rm-dir")) < 0 ? -1 : 1;
+    event.preventDefault();
+    window.__rmArrowHoldClickUntil = Date.now() + 500;
+    step();
+    timer = setInterval(step, 350);
+  }, true);
+  document.addEventListener("pointerup", stop, true);
+  document.addEventListener("pointercancel", stop, true);
+  window.addEventListener("blur", stop);
+})();
+
+/* Feedback survives the replacement of the popup during navigation. */
+(function () {
+  var timer;
+  window.rmFlashPopupArrow = function (direction) {
+    clearTimeout(timer);
+    document.documentElement.setAttribute("data-rm-arrow-flash", direction < 0 ? "prev" : "next");
+    timer = setTimeout(function () {
+      document.documentElement.removeAttribute("data-rm-arrow-flash");
+    }, 300);
+  };
+})();
+
+/* Normalize popup photos into a right-hand media column across every map. */
+(function(){
+ var selector=':is(.mm-popup,.rm-countries-globe-popup) .pop-wrap:not([data-rm-type="country"]):not([data-rm-type="eez"]):not([data-rm-type="flag"]):not([data-rm-type="coat"])';
+ function arrange(){
+  document.querySelectorAll(selector).forEach(function(wrap){
+   var main=wrap.querySelector('.rm-pop-main');
+   if(!main)return;
+   var text=main.querySelector(':scope > .rm-pop-col-text');
+   if(!text)return;
+   var inline=[];
+   text.querySelectorAll('.pop-desc img.rm-pop-photo,.pop-desc img.rm-pop-img').forEach(function(img){
+    var node=img.closest('.rm-pop-inline-image');
+    if(!node){node=document.createElement('div');node.className='rm-pop-inline-image';img.parentNode.insertBefore(node,img);node.appendChild(img);}
+    if(inline.indexOf(node)===-1)inline.push(node);
+   });
+   if(inline.length){
+    var media=main.querySelector(':scope > .rm-pop-col-media');
+    if(!media){media=document.createElement('div');media.className='rm-pop-col rm-pop-col-media';main.appendChild(media);}
+    inline.forEach(function(node){media.appendChild(node);node.style.margin='0';});
+   }
+   if(window.innerWidth<=790){
+    var column=main.querySelector(':scope > .rm-pop-col-media');
+    if(column&&main.firstElementChild!==column)main.insertBefore(column,main.firstChild);
+   }
+  });
+ }
+ var root=document.getElementById('map');
+ if(root)new MutationObserver(arrange).observe(root,{childList:true,subtree:true});
+ window.addEventListener('resize',arrange);arrange();
+})();
+/* Synchronize country/EEZ selection for programmatic detail navigation. */ (function(){if(!window.map)return; map.on("popupopen",function(e){var p=e.popup,s=p&&p._source,el=p&&p.getElement&&p.getElement();if(s&&s.setStyle&&el&&el.querySelector(".pop-wrap[data-rm-type=country],.pop-wrap[data-rm-type=eez]")){window.__rmLbSelectedPolygon=s;setTimeout(function(){if(map._popup===p&&window.rmSelectLayer)window.rmSelectLayer(s);},0);}});})();
+
+/* Universe 2D shares the glowing active-point ring with the 3D view. */
+(function(){var ring=null,hiddenLabel=null;function clear(){if(hiddenLabel){hiddenLabel.classList.remove('rm-universe-name-replaced');hiddenLabel=null;}if(ring){map.removeLayer(ring);ring=null;}}function sync(event){
+ var p=event&&event.popup||map._popup,source=p&&p._source,identity=window.RMRouteIdentity&&window.RMRouteIdentity.resolve(location.href);if(!/^\/universe(?:\/|$)/.test(location.pathname)||(identity&&identity.projection==='3d')||!p||!map.hasLayer(p)||!source||!map.hasLayer(source)){clear();return;}
+ var ll=source&&source.getLatLng?source.getLatLng():p.getLatLng();if(!ll){clear();return;}var pane=map.getPane('rmUniverseSelectionPane')||map.createPane('rmUniverseSelectionPane');pane.style.zIndex='690';pane.style.pointerEvents='none';
+ if(!ring)ring=RMCore.marker(ll,{pane:'rmUniverseSelectionPane',interactive:false,keyboard:false,icon:RMCore.divIcon({className:'rm-universe2d-active-ring',html:'',iconSize:[21,21],iconAnchor:[10.5,10.5]})}).addTo(map);else ring.setLatLng(ll);
+ var label=ring.getElement().querySelector('.rm-universe-active-name');if(!label){label=document.createElement('span');label.className='rm-universe-active-name';ring.getElement().appendChild(label);}var props=source&&source.feature&&source.feature.properties;label.textContent=props&&props.name||p.getElement().querySelector('.pop-title')?.textContent||''; if(hiddenLabel)hiddenLabel.classList.remove('rm-universe-name-replaced');hiddenLabel=Array.from(map.getContainer().querySelectorAll('.rm-universe-static-label')).find(function(el){return el.textContent===label.textContent;});if(hiddenLabel)hiddenLabel.classList.add('rm-universe-name-replaced');
+
+}if(window.map){map.on('popupopen',sync);map.on('popupclose baselayerchange',clear);setTimeout(sync,0);}})();
+
+/* Light up the selected 2D Laniakea cluster itself. */
+(function(){var icon=null;function clear(){if(icon)icon.classList.remove('rm-laniakea-active-cluster');icon=null;}function sync(event){clear();var identity=window.RMRouteIdentity&&window.RMRouteIdentity.resolve(location.href);if(!/^\/laniakea(?:\/|$)/.test(location.pathname)||(identity&&identity.projection==='3d'))return;var p=event&&event.popup||map._popup,source=p&&p._source;icon=source&&source._icon;if(icon)icon.classList.add('rm-laniakea-active-cluster');}if(window.map){map.on('popupopen',sync);map.on('popupclose baselayerchange',clear);setTimeout(sync,0);}})();
+
+/* Every astronomical lightbox selects through the active map's actual detail. */
+window.rmOpenAstroDetail=function(space,id){
+ if(space==='solar'){
+  var solarScene=window.layer_solar_3d,solarMap=window.map,requested=String(id||'').trim().replace(/^(?:solar|balls)-/,''),solarBody=null;
+  if(!solarScene||!solarMap||!solarMap.hasLayer(solarScene))return false;
+  function solarSlug(value){value=String(value||'').trim().toLowerCase();try{value=value.normalize('NFKD').replace(/[\u0300-\u036f]/g,'');}catch(_solarNormalizeError){}return value.replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');}
+  var requestedSlug=solarSlug(requested),solarBodies=solarScene._bodies||[];
+  for(var si=0;si<solarBodies.length;si++){
+   var candidate=solarBodies[si],candidateProps=candidate&&candidate.feature&&candidate.feature.properties||{},candidateId=String(candidateProps.id||candidate.id||'').replace(/^(?:solar|balls)-/,''),candidateName=candidateProps.name||candidate.name||'';
+   if(solarSlug(candidateId)===requestedSlug||solarSlug(candidateName)===requestedSlug){solarBody=candidate;break;}
+  }
+  if(!solarBody)return false;
+  if(solarScene._setFocusBody)solarScene._setFocusBody(solarBody,false);
+  if(solarScene._showFeaturePopup){solarScene._showFeaturePopup(solarBody,0,0);return true;}
+  return false;
+ }
+ var layers={moon:['layer_moon_globe','layer_moon'],mars:['layer_mars_globe','layer_mars'],stars:['layer_stars_3d','layer_stars'],milkyway:['layer_milkyway_3d','layer_milkyway_0'],localgroup:['layer_localgroup_3d','layer_localgroup'],laniakea:['layer_laniakea_3d','layer_laniakea'],universe:['layer_universe_3d','layer_universe']};
+ var keys=layers[space];if(!keys)return false;
+ var scene=window[keys[0]],found=null;
+ if(scene&&map.hasLayer(scene)){
+  if(scene.openFeaturePopupById)return !!scene.openFeaturePopupById(id);
+  (scene._markers||[]).some(function(marker){var item=marker.__rmFeature||marker.__rmBody,p=item&&item.feature?item.feature.properties:item&&item.properties;
+   if(p&&String(p.id||p.seq||'')===String(id)){found=item;return true;}return false;});
+  if(found&&scene._showFeaturePopup){scene._showFeaturePopup(found);return true;}
+  return false;
+ }
+ function find(layer){if(!layer||found)return;var p=layer.feature&&layer.feature.properties;if(p&&String(p.id||p.seq||'')===String(id)){found=layer;return;}if(layer.eachLayer)layer.eachLayer(find);}
+ find(window[keys[1]]);if(!found)return false;
+ if(found.__rmEnsurePopup)found.__rmEnsurePopup();
+ var ll=found.getLatLng?found.getLatLng():found.getBounds?rmNavigationPolygonAnchor(found):null;
+ found.openPopup&&found.openPopup(ll);return true;
+};
+
+/* Space names use the exact click handler of their owning Leaflet feature. */
+(function(){
+ var names='.rm-moon-tip,.rm-mars-tip,.rm-stars-tip,.rm-milkyway-tip,.rm-localgroup-tip,.rm-laniakea-tip,.rm-universe-tip,.rm-universe-object-tip';
+ function hit(event){
+  if(!/^\/(moon|mars|stars|milkyway|local-group|laniakea|universe)(\/|$)/.test(location.pathname))return null;
+  return event.target&&event.target.closest?event.target.closest('.mm-tooltip:is('+names+')'):null;
+ }
+ ['pointerdown','mousedown','dblclick'].forEach(function(type){document.addEventListener(type,function(event){if(hit(event))event.stopPropagation();},true);});
+ document.addEventListener('click',function(event){
+  var label=hit(event);if(!label||typeof map==='undefined')return;
+  var source=null;
+  map.eachLayer(function(layer){var tip=layer.getTooltip&&layer.getTooltip();if(tip&&tip.getElement()===label)source=layer;});
+  if(!source)return;
+  event.preventDefault();event.stopImmediatePropagation();
+  source.fire('click',{latlng:source.getLatLng?source.getLatLng():source.getBounds().getCenter(),originalEvent:event});
+ },true);
+})();
+
+/* Home is an action: flash briefly while preserving keyboard focus. */
+(function () {
+ var timer;
+ document.addEventListener('click', function (event) {
+  var home = event.target.closest && event.target.closest('.mm-control-zoomhome-home');
+  if (!home) return;
+  clearTimeout(timer);
+  home.classList.add('rm-home-flash');
+  timer = setTimeout(function () { home.classList.remove('rm-home-flash'); }, 300);
+ }, true);
+})();
+
+/* Mobile bottom sheet controls and footer suppression for all detail popup roots. */
+(function(){
+  if(!window.map||map.__rmMobileDetailSheets)return;
+  map.__rmMobileDetailSheets=true;
+  var root=map.getContainer(),active=null,queued=false;
+  var styleKeys=['position','left','right','top','bottom','transform','width','max-width','height','max-height','overflow','box-sizing'];
+  function isDetail(p){return p&&!p.matches('.rm-coords-popup,.rm-countries-globe-coords-popup,.rm-moon-globe-coords-popup,.rm-mars-globe-coords-popup,.rm-space-globe-coords-popup,.rm-stars3d-coords')&&!p.querySelector('.rm-coords-panel');}
+  function saveStyles(p){if(p.__rmMobileSheetStyles)return;p.__rmMobileSheetStyles={};styleKeys.forEach(function(k){p.__rmMobileSheetStyles[k]=[p.style.getPropertyValue(k),p.style.getPropertyPriority(k)];});var body=p.matches('.mm-popup')?p.querySelector('.mm-popup-content'):Array.prototype.find.call(p.children,function(n){return !n.classList.contains('rm-countries-globe-popup-close');});if(body){p.__rmMobileSheetBody=body;p.__rmMobileSheetBodyStyles={};['max-height','overflow-y','overscroll-behavior','box-sizing','padding-top'].forEach(function(k){p.__rmMobileSheetBodyStyles[k]=[body.style.getPropertyValue(k),body.style.getPropertyPriority(k)];});}}
+  function mobileClose(p){return p&&p.querySelector('.rm-countries-globe-popup-close,.rm-moon-globe-popup-close,.rm-mars-globe-popup-close,.mm-popup-close-button');}
+  function pinClose(p){var close=mobileClose(p),host=p&&p.querySelector('.rm-pop');if(!close||!host||close.parentNode===host)return;if(!close.__rmMobileCloseHome)close.__rmMobileCloseHome={parent:close.parentNode,next:close.nextSibling};host.insertBefore(close,host.firstChild);}
+  function restoreClose(p){var close=mobileClose(p),home=close&&close.__rmMobileCloseHome;if(!home)return;var next=home.next&&home.next.parentNode===home.parent?home.next:null;home.parent.insertBefore(close,next);delete close.__rmMobileCloseHome;}  function restoreStyles(p){var saved=p.__rmMobileSheetStyles;if(saved)Object.keys(saved).forEach(function(k){var v=saved[k];if(v[0])p.style.setProperty(k,v[0],v[1]);else p.style.removeProperty(k);});var body=p.__rmMobileSheetBody,bs=p.__rmMobileSheetBodyStyles;if(body&&bs)Object.keys(bs).forEach(function(k){var v=bs[k];if(v[0])body.style.setProperty(k,v[0],v[1]);else body.style.removeProperty(k);});delete p.__rmMobileSheetStyles;delete p.__rmMobileSheetBody;delete p.__rmMobileSheetBodyStyles;}
+  function applyLayout(p,expanded){var h=root.clientHeight||window.innerHeight||0;p.style.setProperty('position','fixed','important');p.style.setProperty('left','0','important');p.style.setProperty('right','0','important');p.style.setProperty('top','auto','important');p.style.setProperty('bottom','0','important');p.style.setProperty('transform','none','important');p.style.setProperty('width','100vw','important');p.style.setProperty('max-width','100vw','important');p.style.setProperty('height',expanded?'calc(100dvh - 16px)':'auto','important');p.style.setProperty('max-height',expanded?'calc(100dvh - 16px)':'250px','important');p.style.setProperty('overflow','hidden','important');
+    var body=p.__rmMobileSheetBody;if(body){body.style.setProperty('max-height',expanded?'calc(100dvh - 42px)':'226px','important');body.style.setProperty('overflow-y','auto','important');body.style.setProperty('overscroll-behavior','contain','important');body.style.setProperty('box-sizing','border-box','important');body.style.setProperty('padding-top','26px','important');}
+    if(p.matches('.mm-popup')){var scrolled=p.querySelector('.mm-popup-scrolled');if(scrolled){scrolled.style.setProperty('max-height',expanded?'calc(100dvh - 42px)':'226px','important');scrolled.style.setProperty('overflow-y','auto','important');}}
+  }
+  function clear(p){if(!p)return;restoreClose(p);p.classList.remove('rm-mobile-detail-sheet','rm-mobile-detail-sheet-expanded');var b=p.querySelector(':scope > .rm-mobile-sheet-toggle');if(b)b.remove();if(p.matches('.rm-countries-globe-popup')){styleKeys.forEach(function(k){p.style.removeProperty(k);});var body=p.__rmMobileSheetBody;if(body)['max-height','overflow-y','overscroll-behavior','box-sizing','padding-top'].forEach(function(k){body.style.removeProperty(k);});delete p.__rmMobileSheetStyles;delete p.__rmMobileSheetBody;delete p.__rmMobileSheetBodyStyles;}else restoreStyles(p);}
+  function apply(){queued=false;var narrow=root.clientWidth<=790,found=null;root.querySelectorAll('.mm-popup,.rm-countries-globe-popup').forEach(function(p){if(isDetail(p)&&getComputedStyle(p).display!=='none'&&p.getBoundingClientRect().width>0)found=p;});
+    if(active&&active!==found)clear(active);active=found;root.classList.toggle('rm-mobile-detail-sheet-open',!!(narrow&&found));document.body.classList.toggle('rm-mobile-detail-sheet-open',!!(narrow&&found));
+    if(!found||!narrow){if(found)clear(found);return;}
+    saveStyles(found);found.classList.add('rm-mobile-detail-sheet');pinClose(found);
+    var button=found.querySelector(':scope > .rm-mobile-sheet-toggle');
+    if(!button){button=document.createElement('button');button.type='button';button.className='rm-mobile-sheet-toggle';button.setAttribute('aria-label','Rozbalit panel');button.setAttribute('aria-expanded','false');button.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();var panel=found,btn=button,expanded=panel.classList.toggle('rm-mobile-detail-sheet-expanded');btn.setAttribute('aria-expanded',expanded?'true':'false');btn.setAttribute('aria-label',expanded?'Sbalit panel':'Rozbalit panel');applyLayout(panel,expanded);requestAnimationFrame(function(){var names=Object.keys(window);for(var i=0;i<names.length;i++){var scene=window[names[i]];if(scene&&scene._popup===panel&&typeof scene._positionPopup==='function'){try{scene._positionPopup(panel,0,0);}catch(_e){}break;}}applyLayout(panel,expanded);});});found.appendChild(button);}
+    applyLayout(found,found.classList.contains('rm-mobile-detail-sheet-expanded'));
+  }
+  function schedule(){if(queued)return;queued=true;Promise.resolve().then(apply);}
+  map.on('popupopen popupclose resize',schedule);new MutationObserver(schedule).observe(root,{childList:true,subtree:true});window.addEventListener('resize',schedule);if(window.visualViewport)window.visualViewport.addEventListener('resize',schedule);schedule();
+})();
+
+
+
+
+
+
+
+/* Add a polygon-only zoom-to-fit control to Earth country and EEZ details. */
+(function () {
+  "use strict";
+  function normalized(value) {
+    return String(value == null ? "" : value).trim().toLowerCase().normalize ? String(value == null ? "" : value).trim().toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") : String(value == null ? "" : value).trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  }
+  function geometryOf(feature) {
+    var geometry = feature && feature.geometry;
+    return geometry && (geometry.type === "Polygon" || geometry.type === "MultiPolygon") ? geometry : null;
+  }
+  function pointOf(feature) {
+    var geometry = feature && feature.geometry;
+    return geometry && geometry.type === "Point" && Array.isArray(geometry.coordinates) && geometry.coordinates.length >= 2 ? geometry : null;
+  }
+  function supportedFeature(feature, type) {
+    return type === "country" || type === "eez" ? !!geometryOf(feature) : !!pointOf(feature);
+  }
+  function featureForPopup(root, popup, type) {
+    var source = popup && popup._source;
+    if (source && supportedFeature(source.feature, type)) return source.feature;
+    var globe = type === "eez" ? window.layer_eez_globe : window.layer_countries_globe;
+    var layers = [globe, window.layer_earth_2d];
+    for (var i = 0; i < layers.length; i++) {
+      var layer = layers[i];
+      if (layer && layer._popup === root) {
+        var active = layer._activeFeature || layer._selectedFeature;
+        if (supportedFeature(active, type)) return active;
+        var anchor = layer._popupGlobeAnchor;
+        if (type !== "country" && type !== "eez" && anchor && isFinite(Number(anchor.lat)) && isFinite(Number(anchor.lng))) {
+          return { type: "Feature", geometry: { type: "Point", coordinates: [Number(anchor.lng), Number(anchor.lat)] }, properties: {} };
+        }
+      }
+    }
+    var wrap = root.querySelector(".pop-wrap");
+    var wanted = normalized(wrap && wrap.getAttribute("data-rm-id"));
+    var title = normalized(wrap && wrap.querySelector(".pop-title") && wrap.querySelector(".pop-title").textContent);
+    var data = type === "eez" ? window.json_eez : type === "capital" ? window.json_cities : type === "flag" ? window.json_flags : type === "coat" ? window.json_coats : window.json_countries;
+    var features = data && data.features || [];
+    for (var j = 0; j < features.length; j++) {
+      var feature = features[j], properties = feature && feature.properties || {}, keys = [properties.id, properties.s_id, properties.code2, properties.iso2, properties.iso_a2, properties.s_kod, properties.code3, properties.s_kod3, properties.name, properties.tname].map(normalized);
+      if (supportedFeature(feature, type) && ((wanted && keys.indexOf(wanted) !== -1) || (title && keys.indexOf(title) !== -1))) return feature;
+    }
+    return null;
+  }
+  function pointsFor(geometry) {
+    var points = [];
+    function collect(node) {
+      if (!Array.isArray(node)) return;
+      if (node.length >= 2 && typeof node[0] === "number" && typeof node[1] === "number") {
+        if (isFinite(node[0]) && isFinite(node[1])) points.push([node[0], node[1]]);
+        return;
+      }
+      for (var i = 0; i < node.length; i++) collect(node[i]);
+    }
+    collect(geometry.coordinates || []);
+    return points;
+  }
+  function longitudeBounds(points) {
+    var values = points.map(function (p) { var x = p[0] % 360; return x < 0 ? x + 360 : x; }).sort(function (a, b) { return a - b; });
+    var gap = -1, start = values[0];
+    for (var i = 0; i < values.length; i++) {
+      var next = i + 1 < values.length ? values[i + 1] : values[0] + 360;
+      if (next - values[i] > gap) { gap = next - values[i]; start = next % 360; }
+    }
+    var span = Math.max(0, 360 - gap), center = start + span / 2;
+    while (center > 180) center -= 360;
+    while (center < -180) center += 360;
+    return [center - span / 2, center + span / 2];
+  }
+  function fitLeaflet(feature, root, scene, popup, type) {
+    var geometry = geometryOf(feature), point = pointOf(feature), points = geometry && pointsFor(geometry), map = window.map || popup && popup._source && popup._source._map;
+    if (point) {
+      var lon = Number(point.coordinates[0]), lat = Number(point.coordinates[1]);
+      if (!isFinite(lon) || !isFinite(lat)) return false;
+      var pointZoom = type === "capital" ? 10 : 6;
+      if (scene && scene._flatCenter && scene._container && typeof scene._ppu === "function") {
+        try {
+          var crPoint = scene._container.getBoundingClientRect(), prPoint = root.getBoundingClientRect();
+          var leftPoint = 18, topPoint = 58, rightPoint = 18, bottomPoint = 24;
+          if (prPoint.width && prPoint.right >= crPoint.right - 8 && prPoint.left > crPoint.left + crPoint.width * .45) rightPoint += Math.min(crPoint.width * .55, crPoint.right - prPoint.left + 18);
+          else if (prPoint.height && prPoint.bottom >= crPoint.bottom - 8 && prPoint.top > crPoint.top + crPoint.height * .35) bottomPoint += Math.min(crPoint.height * .65, crPoint.bottom - prPoint.top + 18);
+          pointZoom = Math.max(0, Math.min(scene.options && isFinite(scene.options.maxZoom) ? scene.options.maxZoom : 20, pointZoom));
+          scene._flatZoom = pointZoom;
+          var ppuPoint = 256 * Math.pow(2, pointZoom) / 360 / (scene._K || 1), cxPoint = leftPoint + (crPoint.width - leftPoint - rightPoint) / 2, cyPoint = topPoint + (crPoint.height - topPoint - bottomPoint) / 2;
+          var mercPoint = Math.log(Math.tan(Math.PI / 4 + Math.max(-85.051128, Math.min(85.051128, lat)) * Math.PI / 360)) * 180 / Math.PI;
+          scene._flatCenter.x = lon - (cxPoint - crPoint.width / 2) / ppuPoint;
+          scene._flatCenter.z = -mercPoint - (cyPoint - crPoint.height / 2) / ppuPoint;
+          scene._dirty = true;
+          if (typeof scene._syncUrl === "function") scene._syncUrl(true);
+          return true;
+        } catch (_eFlatPoint) { return false; }
+      }
+      if (map && typeof map.setView === "function") {
+        try {
+          var mapRect = map.getContainer().getBoundingClientRect(), panelRect = root.getBoundingClientRect(), usableCenterX = mapRect.width / 2, usableCenterY = mapRect.height / 2;
+          if (panelRect.width && panelRect.right >= mapRect.right - 8 && panelRect.left > mapRect.left + mapRect.width * .45) usableCenterX = (panelRect.left - mapRect.left - 18) / 2;
+          else if (panelRect.height && panelRect.bottom >= mapRect.bottom - 8 && panelRect.top > mapRect.top + mapRect.height * .35) usableCenterY = (panelRect.top - mapRect.top - 18) / 2;
+          map.setView([lat, lon], Math.min(pointZoom, Number(map.getMaxZoom && map.getMaxZoom()) || pointZoom), { animate: false });
+          map.panBy([mapRect.width / 2 - usableCenterX, mapRect.height / 2 - usableCenterY], { animate: true, duration: .55 });
+          return true;
+        } catch (_eMapPoint) { return false; }
+      }
+      return false;
+    }
+    if (!points || !points.length) return false;
+    if (scene && scene._flatCenter && scene._container && typeof scene._ppu === "function") {
+      try {
+        var flat = points.map(function (p) { return [p[0], -Math.log(Math.tan(Math.PI / 4 + Math.max(-85.051128, Math.min(85.051128, p[1])) * Math.PI / 360)) * 180 / Math.PI]; });
+        var lonBounds = longitudeBounds(points), minY = Infinity, maxY = -Infinity;
+        flat.forEach(function (p) { minY = Math.min(minY, p[1]); maxY = Math.max(maxY, p[1]); });
+        var container = scene._container, cr = container.getBoundingClientRect(), pr = root.getBoundingClientRect();
+        var left = 18, top = 58, right = 18, bottom = 24;
+        if (pr.width && pr.right >= cr.right - 8 && pr.left > cr.left + cr.width * .45) right += Math.min(cr.width * .55, cr.right - pr.left + 18);
+        else if (pr.height && pr.bottom >= cr.bottom - 8 && pr.top > cr.top + cr.height * .35) bottom += Math.min(cr.height * .65, cr.bottom - pr.top + 18);
+        var usableW = Math.max(40, cr.width - left - right), usableH = Math.max(40, cr.height - top - bottom);
+        var spanX = Math.max(.0001, lonBounds[1] - lonBounds[0]), spanY = Math.max(.0001, maxY - minY);
+        var ppu = Math.min(usableW / spanX, usableH / spanY);
+        var zoom = Math.floor(Math.log(ppu * 360 * (scene._K || 1) / 256) / Math.LN2 + 1e-9);
+        zoom = Math.max(scene.options && isFinite(scene.options.minZoom) ? scene.options.minZoom : 0, Math.min(scene.options && isFinite(scene.options.maxZoom) ? scene.options.maxZoom : 20, zoom));
+        ppu = 256 * Math.pow(2, zoom) / 360 / (scene._K || 1);
+        var usableCx = left + usableW / 2, usableCy = top + usableH / 2;
+        scene._flatZoom = zoom;
+        scene._flatCenter.x = (lonBounds[0] + lonBounds[1]) / 2 - (usableCx - cr.width / 2) / ppu;
+        scene._flatCenter.z = (minY + maxY) / 2 - (usableCy - cr.height / 2) / ppu;
+        scene._dirty = true;
+        if (typeof scene._syncUrl === "function") scene._syncUrl(true);
+        return true;
+      } catch (_eFlatFit) { return false; }
+    }
+    if (!map || typeof map.fitBounds !== "function") return false;
+    var longitudes = longitudeBounds(points), minLat = 90, maxLat = -90;
+    points.forEach(function (p) { minLat = Math.min(minLat, p[1]); maxLat = Math.max(maxLat, p[1]); });
+    minLat = Math.max(-85.051128, minLat); maxLat = Math.min(85.051128, maxLat);
+    var rect = map.getContainer().getBoundingClientRect(), popupRect = root.getBoundingClientRect(), left = 16, top = 62, right = 16, bottom = 24;
+    if (popupRect.width && popupRect.right >= rect.right - 8 && popupRect.left > rect.left + rect.width * .45) right += Math.min(rect.width * .48, rect.right - popupRect.left + 18);
+    else if (popupRect.height && popupRect.bottom >= rect.bottom - 8 && popupRect.top > rect.top + rect.height * .35) bottom += Math.min(rect.height * .55, rect.bottom - popupRect.top + 18);
+    try {
+      map.fitBounds([[minLat, longitudes[0]], [maxLat, longitudes[1]]], {
+        paddingTopLeft: [left, top], paddingBottomRight: [right, bottom],
+        maxZoom: Math.min(20, Number(map.getMaxZoom && map.getMaxZoom()) || 20),
+        animate: true, duration: .55
+      });
+      return true;
+    } catch (_eFit) { return false; }
+  }
+  function fitFlatSpaceFeature(feature, root, scene) {
+    if (!feature || !scene || !scene._container || !scene._flatCenter || typeof scene._flatP3 !== "function" || typeof scene._ppu !== "function") return false;
+    var mobileToggle = window.innerWidth <= 790 && root.classList.contains("rm-mobile-detail-sheet-expanded") && root.querySelector(".rm-mobile-sheet-toggle");
+    if (mobileToggle) { mobileToggle.click(); requestAnimationFrame(function () { fitFlatSpaceFeature(feature, root, scene); }); return true; }
+    try {
+      var p = scene._flatP3(feature), x = Number(p && p[0]), y = -Number(p && p[1]);
+      if (!isFinite(x) || !isFinite(y)) return false;
+      var key = String(scene._spaceKey || ""), featureRadius = Number(feature.solar && feature.solar.radius), starArt = null, zoom;
+      if (key === "stars" && Array.isArray(window.rmStarsArtwork)) {
+        var starId = String(feature.properties && feature.properties.id || "");
+        starArt = window.rmStarsArtwork.find(function (item) { return String(item.id) === starId; }) || null;
+      }
+      var container = scene._container, cr = container.getBoundingClientRect(), pr = root.getBoundingClientRect();
+      if (!cr.width || !cr.height) return false;
+      var left = 18, top = 58, right = 18, bottom = 24;
+      if (pr.width && pr.right >= cr.right - 8 && pr.left > cr.left + cr.width * .45) right += Math.min(cr.width * .55, cr.right - pr.left + 18);
+      else if (pr.height && pr.bottom >= cr.bottom - 8 && pr.top > cr.top + cr.height * .35) bottom += Math.min(cr.height * .65, cr.bottom - pr.top + 18);
+      var usableW = Math.max(40, cr.width - left - right), usableH = Math.max(40, cr.height - top - bottom);
+      if (key === "universe" && feature.properties && feature.properties.type === "cosmic-microwave-background") {
+        var cmbDiameterAtZoom0 = 256 * (2 * 85.523117 / 382.67);
+        var cmbTargetDiameter = Math.max(40, Math.min(usableW, usableH) * .84);
+        zoom = Math.floor(Math.log2(cmbTargetDiameter / cmbDiameterAtZoom0) * 100) / 100;
+      } else if (key === "solar" && isFinite(featureRadius) && featureRadius > 0) {
+        var scaleTarget = Math.max(12, Math.min(usableW, usableH) * .7);
+        zoom = Math.log2((scaleTarget / (2 * featureRadius)) * 360 * (scene._flatK || 1) / 256) - 3;
+      } else if (key === "stars" && starArt && Array.isArray(starArt.bounds) && starArt.bounds.length >= 4) {
+        var starSpan = Math.max(starArt.bounds[2] - starArt.bounds[0], starArt.bounds[3] - starArt.bounds[1]) * (360 / 298);
+        var starTarget = Math.max(120, Math.min(usableW, usableH) * .66);
+        zoom = Math.floor(Math.log2((starTarget / Math.max(.001, starSpan)) * 360 / (256 * (scene._flatK || 1))));
+      } else {
+        zoom = /^(moon|mars)$/.test(key) ? 10 : key === "milkyway" ? Math.max(8, Number(feature.properties && feature.properties.lz) || 0) : 8;
+      }
+      var minZoom = isFinite(scene._flatMinZoom) ? Number(scene._flatMinZoom) : (key === "laniakea" ? -3 : 1);
+      var maxZoom = isFinite(scene._flatMaxZoom) ? Number(scene._flatMaxZoom) : 12;
+      scene._flatZoom = Math.max(minZoom, Math.min(maxZoom, Math.round(zoom)));
+      var ppu = scene._ppu(), usableCx = left + usableW / 2, usableCy = top + usableH / 2;
+      scene._flatCenter.x = x - (usableCx - cr.width / 2) / ppu;
+      scene._flatCenter.z = y - (usableCy - cr.height / 2) / ppu;
+      scene._dirty = true;
+      if (typeof scene._syncUrl === "function") scene._syncUrl();
+      if (key === "universe" || key === "stars") window.location.reload();
+      return true;
+    } catch (_eSpaceFit) { return false; }
+  }
+  window.rmUiOnPopupOpen = function (root, popup, scene) {
+    try {
+      if (!root || !root.querySelector) return;
+      var wrap = root.querySelector('.pop-wrap[data-rm-type="country"],.pop-wrap[data-rm-type="eez"],.pop-wrap[data-rm-type="capital"],.pop-wrap[data-rm-type="flag"],.pop-wrap[data-rm-type="coat"]');
+      var isSpace = !wrap && !!(scene && scene._flat && scene._spaceKey && scene._spaceKey !== "earth" && scene._popup === root && root.querySelector('.pop-wrap[data-rm-space]'));
+      if (isSpace) wrap = root.querySelector('.pop-wrap[data-rm-space]');
+      if (!wrap) return;
+      var type = isSpace ? "space" : String(wrap.getAttribute("data-rm-type") || "").toLowerCase();
+      var arrows = wrap.querySelector(".rm-pop-arrows");
+      if (!arrows) return;
+      var isPolygon = type === "country" || type === "eez";
+      var button = arrows.querySelector(".rm-pop-zoom-fit");
+      if (!button) {
+        button = document.createElement("button");
+        button.type = "button";
+        button.className = "rm-pop-arrow rm-pop-zoom-fit";
+        button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="6.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M14.6 14.6 21 21M7.8 7.8l4.4 4.4m0-4.4-4.4 4.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+        arrows.insertBefore(button, arrows.firstChild);
+      }
+      button.setAttribute("aria-label", isSpace ? "Zoom to object" : isPolygon ? "Zoom to polygon" : "Zoom to feature");
+      button.setAttribute("title", isSpace ? "Zoom to object" : isPolygon ? "Zoom to polygon" : "Zoom to feature");
+      if (button.__rmZoomBound) return;
+      button.__rmZoomBound = true;
+      button.addEventListener("click", function (event) {
+        event.preventDefault(); event.stopPropagation();
+        if (isSpace) {
+          if (scene && scene._popup === root) fitFlatSpaceFeature(scene._activeFeature, root, scene);
+          return;
+        }
+        var feature = featureForPopup(root, popup, type);
+        if (!supportedFeature(feature, type)) return;
+        var globeLayer = type === "eez" ? window.layer_eez_globe : window.layer_countries_globe;
+        if (globeLayer && globeLayer._popup === root && typeof globeLayer.zoomPolygonToFit === "function" && globeLayer.zoomPolygonToFit(feature)) return;
+        if (!isPolygon && globeLayer && globeLayer._popup === root && typeof globeLayer.zoomPointToFit === "function" && pointOf(feature)) {
+          var coords = pointOf(feature).coordinates;
+          if (globeLayer.zoomPointToFit(Number(coords[1]), Number(coords[0]), type === "capital" ? 10 : 6)) return;
+        }
+        fitLeaflet(feature, root, scene, popup, type);
+      });
+      button.addEventListener("pointerdown", function (event) { event.stopPropagation(); });
+    } catch (_ePopupZoom) {}
+  };
+})();

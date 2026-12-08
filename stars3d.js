@@ -1,0 +1,1197 @@
+/* Nearest Stars — Sphere View (3D). Sun at origin, 30 ly radius.
+   Follows the moon/mars globe layer pattern (THREE from CDN, DOM markers
+   projected to screen, ?v=2 selects the 3D view on /stars). */
+(function () {
+  "use strict";
+
+  function retryBounded(fn, delay, limit) {
+    fn.__rmRetryCount = (fn.__rmRetryCount || 0) + 1;
+    if (fn.__rmRetryCount <= (limit || 60)) setTimeout(fn, delay);
+  }
+  if (window.__rmStars3DInstalled) return;
+  window.__rmStars3DInstalled = true;
+
+  var THREE_URL = "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js";
+
+  // URL params captured at load time — other boot code may rewrite the query
+  // string before the 3D layer gets a chance to read it.
+  var BOOT = (function () {
+    try {
+      var sp = new URLSearchParams(location.search || "");
+      return {
+        v: sp.get("v"),
+        lat: sp.get("lat"),
+        lng: sp.get("lng"),
+        z: sp.get("z"),
+        p: sp.get("p"),
+        plat: sp.get("plat"),
+        plng: sp.get("plng"),
+        t: sp.get("t"),
+      };
+    } catch (e) {
+      return {};
+    }
+  })();
+  var boot3DViewUsed = false;
+
+  var LY_DEG = (4.8554 * 360) / 298; // map degrees (lng / merc) per light year
+  function planeToLatLng(v) {
+    var lng = Math.max(-179.9, Math.min(179.9, v.x * LY_DEG)),
+      merc = Math.max(-179.9, Math.min(179.9, -v.z * LY_DEG)),
+      lat = (Math.atan(Math.sinh((merc * Math.PI) / 180)) * 180) / Math.PI;
+    return { lat: lat, lng: lng };
+  }
+  function latLngToPlane(lat, lng) {
+    var merc = (Math.log(Math.tan(Math.PI / 4 + (((Number(lat) || 0) * Math.PI) / 180) / 2)) * 180) / Math.PI;
+    return new THREE.Vector3((Number(lng) || 0) / LY_DEG, 0, -merc / LY_DEG);
+  }
+
+  var SHORT_NAMES = {
+    "Alpha Centauri A": "α Cen A",
+    "Alpha Centauri B": "α Cen B",
+    "Proxima Centauri": "Proxima",
+    "Omicron 2 Eridani (40 Eridani)": "40 Eridani",
+    "WISE 0855−0714": "WISE 0855",
+    "Beta Comae Berenices": "Beta Comae",
+  };
+  function shortName(name) {
+    name = String(name || "");
+    if (SHORT_NAMES[name]) return SHORT_NAMES[name];
+    return name
+      .replace(/\s*\([^)]*\)/g, "")
+      .replace(/\s+A\+B(\+C)?$/i, "")
+      .trim();
+  }
+
+  function starColor(type) {
+    var t = String(type || "").toLowerCase();
+    if (t.indexOf("brown") !== -1) return "#c98a5a";
+    if (t.indexOf("red dwarf") !== -1) return "#ff8a5c";
+    if (t.indexOf("orange") !== -1) return "#ffbf70";
+    if (t.indexOf("yellow") !== -1) return "#ffe9a8";
+    return "#dfe8ff";
+  }
+
+  function makeGlowTexture(inner, outer) {
+    var c = document.createElement("canvas");
+    c.width = c.height = 128;
+    var x = c.getContext("2d");
+    var g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+    g.addColorStop(0, inner);
+    g.addColorStop(0.25, outer);
+    g.addColorStop(1, "rgba(0,0,0,0)");
+    x.fillStyle = g;
+    x.fillRect(0, 0, 128, 128);
+    var t = new THREE.CanvasTexture(c);
+    t.minFilter = THREE.LinearFilter;
+    t.magFilter = THREE.LinearFilter;
+    return t;
+  }
+
+  function distToZ(d) {
+    return Math.round(10 * Math.log2(600 / Math.max(1, d))) / 10;
+  }
+  function zToDist(z) {
+    z = Number(z);
+    if (!isFinite(z)) return 82;
+    return Math.max(15, Math.min(200, 600 / Math.pow(2, z)));
+  }
+
+  var Stars3D = RMCore.Layer.extend({
+    onAdd: function (map) {
+      this._map = map;
+      this._container = RMCore.DomUtil.create("div", "rm-stars3d-layer");
+      map.getContainer().appendChild(this._container);
+      RMCore.DomEvent.disableClickPropagation(this._container);
+      RMCore.DomEvent.disableScrollPropagation(this._container);
+      this._renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+      this._renderer.setPixelRatio(Math.min((window.devicePixelRatio || 1), 1.5));
+      this._renderer.setClearColor(0x01030a, 1);
+      this._container.appendChild(this._renderer.domElement);
+      this._markerLayer = RMCore.DomUtil.create("div", "rm-stars3d-markers", this._container);
+      this._markers = [];
+      this._ringLabels = [];
+      this._popup = null;
+      this._measurePts = [];
+      this._measureLabels = [];
+      this._measureLine = null;
+      this._pointEl = null;
+      this._coordsPopupEl = null;
+      this._scene = new THREE.Scene();
+      this._camera = new THREE.PerspectiveCamera(45, 1, 0.5, 900);
+      this._group = new THREE.Group();
+      this._scene.add(this._group);
+      this._rotX = 0.45;
+      this._rotY = 0;
+      this._dist = 82;
+      this._lastUrlSync = 0;
+      this._buildScene();
+      this._readUrlState();
+      this._drag = null;
+      this._dragMoved = false;
+      this._bindEvents();
+      this.refreshMarkers();
+      this._resize();
+      map.on("resize", this._resize, this);
+      this._animate();
+      this._restorePopupSoon();
+      this._restoreCoordsSoon();
+    },
+    _restorePopupSoon: function () {
+      var self = this;
+      setTimeout(function () {
+        try {
+          if (self._popup || !self._container) return;
+          var parts = String(location.pathname || "/").split("/").filter(Boolean);
+          if ("stars" !== parts[0] || !parts[1]) return;
+          var slug = decodeURIComponent(String(parts[1]));
+          var feats = self._features();
+          for (var i = 0; i < feats.length; i++) {
+            var pr = feats[i].properties || {};
+            if ("function" == typeof rmSpaceFeatureSlug && rmSpaceFeatureSlug("stars", pr) === slug) {
+              self._showFeaturePopup(feats[i], 0, 0);
+              break;
+            }
+          }
+        } catch (e) {}
+      }, 120);
+    },
+    onRemove: function (map) {
+      try {
+        map.off("resize", this._resize, this);
+      } catch (e) {}
+      try {
+        cancelAnimationFrame(this._raf);
+      } catch (e) {}
+      try {
+        this._unbindEvents();
+      } catch (e) {}
+      try {
+        this._renderer && this._renderer.dispose();
+      } catch (e) {}
+      try {
+        this._closePopup();
+      } catch (e) {}
+      try {
+        if (this._locateEl) {
+          this.locateClear();
+          window.lc && window.lc._cleanClasses && window.lc._cleanClasses();
+        }
+      } catch (e) {}
+      try {
+        this._container && this._container.parentNode && this._container.parentNode.removeChild(this._container);
+      } catch (e) {}
+      this._container = null;
+    },
+    _features: function () {
+      try {
+        if (typeof json_stars !== "undefined" && json_stars && json_stars.features) return json_stars.features;
+      } catch (e) {}
+      return [];
+    },
+    _buildScene: function () {
+      var g = this._group;
+      // backdrop starfield
+      var pts = [];
+      var rnd = (function () {
+        var s = 42;
+        return function () {
+          s = (1103515245 * s + 12345) % 2147483648;
+          return s / 2147483648;
+        };
+      })();
+      for (var i = 0; i < 420; i++) {
+        var u = 2 * rnd() - 1,
+          ph = 2 * Math.PI * rnd(),
+          rr = 380 + 80 * rnd(),
+          sq = Math.sqrt(1 - u * u);
+        pts.push(rr * sq * Math.cos(ph), rr * u, rr * sq * Math.sin(ph));
+      }
+      var bg = new THREE.BufferGeometry();
+      bg.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3));
+      g.add(
+        new THREE.Points(
+          bg,
+          new THREE.PointsMaterial({
+            color: 0x9aa6c0,
+            size: 1.6,
+            sizeAttenuation: false,
+            transparent: true,
+            opacity: 0.55,
+            depthWrite: false,
+          }),
+        ),
+      );
+      // plane rings 10/20/30 ly
+      for (var r = 10; r <= 30; r += 10) {
+        var seg = [];
+        for (var a = 0; a <= 128; a++) {
+          var t = (a / 128) * 2 * Math.PI;
+          seg.push(r * Math.cos(t), 0, r * Math.sin(t));
+        }
+        var rg = new THREE.BufferGeometry();
+        rg.setAttribute("position", new THREE.Float32BufferAttribute(seg, 3));
+        g.add(
+          new THREE.Line(
+            rg,
+            new THREE.LineBasicMaterial({ color: 0x44547a, transparent: true, opacity: r === 30 ? 0.55 : 0.4 }),
+          ),
+        );
+      }
+      // stems + stars
+      var stems = [];
+      var starTex = makeGlowTexture("rgba(255,255,255,1)", "rgba(255,255,255,0.55)");
+      var feats = this._features();
+      this._starSprites = [];
+      for (var k = 0; k < feats.length; k++) {
+        var p = feats[k].properties || {};
+        if (!p.p3) continue;
+        var e = Number(p.p3[0]) || 0,
+          n = Number(p.p3[1]) || 0,
+          h = Number(p.p3[2]) || 0;
+        var x = e,
+          y = h,
+          z = -n;
+        var isSun = "sun" === String(p.name || "").trim().toLowerCase();
+        if (!isSun) {
+          stems.push(x, 0, z, x, y, z);
+          var m = new THREE.SpriteMaterial({
+            map: starTex,
+            color: new THREE.Color(starColor(p.type)),
+            transparent: true,
+            depthWrite: false,
+          });
+          var sp = new THREE.Sprite(m);
+          sp.position.set(x, y, z);
+          sp.scale.set(1.5, 1.5, 1);
+          g.add(sp);
+          this._starSprites.push(sp);
+        }
+      }
+      var sg = new THREE.BufferGeometry();
+      sg.setAttribute("position", new THREE.Float32BufferAttribute(stems, 3));
+      g.add(
+        new THREE.LineSegments(
+          sg,
+          new THREE.LineBasicMaterial({ color: 0x5a6a8c, transparent: true, opacity: 0.35 }),
+        ),
+      );
+      // Sun
+      var sunGlow = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: makeGlowTexture("rgba(255,250,225,1)", "rgba(255,205,110,0.5)"),
+          transparent: true,
+          depthWrite: false,
+        }),
+      );
+      sunGlow.scale.set(4.5, 4.5, 1);
+      g.add(sunGlow);
+    },
+    refreshMarkers: function () {
+      try {
+        if (!this._markerLayer) return;
+        this._markerLayer.innerHTML = "";
+        this._markers = [];
+        this._ringLabels = [];
+        function esc(s) {
+          return String(s == null ? "" : s)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
+        }
+        var feats = this._features(),
+          self = this;
+        for (var i = 0; i < feats.length; i++) {
+          var f = feats[i],
+            p = f.properties || {};
+          if (!p.p3) continue;
+          var isSun = "sun" === String(p.name || "").trim().toLowerCase();
+          var b = document.createElement("button");
+          b.type = "button";
+          b.className = "rm-stars3d-marker";
+          b.innerHTML =
+            '<span class="rm-stars3d-tip' + (isSun ? " rm-stars3d-tip-sun" : "") + '">' + esc(shortName(p.name)) + "</span>";
+          b.setAttribute("aria-label", esc(p.name));
+          b.__rmP3 = p.p3;
+          b.__rmFeature = f;
+          b.addEventListener("pointerdown", function (ev) {
+            try {
+              ev.stopPropagation();
+            } catch (e) {}
+          });
+          b.addEventListener("click", function (ev) {
+            try {
+              ev.preventDefault();
+              ev.stopPropagation();
+            } catch (e) {}
+            try {
+              var fp = (this.__rmFeature && this.__rmFeature.properties) || {},
+                q3 = fp.p3 || [0, 0, 0],
+                vv = new THREE.Vector3(Number(q3[0]) || 0, Number(q3[2]) || 0, -(Number(q3[1]) || 0));
+              if ("function" == typeof window.rmMeasureTopIsOn && window.rmMeasureTopIsOn())
+                return void self._measureAdd(vv);
+              if ("function" == typeof window.rmCoordsTopIsOn && window.rmCoordsTopIsOn())
+                return void self._coordsShow(vv);
+              self._showFeaturePopup(this.__rmFeature, this.offsetLeft || 0, this.offsetTop || 0);
+            } catch (e) {}
+          });
+          this._markerLayer.appendChild(b);
+          this._markers.push(b);
+        }
+        for (var r = 10; r <= 30; r += 10) {
+          var lab = document.createElement("div");
+          lab.className = "rm-stars3d-ringlab";
+          lab.textContent = r + " ly";
+          lab.__rmP3 = [r, 0, 0];
+          this._markerLayer.appendChild(lab);
+          this._ringLabels.push(lab);
+        }
+        this._projectMarkers();
+      } catch (e) {}
+    },
+    _projectOne: function (el, w, hgt, fade) {
+      var p = el.__rmP3;
+      var v = new THREE.Vector3(Number(p[0]) || 0, Number(p[2]) || 0, -(Number(p[1]) || 0));
+      v.applyMatrix4(this._group.matrixWorld);
+      var dCam = fade ? v.distanceTo(this._camera.position) : 0;
+      v.project(this._camera);
+      var cx = (0.5 * v.x + 0.5) * w,
+        cy = (0.5 * -v.y + 0.5) * hgt;
+      if (v.z < -1 || v.z > 1 || cx < -90 || cx > w + 90 || cy < -60 || cy > hgt + 60) el.style.display = "none";
+      else {
+        el.style.display = "";
+        el.style.transform = "translate(" + Math.round(cx) + "px," + Math.round(cy) + "px) translate(-50%,-50%)";
+        if (fade) {
+          var t = (dCam - (this._dist - 30)) / 60,
+            af = this._activeFeature,
+            ef = el.__rmFeature,
+            ap = af && af.properties ? af.properties : null,
+            ep = ef && ef.properties ? ef.properties : null,
+            selected = !!(af && ef && (af === ef || (ap && ep && ap.id != null && String(ap.id) === String(ep.id))));
+          el.style.opacity = selected ? "1" : String(Math.max(0.4, Math.min(1, 1.05 - 0.65 * Math.max(0, Math.min(1, t)))));
+        }
+      }
+    },
+    _projectMarkers: function () {
+      try {
+        if (!this._camera || !this._group || !this._container) return;
+        var w = this._container.clientWidth || 1,
+          h = this._container.clientHeight || 1;
+        this._group.updateMatrixWorld(true);
+        this._camera.updateMatrixWorld(true);
+        var i;
+        for (i = 0; i < this._markers.length; i++) this._projectOne(this._markers[i], w, h, true);
+        for (i = 0; i < this._ringLabels.length; i++) this._projectOne(this._ringLabels[i], w, h, false);
+        if (this._measureLabels)
+          for (i = 0; i < this._measureLabels.length; i++) this._projectOne(this._measureLabels[i], w, h, false);
+        if (this._pointEl) this._projectOne(this._pointEl, w, h, false);
+        if (this._locateEl) this._projectOne(this._locateEl, w, h, false);
+      } catch (e) {}
+    },
+    _readUrlState: function () {
+      try {
+        var sp = new URLSearchParams(location.search || "");
+        var useBoot3DView = !boot3DViewUsed && BOOT && String(BOOT.v || "") === "2";
+        function pick(k) {
+          if (useBoot3DView && BOOT[k] != null && BOOT[k] !== "") return BOOT[k];
+          if (sp.has(k)) return sp.get(k);
+          return BOOT && BOOT[k] != null ? BOOT[k] : null;
+        }
+        var lat = Number(pick("lat")),
+          lng = Number(pick("lng")),
+          z = pick("z");
+        pick("lng") != null && isFinite(lng) && (this._rotY = (-lng * Math.PI) / 180);
+        pick("lat") != null &&
+          isFinite(lat) &&
+          (this._rotX = Math.max(-1.45, Math.min(1.45, (lat * Math.PI) / 180)));
+        z != null && "" !== z && (this._dist = zToDist(z));
+        if (useBoot3DView) boot3DViewUsed = true;
+      } catch (e) {}
+    },
+    _syncUrl: function (force) {
+      try {
+        var now = Date.now();
+        if (!force && now - this._lastUrlSync < 120) return;
+        this._lastUrlSync = now;
+        var sp = new URLSearchParams(location.search || ""),
+          lng = (180 * -this._rotY) / Math.PI;
+        while (lng > 180) lng -= 360;
+        while (lng < -180) lng += 360;
+        var lat = Math.max(-83, Math.min(83, (180 * this._rotX) / Math.PI));
+        sp.set("lng", String(Math.round(1e5 * lng) / 1e5));
+        sp.set("lat", String(Math.round(1e5 * lat) / 1e5));
+        sp.set("z", String(distToZ(this._dist)));
+        sp.set("v", "2");
+        var qs = "function" == typeof rmQsWithLb ? rmQsWithLb(sp) : sp.toString();
+        history.replaceState(null, "", location.pathname + (qs ? "?" + qs : "") + (location.hash || ""));
+      } catch (e) {}
+    },
+    setViewLatLng: function (lat, lng, z, writeUrl) {
+      try {
+        lat = Number(lat); lng = Number(lng); z = Number(z);
+        if (!isFinite(lat) || !isFinite(lng) || !isFinite(z)) return false;
+        this._rotX = Math.max(-1.45, Math.min(1.45, lat * Math.PI / 180));
+        this._rotY = -lng * Math.PI / 180;
+        this._dist = zToDist(z);
+        if (writeUrl !== false) this._syncUrl(true);
+        return true;
+      } catch (_setCameraError) { return false; }
+    },
+    _bindEvents: function () {
+      var self = this;
+      this._onDown = function (ev) {
+        
+        self._drag = { x: ev.clientX, y: ev.clientY, rx: self._rotX, ry: self._rotY };
+        self._dragMoved = false;
+        ev.preventDefault();
+      };
+      this._onMove = function (ev) {
+        if (!self._drag) return;
+        if (Math.abs(ev.clientX - self._drag.x) + Math.abs(ev.clientY - self._drag.y) > 4) self._dragMoved = true;
+        self._rotY = self._drag.ry + 0.006 * (ev.clientX - self._drag.x);
+        self._rotX = Math.max(-1.45, Math.min(1.45, self._drag.rx + 0.006 * (ev.clientY - self._drag.y)));
+        self._syncUrl(false);
+      };
+      this._onUp = function (ev) {
+        var startedHere = !!self._drag;
+        if (self._drag) self._syncUrl(true);
+        self._drag = null;
+        try {
+          if (!startedHere || self._dragMoved || !ev) return;
+          var measureOn = "function" == typeof window.rmMeasureTopIsOn && window.rmMeasureTopIsOn(),
+            coordsOn = "function" == typeof window.rmCoordsTopIsOn && window.rmCoordsTopIsOn();
+          if (!measureOn && !coordsOn) {
+            if (self._popup && self._container && self._container.contains(ev.target) && !(ev.target.closest && ev.target.closest(".rm-stars3d-marker,.rm-countries-globe-popup,.rm-stars3d-popup,button,a,input,select,.leaflet-control"))) self._closePopupToBase();
+            return;
+          }
+          var p = self._pickPlane(ev);
+          if (!p) return;
+          if (measureOn) self._measureAdd(p);
+          else self._coordsShow(p);
+        } catch (e) {}
+      };
+      this._onWheel = function (ev) {
+        self._dist = Math.max(15, Math.min(200, self._dist * (ev.deltaY > 0 ? 1.12 : 1 / 1.12)));
+        self._syncUrl(false);
+        ev.preventDefault();
+      };
+      this._container.addEventListener("pointerdown", this._onDown);
+      window.addEventListener("pointermove", this._onMove);
+      window.addEventListener("pointerup", this._onUp);
+      this._container.addEventListener("wheel", this._onWheel, { passive: false });
+    },
+    _unbindEvents: function () {
+      if (!this._container) return;
+      this._container.removeEventListener("pointerdown", this._onDown);
+      window.removeEventListener("pointermove", this._onMove);
+      window.removeEventListener("pointerup", this._onUp);
+      this._container.removeEventListener("wheel", this._onWheel);
+    },
+    _resize: function () {
+      try {
+        if (!this._container || !this._renderer || !this._camera) return;
+        var w = this._container.clientWidth || 1,
+          h = this._container.clientHeight || 1;
+        this._renderer.setSize(w, h);
+        this._camera.aspect = w / h;
+        this._camera.updateProjectionMatrix();
+      } catch (e) {}
+    },
+    _animate: function () {
+      var self = this;
+      this._raf = requestAnimationFrame(function () {
+        self._animate();
+      });
+      if (window.rm3dNeedsRender && !window.rm3dNeedsRender(this)) return;
+      try {
+        this._group.rotation.x = this._rotX;
+        this._group.rotation.y = this._rotY;
+        this._camera.position.set(0, 0, this._dist);
+        this._camera.lookAt(0, 0, 0);
+        var sc = Math.max(0.6, this._dist / 55);
+        if (this._starSprites)
+          for (var i = 0; i < this._starSprites.length; i++) this._starSprites[i].scale.set(1.5 * sc, 1.5 * sc, 1);
+        this._renderer.render(this._scene, this._camera);
+        this._projectMarkers();
+      } catch (e) {}
+    },
+    _measureAdd: function (v) {
+      try {
+        this._measurePts.push(v.clone());
+        var n = this._measurePts.length;
+        if (n >= 2) {
+          var a = this._measurePts[n - 2],
+            mid = a.clone().add(v).multiplyScalar(0.5),
+            lab = document.createElement("div");
+          lab.className = "rm-stars3d-mlab";
+          lab.textContent = a.distanceTo(v).toFixed(2) + " ly";
+          lab.__rmP3 = [mid.x, -mid.z, mid.y];
+          this._markerLayer.appendChild(lab);
+          this._measureLabels.push(lab);
+        }
+        this._measureRedraw();
+      } catch (e) {}
+    },
+    _measureRedraw: function () {
+      try {
+        if (this._measureLine) {
+          this._group.remove(this._measureLine);
+          this._measureLine = null;
+        }
+        if (this._measurePts.length < 2) return;
+        var flat = [];
+        for (var i = 0; i < this._measurePts.length; i++)
+          flat.push(this._measurePts[i].x, this._measurePts[i].y, this._measurePts[i].z);
+        var g = new THREE.BufferGeometry();
+        g.setAttribute("position", new THREE.Float32BufferAttribute(flat, 3));
+        this._measureLine = new THREE.Line(
+          g,
+          new THREE.LineBasicMaterial({ color: 0xffd54a, transparent: true, opacity: 0.95 }),
+        );
+        this._group.add(this._measureLine);
+      } catch (e) {}
+    },
+    _measureClear: function () {
+      try {
+        this._measurePts = [];
+        if (this._measureLine) {
+          this._group && this._group.remove(this._measureLine);
+          this._measureLine = null;
+        }
+        for (var i = 0; i < (this._measureLabels || []).length; i++)
+          try {
+            this._measureLabels[i].parentNode.removeChild(this._measureLabels[i]);
+          } catch (e) {}
+        this._measureLabels = [];
+      } catch (e) {}
+    },
+    _coordsShow: function (v, note, skipUrl) {
+      try {
+        this._coordsClear(true);
+        note = String(note == null ? "" : note).slice(0, 200);
+        var dot = document.createElement("div");
+        dot.className = "rm-stars3d-point";
+        dot.innerHTML = '<span class="rm-stars3d-point-dot"></span>';
+        dot.__rmP3 = [v.x, -v.z, v.y];
+        this._markerLayer.appendChild(dot);
+        this._pointEl = dot;
+        // rotate the picked point to face the camera, like feature popups do
+        var len = v.length();
+        if (len > 0.001) {
+          this._rotY = -Math.atan2(v.x, v.z);
+          this._rotX = Math.max(-1.45, Math.min(1.45, Math.asin(v.y / len) - this._tiltFor(len)));
+        }
+        this._group.rotation.x = this._rotX;
+        this._group.rotation.y = this._rotY;
+        this._group.updateMatrixWorld(true);
+        this._camera.position.set(0, 0, this._dist);
+        this._camera.lookAt(0, 0, 0);
+        this._camera.updateMatrixWorld(true);
+        var esc = function (s) {
+          return String(s == null ? "" : s)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+        };
+        var pop = RMCore.DomUtil.create(
+            "div",
+            "rm-countries-globe-popup rm-stars3d-popup rm-coords-popup rm-stars3d-coords",
+            this._container,
+          ),
+          close = RMCore.DomUtil.create("button", "rm-countries-globe-popup-close", pop);
+        close.type = "button";
+        close.innerHTML = "&times;";
+        RMCore.DomUtil.create("div", "", pop).innerHTML =
+          '<div class="rm-coords-pop">' +
+          '<div class="rm-coords-pop-textwrap"><textarea class="rm-coords-pop-text" maxlength="200" rows="3" placeholder="Type a note…">' +
+          esc(note) +
+          '</textarea><span class="rm-coords-pop-cursor">|</span></div><div class="rm-coords-pop-actions">' +
+          '<button type="button" class="rm-coords-pop-btn rm-coords-pop-share" data-act="share" aria-label="Share"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7a3.27 3.27 0 0 0 0-1.39l7.02-4.11A2.99 2.99 0 1 0 14 5a3 3 0 0 0 .05.52L7.03 9.63a3 3 0 1 0 0 4.74l7.02 4.11c-.03.17-.05.34-.05.52a3 3 0 1 0 3-2.92z"/></svg><span>Share</span></button></div></div>';
+        this._coordsPopupEl = pop;
+        var w = this._container.clientWidth || 1,
+          h = this._container.clientHeight || 1,
+          vv = v.clone();
+        vv.applyMatrix4(this._group.matrixWorld);
+        vv.project(this._camera);
+        this._positionPopup(pop, (0.5 * vv.x + 0.5) * w, (0.5 * -vv.y + 0.5) * h);
+        var self = this;
+        pop.addEventListener("pointerdown", function (ev) {
+          try {
+            ev.stopPropagation();
+          } catch (e) {}
+        });
+        close.addEventListener("click", function (ev) {
+          try {
+            ev.preventDefault();
+            ev.stopPropagation();
+          } catch (e) {}
+          self._coordsClear();
+        });
+        var ta = pop.querySelector(".rm-coords-pop-text");
+        ta &&
+          ta.addEventListener("input", function () {
+            try {
+              var s = String(ta.value || "").slice(0, 200);
+              if (ta.value !== s) ta.value = s;
+              self._coordsSyncUrl(v, s);
+            } catch (e) {}
+          });
+        if (!skipUrl) this._coordsSyncUrl(v, note);
+      } catch (e) {}
+    },
+    _coordsSyncUrl: function (v, note) {
+      try {
+        var ll = planeToLatLng(v),
+          sp = new URLSearchParams(location.search || "");
+        sp.set("p", "1");
+        sp.set("plat", String(Number(ll.lat).toFixed(6)));
+        sp.set("plng", String(Number(ll.lng).toFixed(6)));
+        note ? sp.set("t", String(note).slice(0, 200)) : sp.delete("t");
+        var qs = "function" == typeof rmQsWithLb ? rmQsWithLb(sp) : sp.toString();
+        history.replaceState(null, "", location.pathname + (qs ? "?" + qs : "") + (location.hash || ""));
+      } catch (e) {}
+    },
+    _coordsClear: function (keepUrl) {
+      try {
+        this._pointEl && this._pointEl.parentNode && this._pointEl.parentNode.removeChild(this._pointEl);
+      } catch (e) {}
+      this._pointEl = null;
+      try {
+        this._coordsPopupEl &&
+          this._coordsPopupEl.parentNode &&
+          this._coordsPopupEl.parentNode.removeChild(this._coordsPopupEl);
+      } catch (e) {}
+      this._coordsPopupEl = null;
+      if (!keepUrl)
+        try {
+          var sp = new URLSearchParams(location.search || "");
+          sp.delete("p");
+          sp.delete("plat");
+          sp.delete("plng");
+          sp.delete("t");
+          var qs = "function" == typeof rmQsWithLb ? rmQsWithLb(sp) : sp.toString();
+          history.replaceState(null, "", location.pathname + (qs ? "?" + qs : "") + (location.hash || ""));
+        } catch (e) {}
+    },
+    _restoreCoordsSoon: function () {
+      var self = this;
+      setTimeout(function () {
+        try {
+          if (self._coordsPopupEl || !self._container) return;
+          var sp = new URLSearchParams(location.search || "");
+          var p = sp.get("p") || (BOOT && BOOT.p),
+            plat = sp.has("plat") ? sp.get("plat") : BOOT && BOOT.plat,
+            plng = sp.has("plng") ? sp.get("plng") : BOOT && BOOT.plng,
+            note = sp.has("t") ? sp.get("t") : (BOOT && BOOT.t) || "";
+          if ("1" !== String(p || "") || plat == null || plng == null) return;
+          var v = latLngToPlane(Number(plat), Number(plng));
+          if (!isFinite(v.x) || !isFinite(v.z) || v.length() > 33) return;
+          self._coordsShow(v, note || "");
+        } catch (e) {}
+      }, 160);
+    },
+    _pickPlane: function (ev) {
+      try {
+        var rect = this._container.getBoundingClientRect(),
+          nx = ((ev.clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1,
+          ny = -(((ev.clientY - rect.top) / Math.max(1, rect.height)) * 2 - 1),
+          rc = new THREE.Raycaster();
+        rc.setFromCamera(new THREE.Vector2(nx, ny), this._camera);
+        var inv = new THREE.Matrix4();
+        this._group.updateMatrixWorld(true);
+        inv.copy(this._group.matrixWorld).invert();
+        var o = rc.ray.origin.clone().applyMatrix4(inv),
+          d = rc.ray.direction.clone().transformDirection(inv);
+        var p = null;
+        if (Math.abs(d.y) > 1e-6) {
+          var t = -o.y / d.y;
+          if (isFinite(t) && t > 0) {
+            p = o.clone().add(d.clone().multiplyScalar(t));
+            p.y = 0;
+            if (p.length() > 30.5) p = null;
+          }
+        }
+        if (!p) {
+          // ray misses the disk — take the ray's closest point to the Sun
+          var t2 = Math.max(0, -o.dot(d));
+          p = o.clone().add(d.clone().multiplyScalar(t2));
+          var len2 = p.length();
+          if (len2 > 30.5) p.multiplyScalar(30.5 / Math.max(1e-6, len2));
+        }
+        return p;
+      } catch (e) {}
+      return null;
+    },
+    navFrom: function (id, dir) {
+      try {
+        id = String(id == null ? "" : id).trim();
+        var feats = this._features();
+        if (!feats.length) return;
+        var idx = -1;
+        for (var i = 0; i < feats.length; i++) {
+          var p = feats[i].properties || {};
+          var fid = String(p.id != null ? p.id : p.seq != null ? p.seq : "").trim();
+          if (fid && fid === id) {
+            idx = i;
+            break;
+          }
+        }
+        if (idx < 0) return;
+        var n = (idx + (dir < 0 ? -1 : 1) + feats.length) % feats.length;
+        this._showFeaturePopup(feats[n], 0, 0);
+      } catch (e) {}
+    },
+    _tiltFor: function (len) {
+      // tilt needed so the centred target lands ~50 px above the Sun on screen
+      try {
+        var h = (this._container && this._container.clientHeight) || 800,
+          tanAng = (100 / h) * Math.tan((this._camera.fov * Math.PI) / 360),
+          d = Math.atan((tanAng * Math.max(1, this._dist - len)) / Math.max(0.5, len));
+        return Math.max(0, Math.min(1.1, d));
+      } catch (e) {
+        return 0.05;
+      }
+    },
+    _setActiveFeature: function (f) {
+      try {
+        this._activeFeature = f || null;
+        var activeProps = f && f.properties ? f.properties : null;
+        for (var i = 0; i < (this._markers || []).length; i++) {
+          var marker = this._markers[i],
+            markerProps = marker.__rmFeature && marker.__rmFeature.properties ? marker.__rmFeature.properties : null,
+            active = !!(activeProps && markerProps && (
+              marker.__rmFeature === f ||
+              (activeProps.id != null && String(markerProps.id) === String(activeProps.id))
+            )),
+            tip = marker.querySelector ? marker.querySelector(".rm-stars3d-tip") : null;
+          marker.classList && marker.classList.toggle("rm-space3d-selected", active);
+          marker.style.zIndex = active ? "3000" : "";
+          if (tip) {
+            tip.style.fontSize = active ? "15.75px" : "";
+            tip.style.color = active ? "#ffd54a" : "";
+            tip.style.fontWeight = active ? "700" : "";
+            tip.style.zIndex = active ? "3001" : "";
+          }
+        }
+      } catch (e) {}
+    },
+    _closePopup: function () {
+      try {
+        this._popup && this._popup.parentNode && this._popup.parentNode.removeChild(this._popup);
+      } catch (e) {}
+      this._popup = null;
+      this._setActiveFeature(null);
+    },
+    /* Home button: restore the default rotation/zoom of the sphere (parity with
+       the 2D map's default view) and drop any open star popup. */
+    resetHome: function () {
+      this._closePopupToBase();
+      this._rotX = 0.45;
+      this._rotY = 0;
+      this._dist = 82;
+      this._syncUrl(true);
+    },
+    /* My location: the Sun is our place in this map, so the locate button drops
+       the same blue dot the 2D maps use, projected on the scene origin. */
+    locateIsOn: function () {
+      return !!this._locateEl;
+    },
+    locateClear: function () {
+      try {
+        this._locateEl && this._locateEl.parentNode && this._locateEl.parentNode.removeChild(this._locateEl);
+      } catch (e) {}
+      this._locateEl = null;
+    },
+    locateToggle: function () {
+      if (this._locateEl) {
+        this.locateClear();
+        return false;
+      }
+      try {
+        if (!this._markerLayer) return false;
+        var el = RMCore.DomUtil.create("div", "rm-stars3d-locate", this._markerLayer);
+        el.__rmP3 = [0, 0, 0];
+        this._locateEl = el;
+        this._projectMarkers();
+        return true;
+      } catch (e) {
+        return false;
+      }
+    },
+    /* Close the feature popup and drop the star slug from the URL — used by the
+       close button and by any click/drag on the map itself (parity with 2D maps). */
+    _closePopupToBase: function () {
+      if (!this._popup) return;
+      this._closePopup();
+      try {
+        var sp = new URLSearchParams(location.search || ""),
+          qs = "function" == typeof rmQsWithLb ? rmQsWithLb(sp) : sp.toString();
+        if (location.pathname !== "/stars")
+          history.pushState(null, "", "/stars" + (qs ? "?" + qs : "") + (location.hash || ""));
+      } catch (e) {}
+    },
+    _positionPopup: function (el, x, y) {
+      try {
+        if (!el || !this._container) return;
+        if (window.rmUniversePopupLayout && window.rmUniversePopupLayout(this, el)) return;
+        var rect = this._container.getBoundingClientRect(),
+          w = Math.min(640, Math.max(260, rect.width - 28));
+        rect.width <= 700 && (w = Math.max(260, rect.width - 24));
+        el.offsetWidth && (w = el.offsetWidth);
+        var minY = 12 + el.offsetHeight + 18;
+        y < minY && (y = minY);
+        var left = Math.max(12, Math.min(rect.width - w - 12, x - w / 2)),
+          cx = left + w / 2,
+          tip = Math.max(18, Math.min(w - 18, x - left));
+        el.style.left = Math.round(cx) + "px";
+        el.style.top = Math.round(y) + "px";
+        el.style.setProperty("--rm-pop-tip-x", Math.round(tip) + "px");
+      } catch (e) {}
+    },
+    _showFeaturePopup: function (f, x, y) {
+      try {
+        if (!f) return;
+        this._closePopup();
+        var props = (f && f.properties) || {},
+          schema = props;
+        this._setActiveFeature(f);
+        try {
+          "function" == typeof rmSpacePopupSchema && (schema = rmSpacePopupSchema(props, "stars"));
+        } catch (e) {
+          schema = props;
+        }
+        var html = "";
+        try {
+          html = window.rmUniversalPopupHtml
+            ? window.rmUniversalPopupHtml(schema)
+            : "<b>" + String(props.name || "") + "</b>";
+        } catch (e) {
+          html = "<b>" + String(props.name || "") + "</b>";
+        }
+        var pop = RMCore.DomUtil.create("div", "rm-countries-globe-popup rm-stars3d-popup rm-no-click-ring", this._container),
+          close = RMCore.DomUtil.create("button", "rm-countries-globe-popup-close", pop);
+        close.type = "button";
+        close.innerHTML = "&times;";
+        RMCore.DomUtil.create("div", "", pop).innerHTML = html;
+        this._popup = pop;
+        try {
+          var p3 = props.p3 || [0, 0, 0],
+            vx = Number(p3[0]) || 0,
+            vy = Number(p3[2]) || 0,
+            vz = -(Number(p3[1]) || 0),
+            len = Math.sqrt(vx * vx + vy * vy + vz * vz);
+          this._group.rotation.x = this._rotX;
+          this._group.rotation.y = this._rotY;
+          this._group.updateMatrixWorld(true);
+          this._camera.position.set(0, 0, this._dist);
+          this._camera.lookAt(0, 0, 0);
+          this._camera.updateMatrixWorld(true);
+          var w = this._container.clientWidth || 1,
+            h = this._container.clientHeight || 1,
+            vv = new THREE.Vector3(Number(p3[0]) || 0, Number(p3[2]) || 0, -(Number(p3[1]) || 0));
+          vv.applyMatrix4(this._group.matrixWorld);
+          vv.project(this._camera);
+          x = (0.5 * vv.x + 0.5) * w;
+          y = (0.5 * -vv.y + 0.5) * h;
+          this._syncUrl(true);
+        } catch (e) {}
+        this._positionPopup(pop, Number(x) || 0, Number(y) || 0);
+        try {
+          window.rmUiOnPopupOpen && window.rmUiOnPopupOpen(pop);
+        } catch (e) {}
+        try {
+          window.rmUniversePopupLayout && window.rmUniversePopupLayout(this, pop);
+        } catch (e) {}
+        try { window.rmSpace3dAddZoom && window.rmSpace3dAddZoom(this, pop, f); } catch (e) {}
+        var self = this;
+        close.addEventListener("click", function (ev) {
+          try {
+            ev.preventDefault();
+            ev.stopPropagation();
+          } catch (e) {}
+          self._closePopupToBase();
+        });
+        pop.addEventListener("pointerdown", function (ev) {
+          try {
+            ev.stopPropagation();
+          } catch (e) {}
+        });
+        try {
+          var slug = "function" == typeof rmSpaceFeatureSlug ? rmSpaceFeatureSlug("stars", props) : "";
+          if (slug) {
+            var path2 = "/stars/" + encodeURIComponent(slug);
+            var sp2 = new URLSearchParams(location.search || "");
+            sp2.set("v", "2");
+            var qs2 = "function" == typeof rmQsWithLb ? rmQsWithLb(sp2) : sp2.toString();
+            var url2 = path2 + (qs2 ? "?" + qs2 : "") + (location.hash || "");
+            if (location.pathname === path2) history.replaceState(null, "", url2);
+            else history.pushState(null, "", url2);
+          }
+        } catch (e) {}
+      } catch (e) {}
+    },
+  });
+
+  function starsGroupOnMap() {
+    try {
+      return !!(
+        window.map &&
+        window.__rmGroups &&
+        window.__rmGroups.stars &&
+        window.map.hasLayer(window.__rmGroups.stars)
+      );
+    } catch (e) {
+      return false;
+    }
+  }
+  function is3DActive() {
+    try {
+      return !!(window.layer_stars_3d && window.map && window.map.hasLayer(window.layer_stars_3d));
+    } catch (e) {
+      return false;
+    }
+  }
+  function setBtns() {
+    try {
+      if (!pillEl) return;
+      var on = is3DActive();
+      var bm = pillEl.querySelector('[data-view="map"]'),
+        bs = pillEl.querySelector('[data-view="sphere"]');
+      bm && bm.classList.toggle("is-active", !on);
+      bs && bs.classList.toggle("is-active", on);
+    } catch (e) {}
+  }
+  function enter3D() {
+    try {
+      if (is3DActive()) return;
+      var boot = function () {
+        try {
+          if ("undefined" == typeof THREE) return;
+          var starFeatures = [];
+          try {
+            starFeatures = typeof json_stars !== "undefined" && json_stars && json_stars.features ? json_stars.features : [];
+          } catch (e) {}
+          if (!starsGroupOnMap()) {
+            clearTimeout(window.__rmStars3DDataWait);
+            window.__rmStars3DDataWait = null;
+            return;
+          }
+          if (!starFeatures.length) {
+            clearTimeout(window.__rmStars3DDataWait);
+            window.__rmStars3DDataWait = setTimeout(boot, 100);
+            return;
+          }
+          clearTimeout(window.__rmStars3DDataWait);
+          window.__rmStars3DDataWait = null;
+          if (!window.layer_stars_3d) window.layer_stars_3d = new Stars3D();
+          if(window.rmIndependentSpaceViews)window.rmIndependentSpaceViews.enter('stars',BOOT);
+          window.map.addLayer(window.layer_stars_3d);
+          try {
+            window.layer_stars_3d._syncUrl(true);
+          } catch (e) {}
+          setBtns();
+        } catch (e) {}
+      };
+      var withThree = function () {
+        if ("undefined" != typeof THREE) return boot();
+        if ("function" == typeof window.rmLoadScriptOnce) window.rmLoadScriptOnce(THREE_URL, boot);
+      };
+      if ("function" == typeof window.rmEnsureBasemapData) window.rmEnsureBasemapData("Nearest Stars", withThree);
+      else withThree();
+    } catch (e) {}
+  }
+  function exit3D(skipUrl) {
+    try {
+      BOOT && (BOOT.v = null);
+      if (window.layer_stars_3d && window.map && window.map.hasLayer(window.layer_stars_3d))
+        window.map.removeLayer(window.layer_stars_3d);
+      if(window.rmIndependentSpaceViews)window.rmIndependentSpaceViews.leave('stars',skipUrl);
+      if (!skipUrl) {
+        var sp = new URLSearchParams(location.search || "");
+        sp.delete("v");
+        var qs = "function" == typeof rmQsWithLb ? rmQsWithLb(sp) : sp.toString();
+        history.replaceState(null, "", location.pathname + (qs ? "?" + qs : "") + (location.hash || ""));
+      }
+      setBtns();
+    } catch (e) {}
+  }
+  try {
+    window.rmStars3DEnter = enter3D;
+    window.rmStars3DExit = exit3D;
+  } catch (e) {}
+
+  var pillEl = null;
+  function installControl() {
+    try {
+      if (pillEl || !window.map || !window.RMCore) return;
+      var holder = document.createElement("div");
+      holder.className = "rm-stars3d-pill-home";
+      holder.style.display = "none";
+      document.body.appendChild(holder);
+      pillEl = document.createElement("div");
+      pillEl.className = "rm-moon-mode rm-moon-projection-mode";
+      pillEl.setAttribute("role", "tablist");
+      pillEl.setAttribute("aria-label", "Nearest Stars view");
+      pillEl.innerHTML =
+        '<button type="button" class="rm-moon-mode-btn is-active" data-view="map" title="Map View" aria-label="Map View">' +
+        '<span class="rm-countries-mode-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M4.5 6.5l5-1.8 5 1.8 5-1.8v12.8l-5 1.8-5-1.8-5 1.8z"></path><path d="M9.5 4.7v12.8M14.5 6.5v12.8"></path></svg></span></button>' +
+        '<button type="button" class="rm-moon-mode-btn" data-view="sphere" title="Sphere View" aria-label="Sphere View">' +
+        '<span class="rm-countries-mode-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="12" r="8"></circle><path d="M4 12h16"></path><path d="M12 4c2 2.1 3 4.8 3 8s-1 5.9-3 8"></path><path d="M12 4c-2 2.1-3 4.8-3 8s1 5.9 3 8"></path></svg></span></button>';
+      pillEl.addEventListener("click", function (ev) {
+        var b = ev.target && ev.target.closest ? ev.target.closest("button[data-view]") : null;
+        if (!b) return;
+        try {
+          ev.preventDefault();
+          ev.stopPropagation();
+        } catch (e) {}
+        "sphere" === b.getAttribute("data-view") ? enter3D() : exit3D();
+      });
+      holder.appendChild(pillEl);
+    } catch (e) {}
+  }
+  function dockPill() {
+    try {
+      if (!pillEl || !starsGroupOnMap()) return;
+      var top = document.querySelector(".mm-top.mm-left");
+      if (!top) return;
+      var dock = top.querySelector(".rm-projection-docked");
+      if (!dock) {
+        dock = document.createElement("div");
+        dock.className = "mm-control rm-projection-docked";
+        dock.setAttribute("aria-label", "Projection view");
+        var share = top.querySelector(".rm-share-control");
+        if (share && share.parentNode === top) top.insertBefore(dock, share.nextSibling);
+        else top.appendChild(dock);
+      }
+      if (pillEl.parentNode !== dock) {
+        pillEl.__rmProjectionHome = { parent: pillEl.parentNode, next: pillEl.nextSibling };
+        dock.appendChild(pillEl);
+      }
+      dock.style.display = "";
+    } catch (e) {}
+  }
+  function syncControl() {
+    try {
+      if (!starsGroupOnMap() && is3DActive()) exit3D();
+      dockPill();
+      setBtns();
+    } catch (e) {}
+  }
+  function autoEnterFromUrl() {
+    try {
+      if (!starsGroupOnMap()) return;
+      var v = String(new URLSearchParams(location.search || "").get("v") || "");
+      if (!v && BOOT && "2" === String(BOOT.v || "")) v = "2";
+      if ("2" === v && !is3DActive()) enter3D();
+    } catch (e) {}
+  }
+  function patchPopupNav() {
+    try {
+      if (window.__rmStars3DNavPatched) return;
+      var orig = window.rmSpacePopupNav;
+      if ("function" != typeof orig) { retryBounded(patchPopupNav, 400, 60); return; }
+      window.__rmStars3DNavPatched = true;
+      window.rmSpacePopupNav = function (space, id, dir) {
+        try {
+          if ("stars" === String(space || "").trim().toLowerCase() && is3DActive() && window.layer_stars_3d)
+            return void window.layer_stars_3d.navFrom(id, dir);
+        } catch (e) {}
+        return orig.apply(this, arguments);
+      };
+    } catch (e) {}
+  }
+  /* Home button resets the sphere itself while the 3D view is up — the stock
+     handler would only setView the invisible 2D map underneath. */
+  function patchZoomHome() {
+    try {
+      if (window.__rmStars3DHomePatched) return;
+      var orig = window.rmZoomHomeReset;
+      if ("function" != typeof orig) { retryBounded(patchZoomHome, 400, 60); return; }
+      window.__rmStars3DHomePatched = true;
+      window.rmZoomHomeReset = function () {
+        try {
+          if (is3DActive()) {
+            window.layer_stars_3d.resetHome();
+            return true;
+          }
+        } catch (e) {}
+        return orig.apply(this, arguments);
+      };
+    } catch (e) {}
+  }
+  /* My location button toggles the Sun dot in the 3D scene instead of dropping
+     the 2D marker on the hidden Mercator map. */
+  function patchLocate() {
+    try {
+      if (window.__rmStars3DLocatePatched) return;
+      var lc = window.lc;
+      if (!lc || "function" != typeof lc._onClick) { retryBounded(patchLocate, 400, 60); return; }
+      window.__rmStars3DLocatePatched = true;
+      var orig = lc._onClick.bind(lc);
+      lc._onClick = function () {
+        try {
+          if (is3DActive()) {
+            var on = window.layer_stars_3d.locateToggle();
+            try {
+              on ? lc._setClasses && lc._setClasses("active") : lc._cleanClasses && lc._cleanClasses();
+            } catch (e) {}
+            return;
+          }
+        } catch (e) {}
+        return orig.apply(this, arguments);
+      };
+    } catch (e) {}
+  }
+  function patchTools() {
+    try {
+      if (window.__rmStars3DToolsPatched) return;
+      var m = window.rmMeasureTopEnable,
+        c = window.rmMeasureClearAll,
+        k = window.rmCoordsTopEnable;
+      if ("function" != typeof m || "function" != typeof k) { retryBounded(patchTools, 400, 60); return; }
+      window.__rmStars3DToolsPatched = true;
+      window.rmMeasureTopEnable = function (t) {
+        try {
+          !t && window.layer_stars_3d && window.layer_stars_3d._measureClear();
+        } catch (e) {}
+        return m.apply(this, arguments);
+      };
+      if ("function" == typeof c)
+        window.rmMeasureClearAll = function () {
+          try {
+            window.layer_stars_3d && window.layer_stars_3d._measureClear();
+          } catch (e) {}
+          return c.apply(this, arguments);
+        };
+      window.rmCoordsTopEnable = function (t) {
+        try {
+          !t && window.layer_stars_3d && window.layer_stars_3d._coordsClear();
+        } catch (e) {}
+        return k.apply(this, arguments);
+      };
+    } catch (e) {}
+  }
+  function init() {
+    try {
+      if (!window.map || !window.RMCore) { retryBounded(init, 250, 80); return; }
+      installControl();
+      patchPopupNav();
+      patchTools();
+      patchZoomHome();
+      patchLocate();
+      window.map.on("layeradd layerremove", function () {
+        setTimeout(function () {
+          syncControl();
+          autoEnterFromUrl();
+        }, 0);
+      });
+      syncControl();
+      autoEnterFromUrl();
+    } catch (e) {}
+  }
+  if ("loading" === document.readyState) document.addEventListener("DOMContentLoaded", init);
+  else init();
+})();

@@ -1,0 +1,1 @@
+rmRegisterPlanetFlat({"kind":"moon","precision":9,"radius":1737.4,"nativeZoom":18,"maxZoom":18,"root":"https://cartocdn-gusc.global.ssl.fastly.net/opmbuilder/api/v1/map/named/opm-moon-basemap-v0-1/all/","filter":"","attribution":"© OpenPlanetary | <a href=\"/credits.html\" target=\"_blank\" rel=\"noopener\">©</a>"});

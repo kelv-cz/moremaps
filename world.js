@@ -1,0 +1,7901 @@
+const __icePulse = () => {
+  const p = document.querySelector(".mm-pane.mm-pane_ice-pane");
+  if (!p) return;
+  p.classList.add("ice-pulse");
+  setTimeout(() => p.classList.remove("ice-pulse"), 1000);
+};
+function rmAstroSetHoverStyle(layer) {
+  return;
+}
+function rmAstroNowHoverStyle(layer) {
+  if (!layer || typeof layer.setStyle !== "function") return;
+  var base = layer.__rmAstroBaseStyle || { fillColor: "#ccc", fillOpacity: 1 };
+  layer.setStyle({
+    fillColor: base.fillColor || "#333",
+    fillOpacity: base.fillOpacity != null ? base.fillOpacity : 1,
+    color: "transparent",
+    opacity: 0,
+    weight: 0,
+  });
+}
+function rmAstroBindHover(layer, baseStyle) {
+  if (!layer) return;
+  layer.__rmAstroBaseStyle = baseStyle || { fillColor: "#333", fillOpacity: 1 };
+  layer.on({
+    mouseover: function (e) {
+      rmAstroSetHoverStyle(e.target);
+    },
+    mouseout: function (e) {
+      rmAstroNowHoverStyle(e.target);
+    },
+  });
+  rmAstroNowHoverStyle(layer);
+}
+(function () {
+  function ensurePane(name, z) {
+    try {
+      if (!map || !map.getPane) return;
+      if (!map.getPane(name)) map.createPane(name);
+      map.getPane(name).style.zIndex = z;
+    } catch (_e) {}
+  }
+  ensurePane("pane_world_bg", 190);
+  ensurePane("pane_world_hs", 191);
+  ensurePane("pane_ice", 192);
+  ensurePane("pane_ice_hs", 193);
+  ensurePane("pane_hemisphere", 205);
+  ensurePane("pane_world_plates", 194);
+  ensurePane("pane_world_volcanos", 199);
+  ensurePane("pane_world_bg2", 195);
+  ensurePane("pane_world", 200);
+  ensurePane("pane_world_lines", 210);
+  ensurePane("pane_world_labels", 220);
+  try {
+    if (map && map.getPane) {
+      var p = map.getPane("pane_world_bg2");
+      if (p && p.style) p.style.pointerEvents = "none";
+    }
+  } catch (_e2) {}
+  ensurePane("pane_night", 190);
+  ensurePane("pane_staty_11", 200);
+  ensurePane("pane_night_caps", 230);
+})();
+var RM_COLOR_CLASS = { 1: "prvni", 2: "druhy", 3: "treti", 4: "ctvrty", 5: "paty", 6: "sesty" };
+function rmColorClassFromFeature(feature, prop) {
+  try {
+    var v = feature && feature.properties ? feature.properties[prop || "color"] : null;
+    var k = String(v);
+    return RM_COLOR_CLASS[k] || "sedmy";
+  } catch (_e) {
+    return "sedmy";
+  }
+}
+function rmNowStyleFromParents(target) {
+  try {
+    for (var i in target._eventParents) {
+      if (selectedLayer !== target) target._eventParents[i].resetStyle(target);
+    }
+  } catch (_e) {}
+}
+var rmSelectedClipSeq = 0;
+function rmClearSelectedInnerClip(layer) {
+  try {
+    if (!layer) return;
+    if (layer.__rmSelectedClipObserver) layer.__rmSelectedClipObserver.disconnect();
+    if (layer._path && layer._path.style) layer._path.style.removeProperty("clip-path");
+    if (layer._path) layer._path.removeAttribute("clip-path");
+    if (layer.__rmSelectedClipEl && layer.__rmSelectedClipEl.parentNode)
+      layer.__rmSelectedClipEl.parentNode.removeChild(layer.__rmSelectedClipEl);
+  } catch (_e) {}
+  try {
+    delete layer.__rmSelectedClipObserver;
+    delete layer.__rmSelectedClipEl;
+  } catch (_eDelete) {}
+}
+function rmApplySelectedInnerClip(layer) {
+  try {
+    rmClearSelectedInnerClip(layer);
+    var path = layer && layer._path;
+    var svg = path && path.ownerSVGElement;
+    if (!path || !svg) return;
+    var ns = "http://www.w3.org/2000/svg";
+    var defs = svg.querySelector("defs");
+    if (!defs) {
+      defs = document.createElementNS(ns, "defs");
+      svg.insertBefore(defs, svg.firstChild);
+    }
+    var clip = document.createElementNS(ns, "clipPath");
+    var shape = document.createElementNS(ns, "path");
+    var clipId = "rm-selected-inner-" + ++rmSelectedClipSeq;
+    clip.setAttribute("id", clipId);
+    clip.setAttribute("clipPathUnits", "userSpaceOnUse");
+    shape.setAttribute("fill", "#fff");
+    shape.setAttribute("stroke", "none");
+    shape.setAttribute("fill-rule", "evenodd");
+    shape.setAttribute("clip-rule", "evenodd");
+    function syncShape() {
+      try {
+        shape.setAttribute("d", path.getAttribute("d") || "");
+      } catch (_eSync) {}
+    }
+    syncShape();
+    clip.appendChild(shape);
+    defs.appendChild(clip);
+    path.style.setProperty("clip-path", "url(#" + clipId + ")", "important");
+    path.setAttribute("clip-path", "url(#" + clipId + ")");
+    layer.__rmSelectedClipEl = clip;
+    if (typeof MutationObserver !== "undefined") {
+      layer.__rmSelectedClipObserver = new MutationObserver(syncShape);
+      layer.__rmSelectedClipObserver.observe(path, { attributes: true, attributeFilter: ["d"] });
+    }
+  } catch (_e) {}
+}
+function rmClearSelected() {
+  try {
+    if (!selectedLayer) return;
+    var previousSelectedLayer = selectedLayer;
+    rmSyncSelectedCityLabel(previousSelectedLayer, false);
+    rmClearSelectedInnerClip(selectedLayer);
+    try {
+      if (selectedLayer._path && selectedLayer._path.style) {
+        selectedLayer._path.style.removeProperty("fill");
+        selectedLayer._path.style.removeProperty("fill-opacity");
+      }
+    } catch (_eSelectedFill) {}
+    for (var i in selectedLayer._eventParents) {
+      selectedLayer._eventParents[i].resetStyle(selectedLayer);
+    }
+    if (previousSelectedLayer.__rmSphereEdgeClip) rmApplySelectedInnerClip(previousSelectedLayer);
+  } catch (_e) {}
+  selectedLayer = null;
+  rmSyncSelectedCountryNames();
+}
+function rmLayerAllowsSelectedOutline(layer) {
+  try {
+    if (!layer) return false;
+    var route = "";
+    try {
+      if (layer.__rmRouteKey) route = String(layer.__rmRouteKey);
+    } catch (_eRoute) {}
+    try {
+      var props = layer.feature && layer.feature.properties ? layer.feature.properties : null;
+      if (!route && props && props.__rm_route) route = String(props.__rm_route);
+    } catch (_eProps) {}
+    route = String(route || "").toLowerCase();
+    if (route)
+      return (
+        route === "earth" ||
+        route === "countries" ||
+        route === "country" ||
+        route === "eez" ||
+        route === "flags" ||
+        route === "coats" ||
+        route === "flag" ||
+        route === "coat"
+      );
+    try {
+      for (var i in layer._eventParents) {
+        var p = layer._eventParents[i];
+        var ln = p && p.options ? String(p.options.layerName || p.options.name || "") : "";
+        if (/layer_(staty|countries|eez|flags|coats|capitals)/i.test(ln)) return true;
+      }
+    } catch (_eParents) {}
+  } catch (_e) {}
+  return false;
+}
+function rmSelectLayer(layer) {
+  rmClearSelected();
+  if (!rmLayerAllowsSelectedOutline(layer)) return;
+  selectedLayer = layer;
+  rmSyncSelectedCityLabel(selectedLayer, true);
+  rmSyncSelectedCountryNames();
+  try {
+    var selectedFillOpacity = selectedLayer.__rmSphereEdgeClip ? 0 : rmCountriesMercatorFillOpacity();
+    selectedLayer.setStyle({
+      fillColor: "#FFFF00",
+      fillOpacity: selectedFillOpacity,
+      color: "#FFD700",
+      weight: selectedLayer.__rmSphereEdgeClip ? 4 : 10,
+      opacity: 1,
+      lineCap: "round",
+      lineJoin: "round",
+    });
+    try {
+      if (selectedLayer._path && selectedLayer._path.style) {
+        selectedLayer._path.style.setProperty("fill", "#FFFF00", "important");
+        selectedLayer._path.style.setProperty("fill-opacity", String(selectedFillOpacity), "important");
+      }
+    } catch (_eSelectedFill) {}
+    if (selectedLayer.bringToFront) selectedLayer.bringToFront();
+    rmApplySelectedInnerClip(selectedLayer);
+  } catch (_e) {}
+}
+try {
+  window.rmSelectLayer = rmSelectLayer;
+  window.rmClearSelected = rmClearSelected;
+} catch (_eSelectExport) {}
+function rmCloseAllPopups() {
+  try {
+    try {
+      if (typeof window !== "undefined" && typeof window.rmCloseLightbox === "function") window.rmCloseLightbox();
+    } catch (_eLb) {}
+    try {
+      if (typeof window !== "undefined" && typeof window.rmCoordsPanelHide === "function") window.rmCoordsPanelHide();
+    } catch (_eCoords) {}
+    try {
+      if (typeof window !== "undefined" && typeof window.rmMeasureHardOff === "function") window.rmMeasureHardOff();
+    } catch (_eMeasure) {}
+    try {
+      if (typeof map !== "undefined" && map && typeof map.closePopup === "function") map.closePopup();
+    } catch (_eMap) {}
+    var names = ["layer_countries_globe", "layer_moon_globe", "layer_mars_globe"];
+    for (var i = 0; i < names.length; i++) {
+      try {
+        var layer = typeof window !== "undefined" ? window[names[i]] : null;
+        if (!layer) continue;
+        if (typeof layer._closePopupAndUrl === "function") layer._closePopupAndUrl();
+        else if (typeof layer._closePopup === "function") layer._closePopup();
+      } catch (_eLayer) {}
+    }
+    try {
+      var custom = document.querySelectorAll(".rm-countries-globe-popup,.rm-moon-globe-popup,.rm-mars-globe-popup");
+      for (var j = 0; j < custom.length; j++) {
+        try {
+          if (custom[j] && custom[j].parentNode) custom[j].parentNode.removeChild(custom[j]);
+        } catch (_eDom) {}
+      }
+    } catch (_eCustom) {}
+  } catch (_e) {}
+}
+try {
+  window.rmCloseAllPopups = rmCloseAllPopups;
+  if (!window.__rmCloseAllPopupsEscBound) {
+    window.__rmCloseAllPopupsEscBound = true;
+    document.addEventListener(
+      "keydown",
+      function (ev) {
+        try {
+          if (!ev || ev.key !== "Escape") return;
+          rmCloseAllPopups();
+        } catch (_eEsc) {}
+      },
+      true,
+    );
+  }
+} catch (_eCloseAllExport) {}
+function rmBindWorldPopup(layer, popupContent, hoverFn, opts) {
+  function getContent() {
+    try {
+      return typeof popupContent === "function" ? popupContent() : popupContent;
+    } catch (_e) {
+      return typeof popupContent === "string" ? popupContent : "";
+    }
+  }
+  opts = opts || {};
+  var __rmTouch = false;
+  try {
+    __rmTouch = !!(typeof RMCore !== "undefined" && RMCore.Browser && RMCore.Browser.touch);
+  } catch (_eTch) {
+    __rmTouch = false;
+  }
+  try {
+    if (!layer.__rmEnsurePopup) {
+      layer.__rmEnsurePopup = function () {
+        try {
+          if (layer.getPopup && layer.getPopup()) return;
+          var __o = window.rmPopupOpts
+            ? window.rmPopupOpts({ maxWidth: 540, maxHeight: 460 })
+            : { maxWidth: 540, maxHeight: 460, autoPan: false };
+          if (opts.hideWideAnchor)
+            __o.className = ((__o.className ? String(__o.className) + " " : "") + "rm-no-click-ring").trim();
+          if (typeof window.rmBindPopup === "function") window.rmBindPopup(layer, getContent(), __o);
+          else layer.bindPopup(getContent(), __o);
+        } catch (_e0) {}
+      };
+    }
+  } catch (_eE) {}
+  function __rmWorldDoOpenPopup(e, synthTag) {
+    try {
+      try {
+        if (layer) layer.__rmDownToken = 0;
+      } catch (_eTok0) {}
+      try {
+        if (
+          (typeof window !== "undefined" && typeof window.rmCoordsTopIsOn === "function" && window.rmCoordsTopIsOn()) ||
+          (typeof window !== "undefined" && typeof window.rmMeasureTopIsOn === "function" && window.rmMeasureTopIsOn())
+        ) {
+          return;
+        }
+      } catch (_eT) {}
+
+      try {
+        if (typeof map !== "undefined" && map && typeof map.closePopup === "function") map.closePopup();
+      } catch (_eCP) {}
+      try {
+        if (layer.getPopup && layer.getPopup()) layer.setPopupContent(getContent());
+        else if (layer.__rmEnsurePopup) layer.__rmEnsurePopup();
+        else {
+          var __o = window.rmPopupOpts
+            ? window.rmPopupOpts({ maxWidth: 540, maxHeight: 460 })
+            : { maxWidth: 540, maxHeight: 460, autoPan: false };
+          if (opts.hideWideAnchor)
+            __o.className = ((__o.className ? String(__o.className) + " " : "") + "rm-no-click-ring").trim();
+          if (typeof window.rmBindPopup === "function") window.rmBindPopup(layer, getContent(), __o);
+          else layer.bindPopup(getContent(), __o);
+        }
+      } catch (_e0) {}
+      try {
+        if (e && e.latlng) layer.openPopup(e.latlng);
+        else if (typeof layer.openPopup === "function") layer.openPopup();
+      } catch (_e1) {}
+      if (opts.hideWideAnchor) {
+        try {
+          var popup = layer.getPopup ? layer.getPopup() : null;
+          var el = popup && popup.getElement ? popup.getElement() : null;
+          if (el && el.classList) el.classList.add("rm-no-click-ring");
+        } catch (_eRing) {}
+      }
+      try {
+        layer.__rmLastOpenAt = Date.now();
+        layer.__rmLastOpenTag = synthTag || "";
+      } catch (_eLO) {}
+      try {
+        if (selectedLayer && selectedLayer !== e.target) rmClearSelected();
+      } catch (_e2) {}
+      rmSelectLayer(e.target);
+    } catch (_e) {}
+  }
+  layer.on({
+    mouseout: function (e) {
+      try {
+        if (layer.__rmHoverTimer) {
+          clearTimeout(layer.__rmHoverTimer);
+          layer.__rmHoverTimer = 0;
+        }
+      } catch (_eT) {}
+      rmNowStyleFromParents(e.target);
+    },
+    mouseover: function (e) {
+      if (!hoverFn) return;
+      try {
+        if (layer.__rmHoverTimer) {
+          clearTimeout(layer.__rmHoverTimer);
+        }
+      } catch (_e0) {}
+      try {
+        layer.__rmHoverTimer = setTimeout(function () {
+          try {
+            hoverFn(e);
+          } catch (_e1) {}
+        }, 80);
+      } catch (_e2) {
+        try {
+          hoverFn(e);
+        } catch (_e3) {}
+      }
+    },
+    click: function (e) {
+      __rmWorldDoOpenPopup(e, "click");
+    },
+  });
+  layer.on("popupclose", function () {
+    try {
+      if (selectedLayer === layer) rmClearSelected();
+    } catch (_e) {}
+  });
+}
+
+function rmCountryPopupHtml(p, withEEZ, withLinks) {
+  p = p || {};
+  try {
+    var q = { id: p.id != null ? String(p.id) : "", name: p.name != null ? String(p.name) : "" };
+    q.type = withEEZ ? "eez" : "country";
+    q.__rm_nav = "countries";
+    q.__rm_skip_nav_arrows = !!(withEEZ && /^\s*(?:overlapping\s+claim|joint\s+regime)\b/i.test(String(p.name || "")));
+    q.code2 = p.code2 != null ? String(p.code2) : p.s_kod != null ? String(p.s_kod) : "";
+    q.code3 = p.code3 != null ? String(p.code3) : p.s_kod3 != null ? String(p.s_kod3) : "";
+    if (!withEEZ) {
+      if (p.wikipedia != null) q.wikipedia = String(p.wikipedia);
+      if (p.wikidata != null) q.wikidata = String(p.wikidata);
+      if (p.britannica != null) q.britannica = String(p.britannica);
+      if (p.ciaFactbook != null) q.ciaFactbook = String(p.ciaFactbook);
+      if (p.worldBank != null) q.worldBank = String(p.worldBank);
+      if (p.unData != null) q.unData = String(p.unData);
+    }
+    if (!p.hideAreaPopulation) {
+      if (p.area != null) q.area = p.area;
+      else if (p.s_area != null) q.area = p.s_area;
+      if (p.population != null) q.population = p.population;
+      else if (p.s_population != null) q.population = p.s_population;
+    }
+    if (p.capital != null) q.capital = p.capital;
+    else if (p.s_capital != null) q.capital = p.s_capital;
+    if (withEEZ && !p.hideAreaPopulation) {
+      if (p.eez != null) q.eez = p.eez;
+      else if (p.s_eez != null) q.eez = p.s_eez;
+      if (p.areaeez != null) q.areaeez = p.areaeez;
+      else if (p.s_areaeez != null) q.areaeez = p.s_areaeez;
+    }
+    if (withLinks) {
+      if (p.web != null) q.web = p.web;
+      else if (p.s_web != null) q.web = p.s_web;
+      if (p.web_text != null) q.web_text = p.web_text;
+      else if (p.s_webt != null) q.web_text = p.s_webt;
+    }
+    q.flag = p.flag != null ? String(p.flag) : p.s_flags != null ? String(p.s_flags) : "";
+    var eezDescription = p.desc != null ? String(p.desc) : p.s_desc != null ? String(p.s_desc) : null;
+    if (eezDescription != null) q.desc = withEEZ ? eezDescription.replace(/\bEEZs?\b/gi, function (term) { return /s$/i.test(term) ? "Exclusive Economic Zones" : "Exclusive Economic Zone"; }) : eezDescription;
+    if (p.img != null) q.img = String(p.img);
+    return window.rmUniversalPopupHtml ? window.rmUniversalPopupHtml(q) : "<b>" + q.name + "</b>";
+  } catch (_e) {
+    return "<b>" + String((p || {}).name || "") + "</b>";
+  }
+}
+
+function rmCountriesMercatorFillOpacity() {
+  try {
+    var key = String(window.__rmCountriesBaseKey || window.__rmEarthBaseKey || "physical").toLowerCase();
+    return key === "blank" ? 1 : 0.5;
+  } catch (_e) {
+    return 1;
+  }
+}
+function rmRefreshCountriesMercatorFillOpacity() {
+  try {
+    var fillOpacity = rmCountriesMercatorFillOpacity();
+    function apply(layer, strokeOpacity) {
+      try {
+        if (!layer || !layer.eachLayer) return;
+        layer.eachLayer(function (child) {
+          try {
+            if (child && child.setStyle) {
+              if (selectedLayer === child) {
+                child.setStyle({
+                  fillOpacity: fillOpacity,
+                  color: "#FFD700",
+                  weight: 10,
+                  opacity: 1,
+                  lineCap: "round",
+                  lineJoin: "round",
+                });
+                try {
+                  if (child._path && child._path.style)
+                    child._path.style.setProperty("fill-opacity", String(fillOpacity), "important");
+                } catch (_eSelectedOpacity) {}
+              } else child.setStyle({ fillOpacity: fillOpacity, opacity: strokeOpacity });
+            }
+          } catch (_eChild) {}
+        });
+      } catch (_eApply) {}
+    }
+    apply(window.layer_staty_1, 1);
+    apply(window.layer_eez_map, 0);
+  } catch (_e) {}
+}
+function style_statyeez_0_0(feature) {
+  return {
+    fillOpacity: rmCountriesMercatorFillOpacity(),
+    opacity: 0,
+    interactive: true,
+    className: rmColorClassFromFeature(feature, "color"),
+  };
+}
+function pop_statyeez_0(feature, layer) {
+  try {
+    layer.__rmRouteKey = "eez";
+  } catch (_eRoute0) {}
+  try {
+    if (feature && feature.properties) feature.properties.__rm_route = "eez";
+  } catch (_eRoute1) {}
+  var p = feature && feature.properties ? feature.properties : {};
+  var popupContent = rmCountryPopupHtml(p, true, true);
+  rmBindWorldPopup(layer, popupContent, typeof hoverCountry === "function" ? hoverCountry : null, {
+    touchNoSynth: true,
+    hideWideAnchor: true,
+    
+  });
+}
+window.rmInit_eez=function(){if(!window.layer_eez_map&&window.json_eez)window.layer_eez_map=rmEarthFlatGroup(json_eez,'eez');};
+function rmKeepPointPopupOpen(layer) {
+  try {
+    if (!layer || !layer.on || layer.__rmKeepPointPopupOpen) return;
+    layer.__rmKeepPointPopupOpen = true;
+    try {
+      layer.__rmRouteKey = "countries";
+    } catch (_eR) {}
+    layer.on("click", function (e) {
+      try {
+        if (e && e.originalEvent && typeof RMCore !== "undefined" && RMCore.DomEvent) RMCore.DomEvent.stop(e.originalEvent);
+      } catch (_e0) {}
+      try {
+        setTimeout(function () {
+          try {
+            if (layer && layer.openPopup) layer.openPopup();
+          } catch (_e1) {}
+        }, 40);
+      } catch (_e2) {}
+    });
+  } catch (_e) {}
+}
+window.rmInit_capitals=function(){if(!window.layer_capitals&&window.json_cities)window.layer_capitals=rmEarthFlatGroup(json_cities,'capitals');};
+function rmProjectCountriesSpheresLatLng(lon, lat) {
+  try {
+    lon = Number(lon);
+    lat = Number(lat);
+    if (!isFinite(lon) || !isFinite(lat)) return null;
+    var svgW = 230;
+    var svgH = 230;
+    var mercMax = Math.PI;
+    var cxNorth = 70.383912;
+    var cxSouth = 176.21658;
+    var cy = 95.917122;
+    var r = 52.289097;
+    var globalYOffset = -0.0233;
+    var globalLngOffset = -0.138;
+    var globalLatOffset = -0.418;
+    var rad = Math.PI / 180;
+    var cx = lat >= 0 ? cxNorth : cxSouth;
+    var rr = lat >= 0 ? (r * (90 - lat)) / 90 : (r * (90 + lat)) / 90;
+    var angle = lat >= 0 ? lon : 180 - lon;
+    var sx = cx + rr * Math.sin(angle * rad);
+    var sy = cy + rr * Math.cos(angle * rad) + globalYOffset;
+    var outLng = -180 + (360 * sx) / svgW + globalLngOffset;
+    var mercY = mercMax - (2 * mercMax * sy) / svgH;
+    var outLat = ((2 * Math.atan(Math.exp(mercY)) - Math.PI / 2) * 180) / Math.PI + globalLatOffset;
+    return RMCore.latLng(Math.round(outLat * 100000000) / 100000000, Math.round(outLng * 100000000) / 100000000);
+  } catch (_e) {}
+  return null;
+}
+try {
+  window.rmProjectCountriesSpheresLatLng = rmProjectCountriesSpheresLatLng;
+} catch (_eProjSpheres) {}
+function rmUnprojectCountriesSpheresLatLng(latlng) {
+  try {
+    if (!latlng) return null;
+    var outLat = Number(latlng.lat);
+    var outLng = Number(latlng.lng);
+    if (!isFinite(outLat) || !isFinite(outLng)) return null;
+    var svgW = 230;
+    var svgH = 230;
+    var mercMax = Math.PI;
+    var cxNorth = 70.383912;
+    var cxSouth = 176.21658;
+    var cy = 95.917122;
+    var r = 52.289097;
+    var globalYOffset = -0.0233;
+    var globalLngOffset = -0.138;
+    var globalLatOffset = -0.418;
+    var sx = ((outLng - globalLngOffset + 180) / 360) * svgW;
+    var rawLat = outLat - globalLatOffset;
+    var mercY = Math.log(Math.tan(Math.PI / 4 + (rawLat * Math.PI) / 180 / 2));
+    var sy = ((mercMax - mercY) / (2 * mercMax)) * svgH;
+    function normLng(lng) {
+      lng = Number(lng);
+      while (lng > 180) lng -= 360;
+      while (lng < -180) lng += 360;
+      return lng;
+    }
+    function fromHemisphere(cx, north) {
+      var dx = sx - cx;
+      var dy = sy - cy - globalYOffset;
+      var rr = Math.sqrt(dx * dx + dy * dy);
+      if (!isFinite(rr) || rr > r) return null;
+      var angle = (Math.atan2(dx, dy) * 180) / Math.PI;
+      var lat = north ? 90 - (rr / r) * 90 : -90 + (rr / r) * 90;
+      var lng = north ? angle : 180 - angle;
+      return {
+        lat: Math.round(lat * 1000000) / 1000000,
+        lng: Math.round(normLng(lng) * 1000000) / 1000000,
+        rr: rr,
+      };
+    }
+    var n = fromHemisphere(cxNorth, true);
+    var s = fromHemisphere(cxSouth, false);
+    var best = n && s ? (n.rr <= s.rr ? n : s) : n || s;
+    return best ? RMCore.latLng(best.lat, best.lng) : null;
+  } catch (_e) {}
+  return null;
+}
+try {
+  window.rmUnprojectCountriesSpheresLatLng = rmUnprojectCountriesSpheresLatLng;
+} catch (_eUnprojSpheres) {}
+function __rmEnsureCitiesSpheresData() {
+  try {
+    if (typeof json_cities === "undefined" || !json_cities || !json_cities.features) return;
+    if (window.__rmCitiesSpheresRuntime === true && typeof json_cities_spheres !== "undefined") return;
+    var svgW = 230;
+    var svgH = 230;
+    var mercMax = Math.PI;
+    var cxNorth = 70.383912;
+    var cxSouth = 176.21658;
+    var cy = 95.917122;
+    var r = 52.289097;
+    var globalYOffset = -0.0233;
+    var globalLngOffset = -0.138;
+    var globalLatOffset = -0.418;
+    function svgXToLng(x) {
+      return -180 + (360 * x) / svgW;
+    }
+    function svgYToLat(y) {
+      var mercY = mercMax - (2 * mercMax * y) / svgH;
+      return ((2 * Math.atan(Math.exp(mercY)) - Math.PI / 2) * 180) / Math.PI;
+    }
+    function projectCity(lon, lat) {
+      var ll = rmProjectCountriesSpheresLatLng(lon, lat);
+      return ll ? [ll.lng, ll.lat] : [0, 0];
+    }
+    var fc = {
+      type: json_cities.type || "FeatureCollection",
+      name: json_cities.name || "cities_spheres_runtime",
+      crs: json_cities.crs,
+      features: json_cities.features.map(function (feature) {
+        var coords = feature && feature.geometry && feature.geometry.coordinates ? feature.geometry.coordinates : null;
+        var lon = coords ? Number(coords[0]) : 0;
+        var lat = coords ? Number(coords[1]) : 0;
+        return {
+          type: feature.type || "Feature",
+          properties: feature.properties || {},
+          geometry: {
+            type: "Point",
+            coordinates: projectCity(lon, lat),
+          },
+        };
+      }),
+    };
+    window.json_cities_spheres = fc;
+    try {
+      json_cities_spheres = fc;
+    } catch (_e1) {}
+    window.__rmCitiesSpheresRuntime = true;
+  } catch (_e0) {}
+}
+window.rmInit_capitals_spheres = function () {
+  try {
+    if (window.layer_capitals_spheres) return;
+    __rmEnsureCitiesSpheresData();
+    if (typeof json_cities_spheres === "undefined") return;
+    function pop_capitals_spheres_0(feature, layer) {
+      var p = feature && feature.properties ? feature.properties : {};
+      var q = Object.assign({}, p, { type: "capital" });
+      try {
+        q.__rm_nav = "countries";
+      } catch (_eN) {}
+      var html = "";
+      try {
+        html = window.rmUniversalPopupHtml ? window.rmUniversalPopupHtml(q) : "<b>" + String(q.name || "") + "</b>";
+      } catch (_e) {
+        html = "<b>" + String(q.name || "") + "</b>";
+      }
+      try {
+        rmBindPopup(layer, html, { maxWidth: 540, autoPan: false, closeButton: true, closeOnClick: false });
+      } catch (_e2) {
+        try {
+          if (typeof window.rmBindPopup === "function")
+            window.rmBindPopup(layer, html, { maxWidth: 540, autoPan: false, closeButton: true, closeOnClick: false });
+          else layer.bindPopup(html, { maxWidth: 540, autoPan: false, closeButton: true, closeOnClick: false });
+        } catch (_e3) {}
+      }
+      try {
+        rmKeepPointPopupOpen(layer);
+      } catch (_e4) {}
+    }
+    function __rmCapitalsSpheresSizeForZoom(z) {
+      if (z >= 8) return 64;
+      if (z >= 6) return 48;
+      return 32;
+    }
+    function __rmCapitalsSpheresLabelAnchorForZoom(z) {
+      if (z >= 8) return [-25, 8];
+      if (z >= 6) return [-17, 8];
+      return [-9, 8];
+    }
+    function __rmCapitalsSpheresMakeIco(s) {
+      return RMCore.icon({
+        iconUrl: "markers/gold.svg",
+        iconSize: [s, s],
+        iconAnchor: [Math.round(s / 2), Math.round(s / 2)],
+      });
+    }
+    function __rmCapitalsSpheresUpdateIcons() {
+      try {
+        if (!map || !map.getZoom || !window.layer_capitals_spheres) return;
+        var z = map.getZoom();
+        var s = __rmCapitalsSpheresSizeForZoom(z);
+        var ico = __rmCapitalsSpheresMakeIco(s);
+        var anch = __rmCapitalsSpheresLabelAnchorForZoom(z);
+        window.layer_capitals_spheres.eachLayer(function (m) {
+          try {
+            if (m && m.setIcon) m.setIcon(ico);
+          } catch (_e1) {}
+          try {
+            var lab = m && m.__rmLabel ? m.__rmLabel : null;
+            if (lab && lab.setIcon) {
+              var nm = String(lab.__rmName || "");
+              if (nm)
+                lab.setIcon(RMCore.divIcon({ className: "rm-city-label", html: nm, iconSize: null, iconAnchor: anch }));
+            }
+          } catch (_e2) {}
+        });
+      } catch (_e0) {}
+    }
+    var ico = __rmCapitalsSpheresMakeIco(__rmCapitalsSpheresSizeForZoom(map && map.getZoom ? map.getZoom() : 0));
+    window.layer_capitals_spheres = RMCore.geoJson(json_cities_spheres, {
+      attribution: "",
+      interactive: true,
+      layerName: "layer_capitals_spheres",
+      pane: "pane_night_caps",
+      onEachFeature: pop_capitals_spheres_0,
+      pointToLayer: function (f, ll) {
+        var p = f && f.properties ? f.properties : {};
+        var m = RMCore.marker(ll, { icon: ico, interactive: true, keyboard: false, bubblingMouseEvents: false });
+        try {
+          var nm = String(p.name || "");
+          if (nm) {
+            var lab = RMCore.marker(ll, {
+              interactive: false,
+              keyboard: false,
+              pane: "pane_night_caps",
+              icon: RMCore.divIcon({
+                className: "rm-city-label",
+                html: nm,
+                iconSize: null,
+                iconAnchor: __rmCapitalsSpheresLabelAnchorForZoom(map && map.getZoom ? map.getZoom() : 0),
+              }),
+            });
+            lab.__rmName = nm;
+            m.__rmLabel = lab;
+            m.on("add", function () {
+              try {
+                if (m._map) lab.addTo(m._map);
+              } catch (_e) {}
+            });
+            m.on("remove", function () {
+              try {
+                if (lab) lab.remove();
+              } catch (_e2) {}
+            });
+          }
+        } catch (_e3) {}
+        return m;
+      },
+    });
+    try {
+      if (map && map.on) {
+        if (!map.__rmCapitalsSpheresZoomHook) {
+          map.__rmCapitalsSpheresZoomHook = true;
+          map.on("zoomend", function () {
+            try {
+              __rmCapitalsSpheresUpdateIcons();
+            } catch (_e1) {}
+          });
+        }
+        __rmCapitalsSpheresUpdateIcons();
+      }
+    } catch (_e5) {}
+  } catch (_e) {}
+};
+function pop_staty_11(feature, layer) {
+  rmBindWorldPopup(
+    layer,
+    function () {
+      try {
+        var props = layer && layer.feature && layer.feature.properties ? layer.feature.properties : {};
+        return rmCountryPopupHtml(props, false, true);
+      } catch (_e) {
+        return "";
+      }
+    },
+    null,
+    { touchNoSynth: true, hideWideAnchor: true },
+  );
+}
+
+var CartoDB_PositronOnlyLabels = rmEarthTileHandle("https://{s}.basemaps.cartocdn.com/light_only_labels/{z}/{x}/{y}{r}.png", {
+  attribution: '© OSM © CARTO | <a href="/credits.html" target="_blank" rel="noopener">&copy;</a>',
+  subdomains: "abcd",
+  maxZoom: 20,
+  noWrap: true,
+  bounds: [
+    [-85.0511, -180],
+    [85.0511, 180],
+  ],
+  pane: "pane_world_labels",
+});
+var layer_staty_11=rmEarthFlatGroup(json_countries,'outline');
+try {
+  window.layer_staty_11 = layer_staty_11;
+  window.layer_countries_spheres_lines = layer_countries_spheres_lines;
+  window.CartoDB_PositronOnlyLabels = CartoDB_PositronOnlyLabels;
+} catch (_e) {}
+try {
+  if (map && map.on && layer_staty_11 && layer_staty_11.setStyle) {
+    map.on("zoomend", function () {
+      try {
+        layer_staty_11.setStyle(layer_staty_11.options.style);
+      } catch (_e1) {}
+    });
+  }
+} catch (_e0) {}
+var layer_staty_10 = rmEarthTileHandle("/tiles/countries/{z}/{x}/{y}.png", {
+  attribution: "",
+  interactive: false,
+  layerName: "layer_staty_10",
+  className: "rm-country-lines-tiles",
+  pane: "pane_world_lines",
+  opacity: 1,
+  minZoom: 0,
+  maxZoom: 20,
+  maxNativeZoom: 7,
+  tileSize: 256,
+  noWrap: true,
+  bounds: [
+    [-85.05112878, -180],
+    [85.05112878, 180],
+  ],
+  crossOrigin: false,
+});
+var layer_staty_10_caps = rmEarthTileHandle("/tiles/countries/{z}/{x}/{y}.png", {
+  attribution: "",
+  interactive: false,
+  layerName: "layer_staty_10_caps",
+  className: "rm-country-lines-tiles",
+  pane: "pane_world_lines",
+  opacity: 1,
+  minZoom: 0,
+  maxZoom: 20,
+  maxNativeZoom: 7,
+  tileSize: 256,
+  noWrap: true,
+  bounds: [
+    [-85.05112878, -180],
+    [85.05112878, 180],
+  ],
+  crossOrigin: false,
+});
+try {
+  window.layer_staty_10_caps = layer_staty_10_caps;
+} catch (_e) {}
+var layer_countries_spheres_lines = rmEarthTileHandle("/tiles/countries_spheres_lines/{z}/{x}/{y}.png", {
+  attribution: "",
+  interactive: false,
+  layerName: "layer_countries_spheres_lines",
+  className: "rm-countries-spheres-lines-tiles",
+  pane: "pane_world_lines",
+  opacity: 1,
+  minZoom: 0,
+  maxZoom: 20,
+  maxNativeZoom: 4,
+  tileSize: 256,
+  noWrap: true,
+  bounds: [
+    [-85.05112878, -180],
+    [85.05112878, 180],
+  ],
+  crossOrigin: false,
+});
+function rmBindSphereEdgeClip(layer) {
+  try {
+    if (!layer || !layer.on || layer.__rmSphereEdgeClip) return;
+    layer.__rmSphereEdgeClip = true;
+    layer.on("add", function () {
+      requestAnimationFrame(function () { if (layer._path) rmApplySelectedInnerClip(layer); });
+    });
+    layer.on("remove", function () { rmClearSelectedInnerClip(layer); });
+    if (layer._map && layer._path) rmApplySelectedInnerClip(layer);
+  } catch (_e) {}
+}
+function pop_staty_1(feature, layer) {
+  rmBindSphereEdgeClip(layer);
+  var p = feature && feature.properties ? feature.properties : {};
+  var popupContent = rmCountryPopupHtml(p, false, true);
+  rmBindWorldPopup(layer, popupContent, typeof hoverCountry === "function" ? hoverCountry : null, {
+    touchNoSynth: true,
+    hideWideAnchor: true,
+    
+  });
+}
+function rmCountryLookupNorm(v) {
+  return String(v == null ? "" : v)
+    .trim()
+    .toLowerCase();
+}
+function rmCountryLookupAdd(index, key, feature) {
+  key = rmCountryLookupNorm(key);
+  if (key && !index[key]) index[key] = feature;
+}
+function rmCountryLookupPair(prefix, value) {
+  if (value == null || value === "") return "";
+  return prefix + ":" + value;
+}
+function rmCountryFeatureIndex() {
+  try {
+    if (window.__rmCountryFeatureIndex) return window.__rmCountryFeatureIndex;
+  } catch (_e0) {}
+  var index = {};
+  try {
+    var features =
+      typeof json_countries !== "undefined" && json_countries && json_countries.features ? json_countries.features : [];
+    for (var i = 0; i < features.length; i++) {
+      var feature = features[i] || {};
+      var p = feature.properties || {};
+      rmCountryLookupAdd(index, p.id, feature);
+      rmCountryLookupAdd(index, rmCountryLookupPair("id", p.id), feature);
+      rmCountryLookupAdd(index, rmCountryLookupPair("code2", p.code2), feature);
+      rmCountryLookupAdd(index, rmCountryLookupPair("code3", p.code3), feature);
+      rmCountryLookupAdd(index, rmCountryLookupPair("flag", p.flag), feature);
+      rmCountryLookupAdd(index, rmCountryLookupPair("coat", p.coat), feature);
+      rmCountryLookupAdd(index, rmCountryLookupPair("name", p.name), feature);
+    }
+  } catch (_e1) {}
+  try {
+    window.__rmCountryFeatureIndex = index;
+  } catch (_e2) {}
+  return index;
+}
+function rmCountryFeatureFromProps(props) {
+  try {
+    props = props || {};
+    var index = rmCountryFeatureIndex();
+    var keys = [
+      props.id,
+      rmCountryLookupPair("id", props.id),
+      rmCountryLookupPair("code2", props.code2 != null ? props.code2 : props.s_kod),
+      rmCountryLookupPair("code3", props.code3 != null ? props.code3 : props.s_kod3),
+      rmCountryLookupPair("flag", props.flag != null ? props.flag : props.s_flags),
+      rmCountryLookupPair("coat", props.coat != null ? props.coat : props.s_coats),
+      rmCountryLookupPair("name", props.name != null ? props.name : props.tname),
+      rmCountryLookupPair("name", props.tname),
+    ];
+    for (var i = 0; i < keys.length; i++) {
+      var f = index[rmCountryLookupNorm(keys[i])];
+      if (f) return f;
+    }
+  } catch (_e) {}
+  return null;
+}
+function rmCountryFeatureKey(feature) {
+  try {
+    var p = feature && feature.properties ? feature.properties : {};
+    var f = rmCountryFeatureFromProps(p);
+    var q = f && f.properties ? f.properties : p;
+    return rmCountryLookupNorm(q.id || q.code3 || q.code2 || q.name || "");
+  } catch (_e) {}
+  return "";
+}
+function rmFindCountryPopupLayer(countryFeature) {
+  var wanted = rmCountryFeatureKey(countryFeature);
+  if (!wanted) return null;
+  function walk(node) {
+    var found = null;
+    try {
+      if (!node) return null;
+      if (node.feature && rmCountryFeatureKey(node.feature) === wanted) return node;
+      if (node.eachLayer) {
+        node.eachLayer(function (child) {
+          if (found) return;
+          found = walk(child);
+        });
+      }
+    } catch (_e) {}
+    return found;
+  }
+  try {
+    var candidates = [window.layer_countries_spheres, window.layer_staty_1];
+    var roots = [];
+    var m = window.map || null;
+    for (var r = 0; r < candidates.length; r++) {
+      try {
+        if (candidates[r] && m && m.hasLayer && m.hasLayer(candidates[r])) roots.push(candidates[r]);
+      } catch (_eA) {}
+    }
+    for (var rr = 0; rr < candidates.length; rr++) {
+      if (candidates[rr] && roots.indexOf(candidates[rr]) === -1) roots.push(candidates[rr]);
+    }
+    for (var i = 0; i < roots.length; i++) {
+      if (!roots[i]) continue;
+      var hit = walk(roots[i]);
+      if (hit) return hit;
+    }
+  } catch (_e2) {}
+  return null;
+}
+function rmOpenCountryPopupForProps(props, latlng) {
+  try {
+    var countryFeature = rmCountryFeatureFromProps(props);
+    if (!countryFeature) return false;
+    var layer = rmFindCountryPopupLayer(countryFeature);
+    var m = window.map || (layer && layer._map) || null;
+    // Raster/SVG Countries backgrounds may keep the popup polygon off the map.
+    // Mount that country's geometry before dispatching its normal selection click.
+    if (layer && m && !layer._map && m.addLayer) {
+      m.addLayer(layer);
+      if (layer.once) layer.once("popupclose", function () {
+        if (m.hasLayer(layer)) m.removeLayer(layer);
+      });
+    }
+    if (layer && layer.fire) {
+      layer.fire("click", { latlng: latlng, target: layer, sourceTarget: layer }, true);
+      return true;
+    }
+    if (layer && layer.openPopup) {
+      try {
+        if (layer.__rmEnsurePopup) layer.__rmEnsurePopup();
+      } catch (_eEns) {}
+      try {
+        if (latlng && layer.getPopup && layer.getPopup()) layer.getPopup().setLatLng(latlng);
+      } catch (_eLat) {}
+      try {
+        layer.openPopup(latlng);
+      } catch (_eOpen) {
+        layer.openPopup();
+      }
+      return true;
+    }
+    if (m && RMCore && RMCore.popup) {
+      var p = countryFeature.properties || {};
+      var popup = RMCore.popup(
+        window.rmPopupOpts
+          ? window.rmPopupOpts({ maxWidth: 540, maxHeight: 460 })
+          : { maxWidth: 540, maxHeight: 460, autoPan: true },
+      )
+        .setLatLng(latlng || (m.getCenter ? m.getCenter() : [0, 0]))
+        .setContent(rmCountryPopupHtml(p, false, true));
+      popup.openOn(m);
+      setTimeout(function () {
+        try {
+          var el = popup.getElement ? popup.getElement() : null;
+          if (window.rmUiOnPopupOpen) window.rmUiOnPopupOpen(el);
+        } catch (_eUi) {}
+      }, 0);
+      return true;
+    }
+  } catch (_e) {}
+  return false;
+}
+function rmBindCountryTooltipClick(marker, feature, latlng) {
+  var props = feature && feature.properties ? feature.properties : {};
+  var open = function (ev) {
+    try {
+      if (ev) {
+        if (ev.preventDefault) ev.preventDefault();
+        if (ev.stopPropagation) ev.stopPropagation();
+        if (ev.originalEvent && ev.originalEvent.stopPropagation) ev.originalEvent.stopPropagation();
+        if (ev.originalEvent && ev.originalEvent.preventDefault) ev.originalEvent.preventDefault();
+      }
+    } catch (_e0) {}
+    var clickedLatLng = null;
+    try {
+      if (ev && ev.originalEvent && ev.originalEvent.clientX != null && map && map.mouseEventToLatLng)
+        clickedLatLng = map.mouseEventToLatLng(ev.originalEvent);
+      else if (ev && ev.clientX != null && map && map.mouseEventToLatLng)
+        clickedLatLng = map.mouseEventToLatLng(ev);
+      else if (ev && ev.latlng) clickedLatLng = ev.latlng;
+    } catch (_eClickLatLng) {}
+    rmOpenCountryPopupForProps(props, clickedLatLng || latlng);
+  };
+  try {
+    marker.on("click", open);
+  } catch (_e1) {}
+  var bindElement = function () {
+    try {
+      var tip = marker.getTooltip ? marker.getTooltip() : null;
+      var el = tip && tip.getElement ? tip.getElement() : null;
+      if (!el || el.__rmCountryLabelClickBound) return;
+      el.__rmCountryLabelClickBound = true;
+      el.addEventListener(
+        "pointerdown",
+        function (ev) {
+          try {
+            ev.stopPropagation();
+          } catch (_e2) {}
+        },
+        true,
+      );
+      el.addEventListener(
+        "mousedown",
+        function (ev) {
+          try {
+            ev.stopPropagation();
+          } catch (_e3) {}
+        },
+        true,
+      );
+      el.addEventListener("click", open, true);
+    } catch (_e4) {}
+  };
+  try {
+    marker.on("add tooltipopen", bindElement);
+  } catch (_e5) {}
+  setTimeout(bindElement, 0);
+  setTimeout(bindElement, 80);
+}
+function style_staty_1(feature) {
+  return {
+    fillOpacity: rmCountriesMercatorFillOpacity(),
+    color: "gray",
+    opacity: 1,
+    dashArray: "",
+    lineCap: "round",
+    lineJoin: "round",
+    weight: 1.0,
+    interactive: true,
+    className: rmColorClassFromFeature(feature, "color") + " rm-countries-base-feature",
+    smoothFactor: 0.1,
+    pane: "pane_world",
+  };
+}
+function rmSolidColorFromFeature(feature, prop) {
+  try {
+    var v = feature && feature.properties ? feature.properties[prop || "color"] : null;
+    var k = String(v);
+    if (k === "1") return "#fab393";
+    if (k === "2") return "#9b8fc4";
+    if (k === "3") return "BurlyWood";
+    if (k === "4") return "#89c764";
+    if (k === "5") return "#F4CB69";
+    if (k === "6") return "#c66953";
+    return "gray";
+  } catch (_e) {
+    return "gray";
+  }
+}
+function style_staty_spheres_1(feature) {
+  return {
+    fillColor: "transparent",
+    fillOpacity: 0,
+    color: rmSolidColorFromFeature(feature, "color"),
+    opacity: 0.8,
+    dashArray: "",
+    lineCap: "round",
+    lineJoin: "round",
+    weight: 8,
+    interactive: true,
+    smoothFactor: 0.1,
+    pane: "pane_world",
+  };
+}
+var layer_staty_1=rmEarthFlatGroup(json_countries,'countries');
+var layer_countries_spheres = null;
+function rmInit_countries_spheres() {
+  try {
+    if (window.layer_countries_spheres) return window.layer_countries_spheres;
+    if (typeof json_countries_spheres === "undefined" || !json_countries_spheres) return null;
+    window.layer_countries_spheres = new RMCore.geoJson(json_countries_spheres, {
+      attribution: 'Natural Earth | <a href="/credits.html" target="_blank" rel="noopener">&copy;</a>',
+      interactive: true,
+      layerName: "layer_countries_spheres",
+      onEachFeature: pop_staty_1,
+      style: style_staty_spheres_1,
+      pane: "pane_world",
+    });
+    try {
+      layer_countries_spheres = window.layer_countries_spheres;
+    } catch (_e1) {}
+    return window.layer_countries_spheres;
+  } catch (_e) {}
+  return null;
+}
+try {
+  window.rmInit_countries_spheres = rmInit_countries_spheres;
+  window.layer_countries_spheres = layer_countries_spheres;
+} catch (_e) {}
+var layer_countries_globe = null;
+var layer_eez_globe = null;
+function rmInit_countries_globe() {
+  try {
+    if (window.layer_countries_globe) return window.layer_countries_globe;
+    if (typeof THREE === "undefined" || typeof json_countries === "undefined" || !json_countries) return null;
+    var GLOBE_ZOOM_MIN = 1;
+    var GLOBE_ZOOM_MAX = 15;
+    var GLOBE_CAMERA_FAR = 5.2;
+    var GLOBE_CAMERA_Z10 = 1.7;
+    var GLOBE_CAMERA_NEAR = 0.95;
+    function urlZoomToCamera(z) {
+      z = Number(z);
+      if (!isFinite(z)) return 3.1;
+      z = Math.max(GLOBE_ZOOM_MIN, Math.min(GLOBE_ZOOM_MAX, z));
+      if (z <= 10) return Math.max(GLOBE_CAMERA_Z10, Math.min(GLOBE_CAMERA_FAR, GLOBE_CAMERA_FAR - z * 0.35));
+      return Math.max(GLOBE_CAMERA_NEAR, GLOBE_CAMERA_Z10 - (z - 10) * 0.15);
+    }
+    function cameraToUrlZoom(cameraZ) {
+      cameraZ = Number(cameraZ);
+      if (!isFinite(cameraZ)) return 3;
+      if (cameraZ >= GLOBE_CAMERA_Z10)
+        return Math.max(GLOBE_ZOOM_MIN, Math.min(10, Math.round((GLOBE_CAMERA_FAR - cameraZ) / 0.35)));
+      return Math.max(11, Math.min(GLOBE_ZOOM_MAX, 10 + Math.round((GLOBE_CAMERA_Z10 - cameraZ) / 0.15)));
+    }
+    function countriesGlobeBaseFromUrl() {
+      try {
+        var ids = String(new URLSearchParams(location.search || "").get("v") || "").split("-");
+        if (ids.indexOf("32") !== -1) return "photo";
+        if (ids.indexOf("33") !== -1) return "osm";
+        if (ids.indexOf("34") !== -1) return "night";
+        if (ids.indexOf("35") !== -1) return "dark";
+        if (ids.indexOf("36") !== -1) return "blank";
+        if (ids.indexOf("39") !== -1) return "rail";
+        if (ids.indexOf("41") !== -1) return "hot";
+        if (ids.indexOf("46") !== -1) return "macrostrat";
+        if (ids.indexOf("47") !== -1) return "openinframap";
+        if (ids.indexOf("48") !== -1) return "soilgrids";
+
+        if (ids.indexOf("49") !== -1) return "koppen";
+        if (ids.indexOf("45") !== -1) return "openfreemap";
+        if (ids.indexOf("43") !== -1 || ids.indexOf("51") !== -1) return "osm";
+        if (ids.indexOf("42") !== -1) return "weather";
+        if (ids.indexOf("31") !== -1) return "physical";
+      } catch (_eUrlBase) {}
+      try {
+        var saved = String(localStorage.getItem("rm_countries_bg_v1") || "");
+        if (saved) return saved;
+      } catch (_eSavedBase) {}
+      try {
+        return String(window.__rmCountriesBaseKey || window.__rmEarthBaseKey || "physical");
+      } catch (_eBase) {}
+      return "physical";
+    }
+    function makeTexture(transparentOcean, sourceData) {
+      var w = 8192;
+      var h = 4096;
+      var canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      var ctx = canvas.getContext("2d");
+      if (!transparentOcean) {
+        ctx.fillStyle = "#071a2b";
+        ctx.fillRect(0, 0, w, h);
+      } else {
+        ctx.clearRect(0, 0, w, h);
+      }
+      /* EEZ source geometry contains country-edge segments too. On a close globe,
+   the normal 1.6px raster stroke becomes visibly heavier than Countries. */
+      ctx.lineWidth = typeof json_eez !== "undefined" && sourceData === json_eez ? 0.6 : 1.6;
+      ctx.strokeStyle = "rgba(95,95,95,0.9)";
+      function xOf(lon) {
+        return ((Number(lon) + 180) / 360) * w;
+      }
+      function yOf(lat) {
+        return ((90 - Number(lat)) / 180) * h;
+      }
+      function drawRing(ring) {
+        if (!ring || ring.length < 2) return;
+        for (var i = 0; i < ring.length; i++) {
+          var p = ring[i];
+          var x = xOf(p[0]);
+          var y = yOf(p[1]);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+      }
+      function drawPolygon(poly) {
+        if (!poly || !poly.length) return;
+        ctx.beginPath();
+        for (var r0 = 0; r0 < poly.length; r0++) drawRing(poly[r0]);
+        try {
+          ctx.fill("evenodd");
+        } catch (_eFill) {
+          ctx.fill();
+        }
+        ctx.stroke();
+      }
+      var features = (sourceData && sourceData.features) || [];
+      for (var f = 0; f < features.length; f++) {
+        var feature = features[f] || {};
+        var geom = feature.geometry || {};
+        ctx.fillStyle = rmSolidColorFromFeature(feature, "color");
+        if (geom.type === "Polygon") {
+          drawPolygon(geom.coordinates);
+        } else if (geom.type === "MultiPolygon") {
+          var polys = geom.coordinates || [];
+          for (var p0 = 0; p0 < polys.length; p0++) drawPolygon(polys[p0]);
+        }
+      }
+      var texture = new THREE.CanvasTexture(canvas);
+      texture.colorSpace = THREE.SRGBColorSpace || texture.colorSpace;
+      texture.anisotropy = 4;
+      texture.generateMipmaps = false;
+      texture.minFilter = THREE.LinearFilter;
+      texture.magFilter = THREE.LinearFilter;
+      texture.needsUpdate = true;
+      return texture;
+    }
+    function makeTextureWithBase(baseKey, sourceData, sourceZoom, cb, globeLayer) {
+      var w = 8192;
+      var h = 4096;
+      var globeCountryLayer = !!(globeLayer && (globeLayer.layerName === "layer_countries_globe" || globeLayer.layerName === "layer_eez_globe"));
+      var isEezData = !!(globeLayer && globeLayer._isEez) || (typeof json_eez !== "undefined" && sourceData === json_eez) || (typeof json_eez_spheres !== "undefined" && sourceData === json_eez_spheres);
+      var isCountryData = globeCountryLayer && !isEezData || (typeof json_countries !== "undefined" && sourceData === json_countries) || (typeof json_countries_spheres !== "undefined" && sourceData === json_countries_spheres);
+      var outlineOnly = String(baseKey || "").toLowerCase() !== "blank" && (globeCountryLayer || isCountryData || isEezData);
+      var countryOutlineWidth = 1.6;
+      var countryCenterWidth = 0.8;
+      function updateOutlineWidths() {
+        if (!outlineOnly) return;
+        try {
+          var viewportHeight = Number(globeLayer && globeLayer._container && globeLayer._container.clientHeight) || window.innerHeight || 720;
+          var cameraDistance = Number(globeLayer && globeLayer._camera && globeLayer._camera.position && globeLayer._camera.position.length()) || 3.1;
+          var fov = (Number(globeLayer && globeLayer._camera && globeLayer._camera.fov) || 38) * Math.PI / 180;
+          var apparentDiameter = viewportHeight * Math.tan(Math.asin(1 / Math.max(1.001, cameraDistance))) / Math.tan(fov / 2);
+          var texturePerScreenPixel = w / (Math.PI * apparentDiameter);
+          if (isCountryData || isEezData) {
+            /* Match Earth 2D: eight CSS pixels for the color band and one for
+               the center line, recalculated as the globe camera zooms. */
+            countryOutlineWidth = Math.max(0.01, Math.min(512, 8 * texturePerScreenPixel));
+            countryCenterWidth = Math.max(0.01, Math.min(64, texturePerScreenPixel));
+          } else {
+            countryOutlineWidth = Math.max(0.01, Math.min(256, 4 * texturePerScreenPixel));
+            countryCenterWidth = Math.max(0.01, Math.min(32, texturePerScreenPixel));
+          }
+        } catch (_eOutlineWidth) {}
+      }
+      updateOutlineWidths();
+      var canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      var ctx = canvas.getContext("2d");
+      var texture = new THREE.CanvasTexture(canvas);
+      try {
+        texture.colorSpace = THREE.SRGBColorSpace || texture.colorSpace;
+      } catch (_eCS) {}
+      texture.anisotropy = 4;
+      texture.generateMipmaps = false;
+      texture.minFilter = THREE.LinearFilter;
+      texture.magFilter = THREE.LinearFilter;
+      texture.needsUpdate = true;
+      function paint(baseTexture) {
+        try {
+          updateOutlineWidths();
+          ctx.clearRect(0, 0, w, h);
+          /* Countries are an overlay. Keep the ocean transparent so the selected
+   background texture on the base sphere remains visible. */
+          ctx.lineWidth = outlineOnly ? countryOutlineWidth : typeof json_eez !== "undefined" && sourceData === json_eez ? 0.6 : 1.6;
+          ctx.strokeStyle = "rgba(95,95,95,0.9)";
+          ctx.lineCap = "round";
+          ctx.lineJoin = "round";
+          function xOf(lon) {
+            return ((Number(lon) + 180) / 360) * w;
+          }
+          function yOf(lat) {
+            return ((90 - Number(lat)) / 180) * h;
+          }
+          function drawRing(ring) {
+            if (!ring || ring.length < 2) return;
+            for (var i = 0; i < ring.length; i++) {
+              var p = ring[i];
+              var x = xOf(p[0]);
+              var y = yOf(p[1]);
+              if (i === 0) ctx.moveTo(x, y);
+              else ctx.lineTo(x, y);
+            }
+            ctx.closePath();
+          }
+          function drawPolygon(poly, featureColor) {
+            if (!poly || !poly.length) return;
+            ctx.beginPath();
+            for (var r0 = 0; r0 < poly.length; r0++) drawRing(poly[r0]);
+            if (outlineOnly) {
+              ctx.save();
+              try { ctx.clip("evenodd"); } catch (_eClip) { ctx.clip(); }
+              ctx.strokeStyle = featureColor || "#808080";
+              ctx.globalAlpha = 0.8;
+              ctx.lineWidth = countryOutlineWidth;
+              ctx.stroke();
+              ctx.globalAlpha = 1;
+              ctx.strokeStyle = "#808080";
+              ctx.lineWidth = countryCenterWidth;
+              ctx.stroke();
+              ctx.restore();
+            } else {
+              try {
+                ctx.fill("evenodd");
+              } catch (_eFill) {
+                ctx.fill();
+              }
+              ctx.stroke();
+            }
+          }
+          var features = (sourceData && sourceData.features) || [];
+          for (var f = 0; f < features.length; f++) {
+            var feature = features[f] || {};
+            var geom = feature.geometry || {};
+            var featureColor = rmSolidColorFromFeature(feature, "color");
+            ctx.fillStyle = featureColor;
+            if (geom.type === "Polygon") drawPolygon(geom.coordinates, featureColor);
+            else if (geom.type === "MultiPolygon") {
+              var polys = geom.coordinates || [];
+              for (var p0 = 0; p0 < polys.length; p0++) drawPolygon(polys[p0], featureColor);
+            }
+          }
+          texture.needsUpdate = true;
+          if (cb) cb(texture);
+        } catch (_ePaint) {}
+      }
+      texture.__rmUpdateBorderWidth = function () { paint(null); };
+      try {
+        baseKey =
+          typeof rmEarthGlobeNormBaseKey === "function"
+            ? rmEarthGlobeNormBaseKey(baseKey)
+            : String(baseKey || "physical").toLowerCase();
+        if (baseKey === "topo") baseKey = "physical";
+        paint(null);
+      } catch (_eBase) {
+        paint(null);
+      }
+      return texture;
+    }
+    function makeGlobeCountryLinesTexture(globeLayer) {
+      var w = 4096;
+      var h = 2048;
+      var canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      var ctx = canvas.getContext("2d");
+      ctx.strokeStyle = "rgba(82,82,82,0.8)";
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      function updateLineWidth() {
+        try {
+          var viewportHeight = Number(globeLayer && globeLayer._container && globeLayer._container.clientHeight) || window.innerHeight || 720;
+          var cameraDistance = Number(globeLayer && globeLayer._camera && globeLayer._camera.position && globeLayer._camera.position.length()) || 3.1;
+          var fov = (Number(globeLayer && globeLayer._camera && globeLayer._camera.fov) || 38) * Math.PI / 180;
+          var apparentDiameter = viewportHeight * Math.tan(Math.asin(1 / Math.max(1.001, cameraDistance))) / Math.tan(fov / 2);
+          ctx.lineWidth = Math.max(0.01, Math.min(64, w / (Math.PI * apparentDiameter)));
+        } catch (_eCountryLineWidth) { ctx.lineWidth = 0.65; }
+      }
+      function xOf(lon) {
+        return ((Number(lon) + 180) / 360) * w;
+      }
+      function yOf(lat) {
+        return ((90 - Number(lat)) / 180) * h;
+      }
+      function drawRing(ring) {
+        if (!ring || ring.length < 2) return;
+        ctx.beginPath();
+        for (var i = 0; i < ring.length; i++) {
+          var p = ring[i] || [];
+          var x = xOf(p[0]);
+          var y = yOf(p[1]);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+        ctx.stroke();
+      }
+      function drawPoly(poly) {
+        if (!poly || !poly.length) return;
+        for (var r0 = 0; r0 < poly.length; r0++) drawRing(poly[r0]);
+      }
+      function paint() {
+        ctx.clearRect(0, 0, w, h);
+        updateLineWidth();
+        try {
+          var features = (json_countries && json_countries.features) || [];
+          for (var f = 0; f < features.length; f++) {
+            var geom = (features[f] || {}).geometry || {};
+            if (geom.type === "Polygon") drawPoly(geom.coordinates);
+            else if (geom.type === "MultiPolygon") {
+              var polys = geom.coordinates || [];
+              for (var p0 = 0; p0 < polys.length; p0++) drawPoly(polys[p0]);
+            }
+          }
+        } catch (_e) {}
+      }
+      paint();
+      var texture = new THREE.CanvasTexture(canvas);
+      texture.colorSpace = THREE.SRGBColorSpace || texture.colorSpace;
+      texture.anisotropy = 4;
+      texture.generateMipmaps = false;
+      texture.minFilter = THREE.LinearFilter;
+      texture.magFilter = THREE.LinearFilter;
+      texture.needsUpdate = true;
+      texture.__rmUpdateBorderWidth = function () { paint(); texture.needsUpdate = true; };
+      return texture;
+    }
+    function makeGlobeCountryTilesTexture() {
+      var z = 3;
+      var n = Math.pow(2, z);
+      var tileSize = 256;
+      var merc = document.createElement("canvas");
+      merc.width = n * tileSize;
+      merc.height = n * tileSize;
+      var mctx = merc.getContext("2d");
+      /* Mirror the Mercator EEZ country-tile appearance: dark-gray, slightly softened raster lines. */
+      mctx.imageSmoothingEnabled = true;
+      mctx.imageSmoothingQuality = "high";
+      var out = document.createElement("canvas");
+      out.width = 2048;
+      out.height = 1024;
+      var octx = out.getContext("2d");
+      var texture = new THREE.CanvasTexture(out);
+      try {
+        texture.colorSpace = THREE.SRGBColorSpace || texture.colorSpace;
+      } catch (_eCS) {}
+      texture.wrapS = THREE.RepeatWrapping;
+      texture.offset.x = 0;
+      texture.anisotropy = 4;
+      texture.generateMipmaps = false;
+      texture.minFilter = THREE.LinearFilter;
+      texture.magFilter = THREE.LinearFilter;
+      function paintEquirectangular() {
+        try {
+          octx.clearRect(0, 0, out.width, out.height);
+          var maxLat = (85.0511287798066 * Math.PI) / 180;
+          for (var y = 0; y < out.height; y++) {
+            var lat = (0.5 - (y + 0.5) / out.height) * Math.PI;
+            if (lat > maxLat) lat = maxLat;
+            if (lat < -maxLat) lat = -maxLat;
+            var mercY = 0.5 - Math.log(Math.tan(Math.PI / 4 + lat / 2)) / (2 * Math.PI);
+            var sy = Math.max(0, Math.min(merc.height - 1, mercY * merc.height));
+            octx.drawImage(merc, 0, sy, merc.width, 1, 0, y, out.width, 1);
+          }
+          texture.needsUpdate = true;
+        } catch (_ePaint) {}
+      }
+      var pending = n * n;
+      function done() {
+        if (--pending === 0) paintEquirectangular();
+      }
+      for (var ty = 0; ty < n; ty++)
+        for (var tx = 0; tx < n; tx++)
+          (function (x, y) {
+            var img = new Image();
+            img.onload = function () {
+              try {
+                mctx.save();
+                mctx.globalAlpha = 0.7;
+                mctx.filter = "blur(0.4px) brightness(0) invert(30%)";
+                mctx.drawImage(img, x * tileSize, y * tileSize, tileSize, tileSize);
+                mctx.restore();
+              } catch (_eDraw) {}
+              done();
+            };
+            img.onerror = done;
+            img.src = "/tiles/countries/" + z + "/" + x + "/" + y + ".png";
+          })(tx, ty);
+      return texture;
+    }
+    function makeGlobeBlackCountriesTexture() {
+      var w = 4096;
+      var h = 2048;
+      var canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      var ctx = canvas.getContext("2d");
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = "#050505";
+      ctx.strokeStyle = "rgba(150,150,150,0.95)";
+      ctx.lineWidth = 1.4;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      function xOf(lon) {
+        return ((Number(lon) + 180) / 360) * w;
+      }
+      function yOf(lat) {
+        return ((90 - Number(lat)) / 180) * h;
+      }
+      function drawRing(ring) {
+        if (!ring || ring.length < 2) return;
+        for (var i = 0; i < ring.length; i++) {
+          var p = ring[i] || [];
+          var x = xOf(p[0]);
+          var y = yOf(p[1]);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+      }
+      function drawPoly(poly) {
+        if (!poly || !poly.length) return;
+        ctx.beginPath();
+        for (var r0 = 0; r0 < poly.length; r0++) drawRing(poly[r0]);
+        try {
+          ctx.fill("evenodd");
+        } catch (_eFill) {
+          ctx.fill();
+        }
+        ctx.stroke();
+      }
+      try {
+        var features = (json_countries && json_countries.features) || [];
+        for (var f = 0; f < features.length; f++) {
+          var geom = (features[f] || {}).geometry || {};
+          if (geom.type === "Polygon") drawPoly(geom.coordinates);
+          else if (geom.type === "MultiPolygon") {
+            var polys = geom.coordinates || [];
+            for (var p0 = 0; p0 < polys.length; p0++) drawPoly(polys[p0]);
+          }
+        }
+      } catch (_e) {}
+      var texture = new THREE.CanvasTexture(canvas);
+      texture.colorSpace = THREE.SRGBColorSpace || texture.colorSpace;
+      texture.anisotropy = 4;
+      texture.generateMipmaps = false;
+      texture.minFilter = THREE.LinearFilter;
+      texture.magFilter = THREE.LinearFilter;
+      texture.needsUpdate = true;
+      return texture;
+    }
+    function drawGlobeCountryBorders(ctx) {
+      try {
+        var features = (json_countries && json_countries.features) || [];
+        var w = ctx.canvas.width;
+        var h = ctx.canvas.height;
+        ctx.save();
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = "#666666";
+        ctx.lineWidth = 5;
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        function drawRing(ring) {
+          if (!ring || ring.length < 2) return;
+          ctx.beginPath();
+          for (var i = 0; i < ring.length; i++) {
+            var p = ring[i] || [];
+            var x = ((Number(p[0]) + 180) / 360) * w;
+            var y = ((90 - Number(p[1])) / 180) * h;
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.closePath();
+          ctx.stroke();
+        }
+        function drawPoly(poly) {
+          if (!poly) return;
+          for (var r = 0; r < poly.length; r++) drawRing(poly[r]);
+        }
+        for (var f = 0; f < features.length; f++) {
+          var geom = (features[f] || {}).geometry || {};
+          if (geom.type === "Polygon") drawPoly(geom.coordinates);
+          else if (geom.type === "MultiPolygon") {
+            var polys = geom.coordinates || [];
+            for (var p = 0; p < polys.length; p++) drawPoly(polys[p]);
+          }
+        }
+        ctx.restore();
+      } catch (_eCountryBorders) {
+        try { ctx.restore(); } catch (_eRestore) {}
+      }
+    }    function makeGlobeHighlightTexture() {
+      var canvas = document.createElement("canvas");
+      canvas.width = 8192;
+      canvas.height = 4096;
+      var ctx = canvas.getContext("2d");
+      var texture = new THREE.CanvasTexture(canvas);
+      texture.colorSpace = THREE.SRGBColorSpace || texture.colorSpace;
+      texture.anisotropy = 8;
+      texture.generateMipmaps = false;
+      texture.minFilter = THREE.LinearFilter;
+      texture.magFilter = THREE.LinearFilter;
+      texture.needsUpdate = true;
+      return { canvas: canvas, ctx: ctx, texture: texture };
+    }
+    function drawGlobeHighlightFeature(ctx, feature, color, width, fillColor) {
+      try {
+        if (!ctx || !feature || !feature.geometry) return;
+        var w = ctx.canvas.width;
+        var h = ctx.canvas.height;
+        function xOf(lon) {
+          return ((Number(lon) + 180) / 360) * w;
+        }
+        function yOf(lat) {
+          return ((90 - Number(lat)) / 180) * h;
+        }
+        function traceRing(ring) {
+          if (!ring || ring.length < 2) return;
+          for (var i = 0; i < ring.length; i++) {
+            var p = ring[i] || [];
+            var x = xOf(p[0]);
+            var y = yOf(p[1]);
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.closePath();
+        }
+        function drawRing(ring) {
+          if (!ring || ring.length < 2) return;
+          ctx.beginPath();
+          traceRing(ring);
+          ctx.stroke();
+        }
+        function fillPoly(poly) {
+          if (!poly || !poly.length) return;
+          ctx.beginPath();
+          for (var r0 = 0; r0 < poly.length; r0++) traceRing(poly[r0]);
+          try {
+            ctx.fill("evenodd");
+          } catch (_eFillHighlight) {
+            ctx.fill();
+          }
+        }
+        function traceGeometry(geometry) {
+          ctx.beginPath();
+          if (geometry.type === "Polygon") {
+            var rings = geometry.coordinates || [];
+            for (var rg = 0; rg < rings.length; rg++) traceRing(rings[rg]);
+          } else if (geometry.type === "MultiPolygon") {
+            var multi = geometry.coordinates || [];
+            for (var mp = 0; mp < multi.length; mp++) {
+              var polyRings = multi[mp] || [];
+              for (var mr = 0; mr < polyRings.length; mr++) traceRing(polyRings[mr]);
+            }
+          }
+        }
+        function drawPoly(poly) {
+          if (!poly || !poly.length) return;
+          drawRing(poly[0]);
+          for (var h0 = 1; h0 < poly.length; h0++) drawRing(poly[h0]);
+        }
+        ctx.save();
+        var geom = feature.geometry || {};
+        if (fillColor) {
+          ctx.fillStyle = fillColor;
+          if (geom.type === "Polygon") fillPoly(geom.coordinates);
+          else if (geom.type === "MultiPolygon") {
+            var fillPolys = geom.coordinates || [];
+            for (var fp = 0; fp < fillPolys.length; fp++) fillPoly(fillPolys[fp]);
+          }
+        }
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width || 7;
+        ctx.lineCap = "round";
+        ctx.lineJoin = "miter";
+        ctx.miterLimit = 2;
+        ctx.shadowColor = "transparent";
+        ctx.shadowBlur = 0;
+        if (fillColor) {
+          ctx.save();
+          // Stroke across the actual boundary so the underlying border is covered.
+          if (geom.type === "Polygon") drawPoly(geom.coordinates);
+          else if (geom.type === "MultiPolygon") {
+            var clippedPolys = geom.coordinates || [];
+            for (var cp = 0; cp < clippedPolys.length; cp++) drawPoly(clippedPolys[cp]);
+          }
+          ctx.restore();
+        } else if (geom.type === "Polygon") drawPoly(geom.coordinates);
+        else if (geom.type === "MultiPolygon") {
+          var polys = geom.coordinates || [];
+          for (var p0 = 0; p0 < polys.length; p0++) drawPoly(polys[p0]);
+        }
+        ctx.restore();
+      } catch (_e) {}
+    }
+    function globeFeatureKey(feature) {
+      try {
+        var p = feature && feature.properties ? feature.properties : {};
+        return String(p.id || p.code3 || p.code2 || p.name || "");
+      } catch (_e) {
+        return "";
+      }
+    }
+    function slugifyGlobe(v) {
+      try {
+        return String(v == null ? "" : v)
+          .trim()
+          .toLowerCase()
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-+|-+$/g, "");
+      } catch (_e) {
+        return "";
+      }
+    }
+    function buildHitIndex(sourceData) {
+      var out = [];
+      var features = (sourceData && sourceData.features) || [];
+      function bboxRing(ring, b) {
+        if (!ring) return;
+        for (var i = 0; i < ring.length; i++) {
+          var p = ring[i] || [];
+          var x = Number(p[0]);
+          var y = Number(p[1]);
+          if (!isFinite(x) || !isFinite(y)) continue;
+          if (x < b.minLng) b.minLng = x;
+          if (x > b.maxLng) b.maxLng = x;
+          if (y < b.minLat) b.minLat = y;
+          if (y > b.maxLat) b.maxLat = y;
+        }
+      }
+      function bboxPoly(poly, b) {
+        if (!poly) return;
+        for (var r0 = 0; r0 < poly.length; r0++) bboxRing(poly[r0], b);
+      }
+      for (var f = 0; f < features.length; f++) {
+        var feature = features[f] || {};
+        var geom = feature.geometry || {};
+        var b = { minLng: 999, maxLng: -999, minLat: 999, maxLat: -999 };
+        if (geom.type === "Polygon") bboxPoly(geom.coordinates, b);
+        else if (geom.type === "MultiPolygon") {
+          var polys = geom.coordinates || [];
+          for (var p0 = 0; p0 < polys.length; p0++) bboxPoly(polys[p0], b);
+        }
+        if (b.minLng <= b.maxLng && b.minLat <= b.maxLat) out.push({ feature: feature, bbox: b });
+      }
+      return out;
+    }
+    function inRing(lon, lat, ring) {
+      var inside = false;
+      var j = ring.length - 1;
+      for (var i = 0; i < ring.length; i++) {
+        var pi = ring[i] || [];
+        var pj = ring[j] || [];
+        var xi = Number(pi[0]);
+        var yi = Number(pi[1]);
+        var xj = Number(pj[0]);
+        var yj = Number(pj[1]);
+        if (yi > lat !== yj > lat && lon < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) inside = !inside;
+        j = i;
+      }
+      return inside;
+    }
+    function inPoly(lon, lat, poly) {
+      if (!poly || !poly.length || !inRing(lon, lat, poly[0])) return false;
+      for (var h0 = 1; h0 < poly.length; h0++) {
+        if (inRing(lon, lat, poly[h0])) return false;
+      }
+      return true;
+    }
+    function findCountryAt(hitIndex, lon, lat) {
+      hitIndex = hitIndex || [];
+      for (var i = hitIndex.length - 1; i >= 0; i--) {
+        var item = hitIndex[i];
+        var b = item.bbox;
+        if (lon < b.minLng || lon > b.maxLng || lat < b.minLat || lat > b.maxLat) continue;
+        var geom = item.feature.geometry || {};
+        if (geom.type === "Polygon") {
+          if (inPoly(lon, lat, geom.coordinates)) return item.feature;
+        } else if (geom.type === "MultiPolygon") {
+          var polys = geom.coordinates || [];
+          for (var p0 = 0; p0 < polys.length; p0++) {
+            if (inPoly(lon, lat, polys[p0])) return item.feature;
+          }
+        }
+      }
+      return null;
+    }
+    var GlobeLayer = RMCore.Layer.extend({
+      initialize: function (opts) {
+        opts = opts || {};
+        this._sourceData = opts.data || json_countries;
+        this._isEez = !!opts.eez;
+        this._emptyBaseVisible = !this._isEez;
+        this._countriesVisible = false;
+        this.layerName = opts.layerName || (this._isEez ? "layer_eez_globe" : "layer_countries_globe");
+        this._iconLabelsByMode = { flags: [], coats: [] };
+        this._iconLabelBuilds = { flags: false, coats: false };
+        this._iconLabelsBuilt = { flags: false, coats: false };
+        this._capitalLabelBuild = false;
+        this._capitalLabelsBuilt = false;
+      },
+      onAdd: function (map) {
+        if (this._rmSuspended && this._container && this._renderer && this._scene) {
+          this._map = map;
+          this._rmSuspended = false;
+          this._readUrlState();
+          this._lastRenderAt = 0;
+          map.getContainer().appendChild(this._container);
+          this._bindEvents();
+          this._resize();
+          map.on("resize", this._resize, this);
+          this._animate();
+          return;
+        }
+        this._map = map;
+        this._container = RMCore.DomUtil.create("div", "rm-countries-globe-layer");
+        map.getContainer().appendChild(this._container);
+        RMCore.DomEvent.disableClickPropagation(this._container);
+        RMCore.DomEvent.disableScrollPropagation(this._container);
+        this._renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: "low-power" });
+        try { window.__rmEarthGlobeMaxTextureSize = this._renderer.capabilities.maxTextureSize || 4096; } catch (_eTextureLimit) {}
+        this._renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        this._renderer.setClearColor(0x071a2b, 1);
+        this._container.appendChild(this._renderer.domElement);
+        this._scene = new THREE.Scene();
+        this._camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
+        this._camera.position.set(0, 0, 3.1);
+        this._group = new THREE.Group();
+        this._scene.add(this._group);
+        var globeGeometry = new THREE.SphereGeometry(1, 256, 192);
+        this._baseKey = countriesGlobeBaseFromUrl();
+        try {
+          var initialOverlayIds = String(new URLSearchParams(location.search || "").get("v") || "").split("-");
+          this._emptyBaseVisible = !this._isEez && initialOverlayIds.indexOf("37") === -1;
+        } catch (_eInitialOverlayState) {}
+        try {
+          this._baseKey =
+            typeof rmEarthGlobeNormBaseKey === "function"
+              ? rmEarthGlobeNormBaseKey(this._baseKey)
+              : String(this._baseKey || "physical").toLowerCase();
+          if (this._baseKey === "topo") this._baseKey = "physical";
+        } catch (_eBaseKey) {
+          this._baseKey = "physical";
+        }
+        try {
+          window.__rmCountriesBaseKey = this._baseKey;
+        } catch (_eBaseKeyStore) {}
+        var baseTexture = null;
+        try {
+          var initialViewZoom = Number(new URLSearchParams(location.search || "").get("z"));
+          if (!isFinite(initialViewZoom)) initialViewZoom = cameraToUrlZoom(this._zoom || 3.1);
+          var baseZoom =
+            typeof rmEarthGlobeSourceZoomFor === "function"
+              ? rmEarthGlobeSourceZoomFor(this._baseKey, initialViewZoom)
+              : 3;
+          this._rmBaseTextureSourceZoom = baseZoom;
+          baseTexture =
+            this._baseKey !== "blank" && typeof window.rmEarthGlobeMakeTextureV2 === "function"
+              ? window.rmEarthGlobeMakeTextureV2(this._baseKey, baseZoom)
+              : null;
+        } catch (_eBaseTexture) {
+          baseTexture = null;
+        }
+        this._baseGlobeMaterial = new THREE.MeshBasicMaterial({
+          map: baseTexture,
+          color: baseTexture ? 0xffffff : 0x071014,
+          side: THREE.FrontSide,
+          depthWrite: false,
+          depthTest: false,
+        });
+        var baseSphere = new THREE.Mesh(globeGeometry, this._baseGlobeMaterial);
+        baseSphere.raycast = function () {};
+        baseSphere.renderOrder = 0;
+        baseSphere.scale.setScalar(1);
+        this._group.add(baseSphere);
+        var globeTexture = makeTextureWithBase(this._baseKey, this._sourceData, baseZoom, null, this);
+        this._frontGlobeOverlayStyleKey = this._baseKey === "blank" ? "blank" : "outline";
+        var backSphere = new THREE.Mesh(
+          globeGeometry,
+          new THREE.MeshBasicMaterial({
+            map: globeTexture,
+            transparent: true,
+            alphaTest: 0.01,
+            opacity: this._emptyBaseVisible ? 0 : 0.1,
+            side: THREE.BackSide,
+            depthWrite: false,
+          }),
+        );
+        backSphere.raycast = function () {};
+        backSphere.renderOrder = 1;
+        this._backGlobeMaterial = backSphere.material;
+        this._group.add(backSphere);
+        var sphere = new THREE.Mesh(
+          globeGeometry,
+          new THREE.MeshBasicMaterial({
+            map: globeTexture,
+            transparent: true,
+            alphaTest: 0.01,
+            opacity: this._emptyBaseVisible ? 0 : this._globeFillOpacity(),
+            side: THREE.FrontSide,
+            depthWrite: false,
+          }),
+        );
+        sphere.renderOrder = 2;
+        this._frontGlobeMaterial = sphere.material;
+        this._group.add(sphere);
+        this._iconOpaqueMaterial = new THREE.MeshBasicMaterial({
+          color: 0x000000,
+          transparent: true,
+          opacity: 0,
+          side: THREE.FrontSide,
+          depthWrite: false,
+        });
+        var iconOpaqueSphere = new THREE.Mesh(globeGeometry, this._iconOpaqueMaterial);
+        iconOpaqueSphere.raycast = function () {};
+        iconOpaqueSphere.renderOrder = 2.25;
+        iconOpaqueSphere.scale.setScalar(1.0005);
+        this._group.add(iconOpaqueSphere);
+        this._blackCountriesMaterial = new THREE.MeshBasicMaterial({
+          /* Build this large country texture only for the one blank-map state that displays it. */
+          map: null,
+          transparent: true,
+          opacity: 0,
+          side: THREE.FrontSide,
+          depthWrite: false,
+        });
+        var blackCountriesSphere = new THREE.Mesh(globeGeometry, this._blackCountriesMaterial);
+        blackCountriesSphere.raycast = function () {};
+        blackCountriesSphere.renderOrder = 2.35;
+        blackCountriesSphere.scale.setScalar(1.001);
+        this._group.add(blackCountriesSphere);
+        if (this._isEez) {
+          var countryLinesSphere = new THREE.Mesh(
+            globeGeometry,
+            new THREE.MeshBasicMaterial({
+              map: makeGlobeCountryLinesTexture(this),
+              transparent: true,
+              opacity: 1,
+              side: THREE.FrontSide,
+              depthWrite: false,
+              depthTest: false,
+            }),
+          );
+          countryLinesSphere.raycast = function () {};
+          this._countryLinesSphere = countryLinesSphere;
+        }
+        this._highlight = makeGlobeHighlightTexture();
+        var highlightSphere = new THREE.Mesh(
+          globeGeometry,
+          new THREE.MeshBasicMaterial({
+            map: this._highlight.texture,
+            transparent: true,
+            opacity: 1,
+            side: THREE.FrontSide,
+            depthWrite: false,
+            depthTest: false,
+          }),
+        );
+        highlightSphere.raycast = function () {};
+        highlightSphere.renderOrder = 5;
+        highlightSphere.scale.setScalar(1);
+        this._group.add(highlightSphere);
+        this._rotX = (26 * Math.PI) / 180;
+        this._rotY = -Math.PI / 2 + (-11 * Math.PI) / 180;
+        this._zoom = 3.1;
+        this._raycaster = new THREE.Raycaster();
+        this._pointer = new THREE.Vector2();
+        this._hoverFeature = null;
+        this._selectedFeature = null;
+        this._highlightHoverKey = "";
+        this._highlightSelectedKey = "";
+        this._tooltip = RMCore.DomUtil.create("div", "rm-countries-globe-tooltip", this._container);
+        this._labelLayer = RMCore.DomUtil.create("div", "rm-countries-globe-label-layer", this._container);
+        this._toolLayer = RMCore.DomUtil.create("div", "rm-countries-globe-tool-layer", this._container);
+        this._toolSvg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        this._toolSvg.setAttribute("class", "rm-countries-globe-measure-svg");
+        this._toolLayer.appendChild(this._toolSvg);
+        this._measureTooltipEl = RMCore.DomUtil.create(
+          "div",
+          "mm-tooltip rm-measure-tooltip rm-globe-measure-tooltip",
+          this._toolLayer,
+        );
+        this._measureTooltipEl.style.display = "none";
+        var measureSelf = this;
+        var stopMeasureTooltipPointer = function (ev) {
+          try {
+            ev.stopPropagation();
+          } catch (_eStop) {}
+        };
+        this._measureTooltipEl.addEventListener("pointerdown", stopMeasureTooltipPointer);
+        this._measureTooltipEl.addEventListener("mousedown", stopMeasureTooltipPointer);
+        this._measureTooltipEl.addEventListener("touchstart", stopMeasureTooltipPointer, { passive: true });
+        this._measureTooltipEl.addEventListener("dblclick", stopMeasureTooltipPointer);
+        this._measureTooltipEl.addEventListener("wheel", stopMeasureTooltipPointer, { passive: true });
+        this._measureTooltipEl.addEventListener("click", function (ev) {
+          try {
+            var target = ev && ev.target && ev.target.closest ? ev.target.closest("button") : null;
+            if (!target) return;
+            ev.preventDefault();
+            ev.stopPropagation();
+            if (target.classList.contains("rm-measure-close") && typeof window.rmMeasureHardOff === "function")
+              window.rmMeasureHardOff();
+            if (target.classList.contains("rm-measure-share") && typeof window.rmShareUrl === "function")
+              window.rmShareUrl(location.href);
+            measureSelf._updateToolOverlay();
+          } catch (_eMeasureTip) {}
+        });
+        this._toolSvg.addEventListener("pointerdown", function (ev) {
+          try {
+            var node =
+              ev && ev.target && ev.target.closest ? ev.target.closest(".rm-countries-globe-measure-point") : null;
+            if (!node) return;
+            ev.preventDefault();
+            ev.stopPropagation();
+            measureSelf._measureNodeDrag = {
+              index: parseInt(node.getAttribute("data-index"), 10),
+              x: ev.clientX,
+              y: ev.clientY,
+              moved: false,
+            };
+          } catch (_eNodeDown) {}
+        });
+        this._toolSvg.addEventListener("click", function (ev) {
+          try {
+            if (ev && ev.target && ev.target.closest && ev.target.closest(".rm-countries-globe-measure-point")) {
+              ev.preventDefault();
+              ev.stopPropagation();
+            }
+          } catch (_eNodeClick) {}
+        });
+        window.addEventListener(
+          "pointermove",
+          function (ev) {
+            try {
+              var drag = measureSelf._measureNodeDrag;
+              if (!drag) return;
+              if (Math.abs(ev.clientX - drag.x) + Math.abs(ev.clientY - drag.y) > 3) drag.moved = true;
+              if (!drag.moved) return;
+              var ll = measureSelf._latLngFromEvent(ev);
+              var points = typeof window.rmMeasureGetPoints === "function" ? window.rmMeasureGetPoints() : [];
+              if (!ll || drag.index < 0 || drag.index >= points.length) return;
+              points[drag.index] = { lat: ll.lat, lng: ll.lng };
+              if (typeof window.rmMeasureSetPoints === "function") window.rmMeasureSetPoints(points);
+              ev.preventDefault();
+              ev.stopPropagation();
+            } catch (_eNodeMove) {}
+          },
+          true,
+        );
+        window.addEventListener(
+          "pointerup",
+          function (ev) {
+            try {
+              var drag = measureSelf._measureNodeDrag;
+              if (!drag) return;
+              measureSelf._measureNodeDrag = null;
+              if (!drag.moved) {
+                var points = typeof window.rmMeasureGetPoints === "function" ? window.rmMeasureGetPoints() : [];
+                if (drag.index >= 0 && drag.index < points.length) points.splice(drag.index, 1);
+                if (typeof window.rmMeasureSetPoints === "function") window.rmMeasureSetPoints(points);
+              }
+              ev.preventDefault();
+              ev.stopPropagation();
+            } catch (_eNodeUp) {}
+          },
+          true,
+        );
+        this._coordsToolEl = RMCore.DomUtil.create("div", "rm-countries-globe-coords-point", this._toolLayer);
+        this._coordsPopupEl = RMCore.DomUtil.create(
+          "div",
+          "rm-coords-popup rm-countries-globe-coords-popup",
+          document.body || this._toolLayer,
+        );
+        this._coordsPopupEl.style.display = "none";
+        this._coordsPopupKey = "";
+        this._bindCoordsPopupEvents();
+        this._locateToolEl = RMCore.DomUtil.create("div", "rm-countries-globe-locate-point", this._toolLayer);
+        this._locateLatLng = null;
+        this._labels = this._makeLabels();
+        this._capitalLabels = [];
+        this._capitalsVisible = false;
+        this._iconLabels = [];
+        this._iconMode = "";
+        this._popup = null;
+        this._lastUrlSync = 0;
+        if (!this._hitIndex || this._hitIndexSourceData !== this._sourceData) {
+          this._hitIndex = buildHitIndex(this._sourceData);
+          this._hitIndexSourceData = this._sourceData;
+        }
+        this._readUrlState();
+        this._drag = null;
+        this._dragMoved = false;
+        this._bindEvents();
+        this._resize();
+        map.on("resize", this._resize, this);
+        this._animate();
+        this._restoreFromUrlSoon();
+        try {
+          this.setBaseKey(
+            this._baseKey ||
+              (typeof rmEarthGlobeCurrentBaseKey === "function" ? rmEarthGlobeCurrentBaseKey() : "physical"),
+          );
+        } catch (_eBaseInit) {}
+      },
+      _applyBaseTexture: function () {
+        try {
+          if (!this._frontGlobeMaterial || !this._baseGlobeMaterial || typeof makeTextureWithBase !== "function") {
+            return;
+          }
+          var key = this._baseKey || "physical";
+          try {
+            key =
+              typeof rmEarthGlobeNormBaseKey === "function"
+                ? rmEarthGlobeNormBaseKey(key)
+                : String(key || "physical").toLowerCase();
+          } catch (_eKey) {
+            key = "physical";
+          }
+          if (key === "topo") key = "physical";
+          var viewZoom = cameraToUrlZoom(this._zoom || 3.1);
+          var sourceZoom =
+            typeof rmEarthGlobeSourceZoomFor === "function" ? rmEarthGlobeSourceZoomFor(key, viewZoom) : 3;
+          this._rmBaseTextureSourceZoom = sourceZoom;
+          var self = this;
+          var baseTextureFactory = window.rmEarthGlobeMakeTextureV2 || window.rmEarthGlobeMakeTexture || rmEarthGlobeMakeTexture;
+          var baseTex =
+            key === "blank"
+              ? null
+              : baseTextureFactory(key, sourceZoom, function (readyTex) {
+                  try {
+                    if (self._baseKey !== key || !readyTex) return;
+                    if (self._baseGlobeMaterial) {
+                      self._baseGlobeMaterial.map = readyTex;
+                      self._baseGlobeMaterial.color.setHex(0xffffff);
+                      self._baseGlobeMaterial.needsUpdate = true;
+                    }
+                    self._render();
+                  } catch (_eReady) {}
+                });
+          this._baseGlobeMaterial.map = baseTex;
+          this._baseGlobeMaterial.color.setHex(key === "blank" ? 0x000000 : 0xffffff);
+          this._baseGlobeMaterial.needsUpdate = true;
+          /* The vector overlay is independent of the background and its tile zoom.
+             Reuse it: rebuilding allocates and uploads another 128 MiB canvas. */
+          var previousOverlayTex = this._frontGlobeMaterial.map;
+          var overlayStyleKey = key === "blank" ? "blank" : "outline";
+          var overlayTex = previousOverlayTex;
+          if (!overlayTex || this._frontGlobeOverlayStyleKey !== overlayStyleKey) {
+            overlayTex = makeTextureWithBase(key, this._sourceData, sourceZoom, null, this);
+            this._frontGlobeOverlayStyleKey = overlayStyleKey;
+          }
+          this._frontGlobeMaterial.map = overlayTex || null;
+          this._frontGlobeMaterial.opacity = this._emptyBaseVisible ? 0 : this._globeFillOpacity();
+          this._frontGlobeMaterial.needsUpdate = true;
+          if (this._blackCountriesMaterial) {
+            var showBlackCountries =
+              !this._isEez &&
+              key === "blank" &&
+              !this._countriesVisible;
+            if (showBlackCountries) this._ensureBlackCountriesTexture();
+            this._blackCountriesMaterial.opacity = showBlackCountries ? 1 : 0;
+            this._blackCountriesMaterial.needsUpdate = true;
+          }
+          if (this._backGlobeMaterial) {
+            this._backGlobeMaterial.map = overlayTex || null;
+            this._backGlobeMaterial.opacity = this._globeBackOpacity();
+            this._backGlobeMaterial.needsUpdate = true;
+          }
+          if (previousOverlayTex && previousOverlayTex !== overlayTex && previousOverlayTex.dispose) previousOverlayTex.dispose();
+          this._render();
+        } catch (_e) {}
+      },
+      _globeFillOpacity: function () {
+        try {
+          var key = String(this._baseKey || "physical").toLowerCase();
+          if (!this._isEez && key === "blank" && !this._countriesVisible) return 0;
+          /* Thematic markers use this globe as a carrier; keep the Countries
+             overlay hidden unless the Countries layer is enabled separately. */
+          if (!this._isEez && (this._capitalsVisible || this._iconMode) && !this._countriesVisible) return 0;
+          return 1;
+        } catch (_e) {
+          return 1;
+        }
+      },
+      _globeBackOpacity: function () {
+        try {
+          if (this._emptyBaseVisible || this._capitalsVisible || this._iconMode) return 0;
+          return this._baseKey === "blank" ? 0.1 : 0;
+        } catch (_e) {
+          return 0;
+        }
+      },
+      setBaseKey: function (key) {
+        try {
+          key =
+            typeof rmEarthGlobeNormBaseKey === "function"
+              ? rmEarthGlobeNormBaseKey(key)
+              : String(key || "physical").toLowerCase();
+          if (key === "topo") key = "physical";
+          var expectedOverlayStyleKey = key === "blank" ? "blank" : "outline";
+          if (this._baseKey === key && this._frontGlobeMaterial && this._frontGlobeMaterial.map &&
+              this._baseGlobeMaterial && this._baseGlobeMaterial.map &&
+              this._frontGlobeOverlayStyleKey === expectedOverlayStyleKey &&
+              (key === "blank" || key === "osm" || (window.__rmEarthGlobeStaticReady && window.__rmEarthGlobeStaticReady[key]))) return;
+          this._baseKey = key || "physical";
+          this._applyBaseTexture();
+          if (this._emptyBaseVisible) this.setEmptyBaseVisible(true);
+        } catch (_e) {}
+      },
+      setCountriesVisible: function (on) {
+        try {
+          this._countriesVisible = !!on;
+          if (this._frontGlobeMaterial) {
+            this._frontGlobeMaterial.opacity = this._emptyBaseVisible ? 0 : this._globeFillOpacity();
+            this._frontGlobeMaterial.needsUpdate = true;
+          }
+          if (this._blackCountriesMaterial) {
+            var showBlackCountries = !this._isEez && this._baseKey === "blank" && !this._countriesVisible;
+            if (showBlackCountries) this._ensureBlackCountriesTexture();
+            this._blackCountriesMaterial.opacity = showBlackCountries ? 1 : 0;
+            this._blackCountriesMaterial.needsUpdate = true;
+          }
+          if (this._backGlobeMaterial) {
+            this._backGlobeMaterial.opacity = this._globeBackOpacity();
+            this._backGlobeMaterial.needsUpdate = true;
+          }
+          this._render();
+        } catch (_e) {}
+      },
+      setSourceData: function (data) {
+        try {
+          if (this._isEez || !data || !data.features || !data.features.length) return;
+          if (this._sourceData === data && this._hitIndex && this._hitIndex.length) return;
+          this._sourceData = data;
+          this._hitIndex = buildHitIndex(data);
+          this._hitIndexSourceData = data;
+          if (!this._frontGlobeMaterial || !this._backGlobeMaterial) return;
+          var oldTexture = this._frontGlobeMaterial.map;
+          var viewZoom = cameraToUrlZoom(this._zoom || 3.1);
+          var sourceZoom =
+            typeof rmEarthGlobeSourceZoomFor === "function"
+              ? rmEarthGlobeSourceZoomFor(this._baseKey, viewZoom)
+              : 3;
+          var texture = makeTextureWithBase(this._baseKey, data, sourceZoom, null, this);
+          this._frontGlobeOverlayStyleKey = this._baseKey === "blank" ? "blank" : "outline";
+          this._frontGlobeMaterial.map = texture;
+          this._frontGlobeMaterial.opacity = this._globeFillOpacity();
+          this._frontGlobeMaterial.needsUpdate = true;
+          this._backGlobeMaterial.map = texture;
+          this._backGlobeMaterial.needsUpdate = true;
+          if (oldTexture && oldTexture !== texture && oldTexture.dispose) oldTexture.dispose();
+          if (this._blackCountriesMaterial && this._blackCountriesMaterial.map) {
+            var oldBlackTexture = this._blackCountriesMaterial.map;
+            this._blackCountriesMaterial.map = makeGlobeBlackCountriesTexture();
+            this._blackCountriesMaterial.needsUpdate = true;
+            if (oldBlackTexture && oldBlackTexture !== this._blackCountriesMaterial.map && oldBlackTexture.dispose)
+              oldBlackTexture.dispose();
+          }
+          if (this._labels) {
+            for (var i = 0; i < this._labels.length; i++) {
+              var label = this._labels[i];
+              if (label && label.el && label.el.parentNode) label.el.parentNode.removeChild(label.el);
+            }
+            this._labels = this._makeLabels();
+          }
+        } catch (_e) {}
+      },
+      _ensureBlackCountriesTexture: function () {
+        try {
+          if (this._isEez || !this._blackCountriesMaterial || this._blackCountriesMaterial.map) return;
+          this._blackCountriesMaterial.map = makeGlobeBlackCountriesTexture();
+          this._blackCountriesMaterial.needsUpdate = true;
+        } catch (_e) {}
+      },
+      onRemove: function (map) {
+        /* Suspend instead of rebuilding the 8192x4096 vector texture on every
+   Earth/Moon/Mars switch. No RAF or input handlers run while detached. */
+        if (this._container && this._renderer && this._scene) {
+          try {
+            map.off("resize", this._resize, this);
+          } catch (_eSuspend0) {}
+          try {
+            cancelAnimationFrame(this._raf);
+          } catch (_eSuspend1) {}
+          this._raf = 0;
+          try {
+            if (this._pendingTextureTimer) clearTimeout(this._pendingTextureTimer);
+          } catch (_eSuspend2) {}
+          this._pendingTextureTimer = 0;
+          try {
+            this._unbindEvents();
+          } catch (_eSuspend3) {}
+          try {
+            this._hideCoordsPopup();
+          } catch (_eSuspend4) {}
+          try {
+            this._closePopup();
+          } catch (_eSuspend5) {}
+          try {
+            if (this._container.parentNode) this._container.parentNode.removeChild(this._container);
+          } catch (_eSuspend6) {}
+          this._map = null;
+          this._rmSuspended = true;
+          return;
+        }
+        try {
+          map.off("resize", this._resize, this);
+        } catch (_e0) {}
+        try {
+          cancelAnimationFrame(this._raf);
+        } catch (_e1) {}
+        try {
+          if (this._pendingTextureTimer) clearTimeout(this._pendingTextureTimer);
+        } catch (_e1b) {}
+        try {
+          this._unbindEvents();
+        } catch (_e2) {}
+        try {
+          var disposedGeometries = [];
+          var disposedMaterials = [];
+          var disposedTextures = [];
+          if (this._scene && this._scene.traverse)
+            this._scene.traverse(function (obj) {
+              try {
+                if (obj.geometry && disposedGeometries.indexOf(obj.geometry) === -1) {
+                  disposedGeometries.push(obj.geometry);
+                  obj.geometry.dispose && obj.geometry.dispose();
+                }
+                var materials = obj.material ? (Array.isArray(obj.material) ? obj.material : [obj.material]) : [];
+                for (var mi = 0; mi < materials.length; mi++) {
+                  var material = materials[mi];
+                  if (!material || disposedMaterials.indexOf(material) !== -1) continue;
+                  disposedMaterials.push(material);
+                  if (material.map && disposedTextures.indexOf(material.map) === -1) {
+                    disposedTextures.push(material.map);
+                    material.map.dispose && material.map.dispose();
+                  }
+                  material.dispose && material.dispose();
+                }
+              } catch (_eDisposeObject) {}
+            });
+        } catch (_eDisposeScene) {}
+        try {
+          if (this._renderer && this._renderer.renderLists) this._renderer.renderLists.dispose();
+        } catch (_eRenderLists) {}
+        try {
+          if (this._renderer) this._renderer.dispose();
+        } catch (_e3) {}
+        try {
+          if (this._renderer && this._renderer.forceContextLoss) this._renderer.forceContextLoss();
+        } catch (_e3c) {}
+        try {
+          if (this._coordsPopupEl && this._coordsPopupEl.parentNode)
+            this._coordsPopupEl.parentNode.removeChild(this._coordsPopupEl);
+        } catch (_e3b) {}
+        try {
+          if (this._container && this._container.parentNode) this._container.parentNode.removeChild(this._container);
+        } catch (_e4) {}
+        this._container = null;
+      },
+      _bindEvents: function () {
+        var self = this;
+        this._touchPointers = new Map();
+        var isPopupEvent = function (ev) {
+          try {
+            return !!(
+              ev &&
+              ev.target &&
+              ev.target.closest &&
+              ev.target.closest(
+                ".rm-countries-globe-popup, .rm-countries-globe-coords-popup, .rm-coords-popup, .rm-globe-measure-tooltip",
+              )
+            );
+          } catch (_e) {
+            return false;
+          }
+        };
+        this._onDown = function (ev) {
+          if (isPopupEvent(ev)) return;
+          if (ev.pointerType === "touch") {
+            self._touchPointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+            try { self._container.setPointerCapture(ev.pointerId); } catch (_eCapture) {}
+            if (self._touchPointers.size >= 2) {
+              var touchPair = Array.from(self._touchPointers.values()).slice(0, 2);
+              self._pinchDistance = Math.hypot(touchPair[1].x - touchPair[0].x, touchPair[1].y - touchPair[0].y);
+              self._pinchZoom = self._zoom;
+              self._drag = null;
+              self._dragMoved = true;
+              ev.preventDefault();
+              return;
+            }
+          }
+          self._drag = { x: ev.clientX, y: ev.clientY, rx: self._rotX, ry: self._rotY };
+          self._dragMoved = false;
+          ev.preventDefault();
+        };
+        this._onMove = function (ev) {
+          if (ev.pointerType === "touch" && self._touchPointers.has(ev.pointerId)) {
+            self._touchPointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+            if (self._touchPointers.size >= 2) {
+              var pair = Array.from(self._touchPointers.values()).slice(0, 2);
+              var distance = Math.max(1, Math.hypot(pair[1].x - pair[0].x, pair[1].y - pair[0].y));
+              if (!self._pinchDistance) {
+                self._pinchDistance = distance;
+                self._pinchZoom = self._zoom;
+              }
+              self._zoom = Math.max(
+                GLOBE_CAMERA_NEAR,
+                Math.min(GLOBE_CAMERA_FAR, self._pinchZoom * self._pinchDistance / distance),
+              );
+              self._dragMoved = true;
+              self._syncUrl(false);
+              ev.preventDefault();
+              return;
+            }
+          }
+          if (!self._drag) return;
+          if (Math.abs(ev.clientX - self._drag.x) + Math.abs(ev.clientY - self._drag.y) > 4) {
+            self._dragMoved = true;
+          }
+          self._rotY = self._drag.ry + (ev.clientX - self._drag.x) * 0.006;
+          self._rotX = Math.max(-1.35, Math.min(1.35, self._drag.rx + (ev.clientY - self._drag.y) * 0.006));
+          self._syncUrl(false);
+        };
+        this._onUp = function (ev) {
+          if (ev && ev.pointerType === "touch") {
+            self._touchPointers.delete(ev.pointerId);
+            if (self._touchPointers.size < 2) {
+              self._pinchDistance = 0;
+              self._pinchZoom = self._zoom;
+            }
+            if (self._touchPointers.size === 1) {
+              var remaining = Array.from(self._touchPointers.values())[0];
+              self._drag = { x: remaining.x, y: remaining.y, rx: self._rotX, ry: self._rotY };
+              return;
+            }
+          }
+          if (self._drag) self._syncUrl(true);
+          self._drag = null;
+        };
+        this._onWheel = function (ev) {
+          if (isPopupEvent(ev)) return;
+          self._zoom = Math.max(
+            GLOBE_CAMERA_NEAR,
+            Math.min(GLOBE_CAMERA_FAR, self._zoom + (ev.deltaY > 0 ? 0.18 : -0.18)),
+          );
+          self._syncUrl(false);
+          ev.preventDefault();
+        };
+        this._onClick = function (ev) {
+          if (isPopupEvent(ev)) return;
+          if (self._dragMoved) {
+            self._dragMoved = false;
+            return;
+          }
+          if (self._handleTopToolClick(ev)) {
+            try {
+              ev.preventDefault();
+              ev.stopPropagation();
+            } catch (_eTopClick) {}
+            return;
+          }
+          var hit = self._hitTest(ev);
+          if (hit && hit.feature) {
+            var selectedCenter = self._featureCenter ? self._featureCenter(hit.feature) : null;
+            var selectedLat = selectedCenter && isFinite(Number(selectedCenter.lat)) ? Number(selectedCenter.lat) : hit.lat;
+            var selectedLon = selectedCenter && isFinite(Number(selectedCenter.lon)) ? Number(selectedCenter.lon) : hit.lon;
+            self._showPopup(hit.feature, ev.clientX, ev.clientY, selectedLon, selectedLat);
+          } else self._closePopupAndUrl();
+        };
+        this._onHover = function (ev) {
+          try {
+            if (
+              (typeof window.rmMeasureTopIsOn === "function" && window.rmMeasureTopIsOn()) ||
+              (typeof window.rmCoordsTopIsOn === "function" && window.rmCoordsTopIsOn())
+            ) {
+              self._setHoverFeature(null);
+              self._container.style.cursor = "";
+              self._tooltip.style.display = "none";
+              return;
+            }
+          } catch (_eToolHover) {}
+          var hit = self._hitTest(ev);
+          self._setHoverFeature(hit && hit.feature ? hit.feature : null);
+          if (self._hoverFeature) {
+            self._container.style.cursor = "pointer";
+            self._tooltip.style.display = "none";
+          } else {
+            self._container.style.cursor = "";
+            self._tooltip.style.display = "none";
+          }
+        };
+        this._onLeave = function () {
+          self._setHoverFeature(null);
+          self._container.style.cursor = "";
+          self._tooltip.style.display = "none";
+        };
+        this._container.addEventListener("pointerdown", this._onDown);
+        window.addEventListener("pointermove", this._onMove);
+        window.addEventListener("pointerup", this._onUp);
+        window.addEventListener("pointercancel", this._onUp);
+        this._container.addEventListener("wheel", this._onWheel, { passive: false });
+        this._container.addEventListener("click", this._onClick);
+        this._container.addEventListener("pointermove", this._onHover);
+        this._container.addEventListener("pointerleave", this._onLeave);
+      },
+      _unbindEvents: function () {
+        if (!this._container) return;
+        this._container.removeEventListener("pointerdown", this._onDown);
+        window.removeEventListener("pointermove", this._onMove);
+        window.removeEventListener("pointerup", this._onUp);
+        window.removeEventListener("pointercancel", this._onUp);
+        this._container.removeEventListener("wheel", this._onWheel);
+        this._container.removeEventListener("click", this._onClick);
+        this._container.removeEventListener("pointermove", this._onHover);
+        this._container.removeEventListener("pointerleave", this._onLeave);
+      },
+      setBase: function (key) {
+        try {
+          key = rmEarthGlobeNormBaseKey(key);
+          if (this._baseKey === key && this._sphereMaterial && this._sphereMaterial.map) return;
+          this._baseKey = key;
+          var self = this;
+          var tex = rmEarthGlobeMakeTexture(key, function (readyTex) {
+            try {
+              if (self._baseKey !== key) return;
+              if (self._sphereMaterial) {
+                self._sphereMaterial.map = readyTex;
+                self._sphereMaterial.needsUpdate = true;
+              }
+              if (self._backMaterial) {
+                self._backMaterial.map = readyTex;
+                self._backMaterial.needsUpdate = true;
+              }
+            } catch (_eCb) {}
+          });
+          try {
+            if (this._sphereMaterial) {
+              this._sphereMaterial.map = tex;
+              this._sphereMaterial.needsUpdate = true;
+            }
+          } catch (_e1) {}
+          try {
+            if (this._backMaterial) {
+              this._backMaterial.map = tex;
+              this._backMaterial.needsUpdate = true;
+            }
+          } catch (_e2) {}
+        } catch (_e) {}
+      },
+      _readUrlState: function () {
+        try {
+          var sp = new URLSearchParams(location.search || "");
+          var lat = Number(sp.get("lat"));
+          var lng = Number(sp.get("lng"));
+          var z = Number(sp.get("z"));
+          if (isFinite(lng)) this._rotY = -Math.PI / 2 + (-lng * Math.PI) / 180;
+          if (isFinite(lat)) this._rotX = (lat * Math.PI) / 180;
+          if (isFinite(z)) this._zoom = urlZoomToCamera(z);
+        } catch (_e) {}
+      },
+      _syncUrl: function (force) {
+        try {
+          var now = Date.now();
+          if (!force && now - this._lastUrlSync < 120) return;
+          this._lastUrlSync = now;
+          var sp = new URLSearchParams(location.search || "");
+          var lng = (-this._rotY * 180) / Math.PI - 90;
+          while (lng > 180) lng -= 360;
+          while (lng < -180) lng += 360;
+          var lat = Math.max(-78, Math.min(78, (this._rotX * 180) / Math.PI));
+          var z = cameraToUrlZoom(this._zoom);
+          sp.set("lng", String(Math.round(lng * 100000) / 100000));
+          sp.set("lat", String(Math.round(lat * 100000) / 100000));
+          sp.set("z", String(z));
+          var ids = String(sp.get("v") || "")
+            .split("-")
+            .filter(Boolean);
+          if (ids.indexOf("1") === -1) ids.unshift("1");
+          ids = ids.filter(function (id, idx) {
+            return id !== "2" && ids.indexOf(id) === idx;
+          });
+          sp.set("v", ids.join("-"));
+          var qs = typeof rmQsWithLb === "function" ? rmQsWithLb(sp) : sp.toString();
+          history.replaceState(null, "", location.pathname + (qs ? "?" + qs : "") + (location.hash || ""));
+        } catch (_e) {}
+      },
+      _routeSlugFromUrl: function () {
+        try {
+          var parts = String(location.pathname || "")
+            .split("/")
+            .filter(Boolean);
+          var key = String(parts[0] || "").toLowerCase();
+          if (key === "layer" && parts[1]) key = String(parts[1] || "").toLowerCase();
+          if (key === "earth") {
+            var earthSp = new URLSearchParams(location.search || "");
+            var earthIds = String(earthSp.get("v") || "").split("-");
+            var earthIsEez = earthIds.indexOf("3") !== -1;
+            if (earthIsEez !== !!this._isEez) return "";
+            return parts[1] ? decodeURIComponent(parts[1]) : "";
+          }
+          if (key !== "countries" && key !== "eez") return "";
+          if ((key === "eez") !== !!this._isEez) {
+            var sp0 = new URLSearchParams(location.search || "");
+            var ids0 = String(sp0.get("v") || "").split("-");
+            if (!(key === "countries" && this._isEez && ids0.indexOf("3") !== -1)) return "";
+          }
+          return parts[1] ? decodeURIComponent(parts[1]) : "";
+        } catch (_e) {}
+        return "";
+      },
+      _lightboxKeyFromUrl: function () {
+        try {
+          var sp = new URLSearchParams(location.search || "");
+          if (sp.has("lb")) return "lb";
+          if (sp.has("lbf")) return "lbf";
+          if (sp.has("lbc")) return "lbc";
+        } catch (_e) {}
+        return "";
+      },
+      _openLightboxForFeature: function (feature, lbKey) {
+        try {
+          if (!feature || !lbKey || typeof window.openLightbox !== "function") return false;
+          var p = feature.properties || {};
+          var src = "";
+          var iconKind = this._iconMode === "flags" ? "flag" : this._iconMode === "coats" ? "coat" : "";
+          if (lbKey === "lb") {
+            if (iconKind === "flag") {
+              var f0 = String(p.flag || p.s_flags || p.code2 || p.s_kod || "")
+                .trim()
+                .toLowerCase();
+              if (f0) src = "markers/flags/" + f0 + ".svg";
+            } else if (iconKind === "coat") {
+              var c0 = String(p.coat || p.s_coats || p.code2 || p.s_kod || "")
+                .trim()
+                .toLowerCase();
+              if (c0) src = "markers/coats/" + c0 + ".svg";
+            } else {
+              var c2 = String(p.code2 || p.s_kod || p.flag || "")
+                .trim()
+                .toLowerCase();
+              if (c2) src = "images/countries/" + c2 + ".jpg";
+            }
+          } else if (lbKey === "lbf") {
+            var f = String(p.flag || p.s_flags || p.code2 || p.s_kod || "")
+              .trim()
+              .toLowerCase();
+            if (f) src = "markers/flags/" + f + ".svg";
+          } else if (lbKey === "lbc") {
+            var c = String(p.coat || p.s_coats || p.code2 || p.s_kod || "")
+              .trim()
+              .toLowerCase();
+            if (c) src = "markers/coats/" + c + ".svg";
+          }
+          if (!src) return false;
+          var id =
+            window.rmCountriesNavData && window.rmCountriesNavData.pickId ? window.rmCountriesNavData.pickId(p) : "";
+          if (id)
+            window.__rmLbNavPending = {
+              nav: "countries",
+              id: id,
+              kind: lbKey === "lbf" ? "flag" : lbKey === "lbc" ? "coat" : iconKind || "img",
+              keepPopup: lbKey === "lb" && !!iconKind,
+            };
+          var desc =
+            window.rmCountriesNavData && window.rmCountriesNavData.pickDesc
+              ? window.rmCountriesNavData.pickDesc(p)
+              : "";
+          window.openLightbox(src, String(p.name || ""), String(p.name || ""), desc || "");
+          return true;
+        } catch (_e) {}
+        return false;
+      },
+      _restoreFromUrlSoon: function () {
+        var self = this;
+        try {
+          // On an uncached reload both globe datasets can finish after the route itself.
+          // Keep retrying long enough for Countries as well as EEZ so the saved camera,
+          // popup anchor and optional lightbox can be restored instead of recentering.
+          var tries = 180;
+          var run = function () {
+            try {
+              var sceneMap = self._map || window.map;
+              var sceneReady = !!(
+                self._container &&
+                self._container.isConnected &&
+                self._renderer &&
+                self._camera &&
+                self._group &&
+                sceneMap &&
+                typeof sceneMap.hasLayer === "function" &&
+                sceneMap.hasLayer(self)
+              );
+              if (!sceneReady) {
+                if (tries-- > 0) setTimeout(run, 120);
+                return;
+              }
+              var slug = self._routeSlugFromUrl();
+              if (!slug) return;
+              var sp = new URLSearchParams(location.search || "");
+              var ids = String(sp.get("v") || "").split("-");
+              var wantsThisLayer = ids.indexOf("1") !== -1 && !!self._isEez === (ids.indexOf("3") !== -1);
+              if (!wantsThisLayer) return;
+              var wantsIcon = ids.indexOf("5") !== -1 || ids.indexOf("6") !== -1;
+              var wantsCapital = ids.indexOf("4") !== -1;
+              if (wantsCapital) {
+                /* Direct Earth 3D capitals routes are owned by router.js.
+                   Its route waits for the asynchronous Countries layer pass;
+                   this early globe restore would otherwise open and then be
+                   closed when the layer controller re-applies its groups. */
+                if (window.__rmEarthCapitalRouteOwned) return;
+                var capital = self._findCapitalBySlug ? self._findCapitalBySlug(slug) : null;
+                if (!capital && tries-- > 0) {
+                  setTimeout(run, 120);
+                  return;
+                }
+                if (!capital) return;
+                if (self._openCapitalPopupForFeature) self._openCapitalPopupForFeature(capital, true);
+                return;
+              }
+              if (wantsIcon && !self._iconMode && tries-- > 0) {
+                setTimeout(run, 120);
+                return;
+              }
+              var routeKey = self._isEez ? "eez" : "countries";
+              var feature = self.findFeatureBySlug(slug, routeKey);
+              if (!feature && tries-- > 0) {
+                setTimeout(run, 120);
+                return;
+              }
+              if (!feature) return;
+              var popupOpened = false;
+              var popupOwner = self;
+              var popupFeature = feature;
+              if (self._iconMode) popupOpened = !!self._openIconPopupForFeature(feature);
+              else if (window.RMSceneHost && typeof window.RMSceneHost.openDetail === "function") {
+                var detailResult = window.RMSceneHost.openDetail(
+                  { mapKey: "earth", projection: "3d" },
+                  { id: slug, slug: slug },
+                  { source: "route" }
+                );
+                popupOpened = !!(detailResult && detailResult.status === "opened");
+                var activePopupOwner = routeKey === "eez" ? window.layer_eez_globe : window.layer_countries_globe;
+                if (activePopupOwner && sceneMap.hasLayer(activePopupOwner)) {
+                  popupOwner = activePopupOwner;
+                  popupFeature = activePopupOwner.findFeatureBySlug(slug, routeKey) || feature;
+                }
+              } else {
+                popupOpened = !!(
+                  self.openFeaturePopupBySlugAtView &&
+                  self.openFeaturePopupBySlugAtView(slug, routeKey)
+                );
+                if (!popupOpened || !self._popup || self._popup.parentNode !== self._container)
+                  popupOpened = !!self._openFeaturePopup(feature, {});
+              }
+              if (
+                !popupOpened ||
+                !popupOwner._popup ||
+                popupOwner._popup.parentNode !== popupOwner._container
+              ) {
+                if (tries-- > 0) setTimeout(run, 120);
+                return;
+              }
+              var lbKey = self._lightboxKeyFromUrl();
+              if (lbKey)
+                setTimeout(function () {
+                  if (popupOwner._popup && popupOwner._popup.parentNode === popupOwner._container)
+                    self._openLightboxForFeature(popupFeature, lbKey);
+                }, 80);
+            } catch (_eRun) {}
+          };
+          setTimeout(run, 180);
+        } catch (_e) {}
+      },
+      _hitTest: function (ev) {
+        try {
+          if (this._emptyBaseVisible) return null;
+          if (this._iconMode || this._capitalsVisible) return null;
+          var ll = this._latLngFromEvent(ev);
+          if (!ll) return null;
+          var lon = ll.lng;
+          var lat = ll.lat;
+          var f = findCountryAt(this._hitIndex, lon, lat);
+          if (f) return { feature: f, lon: lon, lat: lat };
+        } catch (_e) {}
+        return null;
+      },
+      _latLngFromEvent: function (ev) {
+        try {
+          if (!this._renderer || !this._camera || !this._group || !ev) return null;
+          var rect = this._renderer.domElement.getBoundingClientRect();
+          var x = (ev.clientX - rect.left) / Math.max(1, rect.width);
+          var y = (ev.clientY - rect.top) / Math.max(1, rect.height);
+          this._pointer.set(x * 2 - 1, -(y * 2 - 1));
+          this._raycaster.setFromCamera(this._pointer, this._camera);
+          var hits = this._raycaster.intersectObjects(this._group.children, false);
+          if (!hits || !hits.length || !hits[0].uv) return null;
+          var uv = hits[0].uv;
+          var lng = uv.x * 360 - 180;
+          var lat = uv.y * 180 - 90;
+          if (!isFinite(lat) || !isFinite(lng)) return null;
+          return RMCore.latLng(lat, lng);
+        } catch (_e) {}
+        return null;
+      },
+      _handleTopToolClick: function (ev) {
+        try {
+          var ll = this._latLngFromEvent(ev);
+          if (!ll) return false;
+          if (
+            typeof window !== "undefined" &&
+            typeof window.rmCoordsTopIsOn === "function" &&
+            window.rmCoordsTopIsOn()
+          ) {
+            if (typeof window.rmCoordsPlaceLatLng === "function") {
+              var placed = !!window.rmCoordsPlaceLatLng(ll, { noHostPopup: true });
+              if (placed) {
+                this._rotY = -Math.PI / 2 - (Number(ll.lng || 0) * Math.PI) / 180;
+                this._rotX = Math.max(-1.35, Math.min(1.35, (Number(ll.lat || 0) * Math.PI) / 180));
+                try {
+                  if (this._group) {
+                    this._group.rotation.x = this._rotX;
+                    this._group.rotation.y = this._rotY;
+                    if (this._group.updateMatrixWorld) this._group.updateMatrixWorld(true);
+                  }
+                  if (this._camera && this._camera.updateMatrixWorld) this._camera.updateMatrixWorld(true);
+                } catch (_eCoordsRot) {}
+                try {
+                  if (this._syncUrl) this._syncUrl(false);
+                } catch (_eCoordsSync) {}
+                try {
+                  this.__rmCoordsCenteredKey = Number(ll.lat).toFixed(6) + "," + Number(ll.lng).toFixed(6);
+                } catch (_eCoordsKey) {}
+                this._updateToolOverlay();
+              }
+              return placed;
+            }
+          }
+          if (
+            typeof window !== "undefined" &&
+            typeof window.rmMeasureTopIsOn === "function" &&
+            window.rmMeasureTopIsOn()
+          ) {
+            if (typeof window.rmMeasureAddLatLng === "function") return !!window.rmMeasureAddLatLng(ll);
+          }
+        } catch (_e) {}
+        return false;
+      },
+      _bindCoordsPopupEvents: function () {
+        try {
+          var el = this._coordsPopupEl;
+          if (!el || el.__rmCoordsGlobeBound) return;
+          el.__rmCoordsGlobeBound = 1;
+          var stop = function (ev) {
+            try {
+              ev.stopPropagation();
+            } catch (_eStop) {}
+          };
+          el.addEventListener("pointerdown", stop);
+          el.addEventListener("mousedown", stop);
+          el.addEventListener("dblclick", stop);
+          el.addEventListener("wheel", stop, { passive: false });
+          el.addEventListener("click", function (ev) {
+            try {
+              var t = ev && ev.target ? ev.target : null;
+              var close = t && t.closest ? t.closest(".mm-popup-close-button") : null;
+              if (close) {
+                ev.preventDefault();
+                ev.stopPropagation();
+                if (typeof window !== "undefined" && typeof window.rmCoordsHardOff === "function") {
+                  window.rmCoordsHardOff();
+                } else {
+                  try {
+                    if (typeof window.rmCoordsTopEnable === "function") window.rmCoordsTopEnable(false);
+                  } catch (_eTop) {}
+                  try {
+                    if (typeof window.rmCoordsClear === "function") window.rmCoordsClear();
+                  } catch (_eClear) {}
+                }
+                el.style.display = "none";
+                return;
+              }
+              stop(ev);
+            } catch (_eClick) {}
+          });
+        } catch (_e) {}
+      },
+      _escapeCoordsAttr: function (s) {
+        try {
+          return String(s == null ? "" : s)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+        } catch (_e) {
+          return "";
+        }
+      },
+      _coordsPopupContent: function (latlng) {
+        try {
+          if (typeof window !== "undefined" && typeof window.rmCoordsBuildPopupHtml === "function") {
+            return window.rmCoordsBuildPopupHtml(latlng);
+          }
+        } catch (_eBuilder) {}
+        var txt = "";
+        try {
+          txt = Number(latlng.lat).toFixed(6) + ", " + Number(latlng.lng).toFixed(6);
+        } catch (_eTxt) {}
+        return (
+          '<div class="rm-coords-pop"><div class="rm-coords-pop-coords">' +
+          txt +
+          "</div>" +
+          '<div class="rm-coords-pop-textwrap"><textarea class="rm-coords-pop-text" maxlength="200" rows="3" placeholder="Type a note..."></textarea><span class="rm-coords-pop-cursor">|</span></div>' +
+          '<div class="rm-coords-pop-actions"><button type="button" class="rm-coords-pop-btn rm-coords-pop-copy" data-act="copy" aria-label="Copy Coordinates"><span>Copy Coordinates</span></button>' +
+          '<button type="button" class="rm-coords-pop-btn rm-coords-pop-share" data-act="share" aria-label="Share"><span>Share</span></button></div></div>'
+        );
+      },
+      _updateCoordsPopup: function (latlng, pt) {
+        try {
+          var el = this._coordsPopupEl;
+          if (!el || !latlng || !pt) return;
+          var key = Number(latlng.lat).toFixed(6) + "," + Number(latlng.lng).toFixed(6);
+          if (key !== this._coordsPopupKey) {
+            this._coordsPopupKey = key;
+            el.innerHTML =
+              '<a class="mm-popup-close-button" href="#" role="button" aria-label="Close"><span aria-hidden="true">&#215;</span></a>' +
+              '<div class="mm-popup-content-wrapper"><div class="mm-popup-content">' +
+              this._coordsPopupContent(latlng) +
+              '</div></div><div class="mm-popup-tip-container"><div class="mm-popup-tip"></div></div>';
+          }
+          try {
+            var content = el.querySelector ? el.querySelector(".mm-popup-content") : null;
+            if (content && !content.innerHTML) {
+              content.innerHTML = this._coordsPopupContent(latlng);
+            }
+          } catch (_eContent) {}
+          el.style.display = "block";
+          el.style.visibility = "visible";
+          var rect =
+            this._renderer && this._renderer.domElement ? this._renderer.domElement.getBoundingClientRect() : null;
+          el.style.left = Math.round((rect ? rect.left : 0) + pt.x) + "px";
+          el.style.top = Math.round((rect ? rect.top : 0) + pt.y) + "px";
+          try {
+            el.style.zIndex = "20";
+            if (this._toolLayer) this._toolLayer.style.zIndex = "10";
+          } catch (_eZ) {}
+        } catch (_e) {}
+      },
+      _hideCoordsPopup: function () {
+        try {
+          if (this._coordsPopupEl) this._coordsPopupEl.style.display = "none";
+          this._coordsPopupKey = "";
+        } catch (_e) {}
+      },
+      _setHoverFeature: function (feature) {
+        try {
+          var nextKey = globeFeatureKey(feature);
+          if (nextKey === this._highlightHoverKey) {
+            this._hoverFeature = feature;
+            return;
+          }
+          this._hoverFeature = feature;
+          this._updateHighlight();
+        } catch (_e) {}
+      },
+      _setSelectedFeature: function (feature) {
+        try {
+          var nextKey = globeFeatureKey(feature);
+          if (nextKey === this._highlightSelectedKey) {
+            this._selectedFeature = feature;
+            return;
+          }
+          this._selectedFeature = feature;
+          this._updateHighlight();
+        } catch (_e) {}
+      },
+      _selectionTextureWidth: function () {
+        var height = this._container ? this._container.clientHeight : 800;
+        var fov = this._camera ? this._camera.fov : 38;
+        var pixelsPerRadian = height / (2 * Math.tan(fov * Math.PI / 360) * Math.max(.05, this._zoom - 1));
+        return 4 * this._highlight.canvas.width / (2 * Math.PI * pixelsPerRadian);
+      },
+      _updateHighlight: function () {
+        try {
+          if (!this._highlight || !this._highlight.ctx || !this._highlight.texture) return;
+          var ctx = this._highlight.ctx;
+          ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+          this._highlightSelectedKey = globeFeatureKey(this._selectedFeature);
+          this._highlightHoverKey = globeFeatureKey(this._hoverFeature);
+          if (this._selectedFeature) {
+            drawGlobeHighlightFeature(ctx, this._selectedFeature, "#FFFF00", this._selectionTextureWidth());
+            // Draw national borders only inside the selected EEZ feature.
+            // This keeps the internal borders visible without outlining every country.
+            var lineImage = this._countryLinesSphere && this._countryLinesSphere.material && this._countryLinesSphere.material.map && this._countryLinesSphere.material.map.image;
+            var geometry = this._selectedFeature.geometry || {};
+            if (lineImage && (geometry.type === "Polygon" || geometry.type === "MultiPolygon")) {
+              var w = ctx.canvas.width;
+              var h = ctx.canvas.height;
+              function traceLineRing(ring) {
+                if (!ring || ring.length < 2) return;
+                for (var i = 0; i < ring.length; i++) {
+                  var point = ring[i] || [];
+                  var x = ((Number(point[0]) + 180) / 360) * w;
+                  var y = ((90 - Number(point[1])) / 180) * h;
+                  if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+                }
+                ctx.closePath();
+              }
+              ctx.save();
+              ctx.beginPath();
+              var polygons = geometry.type === "Polygon" ? [geometry.coordinates || []] : (geometry.coordinates || []);
+              for (var pi = 0; pi < polygons.length; pi++) {
+                var rings = polygons[pi] || [];
+                for (var ri = 0; ri < rings.length; ri++) traceLineRing(rings[ri]);
+              }
+              try { ctx.clip("evenodd"); } catch (_eClip) { ctx.clip(); }
+              ctx.globalAlpha = 0.72;
+              ctx.drawImage(lineImage, 0, 0, w, h);
+              ctx.restore();
+            }
+          }
+          if (this._hoverFeature && this._highlightHoverKey !== this._highlightSelectedKey) {
+            drawGlobeHighlightFeature(ctx, this._hoverFeature, "#FFD54A", 5);
+          }
+          this._highlight.texture.needsUpdate = true;
+        } catch (_e) {}
+      },
+      _showPopup: function (feature, clientX, clientY, lon, lat) {
+        try {
+          this._closePopup(false);
+          this._setSelectedFeature(feature);
+          var popupFeatureCenter = this._featureCenter ? this._featureCenter(feature) : null;
+          this._popupGlobeAnchor = {
+            lat:
+              isFinite(Number(lat))
+                ? Number(lat)
+                : popupFeatureCenter && isFinite(Number(popupFeatureCenter.lat))
+                  ? Number(popupFeatureCenter.lat)
+                  : 0,
+            lng:
+              isFinite(Number(lon))
+                ? Number(lon)
+                : popupFeatureCenter && isFinite(Number(popupFeatureCenter.lon))
+                  ? Number(popupFeatureCenter.lon)
+                  : 0,
+          };
+          var p = feature && feature.properties ? feature.properties : {};
+          var html = "";
+          try {
+            html = rmCountryPopupHtml(p, !!this._isEez, true);
+          } catch (_eHtml) {
+            html = "<b>" + String(p.name || "") + "</b>";
+          }
+          var rect = this._container.getBoundingClientRect();
+          var pop = RMCore.DomUtil.create("div", "rm-countries-globe-popup rm-no-click-ring", this._container);
+          var close = RMCore.DomUtil.create("button", "rm-countries-globe-popup-close", pop);
+          close.type = "button";
+          close.innerHTML = "&times;";
+          var body = RMCore.DomUtil.create("div", "", pop);
+          body.innerHTML = html;
+          this._popup = pop;
+          this._positionPopup(pop, clientX - rect.left, clientY - rect.top);
+          try {
+            if (window.rmUiOnPopupOpen) window.rmUiOnPopupOpen(pop);
+          } catch (_eUi) {}
+          var self = this;
+          var closePopup = function (ev) {
+            try {
+              if (ev) {
+                ev.preventDefault();
+                ev.stopPropagation();
+                if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
+              }
+            } catch (_eClose) {}
+            self._closePopupAndUrl();
+          };
+          close.addEventListener("pointerdown", closePopup, true);
+          close.addEventListener("mousedown", closePopup, true);
+          close.addEventListener("touchstart", closePopup, true);
+          close.addEventListener("click", closePopup, true);
+          pop.addEventListener(
+            "click",
+            function (ev) {
+              try {
+                var t =
+                  ev && ev.target && ev.target.closest ? ev.target.closest(".rm-countries-globe-popup-close") : null;
+                if (t) closePopup(ev);
+              } catch (_ePopClose) {}
+            },
+            true,
+          );
+          var slug = "";
+          var routeKey = this._isEez ? "eez" : "countries";
+          try {
+            if (typeof window.rmSlugForFeature === "function")
+              slug = String(window.rmSlugForFeature(routeKey, p) || "");
+          } catch (_eSlug0) {}
+          if (!slug) slug = slugifyGlobe(p.slug || p.id || p.name || "");
+          if (slug) {
+            try {
+              var viewLng = (-this._rotY * 180) / Math.PI - 90;
+              while (viewLng > 180) viewLng -= 360;
+              while (viewLng < -180) viewLng += 360;
+              var viewLat = Math.max(-78, Math.min(78, (this._rotX * 180) / Math.PI));
+              var anchorX = rect && rect.width ? (Number(clientX) - rect.left) / rect.width : 0.5;
+              var anchorY = rect && rect.height ? (Number(clientY) - rect.top) / rect.height : 0.5;
+              sessionStorage.setItem(
+                "rm_globe_view:" + routeKey + ":" + slug,
+                JSON.stringify({
+                  lat: viewLat,
+                  lng: viewLng,
+                  z: cameraToUrlZoom(this._zoom),
+                  anchorX: anchorX,
+                  anchorY: anchorY,
+                  geoLon: this._popupGlobeAnchor ? Number(this._popupGlobeAnchor.lng) : Number(lon),
+                  geoLat: this._popupGlobeAnchor ? Number(this._popupGlobeAnchor.lat) : Number(lat),
+                  t: Date.now(),
+                }),
+              );
+            } catch (_eStoreView) {}
+            var sp = new URLSearchParams(location.search || "");
+            var keepWideView = rect && rect.width > 700;
+            sp.set("lng", String(Math.round((keepWideView ? viewLng : lon) * 100000) / 100000));
+            sp.set("lat", String(Math.round((keepWideView ? viewLat : lat) * 100000) / 100000));
+                        var currentIds = String(sp.get("v") || "").split("-").filter(Boolean);
+            var countriesWasVisible = currentIds.indexOf("37") !== -1;
+            var detailIds = currentIds.filter(function (id) {
+              return !/^(1|2|3|4|5|6|37)$/.test(id);
+            });
+            if (this._isEez) detailIds.push("3");
+            else if (countriesWasVisible) detailIds.push("37");
+            detailIds.push("1");
+            sp.set('v',detailIds.join('-'));
+            var qs = typeof rmQsWithLb === "function" ? rmQsWithLb(sp) : sp.toString();
+            history.pushState(
+              null,
+              "",
+              "/earth/" + encodeURIComponent(slug) + (qs ? "?" + qs : "") + (location.hash || ""),
+            );
+          }
+        } catch (_e) {}
+      },
+      _featureCenter: function (feature) {
+        try {
+          if (feature && feature.geometry && feature.geometry.type === "Point") {
+            var c0 = feature.geometry.coordinates || [];
+            return { lon: Number(c0[0]) || 0, lat: Number(c0[1]) || 0 };
+          }
+          if (!this._isEez && typeof json_centroids !== "undefined" && json_centroids && json_centroids.features) {
+            try {
+              var props0 = feature && feature.properties ? feature.properties : null;
+              function normCountryKey(v) {
+                try {
+                  var s = String(v == null ? "" : v)
+                    .trim()
+                    .toLowerCase();
+                  if (!s) return "";
+                  try {
+                    if (s.normalize) s = s.normalize("NFKD").replace(/[\u0300-\u036f]/g, "");
+                  } catch (_eNorm) {}
+                  return s
+                    .replace(/^country-/, "")
+                    .replace(/[^a-z0-9]+/g, "-")
+                    .replace(/^-+|-+$/g, "");
+                } catch (_eKey) {
+                  return "";
+                }
+              }
+              function countryKeys(p) {
+                return [
+                  p && p.id,
+                  p && p.s_id,
+                  p && p.code2,
+                  p && p.iso2,
+                  p && p.iso_a2,
+                  p && p.s_kod,
+                  p && p.s_kod3,
+                  p && p.s_flags,
+                  p && p.name,
+                  p && p.tname,
+                ]
+                  .map(normCountryKey)
+                  .filter(Boolean);
+              }
+              var keys0 = countryKeys(props0);
+              for (var ci = 0; ci < json_centroids.features.length; ci++) {
+                var cf = json_centroids.features[ci];
+                var cp = cf && cf.properties ? cf.properties : null;
+                var ck = countryKeys(cp);
+                var same = false;
+                for (var a = 0; a < keys0.length && !same; a++) {
+                  for (var b0 = 0; b0 < ck.length; b0++) {
+                    if (keys0[a] === ck[b0]) {
+                      same = true;
+                      break;
+                    }
+                  }
+                }
+                if (!same || !cf || !cf.geometry || cf.geometry.type !== "Point") continue;
+                var cc = cf.geometry.coordinates || [];
+                var lon0 = Number(cc[0]);
+                var lat0 = Number(cc[1]);
+                if (isFinite(lon0) && isFinite(lat0)) return { lon: lon0, lat: lat0 };
+              }
+            } catch (_eCentroid) {}
+          }
+          var idx = this._hitIndex || [];
+          for (var i = 0; i < idx.length; i++) {
+            if (!idx[i] || idx[i].feature !== feature || !idx[i].bbox) continue;
+            var b = idx[i].bbox;
+            return {
+              lon: (Number(b.minLng) + Number(b.maxLng)) / 2,
+              lat: (Number(b.minLat) + Number(b.maxLat)) / 2,
+            };
+          }
+        } catch (_e) {}
+        return { lon: 0, lat: 0 };
+      },
+      getFeatureCenter: function (feature) {
+        return this._featureCenter(feature);
+      },
+      zoomPolygonToFit: function (feature) {
+        try {
+          var geometry = feature && feature.geometry;
+          if (!geometry || (geometry.type !== "Polygon" && geometry.type !== "MultiPolygon")) return false;
+          function collect(node, out) {
+            if (!Array.isArray(node)) return;
+            if (node.length >= 2 && typeof node[0] === "number" && typeof node[1] === "number") {
+              if (isFinite(node[0]) && isFinite(node[1])) out.push([node[0], node[1]]);
+              return;
+            }
+            for (var i = 0; i < node.length; i++) collect(node[i], out);
+          }
+          var components = geometry.type === "Polygon" ? [geometry.coordinates || []] : geometry.coordinates || [];
+          var componentPoints = components.map(function (component) { var out = []; collect(component, out); return out; });
+          var points = componentPoints.reduce(function (all, part) { return all.concat(part); }, []);
+          if (!points.length) return false;
+          var longitudes = points.map(function (p) { var x = p[0] % 360; return x < 0 ? x + 360 : x; }).sort(function (a, b) { return a - b; });
+          var gap = -1, start = longitudes[0];
+          for (var i = 0; i < longitudes.length; i++) {
+            var next = i + 1 < longitudes.length ? longitudes[i + 1] : longitudes[0] + 360;
+            if (next - longitudes[i] > gap) { gap = next - longitudes[i]; start = next % 360; }
+          }
+          var span = Math.max(0, 360 - gap), lon = start + span / 2;
+          while (lon > 180) lon -= 360;
+          while (lon < -180) lon += 360;
+          var minLat = 90, maxLat = -90;
+          points.forEach(function (p) { minLat = Math.min(minLat, p[1]); maxLat = Math.max(maxLat, p[1]); });
+          var lat = (minLat + maxLat) / 2;
+          var rad = Math.PI / 180, cosLat = Math.cos(lat * rad), theta = 0;
+          points.forEach(function (p) {
+            var lat2 = p[1] * rad, dlon = (p[0] - lon) * rad;
+            var dot = Math.sin(lat * rad) * Math.sin(lat2) + cosLat * Math.cos(lat2) * Math.cos(dlon);
+            theta = Math.max(theta, Math.acos(Math.max(-1, Math.min(1, dot))));
+          });
+          var width = this._container ? this._container.clientWidth : 800;
+          var height = this._container ? this._container.clientHeight : 600;
+          var focal = height / (2 * Math.tan(38 * Math.PI / 360));
+          var rect = this._container && this._container.getBoundingClientRect ? this._container.getBoundingClientRect() : { left: 0, top: 0, right: width, bottom: height };
+          var popupRect = this._popup && this._popup.getBoundingClientRect ? this._popup.getBoundingClientRect() : null;
+          var usableWidth = width, usableHeight = height, targetX = width / 2, targetY = height / 2;
+          if (popupRect && popupRect.width && popupRect.right >= rect.right - 8 && popupRect.left > rect.left + rect.width * .45) {
+            usableWidth = Math.max(48, popupRect.left - rect.left - 18);
+            targetX = usableWidth / 2;
+          } else if (popupRect && popupRect.height && popupRect.bottom >= rect.bottom - 8 && popupRect.top > rect.top + rect.height * .35) {
+            usableHeight = Math.max(48, popupRect.top - rect.top - 18);
+            targetY = usableHeight / 2;
+          }
+          var safeRadius = Math.max(24, Math.min(usableWidth, usableHeight) / 2 - 36);
+          var distance = Math.cos(theta) + Math.sin(theta) * focal / safeRadius;
+          if (geometry.type === "MultiPolygon" && theta >= Math.PI / 2 - .02) {
+            var viewLon = (-this._rotY * 180) / Math.PI - 90;
+            var viewLat = (this._rotX * 180) / Math.PI;
+            var best = null, bestAngle = Infinity;
+            componentPoints.forEach(function (part) {
+              if (!part.length) return;
+              var sx = 0, sy = 0, sz = 0;
+              part.forEach(function (p) { var a = p[0] * rad, b = p[1] * rad, c = Math.cos(b); sx += c * Math.cos(a); sy += c * Math.sin(a); sz += Math.sin(b); });
+              var mag = Math.hypot(sx, sy, sz) || 1, clat = Math.asin(Math.max(-1, Math.min(1, sz / mag))) / rad, clon = Math.atan2(sy, sx) / rad;
+              var la = clat * rad, lb = viewLat * rad, dl = (clon - viewLon) * rad;
+              var dot = Math.sin(la) * Math.sin(lb) + Math.cos(la) * Math.cos(lb) * Math.cos(dl);
+              var angle = Math.acos(Math.max(-1, Math.min(1, dot)));
+              if (angle < bestAngle) { bestAngle = angle; best = { points: part, lon: clon, lat: clat }; }
+            });
+            if (best) {
+              points = best.points; lon = best.lon; lat = best.lat; cosLat = Math.cos(lat * rad); theta = 0;
+              points.forEach(function (p) {
+                var lat2 = p[1] * rad, dlon = (p[0] - lon) * rad;
+                var dot = Math.sin(lat * rad) * Math.sin(lat2) + cosLat * Math.cos(lat2) * Math.cos(dlon);
+                theta = Math.max(theta, Math.acos(Math.max(-1, Math.min(1, dot))));
+              });
+              distance = Math.cos(theta) + Math.sin(theta) * focal / safeRadius;
+            }
+          }
+          this._zoom = Math.max(GLOBE_CAMERA_NEAR, Math.min(GLOBE_CAMERA_FAR, distance));
+          function offsetAngle(pixels, vertical) {
+            if (Math.abs(pixels) < 1) return 0;
+            var lo = -Math.PI / 2 + .001, hi = Math.PI / 2 - .001;
+            for (var n = 0; n < 36; n++) {
+              var mid = (lo + hi) / 2, denom = Math.max(.0001, distance - Math.cos(mid));
+              var projected = focal * Math.sin(mid) / denom * (vertical ? -1 : 1);
+              if ((projected < pixels) === !vertical) lo = mid; else hi = mid;
+            }
+            return (lo + hi) / 2;
+          }
+          var deltaLon = offsetAngle(targetX - width / 2, false) / rad;
+          var deltaLat = offsetAngle(targetY - height / 2, true) / rad;
+          var viewLongitude = lon - deltaLon, viewLatitude = Math.max(-78, Math.min(78, lat - deltaLat));
+          this._rotY = -Math.PI / 2 - viewLongitude * rad;
+          this._rotX = viewLatitude * rad;
+          if (this._group) {
+            this._group.rotation.x = this._rotX;
+            this._group.rotation.y = this._rotY;
+            if (this._group.updateMatrixWorld) this._group.updateMatrixWorld(true);
+          }
+          if (this._camera && this._camera.updateMatrixWorld) this._camera.updateMatrixWorld(true);
+          this._syncUrl(true);
+          return true;
+        } catch (_eZoomPolygon) { return false; }
+      },
+      zoomPointToFit: function (lat, lon, targetZoom) {
+        try {
+          lat = Number(lat); lon = Number(lon); targetZoom = Number(targetZoom);
+          if (!isFinite(lat) || !isFinite(lon)) return false;
+          lat = Math.max(-85.051128, Math.min(85.051128, lat));
+          var rad = Math.PI / 180;
+          targetZoom = Math.max(GLOBE_ZOOM_MIN, Math.min(GLOBE_ZOOM_MAX, isFinite(targetZoom) ? targetZoom : 8));
+          var width = this._container ? this._container.clientWidth : 800;
+          var height = this._container ? this._container.clientHeight : 600;
+          var rect = this._container && this._container.getBoundingClientRect ? this._container.getBoundingClientRect() : { left: 0, top: 0, right: width, bottom: height };
+          var popupRect = this._popup && this._popup.getBoundingClientRect ? this._popup.getBoundingClientRect() : null;
+          var usableWidth = width, usableHeight = height, targetX = width / 2, targetY = height / 2;
+          if (popupRect && popupRect.width && popupRect.right >= rect.right - 8 && popupRect.left > rect.left + rect.width * .45) {
+            usableWidth = Math.max(48, popupRect.left - rect.left - 18); targetX = usableWidth / 2;
+          } else if (popupRect && popupRect.height && popupRect.bottom >= rect.bottom - 8 && popupRect.top > rect.top + rect.height * .35) {
+            usableHeight = Math.max(48, popupRect.top - rect.top - 18); targetY = usableHeight / 2;
+          }
+          var focal = height / (2 * Math.tan(38 * Math.PI / 360)), distance = urlZoomToCamera(targetZoom);
+          function offsetAngle(pixels, vertical) {
+            if (Math.abs(pixels) < 1) return 0;
+            var lo = -Math.PI / 2 + .001, hi = Math.PI / 2 - .001;
+            for (var n = 0; n < 36; n++) {
+              var mid = (lo + hi) / 2, denom = Math.max(.0001, distance - Math.cos(mid));
+              var projected = focal * Math.sin(mid) / denom * (vertical ? -1 : 1);
+              if ((projected < pixels) === !vertical) lo = mid; else hi = mid;
+            }
+            return (lo + hi) / 2;
+          }
+          var deltaLon = offsetAngle(targetX - width / 2, false) / rad;
+          var deltaLat = offsetAngle(targetY - height / 2, true) / rad;
+          var viewLon = lon - deltaLon, viewLat = Math.max(-78, Math.min(78, lat - deltaLat));
+          this._zoom = distance;
+          this._rotY = -Math.PI / 2 - viewLon * rad;
+          this._rotX = viewLat * rad;
+          if (this._group) { this._group.rotation.x = this._rotX; this._group.rotation.y = this._rotY; if (this._group.updateMatrixWorld) this._group.updateMatrixWorld(true); }
+          if (this._camera && this._camera.updateMatrixWorld) this._camera.updateMatrixWorld(true);
+          this._syncUrl(true);
+          return true;
+        } catch (_eZoomPoint) { return false; }
+      },
+      setViewLatLng: function (lat, lng, z, writeUrl) {
+        try {
+          lat = Number(lat);
+          lng = Number(lng);
+          z = Number(z);
+          if (isFinite(lng)) this._rotY = -Math.PI / 2 + (-lng * Math.PI) / 180;
+          if (isFinite(lat)) this._rotX = Math.max(-1.35, Math.min(1.35, (lat * Math.PI) / 180));
+          if (isFinite(z)) this._zoom = urlZoomToCamera(z);
+          if (writeUrl !== false) this._syncUrl(true);
+        } catch (_e) {}
+      },
+      _openFeaturePopup: function (feature, opts) {
+        try {
+          opts = opts || {};
+          if (!feature) return false;
+          var c = this._featureCenter(feature);
+          var lon = Number(c.lon) || 0;
+          var lat = Number(c.lat) || 0;
+          this._rotY = -Math.PI / 2 - (lon * Math.PI) / 180;
+          this._rotX = Math.max(-1.35, Math.min(1.35, (lat * Math.PI) / 180));
+          try {
+            if (this._group) {
+              this._group.rotation.x = this._rotX;
+              this._group.rotation.y = this._rotY;
+              if (this._group.updateMatrixWorld) this._group.updateMatrixWorld(true);
+            }
+            if (this._camera && this._camera.updateMatrixWorld) this._camera.updateMatrixWorld(true);
+          } catch (_eRot) {}
+          this._syncUrl(false);
+          var rect = this._container ? this._container.getBoundingClientRect() : null;
+          var x = rect ? rect.left + rect.width / 2 : (window.innerWidth || 800) / 2;
+          var y = rect ? rect.top + rect.height / 2 - 50 : (window.innerHeight || 600) / 2 - 50;
+          this._showPopup(feature, x, y, lon, lat);
+          return true;
+        } catch (_e) {}
+        return false;
+      },
+      _openIconPopupForFeature: function (feature) {
+        try {
+          if (!feature || !this._iconMode) return false;
+          var p = feature.properties || {};
+          var pid =
+            window.rmCountriesNavData && window.rmCountriesNavData.pickId ? window.rmCountriesNavData.pickId(p) : "";
+          var item = null;
+          for (var i = 0; i < (this._iconLabels || []).length; i++) {
+            var it = this._iconLabels[i];
+            var ip = it && it.properties ? it.properties : null;
+            var iid =
+              window.rmCountriesNavData && window.rmCountriesNavData.pickId ? window.rmCountriesNavData.pickId(ip) : "";
+            if (iid && pid && String(iid) === String(pid)) {
+              item = it;
+              break;
+            }
+          }
+          if (!item) return false;
+          var slug = "";
+          try {
+            if (typeof window.rmSlugForFeature === "function")
+              slug = String(window.rmSlugForFeature("countries", p) || "");
+          } catch (_eSlugStored) {}
+          if (!slug) slug = slugifyGlobe(p.slug || p.id || p.s_id || p.name || "");
+          var stored = null;
+          try {
+            var storedRaw = slug ? sessionStorage.getItem("rm_globe_view:countries:" + slugifyGlobe(slug)) : "";
+            stored = storedRaw ? JSON.parse(storedRaw) : null;
+          } catch (_eStoredIconView) {
+            stored = null;
+          }
+          if (stored && isFinite(Number(stored.lat)) && isFinite(Number(stored.lng))) {
+            try {
+              item.__rmStoredView = stored;
+            } catch (_eStoredViewItem) {}
+            this._rotX = Math.max(-1.35, Math.min(1.35, (Number(stored.lat) * Math.PI) / 180));
+            this._rotY = -Math.PI / 2 + (-Number(stored.lng) * Math.PI) / 180;
+            if (isFinite(Number(stored.z))) this._zoom = urlZoomToCamera(Number(stored.z));
+            try {
+              item.__rmGeoLon = isFinite(Number(stored.geoLon)) ? Number(stored.geoLon) : Number(item.lon || 0);
+              item.__rmGeoLat = isFinite(Number(stored.geoLat)) ? Number(stored.geoLat) : Number(item.lat || 0);
+            } catch (_eStoredGeo) {}
+            var storedRect = this._container ? this._container.getBoundingClientRect() : null;
+            var anchorX = isFinite(Number(stored.anchorX)) ? Math.max(0, Math.min(1, Number(stored.anchorX))) : 0.5;
+            var anchorY = isFinite(Number(stored.anchorY)) ? Math.max(0, Math.min(1, Number(stored.anchorY))) : 0.5;
+            var storedX = storedRect ? storedRect.left + storedRect.width * anchorX : (window.innerWidth || 800) / 2;
+            var storedY = storedRect ? storedRect.top + storedRect.height * anchorY : (window.innerHeight || 600) / 2;
+            this._showIconPopup(item, storedX, storedY);
+            this._rotX = Math.max(-1.35, Math.min(1.35, (Number(stored.lat) * Math.PI) / 180));
+            this._rotY = -Math.PI / 2 + (-Number(stored.lng) * Math.PI) / 180;
+            if (isFinite(Number(stored.z))) this._zoom = urlZoomToCamera(Number(stored.z));
+            return true;
+          }
+          var center = this._featureCenter ? this._featureCenter(feature) : null;
+          var lon = center && isFinite(Number(center.lon)) ? Number(center.lon) : Number(item.lon || 0);
+          var lat = center && isFinite(Number(center.lat)) ? Number(center.lat) : Number(item.lat || 0);
+          try {
+            item.__rmGeoLon = lon;
+            item.__rmGeoLat = lat;
+          } catch (_eGeoItem) {}
+          this._rotY = -Math.PI / 2 - (lon * Math.PI) / 180;
+          this._rotX = Math.max(-1.35, Math.min(1.35, (lat * Math.PI) / 180));
+          try {
+            if (this._group) {
+              this._group.rotation.x = this._rotX;
+              this._group.rotation.y = this._rotY;
+              if (this._group.updateMatrixWorld) this._group.updateMatrixWorld(true);
+            }
+            if (this._camera && this._camera.updateMatrixWorld) this._camera.updateMatrixWorld(true);
+          } catch (_eRot) {}
+          this._syncUrl(false);
+          var rect = this._container ? this._container.getBoundingClientRect() : null;
+          var x = rect ? rect.left + rect.width / 2 : (window.innerWidth || 800) / 2;
+          var y = rect ? rect.top + rect.height / 2 - 50 : (window.innerHeight || 600) / 2 - 50;
+          this._showIconPopup(item, x, y);
+          return true;
+        } catch (_e) {}
+        return false;
+      },
+      _positionPopup: function (pop, x, y) {
+        try {
+          if (!pop || !this._container) return;
+          var rect = this._container.getBoundingClientRect();
+          var isIconPopup=!!pop.querySelector('.pop-wrap[data-rm-type="flag"],.pop-wrap[data-rm-type="coat"]');
+          var layout=window.rmCompactPopupCardLayout&&window.rmCompactPopupCardLayout(this._container,pop,{width:isIconPopup?255:340});
+          if(layout){
+            if(!pop.__rmEarthCompactObserver&&typeof ResizeObserver==='function'){
+              var self=this;
+              pop.__rmEarthCompactObserver=new ResizeObserver(function(){
+                if(self._popup===pop&&pop.isConnected)requestAnimationFrame(function(){if(self._popup===pop)self._positionPopup(pop,x,y);});
+              });
+              pop.__rmEarthCompactObserver.observe(pop);
+            }
+            return;
+          }
+          ['bottom','transform','max-height','overflow-y'].forEach(function(key){pop.style.removeProperty(key);});
+          var margin = 12;
+          pop.style.left = Math.round(x) + "px";
+          pop.style.top = Math.round(y) + "px";
+          pop.style.setProperty("--rm-pop-tip-x", "50%");
+          var w = Math.min(pop.querySelector('.pop-wrap[data-rm-type="flag"],.pop-wrap[data-rm-type="coat"]') ? 255 : 340, rect.width - 28);
+          var minAnchorY = margin + pop.offsetHeight + 18;
+          /* On narrow screens the globe has no Leaflet auto-pan. Keep its popup at the
+   same usable vertical clearance as the Mercator popup instead of allowing
+   the transformed panel to start above the viewport. */
+          if (rect.width <= 700) minAnchorY = Math.max(minAnchorY, pop.offsetHeight + 178);
+          if (rect.width <= 700 && y < minAnchorY) {
+            y = minAnchorY;
+          }
+          var left = x - w / 2;
+          var clampedLeft = Math.max(margin, Math.min(rect.width - w - margin, left));
+          var center = clampedLeft + w / 2;
+          var tipX = Math.max(18, Math.min(w - 18, x - clampedLeft));
+          pop.style.left = Math.round(center) + "px";
+          pop.style.top = Math.round(y) + "px";
+          pop.style.setProperty("--rm-pop-tip-x", Math.round(tipX) + "px");
+        } catch (_e) {}
+      },
+      _showIconPopup: function (item, clientX, clientY) {
+        try {
+          this._closePopup();
+          try {
+            if (window.rmEarthPointSelection && item && item.el)
+              window.rmEarthPointSelection.select(item.el, item.mode === "coats" ? "coat" : "flag");
+          } catch (_eSelection) {}
+          this._setHoverFeature(null);
+          this._popupGlobeAnchor = {
+            lat: Number(item && item.__rmGeoLat != null ? item.__rmGeoLat : item && item.lat),
+            lng: Number(item && item.__rmGeoLon != null ? item.__rmGeoLon : item && item.lon),
+          };
+          var p = item && item.properties ? item.properties : {};
+          var mode = item && item.mode === "coats" ? "coats" : "flags";
+          var type = mode === "coats" ? "coat" : "flag";
+          var q = Object.assign({}, p, {
+            type: type,
+            img: item && item.id ? "markers/" + mode + "/" + item.id + ".svg" : "",
+            __rm_nav: "countries",
+          });
+          var html = "";
+          try {
+            html = window.rmUniversalPopupHtml ? window.rmUniversalPopupHtml(q) : "<b>" + String(q.name || "") + "</b>";
+          } catch (_eHtml) {
+            html = "<b>" + String(q.name || "") + "</b>";
+          }
+          var rect = this._container.getBoundingClientRect();
+          var pop = RMCore.DomUtil.create("div", "rm-countries-globe-popup", this._container);
+          var close = RMCore.DomUtil.create("button", "rm-countries-globe-popup-close", pop);
+          close.type = "button";
+          close.innerHTML = "&times;";
+          var body = RMCore.DomUtil.create("div", "", pop);
+          body.innerHTML = html;
+          this._popup = pop;
+          this._positionPopup(pop, clientX - rect.left, clientY - rect.top);
+          try {
+            if (window.rmUiOnPopupOpen) window.rmUiOnPopupOpen(pop);
+          } catch (_eUi) {}
+          var self = this;
+          var closePopup = function (ev) {
+            try {
+              if (ev) {
+                ev.preventDefault();
+                ev.stopPropagation();
+                if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
+              }
+            } catch (_eClose) {}
+            self._closePopupAndUrl();
+          };
+          close.addEventListener("pointerdown", closePopup, true);
+          close.addEventListener("mousedown", closePopup, true);
+          close.addEventListener("touchstart", closePopup, true);
+          close.addEventListener("click", closePopup, true);
+          pop.addEventListener(
+            "click",
+            function (ev) {
+              try {
+                var t =
+                  ev && ev.target && ev.target.closest ? ev.target.closest(".rm-countries-globe-popup-close") : null;
+                if (t) closePopup(ev);
+              } catch (_ePopClose) {}
+            },
+            true,
+          );
+          var slug = "";
+          try {
+            if (typeof window.rmSlugForFeature === "function")
+              slug = String(window.rmSlugForFeature("countries", p) || "");
+          } catch (_eSlug0) {}
+          if (!slug) slug = slugifyGlobe(p.slug || p.id || p.s_id || p.name || "");
+          if (slug) {
+            try {
+              var c = {
+                lon: isFinite(Number(item && item.__rmGeoLon))
+                  ? Number(item.__rmGeoLon)
+                  : Number(item && item.lon) || 0,
+                lat: isFinite(Number(item && item.__rmGeoLat))
+                  ? Number(item.__rmGeoLat)
+                  : Number(item && item.lat) || 0,
+              };
+              var savedView = item && item.__rmStoredView ? item.__rmStoredView : null;
+              var viewLng =
+                savedView && isFinite(Number(savedView.lng)) ? Number(savedView.lng) : (-this._rotY * 180) / Math.PI - 90;
+              while (viewLng > 180) viewLng -= 360;
+              while (viewLng < -180) viewLng += 360;
+              var viewLat =
+                savedView && isFinite(Number(savedView.lat))
+                  ? Number(savedView.lat)
+                  : Math.max(-78, Math.min(78, (this._rotX * 180) / Math.PI));
+              var anchorX =
+                savedView && isFinite(Number(savedView.anchorX))
+                  ? Number(savedView.anchorX)
+                  : rect && rect.width
+                    ? (Number(clientX) - rect.left) / rect.width
+                    : 0.5;
+              var anchorY =
+                savedView && isFinite(Number(savedView.anchorY))
+                  ? Number(savedView.anchorY)
+                  : rect && rect.height
+                    ? (Number(clientY) - rect.top) / rect.height
+                    : 0.5;
+              sessionStorage.setItem(
+                "rm_globe_view:countries:" + slugifyGlobe(slug),
+                JSON.stringify({
+                  lat: viewLat,
+                  lng: viewLng,
+                  z: savedView && isFinite(Number(savedView.z)) ? Number(savedView.z) : cameraToUrlZoom(this._zoom),
+                  anchorX: Math.max(0, Math.min(1, anchorX)),
+                  anchorY: Math.max(0, Math.min(1, anchorY)),
+                  geoLon: c.lon,
+                  geoLat: c.lat,
+                  t: Date.now(),
+                }),
+              );
+              var sp = new URLSearchParams(location.search || "");
+              sp.set("lng", String(Math.round(c.lon * 100000) / 100000));
+              sp.set("lat", String(Math.round(c.lat * 100000) / 100000));
+              var ids = String(sp.get("v") || "1")
+                .split("-")
+                .filter(Boolean);
+              if (ids.indexOf("1") === -1) ids.unshift("1");
+              ids = ids.filter(function (id) {
+                return id !== "2" && id !== "5" && id !== "6";
+              });
+              ids.push(mode === "coats" ? "6" : "5");
+              sp.set("v", ids.join("-"));
+              var qs = typeof rmQsWithLb === "function" ? rmQsWithLb(sp) : sp.toString();
+              history.pushState(
+                null,
+                "",
+                "/earth/" + encodeURIComponent(slug) + (qs ? "?" + qs : "") + (location.hash || ""),
+              );
+            } catch (_eUrl) {}
+          }
+        } catch (_e) {}
+      },
+      _capitalSlug: function (properties) {
+        try {
+          var p = properties || {};
+          return slugifyGlobe(p.name || p.slug || p.id || p.s_id || p.title || "");
+        } catch (_e) {}
+        return "";
+      },
+      _findCapitalBySlug: function (slug) {
+        try {
+          slug = slugifyGlobe(slug);
+          if (!slug || typeof json_cities === "undefined" || !json_cities) return null;
+          var features = json_cities.features || [];
+          for (var i = 0; i < features.length; i++) {
+            var feature = features[i] || {};
+            if (this._capitalSlug(feature.properties || {}) === slug) return feature;
+          }
+        } catch (_e) {}
+        return null;
+      },
+      _openCapitalPopupForFeature: function (feature, restoreStoredView) {
+        try {
+          if (!feature || !this._capitalsVisible) return false;
+          var p = feature.properties || {};
+          var geom = feature.geometry || {};
+          var coords = geom.coordinates || [];
+          var lon = Number(coords[0]);
+          var lat = Number(coords[1]);
+          if (!isFinite(lon) || !isFinite(lat)) return false;
+          var slug = this._capitalSlug(p);
+          var item = { feature: feature, properties: p, lon: lon, lat: lat };
+          try {
+            for (var ci = 0; ci < (this._capitalLabels || []).length; ci++) {
+              var candidate = this._capitalLabels[ci];
+              if (candidate && this._capitalSlug(candidate.properties || {}) === slug) { item = candidate; break; }
+            }
+          } catch (_eCapitalItem) {}
+          var stored = null;
+          try {
+            var storedRaw = slug ? sessionStorage.getItem("rm_globe_capital_view:" + slug) : "";
+            stored = restoreStoredView && storedRaw ? JSON.parse(storedRaw) : null;
+          } catch (_eStoredCapital) {
+            stored = null;
+          }
+          var rect = this._container ? this._container.getBoundingClientRect() : null;
+          var x = rect ? rect.left + rect.width / 2 : (window.innerWidth || 800) / 2;
+          var y = rect ? rect.top + rect.height / 2 - 50 : (window.innerHeight || 600) / 2 - 50;
+          if (stored && isFinite(Number(stored.lat)) && isFinite(Number(stored.lng))) {
+            item.__rmStoredView = stored;
+            this._rotX = Math.max(-1.35, Math.min(1.35, (Number(stored.lat) * Math.PI) / 180));
+            this._rotY = -Math.PI / 2 + (-Number(stored.lng) * Math.PI) / 180;
+            if (isFinite(Number(stored.z))) this._zoom = urlZoomToCamera(Number(stored.z));
+            var anchorX = isFinite(Number(stored.anchorX)) ? Math.max(0, Math.min(1, Number(stored.anchorX))) : 0.5;
+            var anchorY = isFinite(Number(stored.anchorY)) ? Math.max(0, Math.min(1, Number(stored.anchorY))) : 0.5;
+            if (rect) {
+              x = rect.left + rect.width * anchorX;
+              y = rect.top + rect.height * anchorY;
+            }
+          } else {
+            this._rotY = -Math.PI / 2 - (lon * Math.PI) / 180;
+            this._rotX = Math.max(-1.35, Math.min(1.35, (lat * Math.PI) / 180));
+          }
+          try {
+            if (this._group) {
+              this._group.rotation.x = this._rotX;
+              this._group.rotation.y = this._rotY;
+              if (this._group.updateMatrixWorld) this._group.updateMatrixWorld(true);
+            }
+            if (this._camera && this._camera.updateMatrixWorld) this._camera.updateMatrixWorld(true);
+          } catch (_eRotCapital) {}
+          this._showCapitalPopup(item, x, y);
+          if (stored && isFinite(Number(stored.lat)) && isFinite(Number(stored.lng))) {
+            this._rotX = Math.max(-1.35, Math.min(1.35, (Number(stored.lat) * Math.PI) / 180));
+            this._rotY = -Math.PI / 2 + (-Number(stored.lng) * Math.PI) / 180;
+            if (isFinite(Number(stored.z))) this._zoom = urlZoomToCamera(Number(stored.z));
+          }
+          return true;
+        } catch (_e) {}
+        return false;
+      },
+      _showCapitalPopup: function (item, clientX, clientY) {
+        try {
+          this._closePopup();
+          try {
+            if (window.rmEarthPointSelection && item && item.el)
+              window.rmEarthPointSelection.select(item.el, "capital");
+          } catch (_eSelection) {}
+          this._popupGlobeAnchor = {
+            lat: Number(item && item.lat),
+            lng: Number(item && item.lon),
+          };
+          this._setHoverFeature(null);
+          this._setSelectedFeature(null);
+          var p = item && item.properties ? item.properties : {};
+          var q = Object.assign({}, p, { type: "capital" });
+          try {
+            q.__rm_nav = "countries";
+          } catch (_eN) {}
+          var html = "";
+          try {
+            html = window.rmUniversalPopupHtml ? window.rmUniversalPopupHtml(q) : "<b>" + String(q.name || "") + "</b>";
+          } catch (_eHtml) {
+            html = "<b>" + String(q.name || "") + "</b>";
+          }
+          var rect = this._container.getBoundingClientRect();
+          var pop = RMCore.DomUtil.create(
+            "div",
+            "rm-countries-globe-popup rm-countries-globe-capital-popup",
+            this._container,
+          );
+          var close = RMCore.DomUtil.create("button", "rm-countries-globe-popup-close", pop);
+          close.type = "button";
+          close.innerHTML = "&times;";
+          var body = RMCore.DomUtil.create("div", "", pop);
+          body.innerHTML = html;
+          this._popup = pop;
+          this._positionPopup(pop, clientX - rect.left, clientY - rect.top);
+          try {
+            if (window.rmUiOnPopupOpen) window.rmUiOnPopupOpen(pop);
+          } catch (_eUi) {}
+          var self = this;
+          var closePopup = function (ev) {
+            try {
+              if (ev) {
+                ev.preventDefault();
+                ev.stopPropagation();
+                if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
+              }
+            } catch (_eClose) {}
+            self._closePopupAndUrl();
+          };
+          close.addEventListener("pointerdown", closePopup, true);
+          close.addEventListener("mousedown", closePopup, true);
+          close.addEventListener("touchstart", closePopup, true);
+          close.addEventListener("click", closePopup, true);
+          var slug = this._capitalSlug(p);
+          if (slug) {
+            try {
+              var savedView = item && item.__rmStoredView ? item.__rmStoredView : null;
+              var viewLng =
+                savedView && isFinite(Number(savedView.lng)) ? Number(savedView.lng) : (-this._rotY * 180) / Math.PI - 90;
+              while (viewLng > 180) viewLng -= 360;
+              while (viewLng < -180) viewLng += 360;
+              var viewLat =
+                savedView && isFinite(Number(savedView.lat))
+                  ? Number(savedView.lat)
+                  : Math.max(-78, Math.min(78, (this._rotX * 180) / Math.PI));
+              var anchorX =
+                savedView && isFinite(Number(savedView.anchorX))
+                  ? Number(savedView.anchorX)
+                  : rect.width
+                    ? (Number(clientX) - rect.left) / rect.width
+                    : 0.5;
+              var anchorY =
+                savedView && isFinite(Number(savedView.anchorY))
+                  ? Number(savedView.anchorY)
+                  : rect.height
+                    ? (Number(clientY) - rect.top) / rect.height
+                    : 0.5;
+              sessionStorage.setItem(
+                "rm_globe_capital_view:" + slug,
+                JSON.stringify({
+                  lat: viewLat,
+                  lng: viewLng,
+                  z: savedView && isFinite(Number(savedView.z)) ? Number(savedView.z) : cameraToUrlZoom(this._zoom),
+                  anchorX: Math.max(0, Math.min(1, anchorX)),
+                  anchorY: Math.max(0, Math.min(1, anchorY)),
+                  t: Date.now(),
+                }),
+              );
+              var sp = new URLSearchParams(location.search || "");
+              sp.set("lng", String(Math.round(Number(item.lon) * 100000) / 100000));
+              sp.set("lat", String(Math.round(Number(item.lat) * 100000) / 100000));
+              var ids = String(sp.get("v") || "1")
+                .split("-")
+                .filter(Boolean);
+              if (ids.indexOf("1") === -1) ids.unshift("1");
+              ids = ids.filter(function (id) {
+                return id !== "2" && id !== "3" && id !== "4" && id !== "5" && id !== "6";
+              });
+              ids.push("4");
+              sp.set("v", ids.join("-"));
+              var qs = typeof rmQsWithLb === "function" ? rmQsWithLb(sp) : sp.toString();
+              history.pushState(
+                null,
+                "",
+                "/earth/" + encodeURIComponent(slug) + (qs ? "?" + qs : "") + (location.hash || ""),
+              );
+            } catch (_eUrl) {}
+          }
+        } catch (_e) {}
+      },
+      collectNavItems: function (kind) {
+        var out = [];
+        try {
+          var features = (this._sourceData && this._sourceData.features) || [];
+          for (var i = 0; i < features.length; i++) {
+            var pp = features[i] && features[i].properties ? features[i].properties : null;
+            if (this._isEez && /^\s*(?:overlapping\s+claim|joint\s+regime)\b/i.test(String((pp && pp.name) || ""))) continue;
+            var pid =
+              window.rmCountriesNavData && window.rmCountriesNavData.pickId ? window.rmCountriesNavData.pickId(pp) : "";
+            if (!pid) continue;
+            out.push({
+              id: pid,
+              name:
+                window.rmCountriesNavData && window.rmCountriesNavData.pickName
+                  ? window.rmCountriesNavData.pickName(pp)
+                  : String((pp && pp.name) || ""),
+              title:
+                window.rmCountriesNavData && window.rmCountriesNavData.pickName
+                  ? window.rmCountriesNavData.pickName(pp)
+                  : String((pp && pp.name) || ""),
+              desc:
+                window.rmCountriesNavData && window.rmCountriesNavData.pickDesc
+                  ? window.rmCountriesNavData.pickDesc(pp)
+                  : "",
+              src:
+                window.rmCountriesNavData && window.rmCountriesNavData.itemSrc
+                  ? window.rmCountriesNavData.itemSrc(pp, kind)
+                  : "",
+            });
+          }
+          out.sort(function (a, b) {
+            var an = String(a && a.name != null ? a.name : "").toLowerCase();
+            var bn = String(b && b.name != null ? b.name : "").toLowerCase();
+            if (an < bn) return -1;
+            if (an > bn) return 1;
+            var ai = String(a && a.id != null ? a.id : "");
+            var bi = String(b && b.id != null ? b.id : "");
+            return ai < bi ? -1 : ai > bi ? 1 : 0;
+          });
+        } catch (_e) {}
+        return out;
+      },
+      findFeatureById: function (id) {
+        try {
+          id = String(id == null ? "" : id).trim();
+          if (!id) return null;
+          var features = (this._sourceData && this._sourceData.features) || [];
+          for (var i = 0; i < features.length; i++) {
+            var pp = features[i] && features[i].properties ? features[i].properties : null;
+            var pid =
+              window.rmCountriesNavData && window.rmCountriesNavData.pickId ? window.rmCountriesNavData.pickId(pp) : "";
+            if (pid && String(pid) === id) return features[i];
+          }
+        } catch (_e) {}
+        return null;
+      },
+      findFeatureBySlug: function (slug, routeKey) {
+        try {
+          slug = slugifyGlobe(slug);
+          if (!slug) return null;
+          routeKey = routeKey || (this._isEez ? "eez" : "countries");
+          var features = (this._sourceData && this._sourceData.features) || [];
+          for (var i = 0; i < features.length; i++) {
+            var pp = features[i] && features[i].properties ? features[i].properties : null;
+            var s = "";
+            try {
+              if (window.rmSlugForFeature) s = String(window.rmSlugForFeature(routeKey, pp) || "");
+            } catch (_eS0) {}
+            if (!s) s = slugifyGlobe(pp && (pp.slug || pp.id || pp.s_id || pp.name || pp.title));
+            if (slugifyGlobe(s) === slug) return features[i];
+          }
+        } catch (_e) {}
+        return null;
+      },
+      openFeaturePopupById: function (id) {
+        var f = this.findFeatureById(id);
+        if (this._iconMode && this._openIconPopupForFeature(f)) return true;
+        return this._openFeaturePopup(f);
+      },
+      openFeaturePopupBySlug: function (slug, routeKey) {
+        var f = this.findFeatureBySlug(slug, routeKey);
+        if (this._iconMode && this._openIconPopupForFeature(f)) return true;
+        return this._openFeaturePopup(f, {});
+      },
+      openFeaturePopupBySlugAtView: function (slug, routeKey, latlng) {
+        try {
+          var f = this.findFeatureBySlug(slug, routeKey);
+          if (!f) return false;
+          if (this._iconMode && this._openIconPopupForFeature(f)) return true;
+          var stored = null;
+          try {
+            var storedRaw = sessionStorage.getItem(
+              "rm_globe_view:" + (routeKey || (this._isEez ? "eez" : "countries")) + ":" + slugifyGlobe(slug),
+            );
+            stored = storedRaw ? JSON.parse(storedRaw) : null;
+          } catch (_eStoredView) {
+            stored = null;
+          }
+          if (!stored || stored.lat == null || stored.lng == null) return false;
+          var storedLat = Number(stored.lat);
+          var storedLng = Number(stored.lng);
+          var storedZ = Number(stored.z);
+          if (!isFinite(storedLat) || !isFinite(storedLng)) return false;
+          this._rotX = Math.max(-1.35, Math.min(1.35, (storedLat * Math.PI) / 180));
+          this._rotY = -Math.PI / 2 + (-storedLng * Math.PI) / 180;
+          if (isFinite(storedZ)) this._zoom = urlZoomToCamera(storedZ);
+          var rect = this._container ? this._container.getBoundingClientRect() : null;
+          var anchorX = Number(stored.anchorX);
+          var anchorY = Number(stored.anchorY);
+          if (!isFinite(anchorX)) anchorX = 0.5;
+          if (!isFinite(anchorY)) anchorY = 0.5;
+          anchorX = Math.max(0, Math.min(1, anchorX));
+          anchorY = Math.max(0, Math.min(1, anchorY));
+          var x = rect ? rect.left + rect.width * anchorX : (window.innerWidth || 800) / 2;
+          var y = rect ? rect.top + rect.height * anchorY : (window.innerHeight || 600) / 2;
+          var featureCenter = this._featureCenter ? this._featureCenter(f) : null;
+          var anchorLng = isFinite(Number(stored.geoLon))
+            ? Number(stored.geoLon)
+            : featureCenter && isFinite(Number(featureCenter.lon))
+              ? Number(featureCenter.lon)
+              : storedLng;
+          var anchorLat = isFinite(Number(stored.geoLat))
+            ? Number(stored.geoLat)
+            : featureCenter && isFinite(Number(featureCenter.lat))
+              ? Number(featureCenter.lat)
+              : storedLat;
+          this._showPopup(f, x, y, anchorLng, anchorLat);
+          return true;
+        } catch (_eAtView) {}
+        return false;
+      },
+      _closePopup: function (clearSelected) {
+        try {
+          if (this._popup && this._popup.__rmEarthCompactObserver) this._popup.__rmEarthCompactObserver.disconnect();
+        } catch (_ePopupObserver) {}
+        try {
+          if (this._popup && this._popup.parentNode) this._popup.parentNode.removeChild(this._popup);
+        } catch (_e) {}
+        this._popup = null;
+        this._popupGlobeAnchor = null;
+        if (this._camera && this._camera.clearViewOffset) this._camera.clearViewOffset();
+        try {
+          if (window.rmEarthPointSelection) window.rmEarthPointSelection.clear();
+        } catch (_ePointSelection) {}
+        if (clearSelected !== false) this._setSelectedFeature(null);
+      },
+      _closePopupAndUrl: function () {
+        try {
+          this._closePopup();
+        } catch (_eClose) {}
+        try {
+          var sp = new URLSearchParams(location.search || "");
+          var qs = typeof rmQsWithLb === "function" ? rmQsWithLb(sp) : sp.toString();
+          history.pushState(null, "", "/earth" + (qs ? "?" + qs : "") + (location.hash || ""));
+          try {
+            if (typeof rmSetTitleLayer === "function") rmSetTitleLayer("Countries");
+          } catch (_eTitle) {}
+        } catch (_eUrl) {}
+      },
+      _makeLabels: function () {
+        var out = [];
+        try {
+          if (!this._labelLayer || typeof json_flags === "undefined" || !json_flags) return out;
+          var features = json_flags.features || [];
+          var self = this;
+          for (var i = 0; i < features.length; i++) {
+            var feature = features[i] || {};
+            var p = feature.properties || {};
+            var geom = feature.geometry || {};
+            var coords = geom.coordinates || [];
+            var lon = Number(coords[0]);
+            var lat = Number(coords[1]);
+            if (!p.tname || !isFinite(lon) || !isFinite(lat)) continue;
+            var el = RMCore.DomUtil.create("div", "rm-countries-globe-label", this._labelLayer);
+            el.textContent = String(p.tname);
+            var countryFeature = this._isEez ? null : rmCountryFeatureFromProps(p);
+            if (countryFeature) {
+              RMCore.DomUtil.addClass(el, "rm-country-label-clickable");
+              (function (labelFeature, labelEl, labelLon, labelLat) {
+                labelEl.addEventListener(
+                  "pointerdown",
+                  function (ev) {
+                    try {
+                      ev.stopPropagation();
+                    } catch (_e1) {}
+                  },
+                  true,
+                );
+                labelEl.addEventListener(
+                  "click",
+                  function (ev) {
+                    try {
+                      ev.preventDefault();
+                      ev.stopPropagation();
+                    } catch (_e2) {}
+                    try {
+                      var rect = self._container ? self._container.getBoundingClientRect() : null;
+                      var x =
+                        ev && isFinite(ev.clientX)
+                          ? ev.clientX
+                          : rect
+                            ? rect.left + rect.width / 2
+                            : (window.innerWidth || 800) / 2;
+                      var y =
+                        ev && isFinite(ev.clientY)
+                          ? ev.clientY
+                          : rect
+                            ? rect.top + rect.height / 2
+                            : (window.innerHeight || 600) / 2;
+                      self._showPopup(labelFeature, x, y, labelLon, labelLat);
+                    } catch (_e3) {}
+                  },
+                  true,
+                );
+              })(countryFeature, el, lon, lat);
+            }
+            out.push({
+              el: el,
+              lon: lon,
+              lat: lat,
+              pri: String(p.priorita || "d"),
+              feature: countryFeature,
+              name: String(p.name || ""),
+            });
+          }
+        } catch (_e) {}
+        return out;
+      },
+      _makeCapitalLabels: function (startIndex, batchSize) {
+        var out = [];
+        try {
+          if (!this._labelLayer || typeof json_cities === "undefined" || !json_cities) return out;
+          var features = json_cities.features || [];
+          var self = this;
+          var start = Math.max(0, Number(startIndex) || 0);
+          var end = batchSize > 0 ? Math.min(features.length, start + batchSize) : features.length;
+          for (var i = start; i < end; i++) {
+            var feature = features[i] || {};
+            var p = feature.properties || {};
+            var geom = feature.geometry || {};
+            var coords = geom.coordinates || [];
+            var lon = Number(coords[0]);
+            var lat = Number(coords[1]);
+            var name = String(p.name || "").trim();
+            if (!name || !isFinite(lon) || !isFinite(lat)) continue;
+            var el = RMCore.DomUtil.create("div", "rm-countries-globe-capital", this._labelLayer);
+            var nameEl = RMCore.DomUtil.create("span", "rm-countries-globe-capital-name", el);
+            nameEl.textContent = name;
+            el.style.display = "none";
+            var item = {
+              el: el,
+              labelEl: nameEl,
+              lon: lon,
+              lat: lat,
+              feature: feature,
+              properties: p,
+            };
+            (function (capitalItem) {
+              el.addEventListener(
+                "pointerdown",
+                function (ev) {
+                  try {
+                    ev.stopPropagation();
+                  } catch (_e1) {}
+                },
+                true,
+              );
+              el.addEventListener(
+                "click",
+                function (ev) {
+                  try {
+                    ev.preventDefault();
+                    ev.stopPropagation();
+                  } catch (_e2) {}
+                  try {
+                    if ((window.innerWidth || 0) <= 700) {
+                      self._openCapitalPopupForFeature(capitalItem.feature);
+                    } else {
+                      self._showCapitalPopup(capitalItem, ev.clientX, ev.clientY);
+                    }
+                  } catch (_e3) {}
+                },
+                true,
+              );
+            })(item);
+            out.push({
+              el: item.el,
+              labelEl: item.labelEl,
+              lon: item.lon,
+              lat: item.lat,
+              feature: item.feature,
+              properties: item.properties,
+            });
+          }
+        } catch (_e) {}
+        return out;
+      },
+      _ensureCapitalLabels: function () {
+        try {
+          if (this._capitalLabelsBuilt || this._capitalLabelBuild) return;
+          if (typeof json_cities === "undefined" || !json_cities || !json_cities.features) return;
+          var features = json_cities.features;
+          if (!features.length) return;
+          var self = this;
+          var cursor = 0;
+          this._capitalLabelBuild = true;
+          if (!this._capitalLabels) this._capitalLabels = [];
+          function buildBatch() {
+            try {
+              if (!self._container || !self._labelLayer) {
+                self._capitalLabelBuild = false;
+                return;
+              }
+              var created = self._makeCapitalLabels(cursor, 24);
+              for (var i = 0; i < created.length; i++) self._capitalLabels.push(created[i]);
+              cursor += 24;
+              if (self._capitalsVisible) self._updateCapitalLabels();
+              if (cursor < features.length) requestAnimationFrame(buildBatch);
+              else {
+                self._capitalLabelBuild = false;
+                self._capitalLabelsBuilt = true;
+              }
+            } catch (_eBatch) {
+              self._capitalLabelBuild = false;
+            }
+          }
+          requestAnimationFrame(buildBatch);
+        } catch (_e) {}
+      },
+      setEmptyBaseVisible: function (on) {
+        try {
+          var wasEmptyBaseVisible = !!this._emptyBaseVisible;
+          if (this._isEez) return;
+          this._emptyBaseVisible = !!on;
+          if (this._emptyBaseVisible && !wasEmptyBaseVisible) {
+            try {
+              this._setHoverFeature(null);
+            } catch (_eHover) {}
+            try {
+              this._closePopup();
+            } catch (_ePopup) {}
+            try {
+              if (this._tooltip) this._tooltip.style.display = "none";
+            } catch (_eTip) {}
+            try {
+              if (this._container) this._container.style.cursor = "";
+            } catch (_eCursor) {}
+          }
+          if (this._frontGlobeMaterial) {
+            this._frontGlobeMaterial.opacity = this._emptyBaseVisible ? 0 : this._globeFillOpacity();
+            this._frontGlobeMaterial.needsUpdate = true;
+          }
+          if (this._backGlobeMaterial) {
+            this._backGlobeMaterial.opacity = this._globeBackOpacity();
+            this._backGlobeMaterial.needsUpdate = true;
+          }
+          if (this._blackCountriesMaterial) {
+            /* The blank-base outline is a basemap, so keep it under Capitals, Flags, and Coats. */
+            var showBlackCountries = !this._isEez && this._baseKey === "blank" && !this._countriesVisible;
+            if (showBlackCountries) this._ensureBlackCountriesTexture();
+            this._blackCountriesMaterial.opacity = showBlackCountries ? 1 : 0;
+            this._blackCountriesMaterial.needsUpdate = true;
+          }
+          if (this._iconOpaqueMaterial) {
+            this._iconOpaqueMaterial.opacity =
+              0;
+            this._iconOpaqueMaterial.needsUpdate = true;
+          }
+          if (this._baseGlobeMaterial && this._emptyBaseVisible && this._baseKey === "blank") {
+            this._baseGlobeMaterial.color.setHex(0x000000);
+            this._baseGlobeMaterial.needsUpdate = true;
+          }
+          this._updateLabels();
+          this._render();
+        } catch (_e) {}
+      },
+      setCapitalsVisible: function (on) {
+        try {
+          this._capitalsVisible = !!on;
+          if (this._capitalsVisible) this._ensureCapitalLabels();
+          var monochrome = !!this._capitalsVisible || !!this._iconMode;
+          if (this._blackCountriesMaterial) {
+            var showBlackCountries = !this._isEez && this._baseKey === "blank" && !this._countriesVisible;
+            if (showBlackCountries) this._ensureBlackCountriesTexture();
+            this._blackCountriesMaterial.opacity = showBlackCountries ? 1 : 0;
+            this._blackCountriesMaterial.needsUpdate = true;
+          }
+          if (this._iconOpaqueMaterial) {
+            this._iconOpaqueMaterial.opacity = 0;
+            this._iconOpaqueMaterial.needsUpdate = true;
+          }
+          if (this._frontGlobeMaterial) {
+            this._frontGlobeMaterial.opacity = this._emptyBaseVisible ? 0 : this._globeFillOpacity();
+            this._frontGlobeMaterial.needsUpdate = true;
+          }
+          if (this._backGlobeMaterial) {
+            this._backGlobeMaterial.opacity = this._globeBackOpacity();
+            this._backGlobeMaterial.needsUpdate = true;
+          }
+          this._updateCapitalLabels();
+        } catch (_e) {}
+      },
+      _clearIconLabels: function () {
+        try {
+          if (!this._iconLabels) this._iconLabels = [];
+          for (var i = 0; i < this._iconLabels.length; i++) {
+            var el = this._iconLabels[i] && this._iconLabels[i].el;
+            try {
+              if (el) el.style.display = "none";
+            } catch (_e1) {}
+          }
+        } catch (_e) {}
+        this._iconLabels = [];
+      },
+      _makeIconLabels: function (mode, startIndex, batchSize) {
+        var out = [];
+        try {
+          if (!this._labelLayer) return out;
+          mode = mode === "coats" ? "coats" : mode === "flags" ? "flags" : "";
+          if (!mode) return out;
+          var source =
+            mode === "coats"
+              ? typeof json_coats !== "undefined"
+                ? json_coats
+                : null
+              : typeof json_flags !== "undefined"
+                ? json_flags
+                : null;
+          var features = source && source.features ? source.features : [];
+          var prop = mode === "coats" ? "s_coats" : "s_flags";
+          var start = Math.max(0, Number(startIndex) || 0);
+          var end = batchSize > 0 ? Math.min(features.length, start + batchSize) : features.length;
+          for (var i = start; i < end; i++) {
+            var feature = features[i] || {};
+            var p = feature.properties || {};
+            var geom = feature.geometry || {};
+            var coords = geom.coordinates || [];
+            var lon = Number(coords[0]);
+            var lat = Number(coords[1]);
+            var id = p[prop] != null ? String(p[prop]).toLowerCase() : "";
+            if (!id || !isFinite(lon) || !isFinite(lat)) continue;
+            var el = RMCore.DomUtil.create(
+              "span",
+              "rm-countries-globe-icon rm-countries-globe-" + (mode === "coats" ? "coat" : "flag"),
+              this._labelLayer,
+            );
+            var img = document.createElement("img");
+            img.alt = String(p.name || "");
+            img.src =
+              typeof rmIconUrl === "function" ? rmIconUrl(mode, id, ".png") : "markers/" + mode + "/" + id + ".png";
+            el.appendChild(img);
+            el.style.display = "none";
+            var item = { el: el, lon: lon, lat: lat, properties: p, mode: mode, id: id };
+            var self = this;
+            (function (iconItem) {
+              el.addEventListener("pointerdown", function (ev) {
+                try {
+                  ev.stopPropagation();
+                } catch (_e1) {}
+              });
+              el.addEventListener("click", function (ev) {
+                try {
+                  ev.preventDefault();
+                  ev.stopPropagation();
+                } catch (_e2) {}
+                var rect = self._container ? self._container.getBoundingClientRect() : null;
+                var x = rect ? rect.left + rect.width / 2 : ev.clientX;
+                var y = rect ? rect.top + rect.height / 2 - 50 : ev.clientY;
+                self._showIconPopup(iconItem, x, y);
+              });
+            })(item);
+            out.push(item);
+          }
+        } catch (_e) {}
+        return out;
+      },
+      _ensureIconLabels: function (mode) {
+        try {
+          mode = mode === "coats" ? "coats" : mode === "flags" ? "flags" : "";
+          if (!mode || !this._iconLabelsByMode) return;
+          var source =
+            mode === "coats"
+              ? typeof json_coats !== "undefined"
+                ? json_coats
+                : null
+              : typeof json_flags !== "undefined"
+                ? json_flags
+                : null;
+          var features = source && source.features ? source.features : [];
+          var items = this._iconLabelsByMode[mode] || (this._iconLabelsByMode[mode] = []);
+          this._iconLabels = items;
+          if (!features.length || this._iconLabelsBuilt[mode] || this._iconLabelBuilds[mode]) return;
+          this._iconLabelBuilds[mode] = true;
+          var self = this;
+          var cursor = 0;
+          function buildBatch() {
+            try {
+              if (!self._container || !self._labelLayer) {
+                self._iconLabelBuilds[mode] = false;
+                return;
+              }
+              var created = self._makeIconLabels(mode, cursor, 24);
+              for (var i = 0; i < created.length; i++) items.push(created[i]);
+              cursor += 24;
+              if (self._iconMode === mode) {
+                self._iconLabels = items;
+                self._updateIconLabels();
+              }
+              if (cursor < features.length) requestAnimationFrame(buildBatch);
+              else {
+                self._iconLabelBuilds[mode] = false;
+                self._iconLabelsBuilt[mode] = true;
+              }
+            } catch (_eBatch) {
+              self._iconLabelBuilds[mode] = false;
+            }
+          }
+          requestAnimationFrame(buildBatch);
+        } catch (_e) {}
+      },
+      setIconMode: function (mode) {
+        try {
+          mode = mode === "coats" ? "coats" : mode === "flags" ? "flags" : "";
+          if (mode === this._iconMode) {
+            if (mode) this._ensureIconLabels(mode);
+            this._updateIconLabels();
+            return;
+          }
+          this._iconMode = mode;
+          this._clearIconLabels();
+          var monochrome = !!mode || !!this._capitalsVisible;
+          if (this._blackCountriesMaterial) {
+            var showBlackCountries = !this._isEez && this._baseKey === "blank" && !this._countriesVisible;
+            if (showBlackCountries) this._ensureBlackCountriesTexture();
+            this._blackCountriesMaterial.opacity = showBlackCountries ? 1 : 0;
+            this._blackCountriesMaterial.needsUpdate = true;
+          }
+          if (this._iconOpaqueMaterial) {
+            this._iconOpaqueMaterial.opacity = 0;
+            this._iconOpaqueMaterial.needsUpdate = true;
+          }
+          if (this._frontGlobeMaterial) {
+            this._frontGlobeMaterial.opacity = this._emptyBaseVisible ? 0 : this._globeFillOpacity();
+            this._frontGlobeMaterial.needsUpdate = true;
+          }
+          if (this._backGlobeMaterial) {
+            this._backGlobeMaterial.opacity = this._globeBackOpacity();
+            this._backGlobeMaterial.needsUpdate = true;
+          }
+          if (mode) {
+            this._iconLabels = this._iconLabelsByMode[mode] || (this._iconLabelsByMode[mode] = []);
+            this._ensureIconLabels(mode);
+          }
+          this._updateLabels();
+          this._updateIconLabels();
+        } catch (_e) {}
+      },
+      _wantLabel: function (pri, z, feature) {
+        if (this._isEez) return z <= 2 ? pri === "a1" : z <= 3 ? pri === "a1" || pri === "a" : z <= 4 ? ["a1","a","b"].indexOf(pri) !== -1 : z <= 5 ? pri !== "d" : true;
+        var minimum = ({a1:1,a:3,b:7,c:9,d:11})[pri] || 11;
+        var area = Number(feature && feature.properties && feature.properties.area);
+        if (area > 0 && area < 100) minimum = Math.max(minimum, 13);
+        else if (area >= 100 && area < 1000) minimum = Math.max(minimum, 11);
+        return z >= minimum;
+      },
+      _isGlobeLabelFront: function (v) {
+        return !!(v && v.z > 0.18);
+      },
+      _labelVector: function (lon, lat) {
+        var phi = ((Number(lon) + 180) * Math.PI) / 180;
+        var theta = ((90 - Number(lat)) * Math.PI) / 180;
+        var sinTheta = Math.sin(theta);
+        return new THREE.Vector3(-Math.cos(phi) * sinTheta, Math.cos(theta), Math.sin(phi) * sinTheta);
+      },
+      _projectLatLngToGlobePoint: function (lat, lng) {
+        try {
+          if (!this._camera || !this._group || !this._renderer) return null;
+          var rect = this._renderer.domElement.getBoundingClientRect();
+          var w = Math.max(1, rect.width);
+          var h = Math.max(1, rect.height);
+          this._group.updateMatrixWorld(true);
+          var v = this._labelVector(lng, lat);
+          v.applyMatrix4(this._group.matrixWorld);
+          if (v.z <= 0.025) return null;
+          v.project(this._camera);
+          if (!isFinite(v.x) || !isFinite(v.y) || v.x < -1.15 || v.x > 1.15 || v.y < -1.15 || v.y > 1.15) return null;
+          return { x: (v.x * 0.5 + 0.5) * w, y: (-v.y * 0.5 + 0.5) * h };
+        } catch (_e) {}
+        return null;
+      },
+      _greatCircleMeasurePoints: function (points) {
+        var out = [];
+        try {
+          points = points || [];
+          for (var i = 0; i < points.length; i++) {
+            var end = points[i] || {};
+            if (i === 0) {
+              out.push({ lat: Number(end.lat), lng: Number(end.lng) });
+              continue;
+            }
+            var start = points[i - 1] || {};
+            var lat1 = (Number(start.lat) * Math.PI) / 180;
+            var lon1 = (Number(start.lng) * Math.PI) / 180;
+            var lat2 = (Number(end.lat) * Math.PI) / 180;
+            var lon2 = (Number(end.lng) * Math.PI) / 180;
+            var a = [Math.cos(lat1) * Math.sin(lon1), Math.sin(lat1), Math.cos(lat1) * Math.cos(lon1)];
+            var b = [Math.cos(lat2) * Math.sin(lon2), Math.sin(lat2), Math.cos(lat2) * Math.cos(lon2)];
+            var dot = Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]));
+            var angle = Math.acos(dot);
+            var steps = Math.max(8, Math.min(128, Math.ceil((angle * 180) / Math.PI / 2)));
+            var sinAngle = Math.sin(angle);
+            for (var j = 1; j <= steps; j++) {
+              var f = j / steps;
+              var x, y, z;
+              if (angle < 1e-8 || Math.abs(sinAngle) < 1e-8) {
+                x = a[0] + (b[0] - a[0]) * f;
+                y = a[1] + (b[1] - a[1]) * f;
+                z = a[2] + (b[2] - a[2]) * f;
+              } else {
+                var wa = Math.sin((1 - f) * angle) / sinAngle;
+                var wb = Math.sin(f * angle) / sinAngle;
+                x = wa * a[0] + wb * b[0];
+                y = wa * a[1] + wb * b[1];
+                z = wa * a[2] + wb * b[2];
+              }
+              var len = Math.sqrt(x * x + y * y + z * z) || 1;
+              x /= len;
+              y /= len;
+              z /= len;
+              out.push({
+                lat: (Math.asin(Math.max(-1, Math.min(1, y))) * 180) / Math.PI,
+                lng: (Math.atan2(x, z) * 180) / Math.PI,
+              });
+            }
+          }
+        } catch (_e) {}
+        return out;
+      },
+      _measureSurfaceDistance: function (a, b) {
+        try {
+          var lat1 = (Number(a.lat) * Math.PI) / 180,
+            lat2 = (Number(b.lat) * Math.PI) / 180;
+          var dLat = lat2 - lat1,
+            dLon = ((Number(b.lng) - Number(a.lng)) * Math.PI) / 180;
+          var h =
+            Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+            Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+          return 2 * 6371000 * Math.asin(Math.sqrt(Math.max(0, Math.min(1, h))));
+        } catch (_e) {
+          return 0;
+        }
+      },
+      _formatMeasureDistance: function (meters) {
+        var km = Math.max(0, Number(meters) || 0) / 1000;
+        if (km >= 1000) return String(Math.round(km)).replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " km";
+        if (km >= 100) return km.toFixed(0) + " km";
+        if (km >= 10) return km.toFixed(1) + " km";
+        return km.toFixed(2) + " km";
+      },
+      _setTopToolExclusive: function (active) {
+        try {
+          active = !!active;
+          this._container.classList.toggle("rm-globe-tool-exclusive", active);
+          if (this._labelLayer) {
+            if (active) this._labelLayer.setAttribute("inert", "");
+            else this._labelLayer.removeAttribute("inert");
+          }
+          if (active) {
+            try {
+              if (document.activeElement && this._labelLayer && this._labelLayer.contains(document.activeElement))
+                document.activeElement.blur();
+            } catch (_eFocus) {}
+            this._setHoverFeature(null);
+            this._container.style.cursor = "";
+            if (this._tooltip) this._tooltip.style.display = "none";
+            try {
+              this._closePopup();
+            } catch (_ePopup) {}
+          }
+        } catch (_e) {}
+      },
+      _updateToolOverlay: function () {
+        try {
+          if (!this._toolLayer || !this._toolSvg || !this._coordsToolEl) return;
+          var rect =
+            this._renderer && this._renderer.domElement ? this._renderer.domElement.getBoundingClientRect() : null;
+          var w = rect ? Math.max(1, rect.width) : 1;
+          var h = rect ? Math.max(1, rect.height) : 1;
+          this._toolSvg.setAttribute("viewBox", "0 0 " + w + " " + h);
+          this._toolSvg.setAttribute("width", String(w));
+          this._toolSvg.setAttribute("height", String(h));
+          var coordsOn = false;
+          try {
+            coordsOn = typeof window.rmCoordsTopIsOn === "function" && window.rmCoordsTopIsOn();
+          } catch (_eC0) {}
+          var measureOn = false;
+          try {
+            measureOn = typeof window.rmMeasureTopIsOn === "function" && window.rmMeasureTopIsOn();
+          } catch (_eM0) {}
+          this._setTopToolExclusive(coordsOn || measureOn);
+          var coordsLl = null;
+          try {
+            coordsLl = coordsOn && typeof window.rmCoordsGetLatLng === "function" ? window.rmCoordsGetLatLng() : null;
+          } catch (_eC1) {}
+          if (coordsLl) {
+            try {
+              var coordsKey = Number(coordsLl.lat).toFixed(6) + "," + Number(coordsLl.lng).toFixed(6);
+              var coordsParams = new URLSearchParams(location.search || "");
+              if (String(coordsParams.get("p") || "") === "1" && this.__rmCoordsCenteredKey !== coordsKey) {
+                this._rotY = -Math.PI / 2 - (Number(coordsLl.lng || 0) * Math.PI) / 180;
+                this._rotX = Math.max(-1.35, Math.min(1.35, (Number(coordsLl.lat || 0) * Math.PI) / 180));
+                if (this._group) {
+                  this._group.rotation.x = this._rotX;
+                  this._group.rotation.y = this._rotY;
+                  if (this._group.updateMatrixWorld) this._group.updateMatrixWorld(true);
+                }
+                if (this._camera && this._camera.updateMatrixWorld) this._camera.updateMatrixWorld(true);
+                try {
+                  if (this._syncUrl) this._syncUrl(false);
+                } catch (_eCoordsSync2) {}
+                this.__rmCoordsCenteredKey = coordsKey;
+              }
+            } catch (_eCenterCoords) {}
+          }
+          var coordsPt = coordsLl ? this._projectLatLngToGlobePoint(coordsLl.lat, coordsLl.lng) : null;
+          if (coordsPt) {
+            this._coordsToolEl.style.display = "block";
+            this._coordsToolEl.style.left = Math.round(coordsPt.x) + "px";
+            this._coordsToolEl.style.top = Math.round(coordsPt.y) + "px";
+            this._updateCoordsPopup(coordsLl, coordsPt);
+          } else {
+            this._coordsToolEl.style.display = "none";
+            this._hideCoordsPopup();
+          }
+          if (this._locateToolEl) {
+            var locatePt = this._locateLatLng
+              ? this._projectLatLngToGlobePoint(this._locateLatLng.lat, this._locateLatLng.lng)
+              : null;
+            if (locatePt) {
+              this._locateToolEl.style.display = "block";
+              this._locateToolEl.style.left = Math.round(locatePt.x) + "px";
+              this._locateToolEl.style.top = Math.round(locatePt.y) + "px";
+            } else {
+              this._locateToolEl.style.display = "none";
+            }
+          }
+          var pts = [];
+          try {
+            pts = measureOn && typeof window.rmMeasureGetPoints === "function" ? window.rmMeasureGetPoints() : [];
+          } catch (_eM1) {
+            pts = [];
+          }
+          var svg = "";
+          var surface = this._greatCircleMeasurePoints(pts);
+          var screen = [];
+          for (var i = 0; i < surface.length; i++) {
+            var p = surface[i] || {};
+            screen.push(this._projectLatLngToGlobePoint(p.lat, p.lng));
+          }
+          var d = "";
+          var drawing = false;
+          for (var j = 0; j < screen.length; j++) {
+            var q = screen[j];
+            if (!q) {
+              drawing = false;
+              continue;
+            }
+            d += (drawing ? "L" : "M") + q.x.toFixed(1) + " " + q.y.toFixed(1) + " ";
+            drawing = true;
+          }
+          if (d) {
+            svg += '<path class="rm-countries-globe-measure-outline" d="' + d + '"/>';
+            svg += '<path class="rm-countries-globe-measure-line" d="' + d + '"/>';
+          }
+          var totalDistance = 0;
+          for (var si = 1; si < pts.length; si++) {
+            var segmentDistance = this._measureSurfaceDistance(pts[si - 1], pts[si]);
+            totalDistance += segmentDistance;
+            var segmentSurface = this._greatCircleMeasurePoints([pts[si - 1], pts[si]]);
+            var midIndex = Math.floor((segmentSurface.length - 1) / 2);
+            var mid = segmentSurface[midIndex];
+            var before = segmentSurface[Math.max(0, midIndex - 1)];
+            var after = segmentSurface[Math.min(segmentSurface.length - 1, midIndex + 1)];
+            var mp = mid ? this._projectLatLngToGlobePoint(mid.lat, mid.lng) : null;
+            var bp = before ? this._projectLatLngToGlobePoint(before.lat, before.lng) : null;
+            var ap = after ? this._projectLatLngToGlobePoint(after.lat, after.lng) : null;
+            if (mp && bp && ap) {
+              var angleDeg = (Math.atan2(ap.y - bp.y, ap.x - bp.x) * 180) / Math.PI;
+              if (angleDeg > 90 || angleDeg < -90) angleDeg += 180;
+              svg +=
+                '<text class="rm-globe-measure-seg-label" x="' +
+                mp.x.toFixed(1) +
+                '" y="' +
+                mp.y.toFixed(1) +
+                '" transform="rotate(' +
+                angleDeg.toFixed(1) +
+                " " +
+                mp.x.toFixed(1) +
+                " " +
+                mp.y.toFixed(1) +
+                ')">' +
+                this._formatMeasureDistance(segmentDistance) +
+                "</text>";
+            }
+          }
+          for (var k = 0; k < pts.length; k++) {
+            var hp = pts[k] || {};
+            var r = this._projectLatLngToGlobePoint(hp.lat, hp.lng);
+            if (!r) continue;
+            svg +=
+              '<circle class="rm-countries-globe-measure-point" data-index="' +
+              k +
+              '" cx="' +
+              r.x.toFixed(1) +
+              '" cy="' +
+              r.y.toFixed(1) +
+              '" r="5"/>';
+          }
+          if (this._toolSvg.innerHTML !== svg) this._toolSvg.innerHTML = svg;
+          if (this._measureTooltipEl) {
+            var last = pts.length ? pts[pts.length - 1] : null;
+            var lastPoint = last ? this._projectLatLngToGlobePoint(last.lat, last.lng) : null;
+            if (measureOn && lastPoint) {
+              this._measureTooltipEl.style.display = "block";
+              this._measureTooltipEl.style.left = Math.round(lastPoint.x) + "px";
+              this._measureTooltipEl.style.top = Math.round(lastPoint.y) + "px";
+              var tooltipHtml =
+                '<div class="rm-measure-tip"><span class="rm-measure-len">' +
+                this._formatMeasureDistance(totalDistance) +
+                '</span><button type="button" class="rm-coords-pop-btn rm-measure-share" aria-label="Share">↗</button><button type="button" class="rm-coords-close rm-measure-close" aria-label="Clear measurement">×</button></div>';
+              if (this._measureTooltipEl.innerHTML !== tooltipHtml) this._measureTooltipEl.innerHTML = tooltipHtml;
+            } else this._measureTooltipEl.style.display = "none";
+          }
+        } catch (_e) {}
+      },
+      setLocateLatLng: function (latlng) {
+        try {
+          if (!latlng) {
+            this._locateLatLng = null;
+            return;
+          }
+          var lat = Number(latlng.lat);
+          var lng = Number(latlng.lng);
+          if (!isFinite(lat) || !isFinite(lng)) return;
+          this._locateLatLng = { lat: lat, lng: lng };
+          this._updateToolOverlay();
+        } catch (_e) {}
+      },
+      focusLocateLatLng: function (latlng, z, writeUrl) {
+        try {
+          if (!latlng) return false;
+          var lat = Number(latlng.lat);
+          var lng = Number(latlng.lng);
+          z = Number(z);
+          if (!isFinite(lat) || !isFinite(lng)) return false;
+          this._locateLatLng = { lat: lat, lng: lng };
+          this._rotX = Math.max(-1.35, Math.min(1.35, (lat * Math.PI) / 180));
+          this._rotY = ((-90 - lng) * Math.PI) / 180;
+          if (isFinite(z)) this._zoom = urlZoomToCamera(z);
+          if (writeUrl !== false) {
+            try {
+              var sp = new URLSearchParams(location.search || "");
+              sp.set("lng", String(Math.round(lng * 100000) / 100000));
+              sp.set("lat", String(Math.round(lat * 100000) / 100000));
+              sp.set("z", String(isFinite(z) ? z : cameraToUrlZoom(this._zoom)));
+              var ids = String(sp.get("v") || "")
+                .split("-")
+                .filter(Boolean);
+              if (ids.indexOf("1") === -1) ids.unshift("1");
+              ids = ids.filter(function (id, idx) {
+                return id !== "2" && ids.indexOf(id) === idx;
+              });
+              sp.set("v", ids.join("-"));
+              var qs = typeof rmQsWithLb === "function" ? rmQsWithLb(sp) : sp.toString();
+              history.replaceState(null, "", location.pathname + (qs ? "?" + qs : "") + (location.hash || ""));
+            } catch (_eUrl) {}
+          }
+          this._updateToolOverlay();
+          return true;
+        } catch (_e) {}
+        return false;
+      },
+      _updateLabels: function () {
+        try {
+          if (!this._labels || !this._labels.length || !this._camera || !this._group || !this._renderer) return;
+          var rect = this._renderer.domElement.getBoundingClientRect();
+          var w = Math.max(1, rect.width);
+          var h = Math.max(1, rect.height);
+          var z = cameraToUrlZoom(this._zoom);
+          if (window.rmUpdateEarthCountryDetail) window.rmUpdateEarthCountryDetail(this, z);
+          var occupied = [];
+          this._group.updateMatrixWorld(true);
+          for (var i = 0; i < this._labels.length; i++) {
+            var item = this._labels[i];
+            var nameSelected = !!this._selectedFeature && (!!item.feature && rmCountryFeatureKey(item.feature) === rmCountryFeatureKey(this._selectedFeature) || this._isEez && String(item.name || "") === String(this._selectedFeature.properties && this._selectedFeature.properties.name || ""));
+            item.el.classList.toggle("rm-earth-selected-label", nameSelected);
+            item.el.style.transform = nameSelected ? "translate(-50%,-50%) scale(1.1)" : "";
+            item.el.style.zIndex = nameSelected ? "100000" : "";
+            item.el.style.setProperty("font-weight", nameSelected ? "700" : "", "important");
+            item.el.style.setProperty("font-size", nameSelected ? "12px" : "", "important");
+            item.el.style.color = nameSelected ? "#111" : "";
+            item.el.style.backgroundColor = nameSelected ? "#ffff00" : "";
+            item.el.style.padding = nameSelected ? "1px 3px" : "";
+            item.el.style.borderRadius = nameSelected ? "2px" : "";
+            item.el.style.textShadow = nameSelected ? "none" : "";
+            if (this._emptyBaseVisible || this._iconMode || this._capitalsVisible || (!nameSelected && !this._wantLabel(item.pri, z, item.feature))) {
+              item.el.style.display = "none";
+              continue;
+            }
+            var v = this._labelVector(item.lon, item.lat);
+            v.applyMatrix4(this._group.matrixWorld);
+            if (!this._isGlobeLabelFront(v)) {
+              item.el.style.display = "none";
+              continue;
+            }
+            v.project(this._camera);
+            if (!isFinite(v.x) || !isFinite(v.y) || v.x < -1.15 || v.x > 1.15 || v.y < -1.15 || v.y > 1.15) {
+              item.el.style.display = "none";
+              continue;
+            }
+            item.el.style.display = "block";
+            item.el.style.left = Math.round((v.x * 0.5 + 0.5) * w) + "px";
+            item.el.style.top = Math.round((-v.y * 0.5 + 0.5) * h) + "px";
+            var x = (v.x * 0.5 + 0.5) * w, y = (-v.y * 0.5 + 0.5) * h;
+            var ew = item.width || (item.width = item.el.offsetWidth || 28), eh = item.height || (item.height = item.el.offsetHeight || 22);
+            var left = x - ew / 2;
+            var box = {left:left - 3, top:y - eh / 2 - 3, right:left + ew + 3, bottom:y + eh / 2 + 3};
+            var hidden = box.left < 0 || box.top < 0 || box.right > w || box.bottom > h || occupied.some(function(other) {return box.left < other.right && box.right > other.left && box.top < other.bottom && box.bottom > other.top;});
+            if (hidden && !nameSelected) item.el.style.display = "none"; else occupied.push(box);
+          }
+        } catch (_e) {}
+      },
+      _updateCapitalLabels: function () {
+        try {
+          if (!this._capitalLabels || !this._capitalLabels.length || !this._camera || !this._group || !this._renderer)
+            return;
+          var rect = this._renderer.domElement.getBoundingClientRect();
+          var w = Math.max(1, rect.width);
+          var h = Math.max(1, rect.height);
+          var cityZoom = cameraToUrlZoom(this._zoom);
+          var cityIconSize = cityZoom >= 8 ? 64 : cityZoom >= 6 ? 48 : 32;
+          var cityScale = cityIconSize / 64;
+          var cityRingSize = 30 * cityScale;
+          var cityRingRadius = 18 * cityScale;
+          var cityGap = 4;
+          var safe = {left:4,right:w-4,top:4,bottom:h-4};
+          var items = [];
+          var measureContext = this._capitalLabelMeasureContext;
+          if (!measureContext) {
+            try {
+              var measureCanvas = document.createElement("canvas");
+              measureContext = measureCanvas.getContext("2d");
+              if (measureContext) {
+                measureContext.font = "10px Arial, sans-serif";
+                this._capitalLabelMeasureContext = measureContext;
+              }
+            } catch (_eMeasure) {}
+          }
+          this._group.updateMatrixWorld(true);
+          for (var i = 0; i < this._capitalLabels.length; i++) {
+            var item = this._capitalLabels[i];
+            if (!this._capitalsVisible) {
+              item.el.style.display = "none";
+              if (item.labelEl) item.labelEl.style.setProperty("visibility", "hidden", "important");
+              continue;
+            }
+            if (item._cityIconSize !== cityIconSize) {
+              item._cityIconSize = cityIconSize;
+              item.el.style.setProperty("--rm-city-icon-size", cityIconSize + "px");
+              item.el.style.setProperty("--rm-city-ring-size", cityRingSize + "px");
+              item.el.style.setProperty("--rm-city-ring-left", (cityIconSize - cityRingSize) / 2 + "px");
+              item.el.style.setProperty("--rm-city-label-offset", (cityIconSize + cityRingSize) / 2 + 3 * cityScale + 4 + "px");
+              item.el.style.setProperty("--rm-city-anchor-offset", -cityIconSize / 2 + "px");
+              item.el.style.setProperty("--rm-city-ring-center-offset", -15 * cityScale + "px");
+              item.el.style.setProperty("--rm-city-ring-border", 1.25 * cityScale + "px");
+              item.el.style.setProperty("--rm-city-ring-overhang", 3 * cityScale + "px");
+            }
+            var v = this._labelVector(item.lon, item.lat);
+            v.applyMatrix4(this._group.matrixWorld);
+            if (!this._isGlobeLabelFront(v)) {
+              item.el.style.display = "none";
+              if (item.labelEl) item.labelEl.style.setProperty("visibility", "hidden", "important");
+              continue;
+            }
+            v.project(this._camera);
+            if (!isFinite(v.x) || !isFinite(v.y) || v.x < -1.15 || v.x > 1.15 || v.y < -1.15 || v.y > 1.15) {
+              item.el.style.display = "none";
+              if (item.labelEl) item.labelEl.style.setProperty("visibility", "hidden", "important");
+              continue;
+            }
+            item.el.style.display = "block";
+            item.el.style.left = Math.round((v.x * 0.5 + 0.5) * w) + "px";
+            item.el.style.top = Math.round((-v.y * 0.5 + 0.5) * h) + "px";
+            item.el.style.zIndex = item.el.classList.contains("rm-selected") ? "100000" : String(Math.round((-v.y * 0.5 + 0.5) * h));
+            var label = item.labelEl || item.el.querySelector(".rm-countries-globe-capital-name");
+            if (!label) continue;
+            item.labelEl = label;
+            var x = (v.x * 0.5 + 0.5) * w, y = (-v.y * 0.5 + 0.5) * h;
+            if (!item._capitalLabelWidth) {
+              var measuredWidth = measureContext ? measureContext.measureText(label.textContent || "").width : 0;
+              item._capitalLabelWidth = measuredWidth > 0 ? Math.ceil(measuredWidth) : 0;
+              item._capitalLabelHeight = 10;
+            }
+            var tw = item._capitalLabelWidth || label.offsetWidth || 28, th = item._capitalLabelHeight || 16;
+            items.push({item:item,label:label,x:x,y:y,tw:tw,th:th,radius:cityRingRadius,selected:item.el.classList.contains("rm-selected") || item.el.classList.contains("rm-earth-selected-label"),hovered:item.el.matches(":hover,:focus-visible"),index:i});
+          }
+          var symbolGrid = this._capitalCollisionSymbolGrid || (this._capitalCollisionSymbolGrid = Object.create(null));
+          var occupiedGrid = this._capitalCollisionOccupiedGrid || (this._capitalCollisionOccupiedGrid = Object.create(null));
+          var symbolGridKeys = this._capitalCollisionSymbolGridKeys || (this._capitalCollisionSymbolGridKeys = []);
+          var occupiedGridKeys = this._capitalCollisionOccupiedGridKeys || (this._capitalCollisionOccupiedGridKeys = []);
+          for (var sk = 0; sk < symbolGridKeys.length; sk++) symbolGrid[symbolGridKeys[sk]].length = 0;
+          for (var ok = 0; ok < occupiedGridKeys.length; ok++) occupiedGrid[occupiedGridKeys[ok]].length = 0;
+          symbolGridKeys.length = 0;
+          occupiedGridKeys.length = 0;
+          var collisionCellSize = 64;
+          var collisionQueryId = this._capitalCollisionQueryId || 0;
+          function eachCollisionCell(box, callback) {
+            var x0 = Math.floor(box.left / collisionCellSize);
+            var x1 = Math.floor(box.right / collisionCellSize);
+            var y0 = Math.floor(box.top / collisionCellSize);
+            var y1 = Math.floor(box.bottom / collisionCellSize);
+            for (var gy = y0; gy <= y1; gy++) {
+              for (var gx = x0; gx <= x1; gx++) callback(gx + ":" + gy);
+            }
+          }
+          function addCollisionEntry(grid, keys, entry) {
+            eachCollisionCell(entry, function (key) {
+              var bucket = grid[key] || (grid[key] = []);
+              if (!bucket.length) keys.push(key);
+              bucket.push(entry);
+            });
+          }
+          function hasCollision(grid, box, paddingX, paddingY) {
+            var queryBox = {left:box.left-paddingX,right:box.right+paddingX,top:box.top-paddingY,bottom:box.bottom+paddingY};
+            var queryId = ++collisionQueryId;
+            var found = false;
+            eachCollisionCell(queryBox, function (key) {
+              var bucket = grid[key];
+              if (!bucket || found) return;
+              for (var bi = 0; bi < bucket.length; bi++) {
+                var other = bucket[bi];
+                if (other._rmCollisionQueryId === queryId) continue;
+                other._rmCollisionQueryId = queryId;
+                if (box.left < other.right + paddingX && box.right > other.left - paddingX &&
+                    box.top < other.bottom + paddingY && box.bottom > other.top - paddingY) {
+                  found = true;
+                  return;
+                }
+              }
+            });
+            return found;
+          }
+          for (var si = 0; si < items.length; si++) {
+            var city = items[si];
+            var symbolBox = city.item._capitalCollisionBox || (city.item._capitalCollisionBox = {});
+            symbolBox.left = city.x-city.radius;
+            symbolBox.right = city.x+city.radius;
+            symbolBox.top = city.y-city.radius;
+            symbolBox.bottom = city.y+city.radius;
+            addCollisionEntry(symbolGrid, symbolGridKeys, symbolBox);
+          }
+          items.sort(function (a,b) {
+            if (a.selected !== b.selected) return a.selected ? -1 : 1;
+            if (a.hovered !== b.hovered) return a.hovered ? -1 : 1;
+            var da = Math.hypot(a.x-w/2,a.y-h/2), db = Math.hypot(b.x-w/2,b.y-h/2);
+            return da-db || a.tw-b.tw || a.index-b.index;
+          });
+          items.forEach(function (entry) {
+            var positions = [
+              [entry.x-entry.tw/2,entry.y-entry.radius-cityGap-entry.th],
+              [entry.x+entry.radius+cityGap,entry.y-entry.th/2],
+              [entry.x-entry.radius-cityGap-entry.tw,entry.y-entry.th/2],
+              [entry.x-entry.tw/2,entry.y+entry.radius+cityGap],
+              [entry.x+entry.radius+cityGap,entry.y-entry.radius-cityGap-entry.th],
+              [entry.x-entry.radius-cityGap-entry.tw,entry.y-entry.radius-cityGap-entry.th],
+              [entry.x+entry.radius+cityGap,entry.y+entry.radius+cityGap],
+              [entry.x-entry.radius-cityGap-entry.tw,entry.y+entry.radius+cityGap]
+            ];
+            var chosen = null;
+            for (var j=0;j<positions.length;j++) {
+              var px=positions[j][0], py=positions[j][1], box={left:px,right:px+entry.tw,top:py,bottom:py+entry.th};
+              if (box.left<safe.left || box.right>safe.right || box.top<safe.top || box.bottom>safe.bottom) continue;
+              if (hasCollision(symbolGrid, box, cityGap, cityGap)) continue;
+              if (hasCollision(occupiedGrid, box, 5, 4)) continue;
+              chosen={x:px,y:py}; break;
+            }
+            if (!chosen && (entry.selected || entry.hovered) && positions.length) {
+              var fallback=positions[0];
+              if (fallback[0]>=safe.left && fallback[0]+entry.tw<=safe.right && fallback[1]>=safe.top && fallback[1]+entry.th<=safe.bottom) chosen={x:fallback[0],y:fallback[1]};
+            }
+            if (!chosen) {
+              entry.label.style.setProperty("visibility","hidden","important");
+              entry.label.dataset.rmCityLabelSuppressed="1";
+              return;
+            }
+            entry.label.style.setProperty("visibility","visible","important");
+            delete entry.label.dataset.rmCityLabelSuppressed;
+            entry.label.style.setProperty("left",(chosen.x-(entry.x-cityIconSize/2))+"px","important");
+            entry.label.style.setProperty("top",(chosen.y-(entry.y-cityIconSize/2))+"px","important");
+            entry.label.style.setProperty("transform","none","important");
+            var labelBox = entry.item._capitalLabelCollisionBox || (entry.item._capitalLabelCollisionBox = {});
+            labelBox.left = chosen.x;
+            labelBox.right = chosen.x+entry.tw;
+            labelBox.top = chosen.y;
+            labelBox.bottom = chosen.y+entry.th;
+            addCollisionEntry(occupiedGrid, occupiedGridKeys, labelBox);
+          });
+          this._capitalCollisionQueryId = collisionQueryId;
+        } catch (_e) {}
+      },
+      _updateIconLabels: function () {
+        try {
+          if (!this._iconLabels || !this._iconLabels.length || !this._camera || !this._group || !this._renderer) return;
+          var rect = this._renderer.domElement.getBoundingClientRect();
+          var w = Math.max(1, rect.width);
+          var h = Math.max(1, rect.height);
+          var z = cameraToUrlZoom(this._zoom);
+          var scale = z >= 8 ? 1.25 : z >= 6 ? 1.05 : 0.82;
+          this._group.updateMatrixWorld(true);
+          for (var i = 0; i < this._iconLabels.length; i++) {
+            var item = this._iconLabels[i];
+            if (!this._iconMode) {
+              item.el.style.display = "none";
+              continue;
+            }
+            var v = this._labelVector(item.lon, item.lat);
+            v.applyMatrix4(this._group.matrixWorld);
+            if (!this._isGlobeLabelFront(v)) {
+              item.el.style.display = "none";
+              continue;
+            }
+            v.project(this._camera);
+            if (!isFinite(v.x) || !isFinite(v.y) || v.x < -1.15 || v.x > 1.15 || v.y < -1.15 || v.y > 1.15) {
+              item.el.style.display = "none";
+              continue;
+            }
+            item.el.style.display = "block";
+            item.el.style.left = Math.round((v.x * 0.5 + 0.5) * w) + "px";
+            item.el.style.top = Math.round((-v.y * 0.5 + 0.5) * h) + "px";
+            item.el.style.transform = "translate(-50%,-50%) scale(" + scale + ")";
+          }
+        } catch (_e) {}
+      },
+      _resize: function () {
+        if (!this._map || !this._renderer || !this._camera) return;
+        var size = this._map.getSize();
+        var w = Math.max(1, size.x);
+        var h = Math.max(1, size.y);
+        this._renderer.setSize(w, h, false);
+        this._camera.aspect = w / h;
+        this._camera.fov = 2 * Math.atan(Math.tan(19 * Math.PI / 180) * Math.max(1, h / w)) * 180 / Math.PI;
+        this._camera.updateProjectionMatrix();
+        if (this._popup) this._positionPopup(this._popup, w / 2, h / 2);
+      },
+      _animate: function (now) {
+        var self = this;
+        this._raf = requestAnimationFrame(function (nextNow) {
+          self._animate(nextNow);
+        });
+        if (!this._renderer || !this._scene || !this._camera || !this._group) return;
+        if (now && this._lastRenderAt && now - this._lastRenderAt < 33) return;
+        this._lastRenderAt = now || 0;
+        if (this.layerName === "layer_countries_globe" || this.layerName === "layer_eez_globe") {
+          var earthEffectActive = false;
+          try {
+            var lightingOptions = window.rmEarthGlobeOptions;
+            var nightInput = document.querySelector(".rm-day-night-row input[type=checkbox]");
+            // Cloud imagery is static; rotation changes are tracked by rm3dNeedsRender.
+            earthEffectActive = !!(
+              (lightingOptions && typeof lightingOptions.get === "function" && lightingOptions.get(40)) ||
+              (nightInput && nightInput.checked)
+            );
+          } catch (_eEarthEffects) {}
+          try {
+            if (!this._drag && !earthEffectActive && window.rm3dNeedsRender && !window.rm3dNeedsRender(this)) return;
+          } catch (_eIdleRenderGate) {}
+        }
+        this._camera.position.z = this._zoom;
+        if (this._selectedFeature && this._highlight) {
+          var outlineWidth = this._selectionTextureWidth();
+          if (!this._lastSelectionWidth || Math.abs(outlineWidth / this._lastSelectionWidth - 1) > .025) {
+            this._lastSelectionWidth = outlineWidth;
+            this._updateHighlight();
+          }
+        }
+        this._group.rotation.x = this._rotX;
+        this._group.rotation.y = this._rotY;
+        try {
+          var urlBaseKey = countriesGlobeBaseFromUrl();
+          if (urlBaseKey && urlBaseKey !== this._baseKey) {
+            this._baseKey = urlBaseKey;
+            this._applyBaseTexture();
+          }
+        } catch (_eBaseSync) {}
+        try {
+          if (String(this._baseKey || "").toLowerCase() === "osm") {
+            var desiredOsmSourceZoom = rmEarthGlobeSourceZoomFor("osm", cameraToUrlZoom(this._zoom));
+            if (desiredOsmSourceZoom !== this._rmBaseTextureSourceZoom) this._applyBaseTexture();
+          }
+        } catch (_eOsmSourceZoom) {}
+        try {
+          var wantedOverlayOpacity = this._emptyBaseVisible ? 0 : this._globeFillOpacity();
+          if (this._frontGlobeMaterial && this._frontGlobeMaterial.opacity !== wantedOverlayOpacity) {
+            this._frontGlobeMaterial.opacity = wantedOverlayOpacity;
+            this._frontGlobeMaterial.needsUpdate = true;
+          }
+          var borderZoom = cameraToUrlZoom(this._zoom);
+          if (this._lastCountryBorderZoom !== borderZoom) {
+            this._lastCountryBorderZoom = borderZoom;
+            var borderTexture = this._frontGlobeMaterial && this._frontGlobeMaterial.map;
+            if (borderTexture && typeof borderTexture.__rmUpdateBorderWidth === "function") {
+              borderTexture.__rmUpdateBorderWidth();
+            }
+            var countryLinesTexture = this._countryLinesSphere && this._countryLinesSphere.material && this._countryLinesSphere.material.map;
+            if (countryLinesTexture && typeof countryLinesTexture.__rmUpdateBorderWidth === "function") {
+              countryLinesTexture.__rmUpdateBorderWidth();
+            }
+          }
+        } catch (_eOsmZoomStyle) {}
+        this._renderer.render(this._scene, this._camera);
+        this._updateLabels();
+        this._updateCapitalLabels();
+        this._updateIconLabels();
+        this._updateToolOverlay();
+        try {
+          /* Country/territory panels are docked by ui.js on wide screens. Moving
+             their hidden globe anchor on every render fights that docking and
+             makes the right panel flicker while the globe is dragged or zoomed. */
+          if (
+            this._popup &&
+            this._popupGlobeAnchor &&
+            !this._popup.classList.contains("rm-no-click-ring") &&
+            (!this._container || this._container.clientWidth > 700)
+          ) {
+            var popupPoint = this._projectLatLngToGlobePoint(this._popupGlobeAnchor.lat, this._popupGlobeAnchor.lng);
+            if (popupPoint) this._positionPopup(this._popup, popupPoint.x, popupPoint.y);
+          }
+        } catch (_ePopupTrack) {}
+      },
+    });
+    try {
+      window.__rmCreateCountriesGlobeLayer = function (opts) {
+        return new GlobeLayer(opts || {});
+      };
+    } catch (_eFactory) {}
+    window.layer_countries_globe = new GlobeLayer({
+      data: json_countries,
+      eez: false,
+      layerName: "layer_countries_globe",
+    });
+    try {
+      layer_countries_globe = window.layer_countries_globe;
+    } catch (_e1) {}
+    return window.layer_countries_globe;
+  } catch (_e) {}
+  return null;
+}
+function rmInit_eez_globe() {
+  try {
+    if (window.layer_eez_globe) return window.layer_eez_globe;
+    if (typeof THREE === "undefined" || typeof json_eez === "undefined" || !json_eez) return null;
+    if (typeof window.__rmCreateCountriesGlobeLayer !== "function") {
+      try {
+        rmInit_countries_globe();
+      } catch (_eInit) {}
+    }
+    if (typeof window.__rmCreateCountriesGlobeLayer !== "function") return null;
+    window.layer_eez_globe = window.__rmCreateCountriesGlobeLayer({
+      data: json_eez,
+      eez: true,
+      layerName: "layer_eez_globe",
+    });
+    try {
+      layer_eez_globe = window.layer_eez_globe;
+    } catch (_e1) {}
+    return window.layer_eez_globe;
+  } catch (_e) {}
+  return null;
+}
+function rmCountriesGlobeSetBase(key) {
+  try {
+    var k =
+      typeof rmEarthGlobeNormBaseKey === "function"
+        ? rmEarthGlobeNormBaseKey(key)
+        : String(key || "physical").toLowerCase();
+    if (k === "topo") k = "physical";
+    var seen = [];
+    function apply(layer) {
+      try {
+        if (!layer || typeof layer.setBaseKey !== "function") return;
+        if (seen.indexOf(layer) !== -1) return;
+        seen.push(layer);
+        layer.setBaseKey(k);
+      } catch (_eApply) {}
+    }
+    try {
+      apply(window.layer_countries_globe);
+    } catch (_eW1) {}
+    try {
+      apply(window.layer_eez_globe);
+    } catch (_eW2) {}
+    try {
+      if (typeof map !== "undefined" && map && map._layers) {
+        for (var id in map._layers) if (Object.prototype.hasOwnProperty.call(map._layers, id)) apply(map._layers[id]);
+      }
+    } catch (_eMap) {}
+  } catch (_e) {}
+}
+try {
+  window.rmInit_countries_globe = rmInit_countries_globe;
+  window.rmInit_eez_globe = rmInit_eez_globe;
+  window.rmCountriesGlobeSetBase = rmCountriesGlobeSetBase;
+  window.layer_countries_globe = layer_countries_globe;
+  window.layer_eez_globe = layer_eez_globe;
+} catch (_e) {}
+var layer_zones_spheres = null;
+function rmInit_zones_spheres() {
+  try {
+    if (window.layer_zones_spheres) return window.layer_zones_spheres;
+    if (typeof json_eez_spheres === "undefined" || !json_eez_spheres) return null;
+    var zonesColorLayer = new RMCore.geoJson(json_eez_spheres, {
+      attribution: '© VLIZ (MarineRegions.org) | <a href="/credits.html" target="_blank" rel="noopener">&copy;</a>',
+      interactive: true,
+      layerName: "layer_zones_spheres",
+      onEachFeature: function (feature, layer) { pop_statyeez_0(feature, layer); rmBindSphereEdgeClip(layer); },
+      style: style_staty_spheres_1,
+      pane: "pane_world",
+      smoothFactor: 0.01,
+    });
+    var zonesCenterLines = new RMCore.geoJson(json_eez_spheres, {
+      interactive: false,
+      layerName: "layer_zones_spheres_lines",
+      style: function () { return { fill: false, fillOpacity: 0, color: "#808080", opacity: 1, weight: 1, lineCap: "round", lineJoin: "round", interactive: false, smoothFactor: 0.01, pane: "pane_world_lines" }; },
+      pane: "pane_world_lines",
+      smoothFactor: 0.01,
+    });
+    window.layer_zones_spheres = RMCore.featureGroup([zonesColorLayer, zonesCenterLines]);
+    try {
+      layer_zones_spheres = window.layer_zones_spheres;
+    } catch (_e1) {}
+    return window.layer_zones_spheres;
+  } catch (_e) {}
+  return null;
+}
+try {
+  window.rmInit_zones_spheres = rmInit_zones_spheres;
+  window.layer_zones_spheres = layer_zones_spheres;
+} catch (_e) {}
+var layer_countries_spheres_svg = rmEarthImageHandle(
+  "./images/countries_spheres.svg",
+  [
+    [-85.05112878, -180],
+    [85.05112878, 180],
+  ],
+  {
+    attribution: "",
+    interactive: false,
+    opacity: 1,
+    pane: "pane_world_bg",
+    className: "rm-countries-spheres-svg",
+  },
+);
+try {
+  window.layer_countries_spheres_svg = layer_countries_spheres_svg;
+} catch (_e) {}
+var layer_centroids_spheres = null;
+function rmInit_centroids_spheres() {
+  try {
+    if (window.layer_centroids_spheres) return window.layer_centroids_spheres;
+    if (typeof json_centroids_spheres === "undefined" || !json_centroids_spheres) return null;
+    function makePriLayer(pri) {
+      return new RMCore.geoJson(json_centroids_spheres, {
+        attribution: "",
+        interactive: true,
+        layerName: "layer_centroids_spheres_" + pri,
+        pane: "pane_world_labels",
+        filter: function (feature) {
+          try {
+            var q = feature && feature.properties ? feature.properties : null;
+            if (!q || q.priorita == null) return false;
+            return String(q.priorita) === pri;
+          } catch (_e) {
+            return false;
+          }
+        },
+        pointToLayer: function (feature, latlng) {
+          var m = RMCore.circleMarker(latlng, {
+            pane: "pane_world_labels",
+            radius: 8.0,
+            opacity: 0,
+            fillOpacity: 0,
+            interactive: true,
+          });
+          try {
+            var q = feature && feature.properties ? feature.properties : null;
+            if (q && q.tname) {
+              var c = "";
+              if (q.priorita != null) c = String(q.priorita).replace(/[^a-zA-Z0-9-_]/g, "");
+              m.bindTooltip(String(q.tname), {
+                permanent: true,
+                interactive: true,
+                direction: "center",
+                offset: [0, 0],
+                opacity: 0.7,
+                className: (c ? c + " " : "") + "rm-country-label-clickable rm-sphere-country-label",
+              });
+              bindCountryTooltipClick(m, feature, latlng);
+            }
+          } catch (_e2) {}
+          return m;
+        },
+      });
+    }
+    var priLayers = {
+      a1: makePriLayer("a1"),
+      a: makePriLayer("a"),
+      b: makePriLayer("b"),
+      c: makePriLayer("c"),
+      d: makePriLayer("d"),
+    };
+    var RMZoomTipGroup = RMCore.Layer.extend({
+      initialize: function (layers) {
+        this._layers = layers || {};
+        this.layerName = "layer_centroids_spheres";
+      },
+      onAdd: function (map) {
+        this._map = map;
+        this._update();
+        map.on("zoomend", this._update, this);
+      },
+      onRemove: function (map) {
+        map.off("zoomend", this._update, this);
+        try {
+          for (var k in this._layers) {
+            if (this._layers[k] && map.hasLayer(this._layers[k])) map.removeLayer(this._layers[k]);
+          }
+        } catch (_e) {}
+        this._map = null;
+      },
+      _want: function (pri, z) {
+        if (z <= 2) return pri === "a1";
+        if (z === 3) return pri === "a1" || pri === "a";
+        if (z === 4) return pri === "a1" || pri === "a" || pri === "b";
+        if (z === 5) return pri === "a1" || pri === "a" || pri === "b" || pri === "c";
+        return true;
+      },
+      _update: function () {
+        if (!this._map) return;
+        var z = 0;
+        try {
+          z = this._map.getZoom();
+        } catch (_e) {}
+        try {
+          for (var k in this._layers) {
+            var ly = this._layers[k];
+            if (!ly) continue;
+            var should = this._want(k, z);
+            if (should) {
+              if (!this._map.hasLayer(ly)) this._map.addLayer(ly);
+            } else {
+              if (this._map.hasLayer(ly)) this._map.removeLayer(ly);
+            }
+          }
+        } catch (_e2) {}
+      },
+    });
+    window.layer_centroids_spheres = new RMZoomTipGroup(priLayers);
+    try {
+      layer_centroids_spheres = window.layer_centroids_spheres;
+    } catch (_e1) {}
+    return window.layer_centroids_spheres;
+  } catch (_e) {}
+  return null;
+}
+try {
+  window.rmInit_centroids_spheres = rmInit_centroids_spheres;
+  window.layer_centroids_spheres = layer_centroids_spheres;
+} catch (_e) {}
+function style_staty_2() {
+  return {
+    fillColor: "#3a3a3a",
+    fillOpacity: 0.25,
+    color: "#8a8a8a",
+    opacity: 0.9,
+    dashArray: "",
+    lineCap: "round",
+    lineJoin: "round",
+    weight: 1.5,
+    interactive: false,
+    smoothFactor: 0.1,
+    pane: "pane_world_bg",
+  };
+}
+var layer_staty_2=rmEarthFlatGroup(json_countries,'background');
+function pop_stredy_1(feature, layer) {
+  var p = feature && feature.properties ? feature.properties : {};
+  try {
+    rmKeepPointPopupOpen(layer);
+  } catch (_eKeep) {}
+  try {
+    var id = (
+      p.flag != null
+        ? String(p.flag)
+        : p.code2 != null
+          ? String(p.code2)
+          : p.s_flags != null
+            ? String(p.s_flags)
+            : p.s_kod != null
+              ? String(p.s_kod)
+              : ""
+    ).toLowerCase();
+    var q = Object.assign({}, p, { type: "flag", img: id ? "markers/flags/" + id + ".svg" : "" });
+    try {
+      q.__rm_nav = "countries";
+    } catch (_eNav0) {}
+    try {
+      q.id = String(
+        (p &&
+          (p.id != null
+            ? p.id
+            : p.code2 != null
+              ? p.code2
+              : p.s_kod != null
+                ? p.s_kod
+                : p.name != null
+                  ? p.name
+                  : "")) ||
+          "",
+      ).trim();
+    } catch (_eId0) {}
+    if (typeof window.rmBindPopup === "function")
+      window.rmBindPopup(
+        layer,
+        window.rmUniversalPopupHtml ? window.rmUniversalPopupHtml(q) : "<b>" + String(q.name || "") + "</b>",
+        { maxWidth: 360, autoPan: false, closeButton: true, closeOnClick: false },
+      );
+    else
+      layer.bindPopup(
+        window.rmUniversalPopupHtml ? window.rmUniversalPopupHtml(q) : "<b>" + String(q.name || "") + "</b>",
+        { maxWidth: 360, autoPan: false, closeButton: true, closeOnClick: false },
+      );
+  } catch (_e) {
+    if (typeof window.rmBindPopup === "function")
+      window.rmBindPopup(
+        layer,
+        window.rmUniversalPopupHtml ? window.rmUniversalPopupHtml(p) : "<b>" + String(p.name || "") + "</b>",
+        { maxWidth: 360, autoPan: false, closeButton: true, closeOnClick: false },
+      );
+    else
+      layer.bindPopup(
+        window.rmUniversalPopupHtml ? window.rmUniversalPopupHtml(p) : "<b>" + String(p.name || "") + "</b>",
+        { maxWidth: 360, autoPan: false, closeButton: true, closeOnClick: false },
+      );
+  }
+}
+function pop_coaty_1(feature, layer) {
+  var p = feature && feature.properties ? feature.properties : {};
+  try {
+    rmKeepPointPopupOpen(layer);
+  } catch (_eKeep) {}
+  try {
+    var id = (
+      p.coat != null
+        ? String(p.coat)
+        : p.code2 != null
+          ? String(p.code2)
+          : p.s_coats != null
+            ? String(p.s_coats)
+            : p.s_kod != null
+              ? String(p.s_kod)
+              : ""
+    ).toLowerCase();
+    var q = Object.assign({}, p, { type: "coat", img: id ? "markers/coats/" + id + ".svg" : "" });
+    try {
+      q.__rm_nav = "countries";
+    } catch (_eNav1) {}
+    try {
+      q.id = String(
+        (p &&
+          (p.id != null
+            ? p.id
+            : p.code2 != null
+              ? p.code2
+              : p.s_kod != null
+                ? p.s_kod
+                : p.name != null
+                  ? p.name
+                  : "")) ||
+          "",
+      ).trim();
+    } catch (_eId1) {}
+    if (typeof window.rmBindPopup === "function")
+      window.rmBindPopup(
+        layer,
+        window.rmUniversalPopupHtml ? window.rmUniversalPopupHtml(q) : "<b>" + String(q.name || "") + "</b>",
+        { maxWidth: 360, autoPan: false, closeButton: true, closeOnClick: false },
+      );
+    else
+      layer.bindPopup(
+        window.rmUniversalPopupHtml ? window.rmUniversalPopupHtml(q) : "<b>" + String(q.name || "") + "</b>",
+        { maxWidth: 360, autoPan: false, closeButton: true, closeOnClick: false },
+      );
+  } catch (_e) {
+    if (typeof window.rmBindPopup === "function")
+      window.rmBindPopup(
+        layer,
+        window.rmUniversalPopupHtml ? window.rmUniversalPopupHtml(p) : "<b>" + String(p.name || "") + "</b>",
+        { maxWidth: 360, autoPan: false, closeButton: true, closeOnClick: false },
+      );
+    else
+      layer.bindPopup(
+        window.rmUniversalPopupHtml ? window.rmUniversalPopupHtml(p) : "<b>" + String(p.name || "") + "</b>",
+        { maxWidth: 360, autoPan: false, closeButton: true, closeOnClick: false },
+      );
+  }
+}
+function style_stredy_1_0() {
+  return { pane: "pane_stredy_1", interactive: true };
+}
+function style_coaty_1_0() {
+  return { pane: "pane_coaty_1", interactive: true };
+}
+function rmIconUrl(folder, id, ext) {
+  if (!id) return "";
+  try {
+    id = String(id).toLowerCase();
+  } catch (_e) {}
+  var u = "markers/" + folder + "/" + id;
+  if (!/\.png$/i.test(u) && ext) u += ext;
+  return u;
+}
+function rmBindZoomIconLayers() {
+  if (rmBindZoomIconLayers._bound) return;
+  rmBindZoomIconLayers._bound = true;
+  try {
+    map.on("zoomend", function () {
+      try {
+        var zoom = map.getZoom();
+        var size = calculateSize(zoom);
+        function upd(geo, prop, folder, ext) {
+          if (!geo || !geo.eachLayer) return;
+          geo.eachLayer(function (l) {
+            try {
+              var id = l && l.feature && l.feature.properties ? l.feature.properties[prop] : null;
+              try {
+                if (id != null) id = String(id).toLowerCase();
+              } catch (_e) {}
+              if (!id) return;
+              var iconUrl = rmIconUrl(folder, id, ext);
+              var ico = createCustomIcon(iconUrl, size);
+              if (l.setIcon) l.setIcon(ico);
+            } catch (_e2) {}
+          });
+        }
+        upd(window.layer_centroids_map, "s_flags", "flags", ".png");
+        upd(window.layer_coaty_1, "s_coats", "coats", ".png");
+        upd(window.layer_centroids_spheres_flags, "s_flags", "flags", ".png");
+        upd(window.layer_coaty_spheres, "s_coats", "coats", ".png");
+      } catch (_e1) {}
+    });
+  } catch (_e0) {}
+}
+var layer_centroids_map=rmEarthFlatGroup(json_flags,'flags');
+var layer_coaty_1=rmEarthFlatGroup(json_coats,'coats');
+var layer_centroids_spheres_flags = null;
+function rmInit_centroids_spheres_flags() {
+  try {
+    if (window.layer_centroids_spheres_flags) return window.layer_centroids_spheres_flags;
+    if (typeof json_centroids_spheres === "undefined" || !json_centroids_spheres) return null;
+    window.layer_centroids_spheres_flags = new RMCore.geoJson(json_centroids_spheres, {
+      attribution: 'Natural Earth | <a href="/credits.html" target="_blank" rel="noopener">&copy;</a>',
+      interactive: true,
+      layerName: "layer_centroids_spheres_flags",
+      onEachFeature: pop_stredy_1,
+      pointToLayer: function (feature, latlng) {
+        var id = feature && feature.properties ? feature.properties.s_flags : null;
+        try {
+          if (id != null) id = String(id).toLowerCase();
+        } catch (_e) {}
+        if (!id) return null;
+        var iconUrl = rmIconUrl("flags", id, ".png");
+        var size = calculateSize(map.getZoom());
+        return RMCore.marker(latlng, { icon: createCustomIcon(iconUrl, size), keyboard: false, bubblingMouseEvents: false });
+      },
+    });
+    try {
+      layer_centroids_spheres_flags = window.layer_centroids_spheres_flags;
+    } catch (_e1) {}
+    rmBindZoomIconLayers();
+    return window.layer_centroids_spheres_flags;
+  } catch (_e) {}
+  return null;
+}
+try {
+  window.rmInit_centroids_spheres_flags = rmInit_centroids_spheres_flags;
+  window.layer_centroids_spheres_flags = layer_centroids_spheres_flags;
+} catch (_e) {}
+var layer_coaty_spheres = null;
+function rmInit_coaty_spheres() {
+  try {
+    if (window.layer_coaty_spheres) return window.layer_coaty_spheres;
+    if (typeof json_centroids_spheres === "undefined" || !json_centroids_spheres) return null;
+    window.layer_coaty_spheres = new RMCore.geoJson(json_centroids_spheres, {
+      attribution: 'Natural Earth | <a href="/credits.html" target="_blank" rel="noopener">&copy;</a>',
+      interactive: true,
+      layerName: "layer_coaty_spheres",
+      onEachFeature: pop_coaty_1,
+      pointToLayer: function (feature, latlng) {
+        var id = feature && feature.properties ? feature.properties.s_coats : null;
+        try {
+          if (id != null) id = String(id).toLowerCase();
+        } catch (_e) {}
+        if (!id) return null;
+        var iconUrl = rmIconUrl("coats", id, ".png");
+        var size = calculateSize(map.getZoom());
+        return RMCore.marker(latlng, { icon: createCustomIcon(iconUrl, size), keyboard: false, bubblingMouseEvents: false });
+      },
+    });
+    try {
+      layer_coaty_spheres = window.layer_coaty_spheres;
+    } catch (_e1) {}
+    rmBindZoomIconLayers();
+    return window.layer_coaty_spheres;
+  } catch (_e) {}
+  return null;
+}
+try {
+  window.rmInit_coaty_spheres = rmInit_coaty_spheres;
+  window.layer_coaty_spheres = layer_coaty_spheres;
+} catch (_e) {}
+var layer_country_codes = new RMCore.geoJson(json_flags, {
+  attribution: "",
+  interactive: false,
+  layerName: "layer_country_codes",
+  pane: "pane_world_labels",
+  pointToLayer: function (feature, latlng) {
+    var m = RMCore.circleMarker(latlng, {
+      pane: "pane_world_labels",
+      radius: 1.0,
+      opacity: 0,
+      fillOpacity: 0,
+      interactive: false,
+    });
+    try {
+      var code = feature && feature.properties ? feature.properties.s_kod : "";
+      if (code)
+        m.bindTooltip(String(code), {
+          permanent: true,
+          direction: "center",
+          offset: [0, 0],
+          opacity: 1,
+          className: "rm-country-codes-tip",
+        });
+    } catch (_e) {}
+    return m;
+  },
+});
+try {
+  window.layer_country_codes = layer_country_codes;
+} catch (_e) {}
+var rmCountryNameMarkers = [];
+function rmSyncSelectedCountryNames() {
+  var selectedKey = selectedLayer && selectedLayer.feature ? rmCountryFeatureKey(selectedLayer.feature) : "";
+  for (var ni = 0; ni < rmCountryNameMarkers.length; ni++) {
+    var marker = rmCountryNameMarkers[ni];
+    var tip = marker.getTooltip && marker.getTooltip();
+    var el = tip && tip.getElement && tip.getElement();
+    if (!el) continue;
+    var active = !!selectedKey && rmCountryFeatureKey(marker.feature) === selectedKey;
+    el.classList.toggle("rm-earth-selected-label", active);
+  }
+}
+function rmSyncSelectedCityLabel(layer, active) {
+  try {
+    var label = layer && layer.__rmLabel;
+    var el = label && label.getElement && label.getElement();
+    if (el && el.classList) el.classList.toggle("rm-earth-selected-label", !!active);
+  } catch (_e) {}
+}
+function rmMakeStredy2(layerName){return RMCore.layerGroup();}
+function rmMakeCodeLabels(propName, layerName) {
+  return new RMCore.geoJson(json_flags, {
+    attribution: "",
+    interactive: false,
+    layerName: layerName,
+    pane: "pane_world_labels",
+    pointToLayer: function (feature, latlng) {
+      var m = RMCore.circleMarker(latlng, {
+        pane: "pane_world_labels",
+        radius: 1.0,
+        opacity: 0,
+        fillOpacity: 0,
+        interactive: false,
+      });
+      try {
+        var p = feature && feature.properties ? feature.properties : {};
+        var v = "";
+        if (propName === "code2") {
+          if (p.code2 != null) v = String(p.code2);
+          else if (p.s_kod != null) v = String(p.s_kod);
+        } else if (propName === "code3") {
+          if (p.code3 != null) v = String(p.code3);
+          else if (p.s_kod3 != null) v = String(p.s_kod3);
+        } else {
+          if (p[propName] != null) v = String(p[propName]);
+        }
+        v = String(v || "").trim();
+        if (v) {
+          if (propName === "code2")
+            m.bindTooltip(v, {
+              permanent: true,
+              direction: "center",
+              offset: [0, -8],
+              opacity: 1,
+              className: "rm-code-tip rm-code2",
+            });
+          else if (propName === "code3")
+            m.bindTooltip(v, {
+              permanent: true,
+              direction: "center",
+              offset: [0, 8],
+              opacity: 1,
+              className: "rm-code-tip rm-code3",
+            });
+          else
+            m.bindTooltip(v, {
+              permanent: true,
+              direction: "center",
+              offset: [0, 0],
+              opacity: 1,
+              className: "rm-code-tip",
+            });
+        }
+      } catch (_e) {}
+      return m;
+    },
+  });
+}
+var layer_codes_code2 = rmMakeCodeLabels("code2", "layer_codes_code2");
+var layer_codes_code3 = rmMakeCodeLabels("code3", "layer_codes_code3");
+try {
+  window.layer_codes_code2 = layer_codes_code2;
+  window.layer_codes_code3 = layer_codes_code3;
+} catch (_e) {}
+var layer_stredy_2_countries = rmMakeStredy2("layer_stredy_2_countries");
+var layer_stredy_2_eez = rmMakeStredy2("layer_stredy_2_eez");
+try {
+  window.layer_stredy_2_countries = layer_stredy_2_countries;
+  window.layer_stredy_2_eez = layer_stredy_2_eez;
+} catch (_e) {}
+var rmIceBounds = RMCore.latLngBounds(
+  RMCore.latLng(-85.05112877996991, -179.99166666676328),
+  RMCore.latLng(83.65121126604203, 179.99166666676334),
+);
+var layer_earth_hs = rmEarthTileHandle("/tiles/earth_hs/{z}/{x}/{y}.png", {
+  className: "earth_hs",
+  maxNativeZoom: 7,
+  maxZoom: 20,
+  noWrap: true,
+  pane: "pane_world_hs",
+  attribution: "",
+});
+try {
+  window.layer_earth_hs = layer_earth_hs;
+} catch (_e) {}
+var layer_earth_ice_hs = rmEarthTileHandle("/tiles/ice_hs/{z}/{x}/{y}.png", {
+  className: "ice_hs",
+  maxNativeZoom: 8,
+  maxZoom: 20,
+  noWrap: true,
+  bounds: rmIceBounds,
+  pane: "pane_ice_hs",
+  zIndex: 11,
+  attribution: "",
+});
+try {
+  window.layer_earth_ice_hs = layer_earth_ice_hs;
+} catch (_e) {}
+var layer_earth_ice = (function () {
+  var urlWebp = "/tiles/ice/{z}/{x}/{y}.webp";
+  var urlPng = "/tiles/ice/{z}/{x}/{y}.png";
+  var usedFallback = false;
+  var ly = rmEarthTileHandle(urlWebp, {
+    maxNativeZoom: 9,
+    maxZoom: 20,
+    noWrap: true,
+    bounds: rmIceBounds,
+    pane: "pane_ice",
+    attribution: "",
+  });
+  try {
+    ly.on("tileerror", function (ev) {
+      try {
+        if (usedFallback) return;
+        usedFallback = true;
+        var tile = ev && ev.tile ? ev.tile : null;
+        if (tile && tile.src && tile.src.indexOf("/tiles/ice/") !== -1 && tile.src.endsWith(".webp")) {
+          tile.src = tile.src.slice(0, -5) + ".png";
+        }
+        try {
+          if (ly && ly.setUrl) ly.setUrl(urlPng);
+        } catch (_e0) {}
+      } catch (_e1) {}
+    });
+  } catch (_e2) {}
+  return ly;
+})();
+try {
+  if (window.layer_earth_ice && window.layer_earth_ice.on) window.layer_earth_ice.on("add", __icePulse);
+} catch (_e) {}
+try {
+  window.layer_earth_ice = layer_earth_ice;
+} catch (_e) {}
+var layer_earth_plates = RMCore.geoJSON(null, {
+  interactive: false,
+  pane: "pane_world_plates",
+  style: function () {
+    return {
+      color: "#888",
+      weight: 3,
+      opacity: 1,
+      fill: false,
+      fillOpacity: 0,
+    };
+  },
+});
+try {
+  window.layer_earth_plates = layer_earth_plates;
+} catch (_e) {}
+var __rmEarthPlatesLoaded = false;
+function rmEnsureEarthPlates(cb) {
+  try {
+    if (__rmEarthPlatesLoaded && window.json_plates) {
+      if (cb) cb(true);
+      return;
+    }
+    if (window.json_plates) {
+      __rmEarthPlatesLoaded = true;
+      if (cb) cb(true);
+      return;
+    }
+    if (typeof window.rmLoadScriptOnce === "function") {
+      window.rmLoadScriptOnce("data/plates.js", function () {
+        try {
+          if (window.json_plates) __rmEarthPlatesLoaded = true;
+        } catch (_e0) {}
+        if (cb) cb(!!window.json_plates);
+      });
+      return;
+    }
+    if (cb) cb(false);
+  } catch (_e) {
+    if (cb) cb(false);
+  }
+}
+function rmEarthPlatesSet(on) {
+  try {
+    on = !!on;
+    if (!window.__rmGroups || !window.__rmGroups.earth || !window.layer_earth_plates) return;
+    if (!on) {
+      try {
+        window.__rmGroups.earth.removeLayer(window.layer_earth_plates);
+      } catch (_e0) {}
+      return;
+    }
+    rmEnsureEarthPlates(function (ok) {
+      try {
+        if (!ok || !window.json_plates) return;
+        try {
+          window.layer_earth_plates.clearLayers();
+        } catch (_e1) {}
+        try {
+          window.layer_earth_plates.addData(window.json_plates);
+        } catch (_e2) {}
+        try {
+          window.__rmGroups.earth.addLayer(window.layer_earth_plates);
+        } catch (_e3) {}
+      } catch (_e4) {}
+    });
+  } catch (_e) {}
+}
+try {
+  window.rmEarthPlatesSet = rmEarthPlatesSet;
+} catch (_e) {}
+var layer_earth_volcanos = RMCore.geoJSON(null, {
+  attribution: "",
+  interactive: true,
+  pane: "pane_world_volcanos",
+  pointToLayer: function (_f, ll) {
+    try {
+      var size = 28;
+      var svg =
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="100%" height="100%" preserveAspectRatio="xMidYMid meet">' +
+        '<path d="M12 52 L28 18 L36 18 L52 52 Z" fill="#d35c2a" stroke="#111" stroke-width="3" />' +
+        '<path d="M26 26 C30 22 34 22 38 26" fill="none" stroke="#111" stroke-width="3" stroke-linecap="round" />' +
+        '<path d="M34 10 C38 8 42 12 40 16 C38 20 44 22 44 26" fill="none" stroke="#444" stroke-width="3" stroke-linecap="round" />' +
+        "</svg>";
+      return RMCore.marker(ll, {
+        icon: RMCore.divIcon({
+          html: svg,
+          className: "rm-earth-svg rm-volcano",
+          iconSize: [size, size],
+          iconAnchor: [size / 2, size],
+        }),
+      });
+    } catch (_e) {
+      return RMCore.marker(ll);
+    }
+  },
+});
+try {
+  window.layer_earth_volcanos = layer_earth_volcanos;
+} catch (_e) {}
+var __rmEarthVolcanosLoaded = false;
+function rmEnsureEarthVolcanos(cb) {
+  try {
+    if (__rmEarthVolcanosLoaded && window.json_volcanos) {
+      if (cb) cb(true);
+      return;
+    }
+    if (window.json_volcanos) {
+      __rmEarthVolcanosLoaded = true;
+      if (cb) cb(true);
+      return;
+    }
+    if (typeof window.rmLoadScriptOnce === "function") {
+      window.rmLoadScriptOnce("data/volcanos.js", function () {
+        try {
+          if (window.json_volcanos) __rmEarthVolcanosLoaded = true;
+        } catch (_e0) {}
+        if (cb) cb(!!window.json_volcanos);
+      });
+      return;
+    }
+    if (cb) cb(false);
+  } catch (_e) {
+    if (cb) cb(false);
+  }
+}
+function rmEarthVolcanosSet(on) {
+  try {
+    on = !!on;
+    if (!window.__rmGroups || !window.__rmGroups.earth || !window.layer_earth_volcanos) return;
+    if (!on) {
+      try {
+        window.__rmGroups.earth.removeLayer(window.layer_earth_volcanos);
+      } catch (_e0) {}
+      return;
+    }
+    rmEnsureEarthVolcanos(function (ok) {
+      try {
+        if (!ok || !window.json_volcanos) return;
+        try {
+          window.layer_earth_volcanos.clearLayers();
+        } catch (_e1) {}
+        try {
+          window.layer_earth_volcanos.addData(window.json_volcanos);
+        } catch (_e2) {}
+        try {
+          window.__rmGroups.earth.addLayer(window.layer_earth_volcanos);
+        } catch (_e3) {}
+      } catch (_e4) {}
+    });
+  } catch (_e) {}
+}
+try {
+  window.rmEarthVolcanosSet = rmEarthVolcanosSet;
+} catch (_e) {}
+var layer_earth_hemi_black = rmEarthImageHandle(
+  "./images/hemisphere_black.svg",
+  [
+    [-85.05112878, -180],
+    [85.05112878, 180],
+  ],
+  {
+    attribution: "",
+    opacity: 1,
+    interactive: false,
+    pane: "pane_hemisphere",
+  },
+);
+var layer_earth_labels_svg = RMCore.layerGroup([]);
+var layer_earth_labels = RMCore.layerGroup([]);
+try {
+  if (typeof CartoDB_PositronOnlyLabels !== "undefined" && CartoDB_PositronOnlyLabels)
+    layer_earth_labels.addLayer(CartoDB_PositronOnlyLabels);
+} catch (_e1) {}
+try {
+  window.layer_earth_labels_svg = layer_earth_labels_svg;
+} catch (_e3) {}
+try {
+  window.layer_earth_labels = layer_earth_labels;
+} catch (_e4) {}
+window.rmEarthLabelsUpdate = function () {
+  try {
+    if (window.layer_earth_labels_svg && typeof window.layer_earth_labels_svg.clearLayers === "function")
+      window.layer_earth_labels_svg.clearLayers();
+  } catch (_e) {}
+};
+var layer_earth_base = rmEarthTileHandle("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png", {
+  maxNativeZoom: 17,
+  maxZoom: 17,
+  noWrap: true,
+  bounds: [
+    [-85.0511, -180],
+    [85.0511, 180],
+  ],
+  pane: "pane_world_bg",
+  attribution:
+    'Map data: © OpenStreetMap contributors, SRTM | Map style: © OpenTopoMap (CC-BY-SA) | <a href="/credits.html" target="_blank" rel="noopener">&copy;</a>',
+});
+try {
+  window.layer_earth_base = layer_earth_base;
+} catch (_e0) {}
+var layer_earth_map = RMCore.layerGroup([layer_earth_base, layer_earth_hemi_black]);
+try {
+  window.layer_earth_map = layer_earth_map;
+} catch (_e) {}
+var layer_earth_base_photo = rmEarthTileHandle(
+  "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+  {
+    maxNativeZoom: 19,
+    maxZoom: 19,
+    noWrap: true,
+    bounds: [
+      [-85.0511, -180],
+      [85.0511, 180],
+    ],
+    pane: "pane_world_bg",
+    attribution:
+      'Imagery © Esri, Maxar, Earthstar Geographics | <a href="/credits.html" target="_blank" rel="noopener">&copy;</a>',
+  },
+);
+var layer_earth_base_osm = rmEarthTileHandle("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  maxNativeZoom: 19,
+  maxZoom: 19,
+  noWrap: true,
+  bounds: [
+    [-85.0511, -180],
+    [85.0511, 180],
+  ],
+  pane: "pane_world_bg",
+  attribution: '© OSM | <a href="/credits.html" target="_blank" rel="noopener">&copy;</a>',
+});
+var layer_earth_base_night = rmEarthTileHandle(
+  "/tiles/nasanight/{z}/{y}/{x}.jpg",
+  {
+    attribution: '© NASA | <a href="/credits.html" target="_blank" rel="noopener">&copy;</a>',
+    minZoom: 1,
+    maxZoom: 9,
+    maxNativeZoom: 8,
+    noWrap: true,
+    format: "jpg",
+    time: "",
+    tilematrixset: "GoogleMapsCompatible_Level",
+    bounds: [
+      [-85.0511, -180],
+      [85.0511, 180],
+    ],
+    pane: "pane_world_bg",
+  },
+);
+var layer_earth_base_dark = rmEarthTileHandle("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  attribution:
+    '© OpenStreetMap contributors | <a href="/credits.html" target="_blank" rel="noopener">&copy;</a>',
+  className: "rm-earth-dark-tiles",
+  maxNativeZoom: 19,
+  maxZoom: 19,
+  noWrap: true,
+  bounds: [
+    [-85.0511, -180],
+    [85.0511, 180],
+  ],
+  pane: "pane_world_bg",
+});
+var layer_earth_base_topo = rmEarthTileHandle("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png", {
+  maxZoom: 17,
+  maxNativeZoom: 17,
+  noWrap: true,
+  bounds: [
+    [-85.0511, -180],
+    [85.0511, 180],
+  ],
+  pane: "pane_world_bg",
+  attribution:
+    'Map data: © OpenStreetMap contributors, SRTM | Map style: © OpenTopoMap (CC-BY-SA) | <a href="/credits.html" target="_blank" rel="noopener">&copy;</a>',
+});
+var layer_earth_base_rail = rmEarthTileHandle("https://{s}.tiles.openrailwaymap.org/standard/{z}/{x}/{y}.png", { maxNativeZoom: 19, maxZoom: 19, noWrap: true, pane: "pane_world_bg", attribution: 'Map data: &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors | Map style: &copy; <a href="https://www.openrailwaymap.org">OpenRailwayMap</a> (<a href="https://creativecommons.org/licenses/by-sa/3.0/">CC-BY-SA</a>)' });
+var layer_earth_base_hot = rmEarthTileHandle("https://a.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png", { maxNativeZoom: 19, maxZoom: 19, noWrap: true, pane: "pane_world_bg", attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, Tiles style by <a href="https://www.hotosm.org/">Humanitarian OpenStreetMap Team</a> hosted by <a href="https://openstreetmap.fr/">OpenStreetMap France</a>' });
+function rmWeatherMapTime() { var d = new Date(); return d.toISOString().slice(0, 13).replace(/[-T:]/g, ""); }
+function rmWeatherMapUrl(z, x, y) { return "https://weathermaps.weatherapi.com/tmp2m/tiles/" + rmWeatherMapTime() + "/" + z + "/" + x + "/" + y + ".png"; }
+var layer_earth_base_weather = rmEarthTileHandle(rmWeatherMapUrl("{z}", "{x}", "{y}"), { maxNativeZoom: 8, maxZoom: 16, noWrap: true, pane: "pane_world_bg", opacity: 0.75, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, &copy; <a href="https://www.weatherapi.com/">WeatherAPI.com</a>' });
+var rmWeatherMapRefreshStamp = rmWeatherMapTime();
+setInterval(function () { var stamp = rmWeatherMapTime(); if (stamp === rmWeatherMapRefreshStamp) return; rmWeatherMapRefreshStamp = stamp; try { layer_earth_base_weather.setUrl(rmWeatherMapUrl("{z}", "{x}", "{y}")); layer_countries_base_weather.setUrl(rmWeatherMapUrl("{z}", "{x}", "{y}")); if (window.__rmEarthBaseKey === "weather" && typeof window.rmEarthGlobeSetBase === "function") window.rmEarthGlobeSetBase("weather"); } catch (_eWeatherRefresh) {} }, 30000);
+var layer_earth_base_openfreemap = rmEarthTileHandle(null, { noWrap: true, pane: "pane_world_bg", attribution: 'OpenFreeMap &copy; <a href="https://openmaptiles.org/">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' });
+var layer_earth_base_macrostrat = rmEarthTileHandle("https://tiles.macrostrat.org/carto/{z}/{x}/{y}.png", { minZoom: 0, maxNativeZoom: 22, maxZoom: 22, noWrap: true, pane: "pane_world_bg", attribution: 'Geological map: <a href="https://macrostrat.org/" target="_blank" rel="noopener">Macrostrat</a> (CC BY 4.0); original data sources' });
+var layer_earth_base_openinframap = rmEarthTileHandle(null, { noWrap: true, pane: "pane_world_bg", attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, <a href="https://openinframap.org/copyright">OpenInfraMap</a>' });
+var rmKoppenAttribution = 'Climate data: <a href="https://www.gloh2o.org/koppen/" target="_blank" rel="noopener">GloH2O / Beck et al. (2023)</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>)';
+var layer_earth_base_koppen = rmEarthTileHandle(null, { noWrap: true, pane: "pane_world_bg", attribution: rmKoppenAttribution });
+var rmWorldcoverAttribution = 'Land cover: &copy; ESA WorldCover project 2021, contains modified Copernicus Sentinel data (2021); <a href="https://esa-worldcover.org/en/data-access" target="_blank" rel="noopener">ESA WorldCover</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>)';
+function rmWorldcoverTileUrl(z, x, y) {
+  z = Math.max(0, Math.min(14, Math.round(Number(z) || 0))); x = Math.round(Number(x) || 0); y = Math.round(Number(y) || 0);
+  if (z >= 6) return "https://wmts.terrascope.be/?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=esa-worldcover-map-10m-2021-v2_map&STYLE=default&FORMAT=image/png&TILEMATRIXSET=EPSG:3857&TILEMATRIX=" + z + "&TILEROW=" + y + "&TILECOL=" + x + "&TIME=2021-01-01&assets=Map&colormap_name=worldcover";
+  var n = Math.pow(2, z), size = 20037508.342789244, west = x / n * 2 * size - size, east = (x + 1) / n * 2 * size - size, north = size - y / n * 2 * size, south = size - (y + 1) / n * 2 * size;
+  return "https://titiler.terrascope.be/wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=esa-worldcover-map-10m-2021-v2_map&STYLES=&CRS=EPSG:3857&BBOX=" + [west, south, east, north].join(",") + "&WIDTH=256&HEIGHT=256&FORMAT=image/png&TIME=2021-01-01&assets=Map&colormap_name=worldcover";
+}
+var layer_earth_base_worldcover = rmEarthTileHandle(null, { maxNativeZoom: 14, maxZoom: 14, noWrap: true, pane: "pane_world_bg", attribution: rmWorldcoverAttribution });
+layer_earth_base_worldcover.createTile = function (coords, done) { var tile = document.createElement("img"); tile.alt = ""; tile.setAttribute("role", "presentation"); tile.onload = function(){ if(done) done(null,tile); }; tile.onerror = function(e){ if(done) done(e,tile); }; tile.src = rmWorldcoverTileUrl(coords.z,coords.x,coords.y); return tile; };
+try { window.rmWorldcoverTileUrl = rmWorldcoverTileUrl; } catch (_eWorldcoverUrl) {}
+var rmSoilgridsAttribution = 'Soil data: <a href="https://www.isric.org/explore/soilgrids/" target="_blank" rel="noopener">ISRIC SoilGrids</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>)';
+function rmSoilgridsWmsTileUrl(z, x, y) { var n = Math.pow(2, z), size = 20037508.342789244, west = x / n * 2 * size - size, east = (x + 1) / n * 2 * size - size, north = size - y / n * 2 * size, south = size - (y + 1) / n * 2 * size; return "https://maps.isric.org/mapserv?map=/map/wrb.map&SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=MostProbable&STYLES=&SRS=EPSG:3857&BBOX=" + [west, south, east, north].join(",") + "&WIDTH=256&HEIGHT=256&FORMAT=image/png&TRANSPARENT=FALSE"; }
+// SoilGrids tiles are generated per XYZ tile in the Earth renderers below;
+// do not call Leaflet's WMS factory here (the More Maps scene uses RMCore.Layer).
+var layer_earth_base_soilgrids = rmEarthTileHandle(null, { maxNativeZoom: 12, maxZoom: 14, noWrap: true, pane: "pane_world_bg", attribution: rmSoilgridsAttribution });
+var layer_earth_base_blank = rmEarthTileHandle(null,{
+  noWrap: true,
+  bounds: [
+    [-85.0511, -180],
+    [85.0511, 180],
+  ],
+  pane: "pane_world_bg",
+});
+layer_earth_base_blank.createTile = function () {
+  var tile = document.createElement("div");
+  tile.style.width = "256px";
+  tile.style.height = "256px";
+  tile.style.background = "#071a2b";
+  return tile;
+};
+var layer_earth_base_physical = RMCore.layerGroup([layer_earth_base]);
+try {
+  window.layer_earth_base_physical = layer_earth_base_physical;
+} catch (_e1) {}
+var layer_countries_base_physical = RMCore.layerGroup([
+  rmEarthTileHandle("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png", {
+    maxNativeZoom: 17,
+    maxZoom: 17,
+    noWrap: true,
+    bounds: [
+      [-85.0511, -180],
+      [85.0511, 180],
+    ],
+    pane: "pane_world_bg",
+    attribution:
+      'Map data: © OpenStreetMap contributors, SRTM | Map style: © OpenTopoMap (CC-BY-SA) | <a href="/credits.html" target="_blank" rel="noopener">&copy;</a>',
+  }),
+]);
+var layer_countries_base_photo = rmEarthTileHandle(
+  "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+  {
+    maxNativeZoom: 19,
+    maxZoom: 19,
+    noWrap: true,
+    bounds: [
+      [-85.0511, -180],
+      [85.0511, 180],
+    ],
+    pane: "pane_world_bg",
+    attribution:
+      'Imagery © Esri, Maxar, Earthstar Geographics | <a href="/credits.html" target="_blank" rel="noopener">&copy;</a>',
+  },
+);
+var layer_countries_base_osm = rmEarthTileHandle("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  maxNativeZoom: 19,
+  maxZoom: 19,
+  noWrap: true,
+  bounds: [
+    [-85.0511, -180],
+    [85.0511, 180],
+  ],
+  pane: "pane_world_bg",
+  attribution: '© OSM | <a href="/credits.html" target="_blank" rel="noopener">&copy;</a>',
+});
+var layer_countries_base_rail = rmEarthTileHandle("https://{s}.tiles.openrailwaymap.org/standard/{z}/{x}/{y}.png", { maxNativeZoom: 19, maxZoom: 19, noWrap: true, pane: "pane_world_bg", attribution: 'Map data: &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors | Map style: &copy; <a href="https://www.openrailwaymap.org">OpenRailwayMap</a> (<a href="https://creativecommons.org/licenses/by-sa/3.0/">CC-BY-SA</a>)' });
+var layer_countries_base_hot = rmEarthTileHandle("https://a.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png", { maxNativeZoom: 19, maxZoom: 19, noWrap: true, pane: "pane_world_bg", attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, Tiles style by <a href="https://www.hotosm.org/">Humanitarian OpenStreetMap Team</a> hosted by <a href="https://openstreetmap.fr/">OpenStreetMap France</a>' });
+var layer_countries_base_weather = rmEarthTileHandle(rmWeatherMapUrl("{z}", "{x}", "{y}"), { maxNativeZoom: 8, maxZoom: 16, noWrap: true, pane: "pane_world_bg", opacity: 0.75, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, &copy; <a href="https://www.weatherapi.com/">WeatherAPI.com</a>' });
+var layer_countries_base_openfreemap = rmEarthTileHandle(null, { noWrap: true, pane: "pane_world_bg", attribution: 'OpenFreeMap &copy; <a href="https://openmaptiles.org/">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' });
+var layer_countries_base_macrostrat = rmEarthTileHandle("https://tiles.macrostrat.org/carto/{z}/{x}/{y}.png", { minZoom: 0, maxNativeZoom: 22, maxZoom: 22, noWrap: true, pane: "pane_world_bg", attribution: 'Geological map: <a href="https://macrostrat.org/" target="_blank" rel="noopener">Macrostrat</a> (CC BY 4.0); original data sources' });
+var layer_countries_base_openinframap = rmEarthTileHandle(null, { noWrap: true, pane: "pane_world_bg", attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, <a href="https://openinframap.org/copyright">OpenInfraMap</a>' });
+var layer_countries_base_koppen = rmEarthTileHandle(null, { noWrap: true, pane: "pane_world_bg", attribution: rmKoppenAttribution });
+var layer_countries_base_worldcover = rmEarthTileHandle(null, { maxNativeZoom: 14, maxZoom: 14, noWrap: true, pane: "pane_world_bg", attribution: rmWorldcoverAttribution });
+layer_countries_base_worldcover.createTile = layer_earth_base_worldcover.createTile;
+var layer_countries_base_soilgrids = rmEarthTileHandle(null, { maxNativeZoom: 12, maxZoom: 14, noWrap: true, pane: "pane_world_bg", attribution: rmSoilgridsAttribution });
+var layer_countries_base_night = rmEarthTileHandle(
+  "/tiles/nasanight/{z}/{y}/{x}.jpg",
+  {
+    attribution: '© NASA | <a href="/credits.html" target="_blank" rel="noopener">&copy;</a>',
+    minZoom: 1,
+    maxZoom: 9,
+    maxNativeZoom: 8,
+    noWrap: true,
+    format: "jpg",
+    time: "",
+    tilematrixset: "GoogleMapsCompatible_Level",
+    bounds: [
+      [-85.0511, -180],
+      [85.0511, 180],
+    ],
+    pane: "pane_world_bg",
+  },
+);
+var layer_countries_base_dark = rmEarthTileHandle("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  attribution:
+    '© OpenStreetMap contributors | <a href="/credits.html" target="_blank" rel="noopener">&copy;</a>',
+  className: "rm-earth-dark-tiles",
+  maxNativeZoom: 19,
+  maxZoom: 19,
+  noWrap: true,
+  bounds: [
+    [-85.0511, -180],
+    [85.0511, 180],
+  ],
+  pane: "pane_world_bg",
+});
+var layer_countries_base_blank = rmEarthTileHandle(null,{
+  noWrap: true,
+  bounds: [
+    [-85.0511, -180],
+    [85.0511, 180],
+  ],
+  pane: "pane_world_bg",
+});
+layer_countries_base_blank.createTile = function () {
+  var tile = document.createElement("div");
+  tile.style.width = "256px";
+  tile.style.height = "256px";
+  tile.style.background = "#071a2b";
+  return tile;
+};
+var layer_countries_background_map = RMCore.layerGroup([]);
+try {
+  window.layer_countries_background_map = layer_countries_background_map;
+} catch (_eCountriesBg0) {}
+function rmSetCountriesBackgroundBase(key) {
+  try {
+    try {
+      var activeEarthViewIds = String(new URLSearchParams(location.search || "").get("v") || "").split("-");
+      if (activeEarthViewIds.indexOf("1") !== -1 || activeEarthViewIds.indexOf("8") !== -1) return;
+    } catch (_eCountriesMode) {}
+    key = String(key || "physical").toLowerCase();
+    if (key === "natgeo" || key === "tourist") key = "osm";
+    if (key !== "photo" && key !== "osm" && key !== "night" && key !== "dark" && key !== "blank" && key !== "rail" && key !== "hot" && key !== "weather" && key !== "openfreemap" && key !== "macrostrat" && key !== "openinframap" && key !== "soilgrids" && key !== "koppen" && key !== "worldcover") key = "physical";
+    var base =
+      key === "photo"
+        ? layer_countries_base_photo
+        : key === "osm"
+          ? layer_countries_base_osm
+          : key === "rail"
+            ? layer_countries_base_rail
+            : key === "hot"
+              ? layer_countries_base_hot
+              : key === "weather"
+                ? layer_countries_base_weather
+                  
+                    : key === "openfreemap"
+                      ? layer_countries_base_openfreemap
+                      : key === "macrostrat"
+                        ? layer_countries_base_macrostrat
+                        : key === "openinframap"
+                          ? layer_countries_base_openinframap
+                          : key === "soilgrids"
+                            ? layer_countries_base_soilgrids
+                            : key === "koppen"
+                              ? layer_countries_base_koppen
+                              : key === "worldcover"
+                                ? layer_countries_base_worldcover
+                : key === "night"
+                  ? layer_countries_base_night
+            : key === "dark"
+              ? layer_countries_base_dark
+              : key === "blank"
+                ? layer_countries_base_blank
+                : layer_countries_base_physical;
+    try {
+      if (
+        window.__rmCountriesBaseKey === key &&
+        layer_countries_background_map.hasLayer &&
+        layer_countries_background_map.hasLayer(base)
+      ) {
+        if (key === "rail") {
+          try { if (!layer_countries_background_map.hasLayer(layer_countries_base_dark)) layer_countries_background_map.addLayer(layer_countries_base_dark); } catch (_eRailDarkSame) {}
+          try { if (!layer_countries_background_map.hasLayer(layer_countries_base_rail)) layer_countries_background_map.addLayer(layer_countries_base_rail); } catch (_eRailSame) {}
+        }
+        if (key === "weather") {
+          try { if (!layer_countries_background_map.hasLayer(layer_countries_base_osm)) layer_countries_background_map.addLayer(layer_countries_base_osm); } catch (_eWeatherOsmSame) {}
+          try { if (layer_countries_background_map.hasLayer(layer_countries_base_weather)) layer_countries_background_map.removeLayer(layer_countries_base_weather); layer_countries_background_map.addLayer(layer_countries_base_weather); } catch (_eWeatherTopSame) {}
+        }
+        try {
+          rmRefreshCountriesMercatorFillOpacity();
+        } catch (_eRefreshSame) {}
+        return;
+      }
+    } catch (_eSame) {}
+    try {
+      layer_countries_background_map.clearLayers();
+    } catch (_e0) {}
+    if (key === "weather") {
+      try { layer_countries_background_map.addLayer(layer_countries_base_osm); layer_countries_background_map.addLayer(base); } catch (_eWeatherOsm) {}
+    } else if (key === "rail") {
+      try { layer_countries_background_map.addLayer(layer_countries_base_dark); layer_countries_background_map.addLayer(layer_countries_base_rail); } catch (_eRailBase) {}
+    } else {
+      try { layer_countries_background_map.addLayer(base); } catch (_e1) {}
+    }
+    try {
+      window.__rmCountriesBaseKey = key;
+    } catch (_e2) {}
+    try {
+      rmRefreshCountriesMercatorFillOpacity();
+    } catch (_e4) {}
+  } catch (_e) {}
+}
+function rmSyncCountriesBackgroundVisibility(name) {
+  try {
+    name =
+      name || (typeof window !== "undefined" && window.__rmLastBasemapName ? String(window.__rmLastBasemapName) : "");
+    var globeOn = false;
+    try {
+      globeOn =
+        String(new URLSearchParams(location.search || "").get("v") || "")
+          .split("-")
+          .indexOf("1") !== -1;
+    } catch (_eG) {
+      globeOn = false;
+    }
+    var on = String(name || "") === "Countries" && !globeOn;
+    if (on) {
+      try {
+        if (typeof window.rmSetCountriesBackgroundBase === "function")
+          window.rmSetCountriesBackgroundBase(window.__rmCountriesBaseKey || window.__rmEarthBaseKey || "physical");
+      } catch (_eB) {}
+      if (map && !map.hasLayer(layer_countries_background_map)) map.addLayer(layer_countries_background_map);
+    } else if (map && map.hasLayer(layer_countries_background_map)) map.removeLayer(layer_countries_background_map);
+  } catch (_e) {}
+}
+try {
+  window.rmSetCountriesBackgroundBase = rmSetCountriesBackgroundBase;
+  window.rmSyncCountriesBackgroundVisibility = rmSyncCountriesBackgroundVisibility;
+  rmSetCountriesBackgroundBase("osm");
+} catch (_eCountriesBg1) {}
+try {
+  map &&
+    map.on &&
+    map.on("baselayerchange", function (ev) {
+      try {
+        rmSyncCountriesBackgroundVisibility(ev && ev.name);
+      } catch (_e) {}
+    });
+} catch (_eCountriesBg2) {}
+try {
+  setTimeout(function () {
+    try {
+      rmSyncCountriesBackgroundVisibility();
+    } catch (_e) {}
+  }, 0);
+} catch (_eCountriesBg3) {}
+function rmSyncEarthHillshade() {
+  try {
+    if (!layer_earth_hs || !layer_earth_base_physical) return;
+    try {
+      var root = window.__rmGroups && window.__rmGroups.earth ? window.__rmGroups.earth : null;
+      if (root && root.hasLayer && root.hasLayer(layer_earth_hs)) root.removeLayer(layer_earth_hs);
+    } catch (_eRoot) {}
+    var key = "physical";
+    try {
+      key = String(window.__rmEarthBaseKey || __rmEarthBaseKey || "physical").toLowerCase();
+    } catch (_eKey) {}
+    var usesEarthTiles = false;
+    try {
+      usesEarthTiles = !!(layer_earth_base_physical.hasLayer && layer_earth_base_physical.hasLayer(layer_earth_base));
+    } catch (_eHas) {}
+    var shouldShow = false;
+    if (shouldShow) {
+      try {
+        if (!layer_earth_base_physical.hasLayer(layer_earth_hs)) layer_earth_base_physical.addLayer(layer_earth_hs);
+      } catch (_eAdd) {}
+    } else {
+      try {
+        if (layer_earth_base_physical.hasLayer(layer_earth_hs)) layer_earth_base_physical.removeLayer(layer_earth_hs);
+      } catch (_eRem) {}
+    }
+  } catch (_e) {}
+}
+try {
+  window.rmSyncEarthHillshade = rmSyncEarthHillshade;
+} catch (_eHs) {}
+function rmEarthPhysicalZoomUpdate(z) {
+  try {
+    if (typeof z !== "number") {
+      try {
+        if (window.map && typeof window.map.getZoom === "function") z = window.map.getZoom();
+      } catch (_eZ0) {}
+    }
+    var useTopo = true;
+    if (!layer_earth_base_physical) return;
+    if (useTopo) {
+      try {
+        if (layer_earth_base_physical.hasLayer(layer_earth_base))
+          layer_earth_base_physical.removeLayer(layer_earth_base);
+      } catch (_eA0) {}
+      try {
+        if (!layer_earth_base_physical.hasLayer(layer_earth_base_topo))
+          layer_earth_base_physical.addLayer(layer_earth_base_topo);
+      } catch (_eA1) {}
+    } else {
+      try {
+        if (layer_earth_base_physical.hasLayer(layer_earth_base_topo))
+          layer_earth_base_physical.removeLayer(layer_earth_base_topo);
+      } catch (_eB0) {}
+      try {
+        if (!layer_earth_base_physical.hasLayer(layer_earth_base)) layer_earth_base_physical.addLayer(layer_earth_base);
+      } catch (_eB1) {}
+    }
+    try {
+      rmSyncEarthHillshade();
+    } catch (_eHs0) {}
+  } catch (_e) {}
+}
+try {
+  window.rmEarthPhysicalZoomUpdate = rmEarthPhysicalZoomUpdate;
+} catch (_e2) {}
+var __rmEarthBaseKey = null;
+function rmEarthGlobeIsActive() {
+  try {
+    var ids = String(new URLSearchParams(location.search || "").get("v") || "").split("-");
+    if (ids.indexOf("1") !== -1 || ids.indexOf("8") !== -1) return true;
+    var group = window.__rmGroups && window.__rmGroups.earth;
+    var layers = [window.layer_earth_globe, window.layer_countries_globe, window.layer_eez_globe];
+    for (var i = 0; i < layers.length; i++) {
+      if (layers[i] && group && typeof group.hasLayer === "function" && group.hasLayer(layers[i])) return true;
+    }
+  } catch (_eEarthGlobeActive) {}
+  return false;
+}
+try { window.rmEarthGlobeIsActive = rmEarthGlobeIsActive; } catch (_eEarthGlobeActiveExport) {}
+function rmSetEarthBase(key) {
+  try {
+    key = String(key || "physical").toLowerCase();
+    if (key === "natgeo" || key === "tourist") key = "osm";
+    if (key !== "photo" && key !== "osm" && key !== "night" && key !== "dark" && key !== "topo" && key !== "blank" && key !== "rail" && key !== "hot" && key !== "weather" && key !== "openfreemap" && key !== "macrostrat" && key !== "openinframap" && key !== "soilgrids" && key !== "koppen" && key !== "worldcover")
+      key = "physical";
+    var base =
+      key === "photo"
+        ? layer_earth_base_photo
+        : key === "osm"
+          ? layer_earth_base_osm
+          : key === "night"
+            ? layer_earth_base_night
+            : key === "dark"
+              ? layer_earth_base_dark
+              : key === "topo"
+                ? layer_earth_base_topo
+                : key === "rail"
+                  ? layer_earth_base_rail
+                  : key === "hot"
+                    ? layer_earth_base_hot
+                    : key === "weather"
+                      ? layer_earth_base_weather
+                        
+                          : key === "openfreemap"
+                            ? layer_earth_base_openfreemap
+                            : key === "macrostrat"
+                              ? layer_earth_base_macrostrat
+                              : key === "openinframap"
+                                ? layer_earth_base_openinframap
+                                : key === "soilgrids"
+                                  ? layer_earth_base_soilgrids
+                                  : key === "koppen"
+                                    ? layer_earth_base_koppen
+                                    : key === "worldcover"
+                                      ? layer_earth_base_worldcover
+                      : key === "blank"
+                  ? layer_earth_base_blank
+                  : layer_earth_base_physical;
+    var earthGlobeMode = rmEarthGlobeIsActive();
+    if (earthGlobeMode) {
+      if (key === "worldcover") { key = "physical"; base = layer_earth_base_physical; }
+      __rmEarthBaseKey = key;
+      try { window.__rmEarthBaseKey = key; } catch (_eEarthGlobal) {}
+      try { if (typeof window.rmEarthGlobeSetBase === "function") window.rmEarthGlobeSetBase(key); } catch (_eEarthGlobe) {}
+      // Countries and Countries and Seas use separate globe layers, each with
+      // its own base sphere. Keep both in sync or the EEZ sphere can keep
+      // drawing the previous (often black Blank) texture over the new base.
+      try {
+        if (typeof window.rmCountriesGlobeSetBase === "function") window.rmCountriesGlobeSetBase(key);
+        else {
+          if (window.layer_countries_globe && typeof window.layer_countries_globe.setBaseKey === "function")
+            window.layer_countries_globe.setBaseKey(key);
+          if (window.layer_eez_globe && typeof window.layer_eez_globe.setBaseKey === "function")
+            window.layer_eez_globe.setBaseKey(key);
+        }
+      } catch (_eCountriesGlobe) {}
+      // The basemap picker writes its URL state just after this function runs.
+      // Reapply from the settled URL as well, so the active globe renderer cannot
+      // keep a stale texture if another view-state sync races the click handler.
+      try {
+        [0, 120, 500].forEach(function (delay) {
+          setTimeout(function () {
+            try {
+              var ids = String(new URLSearchParams(location.search || "").get("v") || "").split("-");
+              var baseIds = { "31": "physical", "32": "photo", "33": "osm", "34": "night", "35": "dark", "36": "blank", "39": "rail", "41": "hot", "42": "weather", "45": "openfreemap", "46": "macrostrat", "47": "openinframap", "48": "soilgrids", "49": "koppen" };
+              var urlKey = "";
+              for (var idIndex = 0; idIndex < ids.length; idIndex++) if (baseIds[ids[idIndex]]) { urlKey = baseIds[ids[idIndex]]; break; }
+              if (!urlKey || !rmEarthGlobeIsActive()) return;
+              window.__rmEarthBaseKey = urlKey;
+              window.__rmCountriesBaseKey = urlKey;
+              if (window.layer_earth_globe && typeof window.layer_earth_globe.setBase === "function")
+                window.layer_earth_globe.setBase(urlKey);
+              if (typeof window.rmCountriesGlobeSetBase === "function") window.rmCountriesGlobeSetBase(urlKey);
+              else {
+                if (window.layer_countries_globe && typeof window.layer_countries_globe.setBaseKey === "function")
+                  window.layer_countries_globe.setBaseKey(urlKey);
+                if (window.layer_eez_globe && typeof window.layer_eez_globe.setBaseKey === "function")
+                  window.layer_eez_globe.setBaseKey(urlKey);
+              }
+            } catch (_eSettledGlobeBase) {}
+          }, delay);
+        });
+      } catch (_eScheduleGlobeBase) {}
+      return;
+    }
+    var sameBase = false;
+    try {
+      sameBase =
+        __rmEarthBaseKey === key &&
+        window.layer_earth_map &&
+        window.layer_earth_map.hasLayer &&
+        window.layer_earth_map.hasLayer(base);
+    } catch (_eSame) {
+      sameBase = false;
+    }
+    if (sameBase) {
+      if (key === "rail") {
+        try { if (!window.layer_earth_map.hasLayer(layer_earth_base_dark)) window.layer_earth_map.addLayer(layer_earth_base_dark); } catch (_eRailDarkSame) {}
+        try { if (!window.layer_earth_map.hasLayer(layer_earth_base_rail)) window.layer_earth_map.addLayer(layer_earth_base_rail); } catch (_eRailSame) {}
+      }
+      if (key === "weather") {
+        try { if (!window.layer_earth_map.hasLayer(layer_earth_base_osm)) window.layer_earth_map.addLayer(layer_earth_base_osm); } catch (_eWeatherOsmSame) {}
+        try { if (window.layer_earth_map.hasLayer(layer_earth_base_weather)) window.layer_earth_map.removeLayer(layer_earth_base_weather); window.layer_earth_map.addLayer(layer_earth_base_weather); } catch (_eWeatherTopSame) {}
+      }
+      try {
+        if (key === "physical" && typeof window.rmEarthPhysicalZoomUpdate === "function")
+          window.rmEarthPhysicalZoomUpdate(window.map && window.map.getZoom ? window.map.getZoom() : undefined);
+      } catch (_eSamePZ) {}
+      try {
+        rmSyncEarthHillshade();
+      } catch (_eSameHs) {}
+      try {
+        if (typeof window.rmSetCountriesBackgroundBase === "function") window.rmSetCountriesBackgroundBase(key);
+      } catch (_eSameCB) {}
+      try {
+        if (typeof window.rmSyncCountriesOutlineTiles === "function") window.rmSyncCountriesOutlineTiles();
+      } catch (_eSameCountryTiles) {}
+      return;
+    }
+    try {
+      if (window.layer_earth_map && typeof window.layer_earth_map.clearLayers === "function")
+        window.layer_earth_map.clearLayers();
+    } catch (_e0) {}
+    if (key === "weather") {
+      try { window.layer_earth_map.addLayer(layer_earth_base_osm); window.layer_earth_map.addLayer(base); } catch (_eWeatherOsm) {}
+    } else if (key === "rail") {
+      try { window.layer_earth_map.addLayer(layer_earth_base_dark); window.layer_earth_map.addLayer(layer_earth_base_rail); } catch (_eRailBase) {}
+    } else {
+      try { window.layer_earth_map.addLayer(base); } catch (_e1) {}
+    }
+    try {
+      window.layer_earth_map.addLayer(layer_earth_hemi_black);
+    } catch (_e2) {}
+    __rmEarthBaseKey = key;
+    try {
+      if (typeof window.rmEarthPhysicalZoomUpdate === "function")
+        window.rmEarthPhysicalZoomUpdate(window.map && window.map.getZoom ? window.map.getZoom() : undefined);
+    } catch (_ePZ) {}
+    try {
+      rmSyncEarthHillshade();
+    } catch (_eHs1) {}
+    try {
+      window.__rmEarthBaseKey = __rmEarthBaseKey;
+    } catch (_e3) {}
+    try {
+      if (typeof window.rmSetCountriesBackgroundBase === "function") window.rmSetCountriesBackgroundBase(key);
+    } catch (_eCB) {}
+    try {
+      if (typeof window.rmSyncCountriesOutlineTiles === "function") window.rmSyncCountriesOutlineTiles();
+    } catch (_eCountryTiles) {}
+  } catch (_e) {}
+}
+try {
+  window.rmSetEarthBase = rmSetEarthBase;
+} catch (_e) {}
+try {
+  rmSetEarthBase("osm");
+} catch (_eInitBase) {}
+var layer_earth_globe = null;
+function rmInit_earth_globe() {
+  try {
+    /* Initialize this before exposing rmEarthGlobeMakeTexture: globe layer
+       creation can request a static base texture immediately. */
+    var __rmEarthGlobeStaticStates = {};
+    try {
+      window.rmEarthGlobeNormBaseKey = rmEarthGlobeNormBaseKey;
+      window.rmEarthGlobeSourceZoomFor = rmEarthGlobeSourceZoomFor;
+      window.rmEarthGlobeMakeTexture = rmEarthGlobeMakeTexture;
+      window.rmEarthGlobeMakeTextureV2 = function () { return rmEarthGlobeMakeTexture.apply(null, arguments); };
+    } catch (_eExposeExistingBaseTexture) {}
+    __rmEarthGlobeTextureCache = __rmEarthGlobeTextureCache || {};
+    __rmEarthGlobeTextureRequests = __rmEarthGlobeTextureRequests || {};
+    __rmEarthGlobeOverlayTextureCache = __rmEarthGlobeOverlayTextureCache || {};
+    __rmEarthGlobeOverlayTextureRequests = __rmEarthGlobeOverlayTextureRequests || {};
+    if (window.layer_earth_globe) return window.layer_earth_globe;
+    if (typeof THREE === "undefined") return null;
+    function rmEarthGlobeUrlZoomToCamera(z) {
+      z = Number(z);
+      if (!isFinite(z)) return 3.1;
+      z = Math.max(1, Math.min(15, z));
+      if (z <= 10) return Math.max(1.7, Math.min(5.2, 5.2 - z * 0.35));
+      return Math.max(0.95, 1.7 - (z - 10) * 0.15);
+    }
+    function rmEarthGlobeCameraToUrlZoom(cameraZ) {
+      cameraZ = Number(cameraZ);
+      if (!isFinite(cameraZ)) return 3;
+      if (cameraZ >= 1.7) return Math.max(1, Math.min(10, Math.round((5.2 - cameraZ) / 0.35)));
+      return Math.max(11, Math.min(15, 10 + Math.round((1.7 - cameraZ) / 0.15)));
+    }
+    function rmEarthGlobeBaseId(key) {
+      key = String(key || "physical").toLowerCase();
+      if (key === "photo") return "2";
+      if (key === "rail") return "39";
+      if (key === "hot") return "41";
+      if (key === "weather") return "42";
+      if (key === "openfreemap") return "45";
+      if (key === "macrostrat") return "46";
+      if (key === "openinframap") return "47";
+      if (key === "soilgrids") return "48";
+      if (key === "koppen") return "49";
+      if (key === "osm") return "3";
+      if (key === "night") return "4";
+      if (key === "dark") return "5";
+      if (key === "topo") return "6";
+      if (key === "blank") return "7";
+      return "1";
+    }
+    function rmEarthGlobeNormBaseKey(key) {
+      key = String(key || "physical").toLowerCase();
+    if (key === "natgeo" || key === "tourist") key = "osm";
+    if (key !== "photo" && key !== "osm" && key !== "night" && key !== "dark" && key !== "topo" && key !== "blank" && key !== "rail" && key !== "hot" && key !== "weather" && key !== "openfreemap" && key !== "macrostrat" && key !== "openinframap" && key !== "soilgrids" && key !== "koppen")
+        key = "physical";
+      return key;
+    }
+    function rmEarthGlobeCurrentBaseKey() {
+      try {
+        if (typeof window.rmGetEarthBaseKey === "function") return rmEarthGlobeNormBaseKey(window.rmGetEarthBaseKey());
+        if (window.__rmEarthBaseKey) return rmEarthGlobeNormBaseKey(window.__rmEarthBaseKey);
+      } catch (_e) {}
+      return "physical";
+    }
+    function rmEarthGlobeTileUrl(key, z, x, y) {
+      key = rmEarthGlobeNormBaseKey(key);
+      if (key === "blank") return "";
+      if (key === "photo")
+        return (
+          "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/" + z + "/" + y + "/" + x
+        );
+      if (key === "osm")
+        return z <= 3
+          ? "/tiles/osmblank/" + z + "/" + x + "/" + y + ".png?v=20261205-coasts-round2-1"
+          : "https://tile.openstreetmap.org/" + z + "/" + x + "/" + y + ".png";
+      if (key === "rail") return "https://" + ["a", "b", "c"][Math.abs(x + y) % 3] + ".tiles.openrailwaymap.org/standard/" + z + "/" + x + "/" + y + ".png";
+      if (key === "hot") return "https://a.tile.openstreetmap.fr/hot/" + z + "/" + x + "/" + y + ".png";
+      if (key === "weather") return rmWeatherMapUrl(z, x, y);
+      if (key === "openfreemap") return "https://tile.openstreetmap.org/" + z + "/" + x + "/" + y + ".png";
+      if (key === "macrostrat") return "https://tiles.macrostrat.org/carto/" + z + "/" + x + "/" + y + ".png";
+      if (key === "openinframap") return "https://tile.openstreetmap.org/" + z + "/" + x + "/" + y + ".png";
+      if (key === "soilgrids") return rmSoilgridsWmsTileUrl(z, x, y);
+      if (key === "koppen") return "/tiles/koppen/" + z + "/" + x + "/" + y + ".png";
+      if (key === "night")
+        return (
+          "/tiles/nasanight/" +
+          z +
+          "/" +
+          y +
+          "/" +
+          x +
+          ".jpg"
+        );
+      if (key === "dark")
+        return (
+          "https://" +
+          ["a", "b", "c", "d"][Math.abs(x + y) % 4] +
+          ".basemaps.cartocdn.com/dark_all/" +
+          z +
+          "/" +
+          x +
+          "/" +
+          y +
+          ".png"
+        );
+      if (key === "physical" || key === "topo")
+        return (
+          "https://" + ["a", "b", "c"][Math.abs(x + y) % 3] + ".tile.opentopomap.org/" + z + "/" + x + "/" + y + ".png"
+        );
+      return (
+        "https://" + ["a", "b", "c"][Math.abs(x + y) % 3] + ".tile.opentopomap.org/" + z + "/" + x + "/" + y + ".png"
+      );
+    }
+    var __rmEarthGlobeTextureCache = {};
+    var __rmEarthGlobeTextureRequests = {};
+    var __rmEarthGlobeOverlayTextureCache = {};
+    var __rmEarthGlobeOverlayTextureRequests = {};
+    function rmEarthGlobeSourceZoomFor(baseKey, viewZoom) {
+      baseKey = rmEarthGlobeNormBaseKey(baseKey);
+      viewZoom = Number(viewZoom);
+      if (!isFinite(viewZoom)) viewZoom = 6;
+      if (baseKey === "blank") return 0;
+      if (baseKey === "physical") return viewZoom >= 4 ? 4 : viewZoom >= 2 ? 1 : 0;
+      if (baseKey === "rail") return viewZoom >= 7 ? 4 : 3;
+      if (baseKey === "osm") return viewZoom >= 4 ? 4 : viewZoom >= 2 ? 1 : 0;
+      if (baseKey === "photo" || baseKey === "dark" || baseKey === "topo" || baseKey === "hot" || baseKey === "weather" || baseKey === "openfreemap" || baseKey === "macrostrat" || baseKey === "openinframap" || baseKey === "soilgrids" || baseKey === "koppen")
+        return viewZoom >= 8 ? 4 : 3;
+      if (baseKey === "night") return viewZoom >= 8 ? 4 : 3;
+      return 4;
+    }
+    function rmEarthGlobeMakeTexture(baseKey, sourceZoom, cb) {
+      baseKey = rmEarthGlobeNormBaseKey(baseKey);
+      if (typeof sourceZoom === "function") {
+        cb = sourceZoom;
+        sourceZoom = null;
+      }
+      var z = Number(sourceZoom);
+      if (!isFinite(z)) z = rmEarthGlobeSourceZoomFor(baseKey, 6);
+      z = Math.max(0, Math.min(6, Math.round(z)));
+      if (baseKey !== "physical" && z > 4) z = 4;
+      if (baseKey === "blank") z = 0;
+      // Keep prepared globe textures for the established basemaps and SoilGrids.
+      // Railway must use the live OpenRailwayMap tiles below, matching Earth 2D.
+      if (baseKey === "photo" || baseKey === "night" || baseKey === "dark" || baseKey === "topo" || baseKey === "soilgrids") {
+        var staticKey = baseKey === "topo" ? "physical" : baseKey;
+        var staticJpeg = staticKey === "soilgrids";
+        var staticExtension = staticJpeg ? "jpg" : "webp";
+        var staticDetailSize = staticJpeg ? 2048 : 4096;
+        var staticCacheKey = staticKey + ":static";
+        var staticState = __rmEarthGlobeStaticStates[staticCacheKey];
+        if (staticState) {
+          if (cb && staticState.callbacks.indexOf(cb) === -1) staticState.callbacks.push(cb);
+          if (staticState.ready && cb)
+            setTimeout(function () {
+              try {
+                cb(staticState.texture);
+              } catch (_eStaticCached) {}
+            }, 0);
+          return staticState.texture;
+        }
+        var placeholder = document.createElement("canvas");
+        placeholder.width = 2;
+        placeholder.height = 1;
+        var placeholderCtx = placeholder.getContext("2d");
+        placeholderCtx.fillStyle = "#001428";
+        placeholderCtx.fillRect(0, 0, 2, 1);
+        var staticTexture = new THREE.CanvasTexture(placeholder);
+        try {
+          staticTexture.colorSpace = THREE.SRGBColorSpace || staticTexture.colorSpace;
+        } catch (_eStaticCS) {}
+        staticTexture.wrapS = THREE.RepeatWrapping;
+        staticTexture.offset.x = 0.25;
+        staticTexture.anisotropy = 16;
+        staticTexture.generateMipmaps = false;
+        staticTexture.minFilter = THREE.LinearFilter;
+        staticTexture.magFilter = THREE.LinearFilter;
+        staticTexture.needsUpdate = true;
+        staticState = __rmEarthGlobeStaticStates[staticCacheKey] = {
+          texture: staticTexture,
+          callbacks: cb ? [cb] : [],
+          ready: false,
+          detailStarted: false,
+        };
+        __rmEarthGlobeTextureCache[staticCacheKey] = staticTexture;
+        function notifyStatic() {
+          try {
+            window.__rmEarthGlobeStaticReady = window.__rmEarthGlobeStaticReady || {};
+            window.__rmEarthGlobeStaticReady[staticKey] = true;
+          } catch (_eStaticReady) {}
+          var callbacks = staticState.callbacks.slice();
+          for (var callbackIndex = 0; callbackIndex < callbacks.length; callbackIndex++) {
+            try {
+              callbacks[callbackIndex](staticTexture);
+            } catch (_eStaticCallback) {}
+          }
+        }
+        function loadStaticDetail() {
+          if (staticState.detailStarted) return;
+          if (staticDetailSize <= 2048) return;
+          staticState.detailStarted = true;
+          var detail = new Image();
+          detail.decoding = "async";
+          detail.onload = function () {
+            staticTexture.image = detail;
+            staticTexture.needsUpdate = true;
+            staticState.ready = true;
+            notifyStatic();
+          };
+          detail.src = "/images/earth/basemaps/" + staticKey + "-4096." + staticExtension;
+        }
+        var preview = new Image();
+        preview.decoding = "async";
+        preview.onload = function () {
+          staticTexture.image = preview;
+          staticTexture.needsUpdate = true;
+          staticState.ready = true;
+          notifyStatic();
+          setTimeout(loadStaticDetail, 800);
+        };
+        preview.onerror = function () {
+          if (staticDetailSize > 2048) loadStaticDetail();
+          else {
+            staticState.ready = true;
+            notifyStatic();
+          }
+        };
+        preview.src = "/images/earth/basemaps/" + staticKey + "-2048." + staticExtension;
+        return staticTexture;
+      }
+      var cacheKey = baseKey + ":" + z + (baseKey === "weather" ? ":" + rmWeatherMapTime() : "");
+      if (__rmEarthGlobeTextureCache[cacheKey]) {
+        if (cb)
+          setTimeout(function () {
+            try {
+              cb(__rmEarthGlobeTextureCache[cacheKey]);
+            } catch (_eCb0) {}
+          }, 0);
+        return __rmEarthGlobeTextureCache[cacheKey];
+      }
+      var n = Math.pow(2, z);
+      var tileSize = 256;
+      var srcCanvas = document.createElement("canvas");
+      srcCanvas.width = Math.max(tileSize, n * tileSize);
+      srcCanvas.height = Math.max(tileSize, n * tileSize);
+      var srcCtx = srcCanvas.getContext("2d");
+      srcCtx.fillStyle = baseKey === "blank" ? "#071a2b" : "#001428";
+      srcCtx.fillRect(0, 0, srcCanvas.width, srcCanvas.height);
+      var canvas = document.createElement("canvas");
+      canvas.width = srcCanvas.width;
+      canvas.height = Math.round(srcCanvas.width / 2);
+      var ctx = canvas.getContext("2d");
+      ctx.fillStyle = baseKey === "blank" ? "#071a2b" : "#001428";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      var texture = new THREE.CanvasTexture(canvas);
+      try {
+        texture.colorSpace = THREE.SRGBColorSpace || texture.colorSpace;
+      } catch (_eCS) {}
+      texture.anisotropy = 16;
+      texture.generateMipmaps = true;
+      texture.minFilter = THREE.LinearMipmapLinearFilter;
+      texture.magFilter = THREE.LinearFilter;
+      texture.needsUpdate = true;
+      __rmEarthGlobeTextureCache[cacheKey] = texture;
+      function repaintEquirectangular(notifyCallbacks) {
+        try {
+          var w = canvas.width;
+          var h = canvas.height;
+          var sh = srcCanvas.height;
+          var maxLat = (85.0511287798066 * Math.PI) / 180;
+          ctx.clearRect(0, 0, w, h);
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = "high";
+          for (var yy = 0; yy < h; yy++) {
+            var v = (yy + 0.5) / h;
+            var lat = (0.5 - v) * Math.PI;
+            if (lat > maxLat) lat = maxLat;
+            if (lat < -maxLat) lat = -maxLat;
+            var merc = 0.5 - Math.log(Math.tan(Math.PI / 4 + lat / 2)) / (2 * Math.PI);
+            var sy = Math.max(0, Math.min(sh - 1, merc * sh));
+            ctx.drawImage(srcCanvas, 0, sy, srcCanvas.width, 1, 0, yy, w, 1);
+          }
+          texture.needsUpdate = true;
+          if (cb && notifyCallbacks !== false) cb(texture);
+        } catch (_eR) {
+          try {
+            ctx.drawImage(srcCanvas, 0, 0, srcCanvas.width, srcCanvas.height, 0, 0, canvas.width, canvas.height);
+            texture.needsUpdate = true;
+            if (cb && notifyCallbacks !== false) cb(texture);
+          } catch (_eFallback) {}
+        }
+      }
+      if (baseKey === "blank") {
+        try {
+          repaintEquirectangular();
+        } catch (_eBlank) {}
+        return texture;
+      }
+      if (__rmEarthGlobeTextureRequests[cacheKey]) {
+        __rmEarthGlobeTextureRequests[cacheKey].push(cb);
+        return texture;
+      }
+      __rmEarthGlobeTextureRequests[cacheKey] = [cb];
+      var left = n * n;
+      var pendingImages = [];
+      var completedRows = {};
+      function done(tileRow) {
+        left--;
+        if (baseKey === "rail" && tileRow !== undefined) {
+          completedRows[tileRow] = (completedRows[tileRow] || 0) + 1;
+          if (completedRows[tileRow] === n) repaintEquirectangular(false);
+        }
+        if (left <= 0) {
+          repaintEquirectangular();
+          pendingImages.length = 0;
+          try {
+            var cbs = __rmEarthGlobeTextureRequests[cacheKey] || [];
+            delete __rmEarthGlobeTextureRequests[cacheKey];
+            for (var i = 0; i < cbs.length; i++) if (cbs[i] && cbs[i] !== cb) cbs[i](texture);
+          } catch (_eDone) {}
+        }
+      }
+      for (var y = 0; y < n; y++) {
+        for (var x = 0; x < n; x++) {
+          (function (tx, ty) {
+            function loadTile(url, onload) {
+              var tileImg = new Image();
+              pendingImages.push(tileImg);
+              try { tileImg.crossOrigin = "anonymous"; } catch (_eC) {}
+              tileImg.onload = function () { onload(tileImg); };
+              tileImg.onerror = function () { onload(null); };
+              tileImg.src = url;
+            }
+            function drawTile(img) {
+              if (img) try { srcCtx.drawImage(img, tx * tileSize, ty * tileSize, tileSize, tileSize); } catch (_eD) {}
+            }
+            function drawDarkTile(img) {
+              if (!img) return;
+              var saved = false;
+              try {
+                srcCtx.save();
+                saved = true;
+                srcCtx.filter = "invert(1) hue-rotate(180deg) brightness(.65) saturate(.6)";
+                srcCtx.drawImage(img, tx * tileSize, ty * tileSize, tileSize, tileSize);
+              } catch (_eDarkTile) {}
+              finally { if (saved) try { srcCtx.restore(); } catch (_eRestoreDarkTile) {} }
+            }
+            function loadBaseTile() {
+              loadTile("https://tile.openstreetmap.org/" + z + "/" + tx + "/" + ty + ".png", function (baseImg) {
+                drawTile(baseImg);
+                loadTile(rmEarthGlobeTileUrl(baseKey, z, tx, ty), function (overlayImg) {
+                  drawTile(overlayImg);
+                  done();
+                });
+              });
+            }
+            if (baseKey === "weather") {
+              loadBaseTile();
+              return;
+            }
+            if (baseKey === "rail") {
+              loadTile(rmEarthGlobeTileUrl("osm", z, tx, ty), function (darkImg) {
+                drawDarkTile(darkImg);
+                loadTile(rmEarthGlobeTileUrl("rail", z, tx, ty), function (railImg) {
+                  drawTile(railImg);
+                  done(ty);
+                });
+              });
+            } else {
+              loadTile(rmEarthGlobeTileUrl(baseKey, z, tx, ty), function (img) {
+                drawTile(img);
+                done();
+              });
+            }
+          })(x, y);
+        }
+      }
+      return texture;
+    }
+    function rmEarthGlobeOverlayTileUrl(kind, z, x, y, fallback) {
+      kind = String(kind || "").toLowerCase();
+      if (kind === "labels")
+        return (
+          "https://" +
+          ["a", "b", "c", "d"][Math.abs(x + y) % 4] +
+          ".basemaps.cartocdn.com/light_only_labels/" +
+          z +
+          "/" +
+          x +
+          "/" +
+          y +
+          ".png"
+        );
+      if (kind === "ice") return "/tiles/ice/" + z + "/" + x + "/" + y + (fallback ? ".png" : ".webp");
+      return "";
+    }
+    function rmEarthGlobeMakeOverlayTexture(kind, sourceZoom, cb) {
+      kind = String(kind || "").toLowerCase();
+      var z = Number(sourceZoom);
+      if (!isFinite(z)) z = kind === "ice" ? 4 : 3;
+      z = Math.max(0, Math.min(kind === "ice" ? 5 : 4, Math.round(z)));
+      var cacheKey = kind + ":" + z;
+      if (__rmEarthGlobeOverlayTextureCache[cacheKey]) {
+        if (cb)
+          setTimeout(function () {
+            try {
+              cb(__rmEarthGlobeOverlayTextureCache[cacheKey]);
+            } catch (_eCb0) {}
+          }, 0);
+        return __rmEarthGlobeOverlayTextureCache[cacheKey];
+      }
+      var n = Math.pow(2, z);
+      var tileSize = 256;
+      var srcCanvas = document.createElement("canvas");
+      srcCanvas.width = Math.max(tileSize, n * tileSize);
+      srcCanvas.height = Math.max(tileSize, n * tileSize);
+      var srcCtx = srcCanvas.getContext("2d");
+      srcCtx.clearRect(0, 0, srcCanvas.width, srcCanvas.height);
+      var canvas = document.createElement("canvas");
+      canvas.width = srcCanvas.width;
+      canvas.height = Math.round(srcCanvas.width / 2);
+      var ctx = canvas.getContext("2d");
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      var texture = new THREE.CanvasTexture(canvas);
+      try {
+        texture.colorSpace = THREE.SRGBColorSpace || texture.colorSpace;
+      } catch (_eCS) {}
+      texture.anisotropy = 16;
+      texture.generateMipmaps = true;
+      texture.minFilter = THREE.LinearMipmapLinearFilter;
+      texture.magFilter = THREE.LinearFilter;
+      texture.needsUpdate = true;
+      __rmEarthGlobeOverlayTextureCache[cacheKey] = texture;
+      function repaintEquirectangular() {
+        try {
+          var w = canvas.width;
+          var h = canvas.height;
+          var sh = srcCanvas.height;
+          var maxLat = (85.0511287798066 * Math.PI) / 180;
+          ctx.clearRect(0, 0, w, h);
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = "high";
+          for (var yy = 0; yy < h; yy++) {
+            var v = (yy + 0.5) / h;
+            var lat = (0.5 - v) * Math.PI;
+            if (lat > maxLat) lat = maxLat;
+            if (lat < -maxLat) lat = -maxLat;
+            var merc = 0.5 - Math.log(Math.tan(Math.PI / 4 + lat / 2)) / (2 * Math.PI);
+            var sy = Math.max(0, Math.min(sh - 1, merc * sh));
+            ctx.drawImage(srcCanvas, 0, sy, srcCanvas.width, 1, 0, yy, w, 1);
+          }
+          texture.needsUpdate = true;
+          if (cb) cb(texture);
+        } catch (_eR) {}
+      }
+      if (__rmEarthGlobeOverlayTextureRequests[cacheKey]) {
+        __rmEarthGlobeOverlayTextureRequests[cacheKey].push(cb);
+        return texture;
+      }
+      __rmEarthGlobeOverlayTextureRequests[cacheKey] = [cb];
+      var left = n * n;
+      function done() {
+        left--;
+        if (left <= 0) {
+          repaintEquirectangular();
+          try {
+            var cbs = __rmEarthGlobeOverlayTextureRequests[cacheKey] || [];
+            delete __rmEarthGlobeOverlayTextureRequests[cacheKey];
+            for (var i = 0; i < cbs.length; i++) if (cbs[i] && cbs[i] !== cb) cbs[i](texture);
+          } catch (_eDone) {}
+        }
+      }
+      function loadTile(tx, ty, fallback) {
+        var img = new Image();
+        try {
+          img.crossOrigin = "anonymous";
+        } catch (_eC) {}
+        img.onload = function () {
+          try {
+            srcCtx.drawImage(img, tx * tileSize, ty * tileSize, tileSize, tileSize);
+          } catch (_eD) {}
+          done();
+        };
+        img.onerror = function () {
+          if (kind === "ice" && !fallback) {
+            try {
+              loadTile(tx, ty, true);
+            } catch (_eF) {
+              done();
+            }
+            return;
+          }
+          done();
+        };
+        img.src = rmEarthGlobeOverlayTileUrl(kind, z, tx, ty, fallback);
+      }
+      for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) loadTile(x, y, false);
+      return texture;
+    }
+    var __rmEarthGlobeCountriesTexture = null;
+    function rmEarthGlobeMakeCountriesTexture() {
+      if (__rmEarthGlobeCountriesTexture) return __rmEarthGlobeCountriesTexture;
+      var features =
+        typeof json_countries !== "undefined" && json_countries && json_countries.features
+          ? json_countries.features
+          : [];
+      /* Earth data is lazy-loaded. Never cache an empty transparent texture before
+   countries.js is ready, otherwise the blank globe stays completely black. */
+      if (!features.length) return null;
+      var w = 4096;
+      var h = 2048;
+      var canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      var ctx = canvas.getContext("2d");
+      ctx.clearRect(0, 0, w, h);
+      ctx.strokeStyle = "rgba(95,95,95,0.95)";
+      ctx.lineWidth = 1.6;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      function xOf(lon) {
+        return ((Number(lon) + 180) / 360) * w;
+      }
+      function yOf(lat) {
+        return ((90 - Number(lat)) / 180) * h;
+      }
+      function drawRing(ring) {
+        if (!ring || ring.length < 2) return;
+        ctx.beginPath();
+        var started = false;
+        var prevX = 0;
+        for (var i = 0; i < ring.length; i++) {
+          var p = ring[i] || [];
+          var x = xOf(p[0]);
+          var y = yOf(p[1]);
+          if (!started || Math.abs(x - prevX) > w * 0.5) {
+            if (started) ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+            started = true;
+          } else {
+            ctx.lineTo(x, y);
+          }
+          prevX = x;
+        }
+        ctx.stroke();
+      }
+      function drawPoly(poly) {
+        if (!poly || !poly.length) return;
+        for (var r = 0; r < poly.length; r++) drawRing(poly[r]);
+      }
+      try {
+        for (var f = 0; f < features.length; f++) {
+          var geom = (features[f] || {}).geometry || {};
+          if (geom.type === "Polygon") drawPoly(geom.coordinates);
+          else if (geom.type === "MultiPolygon") {
+            var polys = geom.coordinates || [];
+            for (var p0 = 0; p0 < polys.length; p0++) drawPoly(polys[p0]);
+          }
+        }
+      } catch (_eDraw) {}
+      var texture = new THREE.CanvasTexture(canvas);
+      try {
+        texture.colorSpace = THREE.SRGBColorSpace || texture.colorSpace;
+      } catch (_eCS) {}
+      texture.anisotropy = 16;
+      texture.generateMipmaps = true;
+      texture.minFilter = THREE.LinearMipmapLinearFilter;
+      texture.magFilter = THREE.LinearFilter;
+      texture.needsUpdate = true;
+      __rmEarthGlobeCountriesTexture = texture;
+      return texture;
+    }
+    function earthGlobeLighting(){return{night:!!document.querySelector('.rm-day-night-row input')?.checked,clouds:!!document.querySelector('.rm-clouds-row input')?.checked};}
+    function applyEarthGlobeLighting(state){if(!state)return;[['.rm-day-night-row input',state.night],['.rm-clouds-row input',state.clouds]].forEach(function(pair){var el=document.querySelector(pair[0]);if(el&&el.checked!==!!pair[1]){el.checked=!!pair[1];el.dispatchEvent(new Event('change',{bubbles:true}));}});}
+    var EarthGlobeLayer = RMCore.Layer.extend({
+      onAdd: function (map) {
+        this._map = map;
+        this._container = RMCore.DomUtil.create("div", "rm-earth-globe-layer");
+        map.getContainer().appendChild(this._container);
+        RMCore.DomEvent.disableClickPropagation(this._container);
+        RMCore.DomEvent.disableScrollPropagation(this._container);
+        this._renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+        try { window.__rmEarthGlobeMaxTextureSize = this._renderer.capabilities.maxTextureSize || 4096; } catch (_eTextureLimit) {}
+        this._renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        this._renderer.setClearColor(0x071a2b, 1);
+        this._container.appendChild(this._renderer.domElement);
+        this._scene = new THREE.Scene();
+        this._camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
+        this._camera.position.set(0, 0, 3.1);
+        this._group = new THREE.Group();
+        this._scene.add(this._group);
+        var geom = new THREE.SphereGeometry(1, 256, 192);
+        this._baseKey = rmEarthGlobeCurrentBaseKey();
+        this._textureZoom = rmEarthGlobeSourceZoomFor(this._baseKey, rmEarthGlobeCameraToUrlZoom(this._zoom));
+        this._pendingTextureTimer = 0;
+        var tex = rmEarthGlobeMakeTexture(this._baseKey, this._textureZoom);
+        var sphere = new THREE.Mesh(geom, new THREE.MeshBasicMaterial({ map: tex, side: THREE.FrontSide }));
+        this._sphereMaterial = sphere.material;
+        this._group.add(sphere);
+        var back = new THREE.Mesh(
+          geom,
+          new THREE.MeshBasicMaterial({
+            map: tex,
+            transparent: true,
+            opacity: 0.16,
+            side: THREE.BackSide,
+            depthWrite: false,
+          }),
+        );
+        this._backMaterial = back.material;
+        this._group.add(back);
+        var ice = new THREE.Mesh(
+          geom,
+          new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, side: THREE.FrontSide, depthWrite: false }),
+        );
+        ice.scale.setScalar(1.002);
+        this._iceMaterial = ice.material;
+        this._group.add(ice);
+        var labels = new THREE.Mesh(
+          geom,
+          new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, side: THREE.FrontSide, depthWrite: false }),
+        );
+        labels.scale.setScalar(1.004);
+        this._labelsMaterial = labels.material;
+        this._group.add(labels);
+        var countries = new THREE.Mesh(
+          geom,
+          new THREE.MeshBasicMaterial({
+            map: rmEarthGlobeMakeCountriesTexture(),
+            transparent: true,
+            opacity: this._baseKey === "blank" ? 1 : 0,
+            side: THREE.FrontSide,
+            depthWrite: false,
+          }),
+        );
+        countries.scale.setScalar(1.006);
+        this._countriesMaterial = countries.material;
+        this._countriesVisible = false;
+        this._group.add(countries);
+        this._rotX = -0.18;
+        this._rotY = -0.45;
+        this._zoom = 3.1;
+        this._lastUrlSync = 0;
+        var savedEarthView=window.__rmEarth3DState;
+        if(savedEarthView){this._rotX=savedEarthView.rotX;this._rotY=savedEarthView.rotY;this._zoom=savedEarthView.zoom;applyEarthGlobeLighting(savedEarthView.lighting);}
+        else this._readUrlState();
+        this._drag = null;
+        this._dragMoved = false;
+        this._bindEvents();
+        this._resize();
+        map.on("resize", this._resize, this);
+        this._animate();
+      },
+      onRemove: function (map) {
+        window.__rmEarth3DState={rotX:this._rotX,rotY:this._rotY,zoom:this._zoom,lighting:earthGlobeLighting()};
+        if(!window.__rmEarth2DState)window.__rmEarth2DState={lng:0,lat:0,zoom:3,lighting:{night:false,clouds:false}};
+        try {
+          map.off("resize", this._resize, this);
+        } catch (_e0) {}
+        try {
+          cancelAnimationFrame(this._raf);
+        } catch (_e1) {}
+        try {
+          if (this._pendingTextureTimer) clearTimeout(this._pendingTextureTimer);
+        } catch (_e1b) {}
+        try {
+          this._unbindEvents();
+        } catch (_e2) {}
+        try {
+          if (this._renderer) this._renderer.dispose();
+        } catch (_e3) {}
+        try {
+          if (this._container && this._container.parentNode) this._container.parentNode.removeChild(this._container);
+        } catch (_e4) {}
+        this._container = null;
+      },
+      setBase: function (key) {
+        try {
+          key = rmEarthGlobeNormBaseKey(key);
+          this._baseKey = key;
+          this._textureZoom = 0;
+          this._syncCountriesMaterialVisibility();
+          this._applyTextureForView(true);
+        } catch (_e) {}
+      },
+      setLabelsVisible: function (on) {
+        try {
+          this._labelsVisible = !!on;
+          if (!this._labelsMaterial) return;
+          this._labelsMaterial.opacity = this._labelsVisible ? 1 : 0;
+          this._labelsMaterial.needsUpdate = true;
+          if (this._labelsVisible) this._applyOverlayTexture("labels", true);
+        } catch (_e) {}
+      },
+      setIceVisible: function (on) {
+        try {
+          this._iceVisible = !!on;
+          if (!this._iceMaterial) return;
+          this._iceMaterial.opacity = this._iceVisible ? 1 : 0;
+          this._iceMaterial.needsUpdate = true;
+          if (this._iceVisible) this._applyOverlayTexture("ice", true);
+        } catch (_e) {}
+      },
+      setCountriesVisible: function (on) {
+        try {
+          this._countriesVisible = !!on;
+          this._syncCountriesMaterialVisibility();
+        } catch (_e) {}
+      },
+      setThematicOverlayVisible: function (on) {
+        try {
+          this._thematicOverlayVisible = !!on;
+          this._syncCountriesMaterialVisibility();
+        } catch (_e) {}
+      },
+      _syncCountriesMaterialVisibility: function () {
+        try {
+          if (!this._countriesMaterial) return;
+          /* Match Mercator: the tiles/countries-style outline is the empty-state
+   background of the first black basemap only. */
+          this._countriesMaterial.opacity = this._thematicOverlayVisible
+            ? 0
+            : this._countriesVisible || this._baseKey === "blank"
+              ? 1
+              : 0;
+          if (this._countriesVisible && !this._countriesMaterial.map) {
+            var countriesTexture = rmEarthGlobeMakeCountriesTexture();
+            if (countriesTexture) {
+              this._countriesMaterial.map = countriesTexture;
+              this._countriesTextureTries = 0;
+            } else if (!this._countriesTextureTimer && (this._countriesTextureTries || 0) < 100) {
+              var self = this;
+              this._countriesTextureTries = (this._countriesTextureTries || 0) + 1;
+              this._countriesTextureTimer = setTimeout(function () {
+                self._countriesTextureTimer = 0;
+                self._syncCountriesMaterialVisibility();
+              }, 100);
+            }
+          }
+          this._countriesMaterial.needsUpdate = true;
+        } catch (_e) {}
+      },
+      _applyOverlayTexture: function (kind, immediate) {
+        try {
+          var material = kind === "labels" ? this._labelsMaterial : kind === "ice" ? this._iceMaterial : null;
+          if (!material) return;
+          var viewZoom = rmEarthGlobeCameraToUrlZoom(this._zoom);
+          var sourceZoom = kind === "ice" ? (viewZoom >= 8 ? 5 : 4) : viewZoom >= 8 ? 4 : 3;
+          var tex = rmEarthGlobeMakeOverlayTexture(kind, sourceZoom, function (readyTex) {
+            try {
+              material.map = readyTex;
+              material.needsUpdate = true;
+            } catch (_eCb) {}
+          });
+          material.map = tex;
+          material.needsUpdate = true;
+        } catch (_e) {}
+      },
+      _applyTextureForView: function (immediate) {
+        try {
+          if (!this._sphereMaterial || !this._backMaterial) return;
+          var self = this;
+          var viewZoom = rmEarthGlobeCameraToUrlZoom(this._zoom);
+          var sourceZoom = rmEarthGlobeSourceZoomFor(this._baseKey, viewZoom);
+          if (this._textureZoom === sourceZoom && this._sphereMaterial.map) return;
+          function run() {
+            try {
+              self._pendingTextureTimer = 0;
+              var wantedBase = self._baseKey;
+              var wantedZoom = sourceZoom;
+              var tex = rmEarthGlobeMakeTexture(wantedBase, wantedZoom, function (readyTex) {
+                try {
+                  if (self._baseKey !== wantedBase) return;
+                  if (rmEarthGlobeSourceZoomFor(self._baseKey, rmEarthGlobeCameraToUrlZoom(self._zoom)) !== wantedZoom)
+                    return;
+                  self._textureZoom = wantedZoom;
+                  self._sphereMaterial.map = readyTex;
+                  self._sphereMaterial.needsUpdate = true;
+                  self._backMaterial.map = readyTex;
+                  self._backMaterial.needsUpdate = true;
+                } catch (_eCb) {}
+              });
+              self._textureZoom = wantedZoom;
+              self._sphereMaterial.map = tex;
+              self._sphereMaterial.needsUpdate = true;
+              self._backMaterial.map = tex;
+              self._backMaterial.needsUpdate = true;
+            } catch (_eRun) {}
+          }
+          if (this._pendingTextureTimer) clearTimeout(this._pendingTextureTimer);
+          this._pendingTextureTimer = setTimeout(run, immediate ? 0 : 450);
+        } catch (_e) {}
+      },
+      _readUrlState: function () {
+        try {
+          var sp = new URLSearchParams(location.search || "");
+          var lat = Number(sp.get("lat"));
+          var lng = Number(sp.get("lng"));
+          var z = Number(sp.get("z"));
+          if (isFinite(lng)) this._rotY = (-lng * Math.PI) / 180;
+          if (isFinite(lat)) this._rotX = (lat * Math.PI) / 180;
+          if (isFinite(z)) this._zoom = rmEarthGlobeUrlZoomToCamera(z);
+        } catch (_e) {}
+      },
+      setViewLatLng: function (lat, lng, z, writeUrl) {
+        try {
+          lat = Number(lat);
+          lng = Number(lng);
+          z = Number(z);
+          if (isFinite(lng)) this._rotY = (-lng * Math.PI) / 180;
+          if (isFinite(lat)) this._rotX = Math.max(-1.35, Math.min(1.35, (lat * Math.PI) / 180));
+          if (isFinite(z)) this._zoom = rmEarthGlobeUrlZoomToCamera(z);
+          if (writeUrl !== false) this._syncUrl(true);
+          try {
+            this._applyTextureForView(true);
+          } catch (_eT) {}
+        } catch (_e) {}
+      },
+      _syncUrl: function (force) {
+        try {
+          var now = Date.now();
+          if (!force && now - this._lastUrlSync < 120) return;
+          this._lastUrlSync = now;
+          var sp = new URLSearchParams(location.search || "");
+          var lng = (-this._rotY * 180) / Math.PI;
+          while (lng > 180) lng -= 360;
+          while (lng < -180) lng += 360;
+          var lat = Math.max(-78, Math.min(78, (this._rotX * 180) / Math.PI));
+          sp.set("lng", String(Math.round(lng * 100000) / 100000));
+          sp.set("lat", String(Math.round(lat * 100000) / 100000));
+          sp.set("z", String(rmEarthGlobeCameraToUrlZoom(this._zoom)));
+          var ids = String(sp.get("v") || "")
+            .split("-")
+            .map(function (s) {
+              return String(s).trim();
+            })
+            .filter(Boolean);
+          ids = ids.filter(function (id, idx) {
+            return (
+              id !== "1" &&
+              id !== "2" &&
+              id !== "3" &&
+              id !== "4" &&
+              id !== "5" &&
+              id !== "6" &&
+              id !== "7" &&
+              id !== "8" &&
+              ids.indexOf(id) === idx
+            );
+          });
+          ids.unshift(rmEarthGlobeBaseId(this._baseKey || rmEarthGlobeCurrentBaseKey()));
+          ids.unshift("8");
+          sp.set("v", ids.join("-"));
+          var qs = typeof rmQsWithLb === "function" ? rmQsWithLb(sp) : sp.toString();
+          history.replaceState(null, "", location.pathname + (qs ? "?" + qs : "") + (location.hash || ""));
+        } catch (_e) {}
+      },
+      _bindEvents: function () {
+        var self = this;
+        this._onDown = function (ev) {
+          self._drag = { x: ev.clientX, y: ev.clientY, rx: self._rotX, ry: self._rotY };
+          self._dragMoved = false;
+          ev.preventDefault();
+        };
+        this._onMove = function (ev) {
+          if (!self._drag) return;
+          if (Math.abs(ev.clientX - self._drag.x) + Math.abs(ev.clientY - self._drag.y) > 4) self._dragMoved = true;
+          self._rotY = self._drag.ry + (ev.clientX - self._drag.x) * 0.006;
+          self._rotX = Math.max(-1.35, Math.min(1.35, self._drag.rx + (ev.clientY - self._drag.y) * 0.006));
+          self._syncUrl(false);
+        };
+        this._onUp = function () {
+          if (self._drag) self._syncUrl(true);
+          self._drag = null;
+          try {
+            self._applyTextureForView(false);
+          } catch (_eT) {}
+        };
+        this._onWheel = function (ev) {
+          self._zoom = Math.max(0.95, Math.min(5.2, self._zoom + (ev.deltaY > 0 ? 0.18 : -0.18)));
+          self._syncUrl(false);
+          try {
+            self._applyTextureForView(false);
+          } catch (_eT) {}
+          try {
+            if (self._labelsVisible) self._applyOverlayTexture("labels", false);
+          } catch (_eL) {}
+          try {
+            if (self._iceVisible) self._applyOverlayTexture("ice", false);
+          } catch (_eI) {}
+          ev.preventDefault();
+        };
+        this._container.addEventListener("pointerdown", this._onDown);
+        window.addEventListener("pointermove", this._onMove);
+        window.addEventListener("pointerup", this._onUp);
+        this._container.addEventListener("wheel", this._onWheel, { passive: false });
+      },
+      _unbindEvents: function () {
+        if (!this._container) return;
+        this._container.removeEventListener("pointerdown", this._onDown);
+        window.removeEventListener("pointermove", this._onMove);
+        window.removeEventListener("pointerup", this._onUp);
+        this._container.removeEventListener("wheel", this._onWheel);
+      },
+      _resize: function () {
+        try {
+          if (!this._container || !this._renderer || !this._camera) return;
+          var w = this._container.clientWidth || 1;
+          var h = this._container.clientHeight || 1;
+          this._renderer.setSize(w, h, false);
+          this._camera.aspect = w / h;
+          this._camera.updateProjectionMatrix();
+        } catch (_e) {}
+      },
+      _animate: function () {
+        var self = this;
+        self._raf = requestAnimationFrame(function () {
+          self._animate();
+        });
+        try {
+          this._camera.position.z = this._zoom;
+          this._group.rotation.x = this._rotX;
+          this._group.rotation.y = this._rotY;
+          this._renderer.render(this._scene, this._camera);
+        } catch (_e) {}
+      },
+    });
+    try {
+      window.rmEarthGlobeNormBaseKey = rmEarthGlobeNormBaseKey;
+      window.rmEarthGlobeSourceZoomFor = rmEarthGlobeSourceZoomFor;
+      window.rmEarthGlobeMakeTexture = rmEarthGlobeMakeTexture;
+    } catch (_eExposeBaseTexture) {}
+    window.layer_earth_globe = new EarthGlobeLayer();
+    try {
+      window.rmEarthGlobeSetBase = function (key) {
+        try {
+          if (window.layer_earth_globe && typeof window.layer_earth_globe.setBase === "function")
+            window.layer_earth_globe.setBase(key);
+        } catch (_e) {}
+      };
+    } catch (_eSet) {}
+    try {
+      layer_earth_globe = window.layer_earth_globe;
+    } catch (_eL) {}
+    return window.layer_earth_globe;
+  } catch (_e) {}
+  return null;
+}
+try {
+  window.rmInit_earth_globe = rmInit_earth_globe;
+  window.layer_earth_globe = layer_earth_globe;
+} catch (_e) {}
+try {
+  rmInit_earth_globe();
+  if (window.layer_countries_globe && typeof window.layer_countries_globe.setBaseKey === "function") {
+    window.layer_countries_globe.setBaseKey(window.__rmCountriesBaseKey || "physical");
+  }
+} catch (_eInitEarthGlobeBaseLoader) {}
+try {
+  if (!window.__rmEarthPhysicalZoomHooked && window.map && window.map.on) {
+    window.__rmEarthPhysicalZoomHooked = true;
+    window.map.on("zoomend", function () {
+      try {
+        if (typeof window.rmEarthPhysicalZoomUpdate === "function")
+          window.rmEarthPhysicalZoomUpdate(window.map.getZoom());
+      } catch (_eZ) {}
+    });
+  }
+} catch (_eH) {}
+try {
+  if (typeof window.rmGetEarthBaseKey !== "function") {
+    window.rmGetEarthBaseKey = function () {
+      try {
+        var k = String(window.__rmEarthBaseKey || __rmEarthBaseKey || "physical").toLowerCase();
+        if (k !== "photo" && k !== "osm" && k !== "night" && k !== "dark" && k !== "topo" && k !== "blank" && k !== "rail" && k !== "hot" && k !== "weather" && k !== "openfreemap" && k !== "macrostrat" && k !== "openinframap" && k !== "soilgrids" && k !== "koppen")
+          k = "physical";
+        return k;
+      } catch (_e) {
+        return "physical";
+      }
+    };
+  }
+} catch (_eG) {}
+
+/* Rawmaps globe and universe integration: formerly index.patches.js. */
+/* Keep popup-arrow navigation inside Earth/Moon/Mars globe renderers. */
+(function () {
+  function featureId(feature) {
+    try {
+      var p = feature && feature.properties ? feature.properties : {};
+      return String(p.id != null ? p.id : p.seq != null ? p.seq : p.s_id != null ? p.s_id : "").trim();
+    } catch (e) {
+      return "";
+    }
+  }
+  function globeFeatures(layer, fallback) {
+    var out = [],
+      seen = {};
+    try {
+      (layer && layer._markers ? layer._markers : []).forEach(function (marker) {
+        var feature = marker && marker.__rmFeature;
+        var id = featureId(feature);
+        if (feature && id && !seen[id]) {
+          seen[id] = 1;
+          out.push(feature);
+        }
+      });
+    } catch (e) {}
+    if (!out.length) {
+      try {
+        var features = fallback && fallback.features ? fallback.features : [];
+        features.forEach(function (feature) {
+          var id = featureId(feature);
+          if (id && !seen[id]) {
+            seen[id] = 1;
+            out.push(feature);
+          }
+        });
+      } catch (e) {}
+    }
+    out.sort(function (a, b) {
+      var ap = a && a.properties ? a.properties : {},
+        bp = b && b.properties ? b.properties : {};
+      var ad = Date.parse(ap.date || "") || Number(ap.year) || 0;
+      var bd = Date.parse(bp.date || "") || Number(bp.year) || 0;
+      return ad - bd;
+    });
+    return out;
+  }
+  function openSpaceGlobeFeature(layer, feature) {
+    try {
+      if (!layer || !feature || typeof layer._showFeaturePopup !== "function") return false;
+      var center = layer._featureCenter ? layer._featureCenter(feature) : null;
+      if (!center) return false;
+      layer._rotY = (-Number(center.lng || 0) * Math.PI) / 180;
+      layer._rotX = Math.max(-1.35, Math.min(1.35, (Number(center.lat || 0) * Math.PI) / 180));
+      if (layer._group) {
+        layer._group.rotation.x = layer._rotX;
+        layer._group.rotation.y = layer._rotY;
+        if (layer._group.updateMatrixWorld) layer._group.updateMatrixWorld(true);
+      }
+      if (layer._camera && layer._camera.updateMatrixWorld) layer._camera.updateMatrixWorld(true);
+      try {
+        if (layer._syncUrl) layer._syncUrl(false);
+      } catch (e) {}
+      return layer._showFeaturePopup(feature);
+    } catch (e) {
+      return false;
+    }
+  }
+  function navigateSpaceGlobe(space, id, dir) {
+    var isMoon = space === "moon";
+    var selector = isMoon ? ".rm-moon-globe-popup" : ".rm-mars-globe-popup";
+    if (!document.querySelector(selector)) return false;
+    var layer = isMoon ? window.layer_moon_globe : window.layer_mars_globe;
+    if (!layer || !window.map || !map.hasLayer || !map.hasLayer(layer)) return false;
+    var data = isMoon ? window.json_moon : window.json_mars;
+    var features = globeFeatures(layer, data);
+    if (!features.length) return false;
+    var index = -1;
+    for (var i = 0; i < features.length; i++)
+      if (featureId(features[i]) === String(id)) {
+        index = i;
+        break;
+      }
+    if (index < 0) return false;
+    var next = features[(index + (dir < 0 ? -1 : 1) + features.length) % features.length];
+    return openSpaceGlobeFeature(layer, next);
+  }
+  var originalSpaceNav = window.rmSpacePopupNav;
+  window.rmSpacePopupNav = function (space, id, dir) {
+    space = String(space || "").toLowerCase();
+    if ((space === "moon" || space === "mars") && navigateSpaceGlobe(space, String(id || ""), dir)) return;
+    if (originalSpaceNav) return originalSpaceNav.apply(this, arguments);
+  };
+  var originalCountriesNav = window.rmCountriesPopupNav;
+  window.rmCountriesPopupNav = function (id, dir) {
+    try {
+      var popup = document.querySelector(
+        ".rm-countries-globe-popup:not(.rm-moon-globe-popup):not(.rm-mars-globe-popup)",
+      );
+      var layer = window.layer_countries_globe;
+      // Capital navigation (city-* IDs) — _openCapitalPopupForFeature uses wrong rotation formula, fix after
+      if (
+        popup &&
+        layer &&
+        String(id || "").indexOf("city-") === 0 &&
+        document.querySelector(".rm-countries-globe-capital-popup") &&
+        layer._openCapitalPopupForFeature &&
+        typeof json_cities !== "undefined" &&
+        json_cities &&
+        json_cities.features
+      ) {
+        var cFeats = json_cities.features,
+          cNav = [],
+          ci,
+          cp,
+          cid;
+        for (ci = 0; ci < cFeats.length; ci++) {
+          cp = cFeats[ci] && cFeats[ci].properties ? cFeats[ci].properties : {};
+          cid = String(cp.id || cp.name || "").trim();
+          if (cid) cNav.push({ id: cid, name: String(cp.name || ""), feature: cFeats[ci] });
+        }
+        cNav.sort(function (a, b) {
+          var an = a.name.toLowerCase(),
+            bn = b.name.toLowerCase();
+          return an < bn ? -1 : an > bn ? 1 : 0;
+        });
+        var cIdx = -1;
+        for (ci = 0; ci < cNav.length; ci++) {
+          if (cNav[ci].id === String(id || "")) {
+            cIdx = ci;
+            break;
+          }
+        }
+        if (cIdx >= 0 && cNav.length) {
+          var nxt = cNav[(cIdx + (dir < 0 ? -1 : 1) + cNav.length) % cNav.length];
+          if (nxt && nxt.feature) {
+            var coords =
+              nxt.feature.geometry && nxt.feature.geometry.coordinates ? nxt.feature.geometry.coordinates : [];
+            var cLon = Number(coords[0]) || 0,
+              cLat = Number(coords[1]) || 0;
+            layer._openCapitalPopupForFeature(nxt.feature);
+            // _openCapitalPopupForFeature sets _rotY=-lon*π/180 (no -π/2 offset); fix to match countries/flags/coats formula
+            layer._rotY = -Math.PI / 2 - (cLon * Math.PI) / 180;
+            layer._rotX = Math.max(-1.35, Math.min(1.35, (cLat * Math.PI) / 180));
+            if (layer._group) {
+              layer._group.rotation.x = layer._rotX;
+              layer._group.rotation.y = layer._rotY;
+              if (layer._group.updateMatrixWorld) layer._group.updateMatrixWorld(true);
+            }
+            return;
+          }
+        }
+      }
+      if (
+        popup &&
+        layer &&
+        window.map &&
+        map.hasLayer &&
+        map.hasLayer(layer) &&
+        layer.collectNavItems &&
+        layer.findFeatureById
+      ) {
+        var items = layer.collectNavItems("img") || [],
+          index = -1;
+        for (var i = 0; i < items.length; i++)
+          if (String((items[i] && items[i].id) || "") === String(id || "")) {
+            index = i;
+            break;
+          }
+        if (index >= 0 && items.length) {
+          var nextId = String(items[(index + (dir < 0 ? -1 : 1) + items.length) % items.length].id || "");
+          var feature = layer.findFeatureById(nextId);
+          if (feature) {
+            var center = layer._featureCenter ? layer._featureCenter(feature) : null;
+            if (center) {
+              layer._rotY = -Math.PI / 2 - (Number(center.lon || 0) * Math.PI) / 180;
+              layer._rotX = Math.max(-1.35, Math.min(1.35, (Number(center.lat || 0) * Math.PI) / 180));
+              if (layer._group) {
+                layer._group.rotation.x = layer._rotX;
+                layer._group.rotation.y = layer._rotY;
+                layer._group.updateMatrixWorld && layer._group.updateMatrixWorld(true);
+              }
+            }
+            if (layer._iconMode && layer._openIconPopupForFeature) layer._openIconPopupForFeature(feature);
+            else if (layer._openFeaturePopup) layer._openFeaturePopup(feature, {});
+            return;
+          }
+        }
+      }
+    } catch (e) {}
+    if (originalCountriesNav) return originalCountriesNav.apply(this, arguments);
+  };
+})();
+
+/* Keep the Earth globe detail in step with photo/flag/coat lightbox arrows. */
+window.rmOpenEarthGlobeDetail = function (requested) {
+  try {
+    if (!window.map || !map.hasLayer) return false;
+    var popup = document.querySelector(".rm-countries-globe-popup:not(.rm-moon-globe-popup):not(.rm-mars-globe-popup)");
+    if (!popup) return false;
+    var eez = popup.classList.contains("rm-countries-globe-eez-popup");
+    var activeLayer = null;
+    [window.layer_countries_globe, window.layer_eez_globe].forEach(function (layer) {
+      if (!activeLayer && layer && layer._container && map.hasLayer(layer) && layer._container.contains(popup))
+        activeLayer = layer;
+    });
+    if (!activeLayer) return false;
+    eez = !!activeLayer._isEez;
+    var raw = String(requested == null ? "" : requested).trim();
+    if (!raw) return false;
+    var key = raw.replace(/^(?:country|eez|city)-/i, "");
+    if (/^(?:city-)/i.test(raw) || popup.classList.contains("rm-countries-globe-capital-popup")) {
+      var cityKey = raw.replace(/^city-/i, "");
+      var cities = typeof json_cities !== "undefined" && json_cities && json_cities.features ? json_cities.features : [];
+      var city = null;
+      for (var ci = 0; ci < cities.length && !city; ci++) {
+        var cp = cities[ci] && cities[ci].properties ? cities[ci].properties : {};
+        var cityIds = [cp.id, cp.name].map(function (v) { return String(v == null ? "" : v).trim().toLowerCase(); });
+        if (cityIds.indexOf(cityKey.toLowerCase()) !== -1 || cityIds.indexOf(raw.toLowerCase()) !== -1) city = cities[ci];
+      }
+      return !!(city && activeLayer._capitalsVisible && activeLayer._openCapitalPopupForFeature && activeLayer._openCapitalPopupForFeature(city, false));
+    }
+    var feature = activeLayer.findFeatureById && activeLayer.findFeatureById(key);
+    if (!feature && activeLayer._sourceData && activeLayer._sourceData.features) {
+      var norm = key.toLowerCase();
+      for (var i = 0; i < activeLayer._sourceData.features.length && !feature; i++) {
+        var p = activeLayer._sourceData.features[i] && activeLayer._sourceData.features[i].properties || {};
+        var ids = [p.id, p.s_id, p.code2, p.iso2, p.iso_a2, p.code, p.name].map(function (v) { return String(v == null ? "" : v).trim().toLowerCase(); });
+        if (ids.indexOf(norm) !== -1) feature = activeLayer._sourceData.features[i];
+      }
+    }
+    if (!feature) return false;
+    if (activeLayer._iconMode && activeLayer._openIconPopupForFeature)
+      return !!activeLayer._openIconPopupForFeature(feature);
+    if (activeLayer.openFeaturePopupById) return !!activeLayer.openFeaturePopupById(key);
+    return !!(activeLayer._openFeaturePopup && activeLayer._openFeaturePopup(feature, {}));
+  } catch (_eEarthGlobeDetail) {
+    return false;
+  }
+};
+
+/* Keep popup controls from initiating a Moon/Mars globe drag. */
+(function(){
+ function patchLayer(layer,kind){
+  try{
+   if(!layer||layer.__rmMobileSpacePopupPatched||typeof layer._showFeaturePopup!=="function")return;
+   if(layer._container&&typeof layer._onDown==="function"){
+    var oldDown=layer._onDown;
+    layer._onDown=function(ev){try{var target=ev&&ev.target,selector=kind==="moon"?".rm-moon-globe-popup":".rm-mars-globe-popup";if(target&&target.closest&&target.closest(selector))return;}catch(e){}return oldDown.apply(this,arguments);};
+    try{layer._container.removeEventListener("pointerdown",oldDown);layer._container.addEventListener("pointerdown",layer._onDown);}catch(e){}
+   }
+   layer.__rmMobileSpacePopupPatched=true;
+  }catch(e){}
+ }
+ function install(){patchLayer(window.layer_moon_globe,"moon");patchLayer(window.layer_mars_globe,"mars");}
+ install();try{if(window.map&&map.on)map.on("layeradd",install);}catch(e){}document.addEventListener("pointerdown",install,true);
+})();
+(function () {
+ var pending=false;
+ function declutter() {
+   pending=false;
+   if(typeof map==='undefined'||!window.layer_capitals||!map.hasLayer(window.layer_capitals))return;
+   var boxes=[], size=map.getSize();
+   window.layer_capitals.eachLayer(function(marker){
+     var label=marker.__rmLabel, el=label&&label.getElement();
+     if(!el)return;
+     el.style.display='block';
+     var p=map.latLngToContainerPoint(marker.getLatLng()), w=el.offsetWidth||70;
+     var b={l:p.x+12,r:p.x+12+w,t:p.y-8,b:p.y+8};
+     var hide=b.l<0||b.r>size.x||b.t<0||b.b>size.y||boxes.some(function(o){return b.l<o.r&&b.r>o.l&&b.t<o.b&&b.b>o.t;});
+     el.style.display=hide?'none':'block'; if(!hide)boxes.push(b);
+   });
+ }
+ function schedule(){if(!pending){pending=true;requestAnimationFrame(declutter);}}
+ if(typeof map!=='undefined')map.on('moveend zoomend resize layeradd',schedule);
+})();
+
+
+
+/* Source credit belongs to the rendered globe, like the 2D overlay. */
+(function(){
+ var init=window.rmInit_countries_globe;
+ function patch(layer){if(!layer||layer.__rmCreditPatched)return layer;layer.__rmCreditPatched=true;layer.getAttribution=function(){return (this._isEez?'VLIZ (MarineRegions.org)':'Natural Earth')+' | <a href="/credits.html">©</a>';};return layer;}
+ if(typeof init==='function')window.rmInit_countries_globe=function(){var result=init.apply(this,arguments);patch(window.layer_countries_globe);patch(window.layer_eez_globe);return result;};
+ var initEez=window.rmInit_eez_globe;if(typeof initEez==="function")window.rmInit_eez_globe=function(){return patch(initEez.apply(this,arguments));};
+ patch(window.layer_countries_globe);patch(window.layer_eez_globe);
+})();
+
+/* Stop globe RAF work while this page is in a background tab, then draw the
+   active globe immediately when it becomes visible again. */
+(function () {
+  if (window.__rmGlobeVisibilityHooked) return;
+  window.__rmGlobeVisibilityHooked = true;
+  var names = ["layer_countries_globe", "layer_eez_globe", "layer_earth_globe", "layer_moon_globe", "layer_mars_globe"];
+  document.addEventListener("visibilitychange", function () {
+    var hidden = !!document.hidden;
+    names.forEach(function (name) {
+      var layer = window[name];
+      if (!layer) return;
+      if (hidden) {
+        if (layer._raf) cancelAnimationFrame(layer._raf);
+        layer._raf = 0;
+        return;
+      }
+      if (!layer._container || !layer._container.isConnected || !layer._renderer || typeof layer._animate !== "function") return;
+      if (layer._raf) cancelAnimationFrame(layer._raf);
+      layer._raf = 0;
+      layer._lastRenderAt = 0;
+      layer.__rm3dRenderState = null;
+      layer.__rm3dLastRenderAt = 0;
+      layer._animate();
+    });
+  });
+})();
+
+
+

@@ -1,0 +1,74 @@
+/* Adjustable eastward Earth rotation, persisted separately from v= layer IDs. */
+(function () {
+ 'use strict';
+ var map=window.map;if(!map||!window.RMCore)return;
+ var enabled=false,speed=200,last=performance.now(),nextId=0;
+ var rate=2*Math.PI/(86164.0905*1000);
+ function readState(){
+  var params=new URLSearchParams(location.search||''),raw=parseInt(params.get('earthRotationSpeed'),10);
+  enabled=params.get('earthRotation')==='1';
+  speed=isFinite(raw)?Math.max(1,Math.min(2000,raw)):200;
+ }
+ function writeState(){
+  var params=new URLSearchParams(location.search||'');
+  if(enabled)params.set('earthRotation','1');else params.delete('earthRotation');
+  if(speed===200)params.delete('earthRotationSpeed');else params.set('earthRotationSpeed',String(speed));
+  var query=params.toString(),next=location.pathname+(query?'?'+query:'')+(location.hash||'');
+  if(next!==location.pathname+location.search+(location.hash||''))history.replaceState(history.state,'',next);
+ }
+ readState();
+ function globes(){
+  if(!/^\/(earth|countries|eez|flags|coats)(\/|$)/.test(location.pathname)&&location.pathname!=='/')return [];
+  return [window.layer_countries_globe,window.layer_eez_globe,window.layer_earth_globe].filter(function(g,i,a){return g&&a.indexOf(g)===i&&map.hasLayer(g)&&g._group;});
+ }
+ function controls(){
+  if(document.hidden)return;
+  // Projection intent stays stable while Countries/EEZ swap their scene layers.
+  var visible=!!(window.rmEarthGlobeOptions&&window.rmEarthGlobeOptions.isGlobe());
+  document.querySelectorAll('.rm-clouds-row').forEach(function(cloud){
+   var row=cloud.parentNode.querySelector('.rm-rotation-row');
+   if(row&&!row.querySelector('.rm-rotation-slider-tray')){row.remove();row=null;}
+   if(!row){
+    row=document.createElement('div');row.className='rm-rotation-row';
+    var label=document.createElement('label');label.textContent='Rotation';
+    var slider=document.createElement('input');slider.type='range';slider.min='1';slider.max='2000';slider.step='1';slider.value=String(Math.max(1,speed));slider.className='rm-rotation-speed';slider.setAttribute('aria-label','Rotation speed');
+    var valueBox=document.createElement('span');valueBox.className='rm-rotation-slider-value';
+    var value=document.createElement('input');value.type='text';value.inputMode='numeric';value.className='rm-rotation-value';value.setAttribute('aria-label','Rotation multiplier');value.setAttribute('maxlength','5');value.value=String(speed);
+    var times=document.createElement('span');times.textContent='×';valueBox.append(value,times);
+    var input=document.createElement('input');input.type='checkbox';input.className='rm-rotation-toggle';input.setAttribute('aria-label','Rotation');input.id='rm-rotation-'+(++nextId);label.htmlFor=input.id;
+    var tray=document.createElement('div');tray.className='rm-rotation-slider-tray';tray.setAttribute('aria-label','Rotation speed controls');tray.append(slider,valueBox);
+    row.append(label,input,tray);cloud.insertAdjacentElement('afterend',row);
+    RMCore.DomEvent.disableClickPropagation(row);RMCore.DomEvent.disableScrollPropagation(row);
+    input.addEventListener('change',function(){enabled=input.checked;writeState();last=performance.now();controls();});
+    slider.addEventListener('input',function(){tick();speed=Math.max(1,Math.min(2000,Number(slider.value)));writeState();controls();});
+    value.addEventListener('input',function(){if(!/^\d+$/.test(value.value))return;tick();speed=Math.max(1,Math.min(2000,Number(value.value)));writeState();controls();});
+    value.addEventListener('blur',function(){value.value=String(speed);controls();});
+    value.addEventListener('keydown',function(event){event.stopPropagation();if(event.key==='Enter')value.blur();});
+   }
+   row.hidden=!visible;row.style.display=visible?'contents':'none';
+   row.querySelector('.rm-rotation-toggle').checked=enabled;
+   var tray=row.querySelector('.rm-rotation-slider-tray');tray.classList.toggle('is-open',enabled);tray.setAttribute('aria-hidden',enabled?'false':'true');
+   row.querySelector('.rm-rotation-speed').min='1';
+   row.querySelector('.rm-rotation-speed').value=String(Math.max(1,speed));
+   row.querySelector('.rm-rotation-speed').setAttribute('aria-valuetext',speed+' times real speed');
+   var value=row.querySelector('.rm-rotation-value');
+   if(document.activeElement!==value)value.value=String(speed);
+   value.style.setProperty('width',Math.max(1,Math.min(5,value.value.length))+'ch','important');
+  });
+ }
+ function tick(){
+  var now=performance.now(),elapsed=now-last;last=now;
+  if(!enabled||document.hidden)return;
+  globes().forEach(function(g){
+   if(g._drag||!isFinite(g._rotY))return;
+   // Increasing the sphere's Y angle moves its surface west-to-east.
+   g._rotY+=speed*rate*elapsed;
+  });
+ }
+ var tickTimer=0,controlsTimer=0;
+ function stopTimers(){if(tickTimer)clearInterval(tickTimer);if(controlsTimer)clearInterval(controlsTimer);tickTimer=controlsTimer=0;}
+ function startTimers(){if(document.hidden)return;if(!tickTimer)tickTimer=setInterval(tick,50);if(!controlsTimer)controlsTimer=setInterval(controls,500);}
+ map.on('layeradd layerremove baselayerchange rmroute',controls);window.addEventListener('rm-earth-globe-options',controls);window.addEventListener('popstate',function(){readState();last=performance.now();controls();});
+ document.addEventListener('visibilitychange',function(){last=performance.now();if(document.hidden)stopTimers();else{startTimers();controls();}});
+ startTimers();controls();
+})();

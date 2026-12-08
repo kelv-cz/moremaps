@@ -1,0 +1,340 @@
+function rmLG() {
+  try {
+    return RMCore.layerGroup([]);
+  } catch (a) {
+    return RMCore.layerGroup([]);
+  }
+}
+function rmCountriesDataReady() {
+  try {
+    return !!(window.json_countries && window.json_countries.features && window.json_countries.features.length);
+  } catch (e) {
+    return !1;
+  }
+}
+function rmHydrateCountriesData() {
+  try {
+    if (!rmCountriesDataReady()) return !1;
+    [window.layer_staty_11, window.layer_staty_1, window.layer_staty_2].forEach(function (layer) {
+      try {
+        if (!layer || !layer.addData) return;
+        var count = layer.getLayers ? layer.getLayers().length : 0;
+        if (!count) layer.addData(window.json_countries);
+      } catch (e) {}
+    });
+    try {
+      window.__rmCountryFeatureIndex = null;
+    } catch (e) {}
+    try {
+      if (window.layer_countries_globe && typeof window.layer_countries_globe.setSourceData === "function")
+        window.layer_countries_globe.setSourceData(window.json_countries);
+    } catch (e) {}
+    window.__rmCountriesDataReady = !0;
+    try {
+      window.dispatchEvent(new CustomEvent("rmCountriesDataReady"));
+    } catch (e) {}
+    return !0;
+  } catch (e) {
+    return !1;
+  }
+}
+var __rmCountriesCbQ = null;
+function rmEnsureCountriesData(callback) {
+  try {
+    if (rmHydrateCountriesData()) return void (callback && callback(!0));
+    if (__rmCountriesCbQ) return void (callback && __rmCountriesCbQ.push(callback));
+    __rmCountriesCbQ = callback ? [callback] : [];
+    var script = document.createElement("script");
+    script.src = "data/countries.js?v=20261208-countries-en-1";
+    script.async = !0;
+    script.onload = script.onerror = function () {
+      var ok = rmHydrateCountriesData();
+      var q = __rmCountriesCbQ || [];
+      __rmCountriesCbQ = null;
+      for (var i = 0; i < q.length; i++)
+        try {
+          q[i] && q[i](ok);
+        } catch (e) {}
+    };
+    document.head.appendChild(script);
+  } catch (e) {
+    var q = __rmCountriesCbQ || (callback ? [callback] : []);
+    __rmCountriesCbQ = null;
+    for (var i = 0; i < q.length; i++)
+      try {
+        q[i] && q[i](!1);
+      } catch (x) {}
+  }
+}
+try {
+  window.rmEnsureCountriesData = rmEnsureCountriesData;
+  window.rmHydrateCountriesData = rmHydrateCountriesData;
+} catch (e) {}
+function rmNeedForBasemap(a) {
+  return "Mars" === (a = String(a || ""))
+    ? { url: "data/mars.js?v=20261129-space-wiki-3", init: "rmInit_mars", flag: "json_mars" }
+    : "Moon" === a
+      ? { url: "data/moon.js?v=20261129-space-wiki-3", init: "rmInit_moon", flag: "json_moon" }
+      : "Solar System" === a
+        ? { url: "data/solar-js.js?v=20261018-native-host-1", init: "rmInit_balls", flag: "layer_balls" }
+        : "Nearest Stars" === a
+          ? { url: "data/stars.js?v=20261129-space-wiki-3", init: "rmInit_stars", flag: "layer_stars" }
+          : "Milky Way" === a
+            ? { url: "data/milkyway.js?v=20261129-space-wiki-3", init: "rmInit_milkyway_0", flag: "layer_milkyway_0" }
+            : "Local Galaxies" === a
+              ? { url: "data/localgroup.js?v=20261129-space-wiki-3", init: "rmInit_localgroup", flag: "layer_localgroup" }
+              : "Laniakea Supercluster" === a
+                ? { url: "data/laniakea.js?v=20261129-space-wiki-3", init: "rmInit_laniakea", flag: "layer_laniakea" }
+                : "Visible Universe" === a
+                  ? { url: "data/universe.js?v=20261207-universe-structure-images-3", init: "rmInit_universe", flag: "layer_universe" }
+                  : null;
+}
+function rmEnsureBasemapData(a, r) {
+  try {
+    a = String(a || "");
+    if ("Countries" === a || "Earth" === a || "Countries & Sea Zones" === a || "Territories" === a)
+      return void rmEnsureCountriesData(function (ok) {
+        if (!ok) return void (r && r(!1));
+        r && r(!0);
+      });
+    var t = rmNeedForBasemap(a);
+    if (!t) return void (r && r());
+    var n = !1;
+    try {
+      n = !!window[t.flag];
+    } catch (a) {
+      n = !1;
+    }
+    if (!n && "function" == typeof window.rmLoadScriptOnce)
+      return void window.rmLoadScriptOnce(t.url, function () {
+        try {
+          "function" == typeof window[t.init] && window[t.init]();
+        } catch (a) {}
+        r && r();
+      });
+    try {
+      "function" == typeof window[t.init] && window[t.init]();
+    } catch (a) {}
+    r && r();
+  } catch (a) {
+    r && r();
+  }
+}
+
+/* Ordered renderer dependencies; the same loader also owns catalogue/CDN requests. */
+var rmFeatureCodeForBasemap = (function() {
+  var version = '?v=20261129-earth-horizontal-wrap-1';
+  var planetTileVersion = '?v=20261106-world-wrap-r1';
+  var flat = ['universe3d.js?v=20261207-explore-link-blue-2', 'universe2d.js?v=20261207-universe-structure-images-3'];
+  var planet = flat.concat(['native-tiles.js' + planetTileVersion, 'planet-flat2d.js?v=20261127-moon-mars-night-wrap-1']);
+  var earth = flat.concat(['native-tiles.js' + version, 'earth-flat2d.js?v=20261207-capitals-label-icon-spacing-4']);
+  var plans = {
+    'Earth': earth, 'Countries': earth, 'Territories': earth,
+    'National Flags': earth, 'Coats of Arms': earth,
+    'Moon': planet.concat(['moon-flat2d.js' + version]),
+    'Mars': planet.concat(['mars-flat2d.js' + version]),
+    'Solar System': ['solar3d.js?v=20261126-solar-slider-fit-1'].concat(flat, ['solar-flat2d.js?v=20261125-cz-18-map-audit-4']),
+    'Nearest Stars': ['stars3d.js?v=20261121-space-3d-fit-1'].concat(flat, ['stars-flat2d.js' + version]),
+    'Milky Way': ['milkyway3d.js?v=20261207-milkyway-3d-performance-1'].concat(flat, ['milkyway2d.js?v=20261110-milkyway-home-1']),
+    'Local Galaxies': ['localgroup3d.js?v=20261122-localgroup-2d-style-2'].concat(flat, ['localgroup2d.js?v=20261019-galaxies-core-10x-1']),
+    'Laniakea Supercluster': ['laniakea3d.js?v=20261122-laniakea-click-stable-1'].concat(flat, ['laniakea2d.js?v=20261116-mapdata-minimal-404fix-1']),
+    'Visible Universe': ['universe3d.js?v=20261207-explore-link-blue-2', 'universe2d.js?v=20261207-universe-structure-images-3', 'hyperion-explorer.js?v=20261207-hst-1', 'saraswati-explorer.js?v=20261207-whl-1', 'shapley-explorer.js?v=20261207-cds-1', 'sloan-explorer.js?v=20261207-sdss-1', 'coma-explorer.js?v=20261207-coma-explorer-1', 'perseus-pisces-explorer.js?v=20261207-perseus-pisces-explorer-1', 'universe-catalog-explorer.js?v=20261207-laniakea-named-objects-2']
+  };
+  return function(name) {
+    var urls = Object.prototype.hasOwnProperty.call(plans, name) ? plans[name] : null;
+    return urls ? { url: urls[0], measure: true, dependencies: urls.slice(1) } : null;
+  };
+})();
+function rmEnsureBasemapCode(name, callback) {
+  var done = false;
+  function finish(ok) {
+    if (done) return;
+    done = true;
+    if (callback) callback(ok);
+  }
+  try {
+    var spec = rmFeatureCodeForBasemap(String(name || ''));
+    if (!spec) return finish(true);
+    var urls = (spec.measure ? ['space3d-measure.js?v=20261018-native-host-1'] : [])
+      .concat([spec.url], spec.dependencies);
+    function next(ok) {
+      if (ok === false) return finish(false);
+      var url = urls.shift();
+      if (!url) return finish(true);
+      window.rmLoadScriptOnce(url, next);
+    }
+    next(true);
+  } catch (error) { finish(false); }
+}
+try {
+  window.rmEnsureBasemapCode = rmEnsureBasemapCode;
+} catch (e) {}
+
+function rmCoatsDataReady() {
+  try {
+    return "undefined" != typeof json_coats && json_coats && json_coats.features && json_coats.features.length > 0;
+  } catch (a) {
+    return !1;
+  }
+}
+var __rmCoatsCbQ = null;
+function rmCoatsGlobeRefresh() {
+  try {
+    ["layer_countries_globe", "layer_eez_globe"].forEach(function (n) {
+      try {
+        var g = window[n];
+        g && g.setIconMode && "coats" === g._iconMode && (g.setIconMode(""), g.setIconMode("coats"));
+      } catch (a) {}
+    });
+  } catch (a) {}
+}
+function rmEnsureCoatsData(r) {
+  try {
+    if (rmCoatsDataReady()) return void (r && r());
+    if (__rmCoatsCbQ) return void (r && __rmCoatsCbQ.push(r));
+    __rmCoatsCbQ = r ? [r] : [];
+    var d = function () {
+      var q = __rmCoatsCbQ || [];
+      __rmCoatsCbQ = null;
+      try {
+        !window.__rmCoatsRefilled &&
+          window.layer_coaty_1 &&
+          rmCoatsDataReady() &&
+          ((window.__rmCoatsRefilled = !0), window.layer_coaty_1.addData(json_coats));
+      } catch (a) {}
+      try {
+        rmCoatsGlobeRefresh();
+      } catch (a) {}
+      for (var i = 0; i < q.length; i++)
+        try {
+          q[i] && q[i]();
+        } catch (a) {}
+    };
+    if ("function" == typeof window.rmLoadScriptOnce)
+      return void window.rmLoadScriptOnce("data/coats.js?v=20261129-coat-wiki-1", function () {
+        if (rmCoatsDataReady()) return void d();
+        var n = 0,
+          t = setInterval(function () {
+            (rmCoatsDataReady() || ++n > 100) && (clearInterval(t), d());
+          }, 100);
+      });
+    d();
+  } catch (a) {
+    r && r();
+  }
+}
+try {
+  window.rmEnsureCoatsData = rmEnsureCoatsData;
+} catch (a) {}
+try {
+  window.map &&
+    window.map.on &&
+    window.map.on("layeradd", function (a) {
+      try {
+        a && a.layer && window.layer_coaty_1 && a.layer === window.layer_coaty_1 && rmEnsureCoatsData();
+      } catch (t) {}
+    });
+} catch (a) {}
+window.rmAnimGlobe = (function () {
+  var saved = {}, tw = {};
+  function cfg(k) {
+    return {
+      layer: window["layer_" + k + "_globe"],
+      flat: window["layer_" + k + "_2d"],
+      range: k === "moon" ? "__rmMoonGlobeYearRange" : "__rmMarsGlobeYearRange",
+    };
+  }
+  function active(k) {
+    try { var c = cfg(k); return !!(c.layer && window.map && window.map.hasLayer && window.map.hasLayer(c.layer)); }
+    catch (e) { return false; }
+  }
+  function flatActive(k) {
+    try { var c = cfg(k); return !!(c.flat && window.map && window.map.hasLayer && window.map.hasLayer(c.flat)); }
+    catch (e) { return false; }
+  }
+  function canAnimate(k) { return active(k) || flatActive(k); }
+  function refresh(k) {
+    try { var c = cfg(k); if (active(k) && c.layer.refreshMarkers) c.layer.refreshMarkers(); }
+    catch (e) {}
+    try { var f = cfg(k).flat; if (flatActive(k) && f) { f._planetKey = null; f._dirty = true; } }
+    catch (e) {}
+  }
+  function yearOf(p) {
+    try {
+      var y = p && p.year != null && "" !== p.year ? parseInt(p.year, 10) : NaN;
+      if (!isNaN(y)) return y;
+      var d = p && p.date ? new Date(p.date) : null;
+      if (d && !isNaN(d.getTime())) return d.getUTCFullYear ? d.getUTCFullYear() : d.getFullYear();
+    } catch (e) {}
+    return NaN;
+  }
+  function begin(k, from) {
+    try {
+      if (!canAnimate(k)) return false;
+      var c = cfg(k), r = window[c.range];
+      saved[k] = r ? { from: r.from, to: r.to } : null;
+      window[c.range] = { from: from, to: from - 1 };
+      refresh(k);
+      return true;
+    } catch (e) { return false; }
+  }
+  function rotateTo(k, lat, lng) {
+    try {
+      var g = cfg(k).layer;
+      if (!active(k) || !g || !g.setViewLatLng) return;
+      var cl = g._rotX ? (g._rotX * 180) / Math.PI : 0,
+        cg = g._rotY ? (-g._rotY * 180) / Math.PI : 0;
+      var dg = ((Number(lng) - cg + 540) % 360) - 180, dl = Number(lat) - cl;
+      if (tw[k]) { cancelAnimationFrame(tw[k]); tw[k] = null; }
+      var t0 = null, D = 700;
+      function ease(x) { return x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2; }
+      function fr(ts) {
+        if (null === t0) t0 = ts;
+        var p = Math.min(1, (ts - t0) / D), e = ease(p);
+        try { g.setViewLatLng(cl + dl * e, cg + dg * e, void 0, false); } catch (x) {}
+        p < 1 ? (tw[k] = requestAnimationFrame(fr)) : (tw[k] = null);
+      }
+      tw[k] = requestAnimationFrame(fr);
+    } catch (e) {}
+  }
+  function stepLayer(k, from, layer) {
+    try {
+      if (!canAnimate(k) || !layer) return;
+      var p = layer.feature && layer.feature.properties ? layer.feature.properties : {}, y = yearOf(p);
+      isNaN(y) && (y = 9999);
+      var c = cfg(k);
+      window[c.range] = { from: from, to: y };
+      refresh(k);
+      if (active(k)) try {
+        var nm = String(p.name || ""), ms = c.layer._markers || [];
+        if (nm) for (var i = 0; i < ms.length; i++) {
+          var f = ms[i].__rmFeature, mn = f && f.properties ? String(f.properties.name || "") : "";
+          if (mn === nm) { ms[i].classList.add("rm-anim-active"); break; }
+        }
+      } catch (e2) {}
+      var ll = active(k) && layer.getLatLng ? layer.getLatLng() : null;
+      if (ll) rotateTo(k, ll.lat, ll.lng);
+    } catch (e) {}
+  }
+  function end(k) {
+    try {
+      if (tw[k]) { cancelAnimationFrame(tw[k]); tw[k] = null; }
+      var c = cfg(k);
+      window[c.range] = saved[k] || null;
+      saved[k] = null;
+      refresh(k);
+    } catch (e) {}
+  }
+  return { active: active, begin: begin, stepLayer: stepLayer, end: end };
+})();
+
+
+
+
+
+
+
+
+
+
+
