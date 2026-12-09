@@ -295,6 +295,7 @@
       return keys[Number(index)] == null ? null : keys[Number(index)];
     };
   } catch (_) {}
+  var viewSaveTimer=0;
   function wrapHistory(method) {
     var original = history[method];
     function saveEarthProjectionView(target, fallbackSearch) {
@@ -407,7 +408,7 @@
       }
       var result = original.apply(this, arguments);
       var current = classify(location.href);
-      if (current) setTimeout(function () { var still = classify(location.href); if (still && still.id === current.id) saveView(still); }, 80);
+      if(current){clearTimeout(viewSaveTimer);viewSaveTimer=setTimeout(function(){var still=classify(location.href);if(still&&still.id===current.id)saveView(still);},80);}
       return result;
     };
   }
