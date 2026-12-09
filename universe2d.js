@@ -496,7 +496,7 @@
   sync();
   };
   window.rmNativeFlatView=function(){var key=location.pathname.split('/')[1],api=/^(|earth|countries|eez|flags|coats)$/.test(key)?'rmEarthFlat':key==='moon'?'rmMoonFlat':key==='mars'?'rmMarsFlat':key==='solar'?'rmSolarFlat':key==='stars'?'rmStarsFlat':key==='milkyway'?'rmMilkyWayFlat':key==='local-group'?'rmLocalGroupFlat':key==='laniakea'?'rmLaniakeaFlat':'rmUniverseFlat';return window[api+'View']?window[api+'View']():null;};
-  rmRegisterSpaceFlat({key:'universe',title:'Visible Universe',api:'rmUniverseFlat',position:function(f){var p=f.properties||{},ids={'observable-universe-coma-supercluster':1,'observable-universe-sloan-great-wall':1,'observable-universe-shapley-supercluster':1};return ids[p.id]&&Array.isArray(p.p3)?[Number(p.p3[0]),Number(p.p3[1]),0]:null;},locatePosition:function(){var home=this._features().find(function(f){return /^Laniakea/.test(f.properties.name);});return home?this._flatP3(home):[0,0,0];},project:function(){
+  rmRegisterSpaceFlat({key:'universe',title:'Universe',api:'rmUniverseFlat',position:function(f){var p=f.properties||{},ids={'observable-universe-coma-supercluster':1,'observable-universe-sloan-great-wall':1,'observable-universe-shapley-supercluster':1};return ids[p.id]&&Array.isArray(p.p3)?[Number(p.p3[0]),Number(p.p3[1]),0]:null;},locatePosition:function(){var home=this._features().find(function(f){return /^Laniakea/.test(f.properties.name);});return home?this._flatP3(home):[0,0,0];},project:function(){
     var scene=this,container=this._container,markers=this._markers||[];
     if(!container)return;
     var w=container.clientWidth||1,h=container.clientHeight||1,small=w<=700;
