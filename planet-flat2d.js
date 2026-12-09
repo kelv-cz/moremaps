@@ -13,7 +13,7 @@ navFrom:function(id,dir){var fs=this._features().filter(function(f){return marke
 _planetTilesUpdate:function(){return rmNativeTilesUpdate.call(this,options);},
 locateToggle:function(){return false;}
 },
-buildScene:function(){this._planetMode=String(window['rm'+cap+'IconMode']||'missions');this._planetFeatureCount=this._features().length;this._tiles=new Map();this._tileStamp=0;this._tileActive=0;this._tileZoom=null;this._track=null;this._trackSource=null;
+buildScene:function(){this._planetMode=String(window['rm'+cap+'IconMode']||'missions');this._planetFeatureCount=this._features().length;this.__rmPlanetLabelLayoutViewKey=null;this.__rmPlanetLabelInputKey=null;this._tiles=new Map();this._tileStamp=0;this._tileActive=0;this._tileZoom=null;this._track=null;this._trackSource=null;
 var mat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,depthTest:false,uniforms:{sun:{value:new THREE.Vector3()},longitudeOffset:{value:0}},vertexShader:'uniform float longitudeOffset;varying vec2 geo;void main(){geo=vec2(position.x+longitudeOffset,-position.y);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',fragmentShader:'precision highp float;uniform vec3 sun;varying vec2 geo;void main(){float lon=geo.x*0.01745329252;float lat=atan(sinh(-geo.y*0.01745329252));vec3 s=vec3(cos(lat)*sin(lon),sin(lat),cos(lat)*cos(lon));gl_FragColor=vec4(0.0,0.0,0.0,(1.0-smoothstep(-0.1,0.1,dot(s,sun)))*0.94117647);}'});
 // WebGL1 has no sinh: use the equivalent exponential expression.
 mat.fragmentShader=mat.fragmentShader.replace('sinh(-geo.y*0.01745329252)','(exp(-geo.y*0.01745329252)-exp(geo.y*0.01745329252))*0.5');
@@ -24,8 +24,11 @@ updateSprites:function(){if(this._night.visible)updateNightCoverage(this);this._
 styleMarker:function(b){var f=b.__rmFeature,p=f.properties,coords=f.geometry&&f.geometry.coordinates,lat=coords&&Number(coords[1]),icon=window['rm'+cap+'MarkerIcon'](f).options,size=icon.iconSize||[35,35],tip=b.querySelector('.rm-stars3d-tip');tip.innerHTML=esc(p.name)+(p.year?'<br>'+esc(p.year):'');var image=document.createElement('span');image.className='rm-planet-flat-symbol rm-'+kind+'-flat-symbol';image.innerHTML=icon.html||'<img src="'+esc(icon.iconUrl)+'" width="'+size[0]+'" height="'+size[1]+'">';b.appendChild(image);b.style.width=size[0]+'px';b.style.height=size[1]+'px';b.classList.add('rm-planet-flat-marker','rm-'+kind+'-flat-marker');if(isFinite(lat)&&Math.abs(lat)>85.0511287798066)b.style.translate='0px '+(lat>0?'12px':'-12px');b.querySelector('.rm-universe2d-hit').remove();},
 project:function(){
 var scene=this,container=this._container;if(!container)return;
-var w=container.clientWidth||1,h=container.clientHeight||1,small=w<=700,
-safe={left:8,right:w-8,top:46,bottom:h-72},occupied=[],items=[];
+var w=container.clientWidth||1,h=container.clientHeight||1,small=w<=700;
+var inputKey=[this._flatZoom,this._flatCenter.x,this._flatCenter.z,w,h,this._flatFilterRevision||0,window['rm'+cap+'IconMode']||'',this._activeFeature&&this._activeFeature.properties?.id,document.fonts?.status,this._markers?.length].join('|');
+if(this.__rmPlanetLabelInputKey===inputKey&&this.__rmPlanetLabelMarkerList===this._markers)return;
+this.__rmPlanetLabelInputKey=inputKey;this.__rmPlanetLabelMarkerList=this._markers;
+var safe={left:8,right:w-8,top:46,bottom:h-72},occupied=[],items=[];
 (this._markers||[]).forEach(function(marker,index){
 var feature=marker.__rmFeature||{},props=feature.properties||{},tip=marker.querySelector('.rm-stars3d-tip');
 if(!markerVisible(feature)){marker.style.display='none';if(tip){tip.style.setProperty('visibility','hidden','important');tip.dataset.rmLabelSuppressed='1';}return;}
@@ -60,13 +63,13 @@ chosen={x:x,y:y,box:box};break;
 if(!marker.__rmPlanetLabelDeclutterBound){marker.__rmPlanetLabelDeclutterBound=true;marker.addEventListener('pointerenter',function(){var label=this.querySelector('.rm-stars3d-tip');if(label&&label.dataset.rmLabelSuppressed)label.style.setProperty('visibility','visible','important');});marker.addEventListener('pointerleave',function(){var label=this.querySelector('.rm-stars3d-tip');if(label&&label.dataset.rmLabelSuppressed)label.style.setProperty('visibility','hidden','important');scene._dirty=true;});}
 if(!chosen){tip.style.setProperty('visibility','hidden','important');tip.dataset.rmLabelSuppressed='1';return;}
 tip.style.setProperty('visibility','visible','important');delete tip.dataset.rmLabelSuppressed;
-tip.style.setProperty('left',(chosen.x-marker.getBoundingClientRect().left)+'px','important');tip.style.setProperty('top',(chosen.y-marker.getBoundingClientRect().top)+'px','important');
+tip.style.setProperty('left',(chosen.x-(item.x-item.mw/2))+'px','important');tip.style.setProperty('top',(chosen.y-(item.y-item.mh/2))+'px','important');
 tip.style.setProperty('right','auto','important');tip.style.setProperty('bottom','auto','important');tip.style.setProperty('transform','none','important');occupied.push(chosen.box);
 });
 scene.__rmPlanetLabelLayoutViewKey=layoutKey;
 },
 tick:function(){var mode=String(window['rm'+cap+'IconMode']||'missions'),count=this._features().length,key=mode+'|'+count+'|'+(this._flatFilterRevision||0)+'|'+!!(window.layer_mars_traces&&map.hasLayer(layer_mars_traces));if(this._planetKey!==key){if(this._planetMode!==mode||this._planetFeatureCount!==count){this._planetMode=mode;this._planetFeatureCount=count;this.refreshMarkers();}this._planetKey=key;if(this._activeFeature&&!markerVisible(this._activeFeature))this._closePopupToBase();this._dirty=true;}},
-onAdd:function(){this._container.classList.add('rm-planet-flat-scene');var state=window.rmPlanetLightingState&&rmPlanetLightingState(kind);if(state)this.setNight(state.on,state.direction);},
+onAdd:function(){this._container.classList.add('rm-planet-flat-scene');var owner=this._container,self=this;if(document.fonts?.ready)document.fonts.ready.then(function(){if(self._container===owner){self.__rmPlanetLabelInputKey=null;self._dirty=true;}});var state=window.rmPlanetLightingState&&rmPlanetLightingState(kind);if(state)this.setNight(state.on,state.direction);},
 onRemove:function(){if(this._tiles)this._tiles.forEach(function(t){if(t.image){t.image.onload=t.image.onerror=null;t.image.src='';}});this._tiles=null;this._tileActive=0;},
 updateScale:function(){var control=window.__rmScaleControl;if(!control?._mLine)return;var width=Math.min(control.options.maxWidth||195,this._container.clientWidth-24),meters=width/this._ppu()*(2*Math.PI*R*1000/360),power=10**Math.floor(Math.log10(meters)),ratio=meters/power,value=(ratio>=5?5:ratio>=3?3:ratio>=2?2:ratio>=1?1:.5)*power;control._mLine.style.width=width*value/meters+'px';control._mLine.textContent=value>=1000?value/1000+' km':value+' m';control._mLine.title=document.documentElement.lang==='cs'?'Měřítko na rovníku '+(kind==='moon'?'Měsíce':'Marsu'):'Equatorial scale on '+cap;}
 });

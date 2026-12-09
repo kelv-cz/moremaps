@@ -1341,9 +1341,12 @@ function rmInit_countries_globe() {
       texture.minFilter = THREE.LinearFilter;
       texture.magFilter = THREE.LinearFilter;
       texture.needsUpdate = true;
+      var paintedWidth=null;
       function paint(baseTexture) {
         try {
           updateOutlineWidths();
+          var widthKey=outlineOnly?countryOutlineWidth+'|'+countryCenterWidth:'fill';
+          if(paintedWidth===widthKey)return;
           ctx.clearRect(0, 0, w, h);
           /* Countries are an overlay. Keep the ocean transparent so the selected
    background texture on the base sphere remains visible. */
@@ -1405,6 +1408,7 @@ function rmInit_countries_globe() {
               for (var p0 = 0; p0 < polys.length; p0++) drawPolygon(polys[p0], featureColor);
             }
           }
+          paintedWidth=widthKey;
           texture.needsUpdate = true;
           if (cb) cb(texture);
         } catch (_ePaint) {}
@@ -1940,7 +1944,8 @@ function rmInit_countries_globe() {
         baseSphere.renderOrder = 0;
         baseSphere.scale.setScalar(1);
         this._group.add(baseSphere);
-        var globeTexture = makeTextureWithBase(this._baseKey, this._sourceData, baseZoom, null, this);
+        // Create the full-resolution country raster only when visible.
+        var globeTexture = null;
         this._frontGlobeOverlayStyleKey = this._baseKey === "blank" ? "blank" : "outline";
         var backSphere = new THREE.Mesh(
           globeGeometry,
@@ -2011,11 +2016,11 @@ function rmInit_countries_globe() {
           countryLinesSphere.raycast = function () {};
           this._countryLinesSphere = countryLinesSphere;
         }
-        this._highlight = makeGlobeHighlightTexture();
+        this._highlight = null;
         var highlightSphere = new THREE.Mesh(
           globeGeometry,
           new THREE.MeshBasicMaterial({
-            map: this._highlight.texture,
+            map: null,
             transparent: true,
             opacity: 1,
             side: THREE.FrontSide,
@@ -2026,6 +2031,8 @@ function rmInit_countries_globe() {
         highlightSphere.raycast = function () {};
         highlightSphere.renderOrder = 5;
         highlightSphere.scale.setScalar(1);
+        this._highlightSphere = highlightSphere;
+        highlightSphere.material.visible=false;
         this._group.add(highlightSphere);
         this._rotX = (26 * Math.PI) / 180;
         this._rotY = -Math.PI / 2 + (-11 * Math.PI) / 180;
@@ -2150,10 +2157,7 @@ function rmInit_countries_globe() {
         this._iconMode = "";
         this._popup = null;
         this._lastUrlSync = 0;
-        if (!this._hitIndex || this._hitIndexSourceData !== this._sourceData) {
-          this._hitIndex = buildHitIndex(this._sourceData);
-          this._hitIndexSourceData = this._sourceData;
-        }
+        this._hitIndex = null;this._hitIndexSourceData=null;
         this._readUrlState();
         this._drag = null;
         this._dragMoved = false;
@@ -2168,6 +2172,31 @@ function rmInit_countries_globe() {
               (typeof rmEarthGlobeCurrentBaseKey === "function" ? rmEarthGlobeCurrentBaseKey() : "physical"),
           );
         } catch (_eBaseInit) {}
+      },
+      _ensureHitIndex: function () {
+        if(!this._hitIndex||this._hitIndexSourceData!==this._sourceData){this._hitIndex=buildHitIndex(this._sourceData);this._hitIndexSourceData=this._sourceData;}
+        return this._hitIndex;
+      },
+      _syncCountryRaster: function () {
+        var front=this._frontGlobeMaterial,back=this._backGlobeMaterial;
+        if(!front||!back)return;
+        var style=this._baseKey==="blank"?"blank":"outline",visible=!this._emptyBaseVisible&&this._globeFillOpacity()>0;
+        var backOpacity=this._globeBackOpacity();
+        if((visible||backOpacity>0)&&(!front.map||this._frontGlobeOverlayStyleKey!==style)){
+          var previous=front.map;
+          var tex=makeTextureWithBase(this._baseKey,this._sourceData,this._rmBaseTextureSourceZoom,null,this);
+          front.map=back.map=tex;front.needsUpdate=back.needsUpdate=true;
+          this._frontGlobeOverlayStyleKey=style;
+          this._lastCountryBorderZoom=cameraToUrlZoom(this._zoom);
+          if(previous&&previous!==tex)previous.dispose();
+        }
+        front.opacity=visible?this._globeFillOpacity():0;
+        back.opacity=backOpacity;
+        front.visible=front.opacity>0&&!!front.map;
+        back.visible=back.opacity>0&&!!back.map;
+        if(this._blackCountriesMaterial)this._blackCountriesMaterial.visible=this._blackCountriesMaterial.opacity>0&&!!this._blackCountriesMaterial.map;
+        if(this._iconOpaqueMaterial)this._iconOpaqueMaterial.visible=this._iconOpaqueMaterial.opacity>0;
+        if(this._highlightSphere)this._highlightSphere.material.visible=!!this._highlight&&!!(this._selectedFeature||this._hoverFeature);
       },
       _applyBaseTexture: function () {
         try {
@@ -2207,18 +2236,7 @@ function rmInit_countries_globe() {
           this._baseGlobeMaterial.map = baseTex;
           this._baseGlobeMaterial.color.setHex(key === "blank" ? 0x000000 : 0xffffff);
           this._baseGlobeMaterial.needsUpdate = true;
-          /* The vector overlay is independent of the background and its tile zoom.
-             Reuse it: rebuilding allocates and uploads another 128 MiB canvas. */
-          var previousOverlayTex = this._frontGlobeMaterial.map;
-          var overlayStyleKey = key === "blank" ? "blank" : "outline";
-          var overlayTex = previousOverlayTex;
-          if (!overlayTex || this._frontGlobeOverlayStyleKey !== overlayStyleKey) {
-            overlayTex = makeTextureWithBase(key, this._sourceData, sourceZoom, null, this);
-            this._frontGlobeOverlayStyleKey = overlayStyleKey;
-          }
-          this._frontGlobeMaterial.map = overlayTex || null;
-          this._frontGlobeMaterial.opacity = this._emptyBaseVisible ? 0 : this._globeFillOpacity();
-          this._frontGlobeMaterial.needsUpdate = true;
+          this._syncCountryRaster();
           if (this._blackCountriesMaterial) {
             var showBlackCountries =
               !this._isEez &&
@@ -2228,12 +2246,7 @@ function rmInit_countries_globe() {
             this._blackCountriesMaterial.opacity = showBlackCountries ? 1 : 0;
             this._blackCountriesMaterial.needsUpdate = true;
           }
-          if (this._backGlobeMaterial) {
-            this._backGlobeMaterial.map = overlayTex || null;
-            this._backGlobeMaterial.opacity = this._globeBackOpacity();
-            this._backGlobeMaterial.needsUpdate = true;
-          }
-          if (previousOverlayTex && previousOverlayTex !== overlayTex && previousOverlayTex.dispose) previousOverlayTex.dispose();
+          this._syncCountryRaster();
           this._render();
         } catch (_e) {}
       },
@@ -2265,7 +2278,7 @@ function rmInit_countries_globe() {
               : String(key || "physical").toLowerCase();
           if (key === "topo") key = "physical";
           var expectedOverlayStyleKey = key === "blank" ? "blank" : "outline";
-          if (this._baseKey === key && this._frontGlobeMaterial && this._frontGlobeMaterial.map &&
+          if (this._baseKey === key && this._frontGlobeMaterial && (this._frontGlobeMaterial.map||this._emptyBaseVisible) &&
               this._baseGlobeMaterial && this._baseGlobeMaterial.map &&
               this._frontGlobeOverlayStyleKey === expectedOverlayStyleKey &&
               (key === "blank" || key === "osm" || (window.__rmEarthGlobeStaticReady && window.__rmEarthGlobeStaticReady[key]))) return;
@@ -2297,25 +2310,16 @@ function rmInit_countries_globe() {
       setSourceData: function (data) {
         try {
           if (this._isEez || !data || !data.features || !data.features.length) return;
-          if (this._sourceData === data && this._hitIndex && this._hitIndex.length) return;
+          if (this._sourceData === data) return;
           this._sourceData = data;
-          this._hitIndex = buildHitIndex(data);
-          this._hitIndexSourceData = data;
+          this._hitIndex = null;
+          this._hitIndexSourceData = null;
           if (!this._frontGlobeMaterial || !this._backGlobeMaterial) return;
-          var oldTexture = this._frontGlobeMaterial.map;
-          var viewZoom = cameraToUrlZoom(this._zoom || 3.1);
-          var sourceZoom =
-            typeof rmEarthGlobeSourceZoomFor === "function"
-              ? rmEarthGlobeSourceZoomFor(this._baseKey, viewZoom)
-              : 3;
-          var texture = makeTextureWithBase(this._baseKey, data, sourceZoom, null, this);
-          this._frontGlobeOverlayStyleKey = this._baseKey === "blank" ? "blank" : "outline";
-          this._frontGlobeMaterial.map = texture;
-          this._frontGlobeMaterial.opacity = this._globeFillOpacity();
-          this._frontGlobeMaterial.needsUpdate = true;
-          this._backGlobeMaterial.map = texture;
-          this._backGlobeMaterial.needsUpdate = true;
-          if (oldTexture && oldTexture !== texture && oldTexture.dispose) oldTexture.dispose();
+          var oldTexture=this._frontGlobeMaterial.map;
+          this._frontGlobeMaterial.map=this._backGlobeMaterial.map=null;
+          this._frontGlobeMaterial.needsUpdate=this._backGlobeMaterial.needsUpdate=true;
+          if(oldTexture)oldTexture.dispose();
+          this.__rmGlobeTilesDirty=true;
           if (this._blackCountriesMaterial && this._blackCountriesMaterial.map) {
             var oldBlackTexture = this._blackCountriesMaterial.map;
             this._blackCountriesMaterial.map = makeGlobeBlackCountriesTexture();
@@ -2847,7 +2851,7 @@ function rmInit_countries_globe() {
           if (!ll) return null;
           var lon = ll.lng;
           var lat = ll.lat;
-          var f = findCountryAt(this._hitIndex, lon, lat);
+          var f = findCountryAt(this._ensureHitIndex(), lon, lat);
           if (f) return { feature: f, lon: lon, lat: lat };
         } catch (_e) {}
         return null;
@@ -3050,7 +3054,14 @@ function rmInit_countries_globe() {
       },
       _updateHighlight: function () {
         try {
-          if (!this._highlight || !this._highlight.ctx || !this._highlight.texture) return;
+          if(!this._selectedFeature&&!this._hoverFeature){
+            this._highlightSelectedKey=this._highlightHoverKey="";
+            if(this._highlightSphere)this._highlightSphere.material.visible=false;
+            this.__rmGlobeTilesDirty=true;return;
+          }
+          if(!this._highlight){this._highlight=makeGlobeHighlightTexture();if(this._highlightSphere){this._highlightSphere.material.map=this._highlight.texture;this._highlightSphere.material.needsUpdate=true;}}
+          if(this._highlightSphere)this._highlightSphere.material.visible=true;
+          this.__rmGlobeTilesDirty=true;
           var ctx = this._highlight.ctx;
           ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
           this._highlightSelectedKey = globeFeatureKey(this._selectedFeature);
@@ -3272,7 +3283,7 @@ function rmInit_countries_globe() {
               }
             } catch (_eCentroid) {}
           }
-          var idx = this._hitIndex || [];
+          var idx = this._ensureHitIndex();
           for (var i = 0; i < idx.length; i++) {
             if (!idx[i] || idx[i].feature !== feature || !idx[i].bbox) continue;
             var b = idx[i].bbox;
@@ -5116,16 +5127,17 @@ function rmInit_countries_globe() {
           }
         } catch (_eOsmSourceZoom) {}
         try {
+          this._syncCountryRaster();
           var wantedOverlayOpacity = this._emptyBaseVisible ? 0 : this._globeFillOpacity();
           if (this._frontGlobeMaterial && this._frontGlobeMaterial.opacity !== wantedOverlayOpacity) {
             this._frontGlobeMaterial.opacity = wantedOverlayOpacity;
             this._frontGlobeMaterial.needsUpdate = true;
           }
           var borderZoom = cameraToUrlZoom(this._zoom);
-          if (this._lastCountryBorderZoom !== borderZoom) {
+          if (this._lastCountryBorderZoom !== borderZoom && (this._isEez||this._frontGlobeMaterial?.visible)) {
             this._lastCountryBorderZoom = borderZoom;
             var borderTexture = this._frontGlobeMaterial && this._frontGlobeMaterial.map;
-            if (borderTexture && typeof borderTexture.__rmUpdateBorderWidth === "function") {
+            if (borderTexture && this._frontGlobeMaterial.visible && typeof borderTexture.__rmUpdateBorderWidth === "function") {
               borderTexture.__rmUpdateBorderWidth();
             }
             var countryLinesTexture = this._countryLinesSphere && this._countryLinesSphere.material && this._countryLinesSphere.material.map;
@@ -7237,7 +7249,7 @@ function rmInit_earth_globe() {
         var countries = new THREE.Mesh(
           geom,
           new THREE.MeshBasicMaterial({
-            map: rmEarthGlobeMakeCountriesTexture(),
+            map: this._baseKey==='blank'?rmEarthGlobeMakeCountriesTexture():null,
             transparent: true,
             opacity: this._baseKey === "blank" ? 1 : 0,
             side: THREE.FrontSide,
@@ -7334,7 +7346,7 @@ function rmInit_earth_globe() {
             : this._countriesVisible || this._baseKey === "blank"
               ? 1
               : 0;
-          if (this._countriesVisible && !this._countriesMaterial.map) {
+          if (this._countriesMaterial.opacity>0 && !this._countriesMaterial.map) {
             var countriesTexture = rmEarthGlobeMakeCountriesTexture();
             if (countriesTexture) {
               this._countriesMaterial.map = countriesTexture;
@@ -7348,6 +7360,7 @@ function rmInit_earth_globe() {
               }, 100);
             }
           }
+          this._countriesMaterial.visible=this._countriesMaterial.opacity>0&&!!this._countriesMaterial.map;
           this._countriesMaterial.needsUpdate = true;
         } catch (_e) {}
       },
@@ -7538,6 +7551,7 @@ function rmInit_earth_globe() {
           this._camera.position.z = detailedBase ? Math.max(1.05, this._zoom) : this._zoom;
           this._group.rotation.x = this._rotX;
           this._group.rotation.y = this._rotY;
+          [this._iceMaterial,this._labelsMaterial,this._countriesMaterial,this._backMaterial].forEach(function(m){if(m)m.visible=m.opacity>0&&!!m.map;});
           this._renderer.render(this._scene, this._camera);
         window.rmEarthGraticule?.afterGlobeRender(this);
         } catch (_e) {}

@@ -102,7 +102,10 @@
         textures.forEach(function(t){t.dispose();});
       }
       document.documentElement.removeAttribute('data-rm-universe-flat');
+      var oldRenderer=this._renderer;
       Base.prototype.onRemove.call(this,map);
+      if(oldRenderer?.forceContextLoss)oldRenderer.forceContextLoss();
+      this._renderer=this._scene=this._camera=this._group=null;
     },
     _flatP3: function(f) { if(cfg.position){var custom=cfg.position.call(this,f);if(custom)return custom;}var c=f.geometry.coordinates,v=fromGeo(c[1],c[0]);return [v.x,-v.z,0]; },
     _readUrlState: function() {},

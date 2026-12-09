@@ -15,6 +15,7 @@ function rmCountriesDataReady() {
 function rmHydrateCountriesData() {
   try {
     if (!rmCountriesDataReady()) return !1;
+    if(window.__rmHydratedCountryData===window.json_countries)return !0;
     [window.layer_staty_11, window.layer_staty_1, window.layer_staty_2].forEach(function (layer) {
       try {
         if (!layer || !layer.addData) return;
@@ -29,6 +30,7 @@ function rmHydrateCountriesData() {
       if (window.layer_countries_globe && typeof window.layer_countries_globe.setSourceData === "function")
         window.layer_countries_globe.setSourceData(window.json_countries);
     } catch (e) {}
+    window.__rmHydratedCountryData=window.json_countries;
     window.__rmCountriesDataReady = !0;
     try {
       window.dispatchEvent(new CustomEvent("rmCountriesDataReady"));
@@ -160,8 +162,8 @@ function rmEnsureBasemapData(a, r) {
 var rmFeatureCodeForBasemap = (function() {
   var version = '?v=20261129-earth-horizontal-wrap-1';
   var tileVersion = '?v=20261209-switch-cache-2';
-  var flat = ['universe3d.js?v=20261209-astro3d-fast-1', 'universe2d.js?v=20261209-idle-render-1'];
-  var planet = flat.concat(['native-tiles.js' + tileVersion, 'planet-flat2d.js?v=20261209-idle-render-1']);
+  var flat = ['universe3d.js?v=20261209-astro3d-fast-1', 'universe2d.js?v=20261209-earth-moon-fast-1'];
+  var planet = flat.concat(['native-tiles.js' + tileVersion, 'planet-flat2d.js?v=20261209-earth-moon-fast-1']);
   var earth = flat.concat(['native-tiles.js' + tileVersion, 'earth-flat2d.js?v=20261209-idle-render-1']);
   var plans = {
     'Earth': earth, 'Countries': earth, 'Territories': earth,
@@ -173,7 +175,7 @@ var rmFeatureCodeForBasemap = (function() {
     'Milky Way': ['milkyway3d.js?v=20261209-astro3d-fast-1'].concat(flat, ['milkyway2d.js?v=20261209-space-fast-1']),
     'Local Galaxies': ['localgroup3d.js?v=20261209-astro3d-fast-1'].concat(flat, ['localgroup2d.js?v=20261209-space-fast-1']),
     'Laniakea Supercluster': ['laniakea3d.js?v=20261209-astro3d-fast-1'].concat(flat, ['laniakea2d.js?v=20261209-space-fast-1']),
-    'Visible Universe': ['universe3d.js?v=20261209-astro3d-fast-1', 'universe2d.js?v=20261209-idle-render-1', 'hyperion-explorer.js?v=20261207-hst-1', 'saraswati-explorer.js?v=20261207-whl-1', 'shapley-explorer.js?v=20261207-cds-1', 'sloan-explorer.js?v=20261207-sdss-1', 'coma-explorer.js?v=20261207-coma-explorer-1', 'perseus-pisces-explorer.js?v=20261207-perseus-pisces-explorer-1', 'universe-catalog-explorer.js?v=20261207-laniakea-named-objects-2']
+    'Visible Universe': ['universe3d.js?v=20261209-astro3d-fast-1', 'universe2d.js?v=20261209-earth-moon-fast-1', 'hyperion-explorer.js?v=20261207-hst-1', 'saraswati-explorer.js?v=20261207-whl-1', 'shapley-explorer.js?v=20261207-cds-1', 'sloan-explorer.js?v=20261207-sdss-1', 'coma-explorer.js?v=20261207-coma-explorer-1', 'perseus-pisces-explorer.js?v=20261207-perseus-pisces-explorer-1', 'universe-catalog-explorer.js?v=20261207-laniakea-named-objects-2']
   };
   return function(name) {
     var urls = Object.prototype.hasOwnProperty.call(plans, name) ? plans[name] : null;
@@ -218,7 +220,7 @@ try {
     var net=navigator.connection;if(net&&(net.saveData||/^(slow-2g|2g|3g)$/.test(net.effectiveType||'')))return;
     queued=true;
     function warm(){queued=false;if(document.hidden)return;warmed[kind]=true;
-      var paths={earth:['earth-flat2d.js?v=20261209-idle-render-1'],moon:['planet-flat2d.js?v=20261209-idle-render-1','moon-flat2d.js?v=20261129-earth-horizontal-wrap-1','data/moon.js?v=20261129-space-wiki-3'],mars:['planet-flat2d.js?v=20261209-idle-render-1','mars-flat2d.js?v=20261129-earth-horizontal-wrap-1','data/mars.js?v=20261129-space-wiki-3']};
+      var paths={earth:['earth-flat2d.js?v=20261209-idle-render-1'],moon:['planet-flat2d.js?v=20261209-earth-moon-fast-1','moon-flat2d.js?v=20261129-earth-horizontal-wrap-1','data/moon.js?v=20261129-space-wiki-3'],mars:['planet-flat2d.js?v=20261209-earth-moon-fast-1','mars-flat2d.js?v=20261129-earth-horizontal-wrap-1','data/mars.js?v=20261129-space-wiki-3']};
       Object.keys(paths).filter(function(k){return k!==kind;}).forEach(function(k){paths[k].forEach(function(url){if(warmed[url])return;warmed[url]=true;var link=document.createElement('link');link.rel='prefetch';link.as='script';link.href=url;document.head.appendChild(link);});});
     }
     if(window.requestIdleCallback)requestIdleCallback(warm,{timeout:2500});else setTimeout(warm,1000);
