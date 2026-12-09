@@ -1,3 +1,64 @@
 /* Native application layout. Map pixels and input belong to the scene renderers. */
 html,body{margin:0;padding:0}#map{position:relative;isolation:isolate;overflow:hidden;background:#000;font:12px/1.5 Arial,Helvetica,sans-serif}.mm-container{overflow:hidden;outline:0;touch-action:none}.mm-pane{position:absolute;inset:0;pointer-events:none}.mm-map-pane{z-index:200}.mm-marker-pane{z-index:600}.mm-tooltip-pane{z-index:650}.mm-popup-pane{z-index:700}.mm-marker-icon{position:absolute;pointer-events:auto}.mm-marker-icon img{display:block;max-width:none}.mm-control-container{pointer-events:none}.mm-top,.mm-bottom{position:absolute;z-index:1000;pointer-events:none}.mm-top{top:0}.mm-bottom{bottom:0}.mm-left{left:0}.mm-right{right:0}.mm-control{position:relative;z-index:800;pointer-events:auto;float:left;clear:both}.mm-right .mm-control{float:right}.mm-top .mm-control{margin-top:10px}.mm-bottom .mm-control{margin-bottom:10px}.mm-left .mm-control{margin-left:10px}.mm-right .mm-control{margin-right:10px}.mm-bar{border-radius:4px;box-shadow:0 1px 5px #0006}.mm-bar a,.mm-bar button{display:block;width:26px;height:26px;line-height:26px;border:0;border-bottom:1px solid #ccc;background:#fff;color:#000;text-align:center;text-decoration:none;cursor:pointer;padding:0}.mm-bar a:first-child,.mm-bar button:first-child{border-radius:4px 4px 0 0}.mm-bar a:last-child,.mm-bar button:last-child{border:0;border-radius:0 0 4px 4px}.mm-control-layers{background:#fff;border-radius:5px;box-shadow:0 1px 5px #0006}.mm-control-layers-toggle{display:block;width:36px;height:36px;cursor:pointer}.mm-control-layers-list{display:none}.mm-control-layers-expanded .mm-control-layers-list{display:block}.mm-control-layers label{display:block}.mm-control-layers-expanded{padding:6px 10px 6px 6px}.mm-control-layers-selector{position:relative;top:1px;margin-top:2px}.mm-control-layers-separator{height:0;border-top:1px solid #ddd;margin:5px -10px 5px -6px}.mm-control-scale-line{border:2px solid #777;border-top:0;color:#333;font:11px/1.1 Arial;padding:2px 5px 1px;box-sizing:border-box;white-space:nowrap;overflow:hidden}.mm-control-attribution{background:#fffc;padding:0 5px;margin:0!important;font:11px/1.4 Arial;color:#333}.mm-control-attribution a{color:#0078a8}.mm-popup{position:absolute;pointer-events:auto;min-width:50px}.mm-popup-content-wrapper{padding:1px;text-align:left;border-radius:12px;background:white;box-shadow:0 3px 14px #0006}.mm-popup-content{margin:13px 19px;line-height:1.4;max-width:540px}.mm-popup-close-button{position:absolute;right:0;top:0;padding:4px;width:18px;height:14px;color:#757575;font:16px/14px Arial;text-decoration:none}.mm-popup-tip-container{width:40px;height:20px;position:absolute;left:50%;margin-left:-20px;overflow:hidden;pointer-events:none}.mm-popup-tip{width:17px;height:17px;background:white;margin:-10px auto 0;transform:rotate(45deg);box-shadow:0 3px 14px #0006}.easy-button-button .button-state{display:block;width:100%;height:100%;position:relative}.mm-control-zoomhome a{font:bold 18px Arial}.mm-control-locate a{cursor:pointer}.mm-bar.disabled,.mm-bar button:disabled{pointer-events:none;opacity:.4}
 
+
+
+/* Shared planet dock: Night / Weather pair / Grid and rotation pair.
+   Explicit rows collapse to zero height when a planet has no controls in them. */
+#map#map .rm-lighting-icon-group:not([hidden]) {
+  display: grid !important;
+  grid-template-columns: repeat(2, 26px) !important;
+  grid-auto-rows: auto !important;
+  justify-content: center !important;
+  align-items: start !important;
+  gap: 0 !important;
+  width: 56px !important;
+  height: auto !important;
+}
+#map#map .rm-lighting-icon-group > .rm-lighting-icon-item {
+  width: 26px !important;
+}
+#map#map .rm-lighting-icon-group > .rm-lighting-icon-item:has(> .rm-lighting-icon-night) {
+  grid-area: 1 / 1 / 2 / 3 !important;
+  width: 52px !important;
+}
+#map#map .rm-lighting-icon-group .rm-lighting-icon-night {
+  margin: 0 auto !important;
+}
+#map#map .rm-lighting-icon-group > .rm-lighting-icon-item:has(> .rm-lighting-icon-clouds) { grid-area: 2 / 1 !important; }
+#map#map .rm-lighting-icon-group > .rm-lighting-icon-item:has(> .rm-lighting-icon-precipitation) { grid-area: 2 / 2 !important; }
+#map#map .rm-lighting-icon-group > .rm-lighting-icon-item:has(> .rm-lighting-icon-graticule) { grid-area: 3 / 1 !important; }
+#map#map .rm-lighting-icon-group > .rm-lighting-icon-item:has(> .rm-lighting-icon-rotation) { grid-area: 3 / 2 !important; }
+#map#map .rm-lighting-icon-group .rm-lighting-icon-item > .rm-lighting-icon-button::after {
+  display: none !important;
+}
+/* Keep auxiliary playback and speed controls outside the two-column dock. */
+#map#map .rm-lighting-icon-group .rm-lighting-icon-item .rm-lighting-icon-day {
+  top: 0 !important;
+  left: calc(100% + 8px) !important;
+}
+#map#map .rm-lighting-icon-group .rm-lighting-icon-item .rm-lighting-day-time {
+  top: 50% !important;
+  left: calc(100% + 50px) !important;
+  right: auto !important;
+  transform: translateY(-50%) !important;
+}
+body.rm-ui-right #map#map .rm-lighting-icon-group .rm-lighting-icon-item .rm-lighting-icon-day {
+  left: auto !important;
+  right: calc(100% + 8px) !important;
+}
+body.rm-ui-right #map#map .rm-lighting-icon-group .rm-lighting-icon-item .rm-lighting-day-time {
+  left: auto !important;
+  right: calc(100% + 50px) !important;
+}
+body.rm-ui-right #map#map .rm-lighting-icon-group .rm-lighting-icon-rotation-tray {
+  right: calc(100% + 34px) !important;
+  left: auto !important;
+}
+@media (max-width: 790px) {
+  body.earth #map#map .rm-planet-lighting-control > .mm-control-layers-list > .rm-lighting-icon-group.rm-lighting-icon-menu-row:not([hidden]) {
+    width: 100% !important;
+    height: auto !important;
+    padding: 0 4px 4px !important;
+  }
+}
