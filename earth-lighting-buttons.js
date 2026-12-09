@@ -69,6 +69,18 @@
     sync();
   });
   group.appendChild(mobileToggle);
+  document.addEventListener('pointerdown', function (event) {
+    if (mobileExpanded && innerWidth <= 790 && !group.contains(event.target)) {
+      mobileExpanded = false;
+      sync();
+    }
+  }, true);
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape' && mobileExpanded) {
+      mobileExpanded = false;
+      sync();
+    }
+  });
   root.classList.add('rm-lighting-icons-enabled');
   root.appendChild(group);
   if (window.RMCore && window.RMCore.DomEvent) window.RMCore.DomEvent.disableClickPropagation(group);
@@ -281,7 +293,7 @@
     if (group.parentNode !== root) root.appendChild(group);
     group.classList.remove('rm-lighting-icon-menu-row');
     var compact = innerWidth <= 790;
-    var mobileStyles = {display:'grid', 'grid-template-columns':mobileExpanded ? 'repeat(2, 28px)' : '26px', width:mobileExpanded ? '60px' : '30px', 'min-width':'0', 'max-width':'none', gap:'0', padding:'1px', top:'auto', bottom:'52px', left:'10px', right:'auto', 'z-index':'1000'};
+    var mobileStyles = {display:'grid', 'grid-template-columns':'26px', width:'30px', 'min-width':'0', 'max-width':'none', gap:'0', padding:'1px', top:'auto', bottom:'52px', left:'10px', right:'auto', 'z-index':'1000'};
     Object.keys(mobileStyles).forEach(function (key) {
       if (compact) group.style.setProperty(key, mobileStyles[key], 'important');
       else group.style.removeProperty(key);
@@ -292,14 +304,14 @@
       else item.style.removeProperty('display');
       var night = !!item.querySelector('.rm-lighting-icon-night');
       if (compact) {
-        item.style.setProperty('width', '28px', 'important');
+        item.style.setProperty('width', '26px', 'important');
         item.style.setProperty('grid-column', night ? '1 / -1' : 'auto', 'important');
       } else {
         item.style.removeProperty('width');
         item.style.removeProperty('grid-column');
       }
     });
-    mobileToggle.style.display = compact ? 'block' : 'none';
+    mobileToggle.style.display = compact && !mobileExpanded ? 'block' : 'none';
     mobileToggle.setAttribute('aria-expanded', String(compact && mobileExpanded));
     if (compact) return true;
     mobileExpanded = false;
