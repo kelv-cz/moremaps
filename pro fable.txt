@@ -1,0 +1,83 @@
+at ma milkyway mapa take 3d verzi a tyhle ikony takhle. at ji ma jak to tady popisujes, .. tady mi odpovidas : 
+ja: tohle vypada nejzajimaveji. nechci vizulizovat miliony hvezd. spise lepsi vzit to png co mame a udelat nejaky fake.... nevim
+ty zbytek zpravy:
+Jo — na tvoje použití bych šel klidně do „fake 3D“.
+A podle mě je to lepší nápad než miliony hvězd.
+Proč je to dobré
+U Milky Way na rawmaps ti nejde o vědecký 3D model každé hvězdy, ale o:
+hezký prostorový dojem,
+možnost trochu naklánět a otáčet,
+návaznost na tvé ostatní 3D vrstvy,
+a zachování toho známého PNG vzhledu.
+To je přesně případ, kde fake 3D dává smysl.
+Co bych udělal
+Varianta A — nejjednodušší a asi nejlepší
+Vzít to ESA PNG a udělat z něj několik poloprůhledných vrstev nad sebou:
+spodní diffuse vrstva
+celé PNG jako hlavní textura
+vrstva prachu / tmavých pásů
+zvlášť tmavé oblasti, lehce posunuté v Z
+světlá jádrová vrstva
+jen centrum galaxie, s větším glow
+spirální ramena
+vyříznout jasnější části ramen do 2–4 samostatných vrstev
+každou dát o trochu jinam v Z a klidně o nepatrný úhel pootočit
+hvězdné body dole
+ty důležité okolní hvězdy jako samostatné sprites/body nad diskem
+Tím vznikne při pohybu kamery parallax efekt, takže to bude působit 3D, i když je to ve skutečnosti pořád podvod.
+Jak to bude vypadat dobře
+Klíčové je držet to střídmě:
+tloušťka galaxie malá
+třeba celá „výška“ disku jen 0.05 až 0.15 vůči průměru
+kamera ne úplně z boku
+spíš náklon do cca 20–60°
+z úplného boku by se prozradilo, že je to placaté
+slabé driftování vrstev
+ne moc, jinak se to rozpadne
+centrum výraznější
+silný glow + lehké volumetrické mlžení
+Ještě lepší varianta
+Uděláš hybrid:
+vzdálená Mléčná dráha
+fake 3D vrstvy z PNG
+blízké důležité hvězdy
+samostatné 3D body se skutečnými souřadnicemi
+To je podle mě ideální, protože:
+celek vypadá hezky,
+blízké hvězdy mají prostor,
+technicky to není přehnané.
+Co bych nedělal
+Nedělal bych:
+miliony hvězd,
+plný fyzikálně věrný 3D model,
+převod jednoho PNG do „skutečného“ objemu,
+moc detailní boční pohled.
+To by stálo hodně práce a výsledek by pro web nejspíš nebyl úměrně lepší.
+Praktická implementace v Three.js / WebGL
+Technicky bych to stavěl takto:
+PlaneGeometry pro jednotlivé vrstvy
+na každou vrstvu:
+map
+transparent: true
+případně blending: AdditiveBlending jen pro glow vrstvy
+střed galaxie:
+extra sprite nebo glow plane
+blízké hvězdy:
+Points nebo malé Sprites
+při pohybu kamery:
+jemný parallax podle z
+Úplně nejpraktičtější verze pro tebe
+Kdybych to měl navrhnout co nejrozumněji pro rawmaps, tak:
+Minimum viable řešení:
+1 hlavní PNG vrstva
+1 glow vrstva centra
+2 vrstvy ramen
+1 vrstva prachu
+20–50 důležitých hvězd jako body
+To už bude působit 3D a nebude to složité.
+Verdikt
+Ano, fake 3D z toho PNG je podle mě správná cesta.
+U tebe bych nešel do „real astronomického 3D modelu Mléčné dráhy“, ale do:
+„2.5D galaxie + skutečné okolní hvězdy jako body“
+To je vizuálně silné, technicky zvládnutelné a pro rawmaps asi nejlepší kompromis.
+Když budeš chtít, v dalším kroku ti můžu rovnou navrhnout konkrétní strukturu vrstev a Three.js plán, úplně po bodech pro implementaci.

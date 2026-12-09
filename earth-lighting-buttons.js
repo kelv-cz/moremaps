@@ -8,11 +8,12 @@
     night: '<path d="M19.2 15.1A7.8 7.8 0 0 1 8.9 4.8 8 8 0 1 0 19.2 15.1Z"/><path d="m17.1 4.3.5 1.3 1.4.5-1.4.5-.5 1.4-.5-1.4-1.4-.5 1.4-.5.5-1.3ZM20.1 10.1l.35.9 1 .35-1 .35-.35 1-.35-1-1-.35 1-.35.35-.9Z"/>',
     clouds: '<path d="M5.2 18h13a3.1 3.1 0 0 0 .3-6.2A5.5 5.5 0 0 0 8 8.4 4.5 4.5 0 0 0 5.2 18Z"/>',
     precipitation: '<path d="M12 3.2c-2.6 3.4-5.7 6.7-5.7 10.1a5.7 5.7 0 0 0 11.4 0C17.7 9.9 14.6 6.6 12 3.2Z"/><path d="M9.3 14.1a2.8 2.8 0 0 0 2.8 2.8"/>',
+    graticule: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M9 4.5v15m6-15v15M3.5 9.5h17m-17 5h17"/>',
     rotation: '<path d="M20 7v5h-5M20 12a8 8 0 0 0-14.5-4.7L4 8M4 17v-5h5M4 12a8 8 0 0 0 14.5 4.7L20 16"/>',
     day: '<circle cx="8.5" cy="12" r="3"/><path d="M8.5 4v1.6m0 12.8V20M2 12h1.6m9.8 0H15m-11.1-5.1L5 8m7 8 1.1 1.1m0-10.2L12 8m-7 8-1.1 1.1M17 9.5l4 2.5-4 2.5z"/>',
     dayPause: '<circle cx="8.5" cy="12" r="3"/><path d="M8.5 4v1.6m0 12.8V20M2 12h1.6m9.8 0H15m-11.1-5.1L5 8m7 8 1.1 1.1m0-10.2L12 8m-7 8-1.1 1.1M17 9v6m3-6v6"/>'
   };
-  var labels = { night: 'Night', clouds: 'Clouds', precipitation: document.documentElement.lang === 'cs' ? 'Srážky' : 'Precipitation', rotation: 'Rotation' };
+  var labels = { night: 'Night', clouds: 'Clouds', precipitation: document.documentElement.lang === 'cs' ? 'Srážky' : 'Precipitation', graticule: document.documentElement.lang === 'cs' ? 'Zeměpisná síť' : 'Graticule', rotation: 'Rotation' };
   var group = document.createElement('div');
   group.className = 'rm-lighting-icon-group';
   group.setAttribute('role', 'group');
@@ -31,8 +32,9 @@
     button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + icons[key] + '</svg>';
     button.addEventListener('click', function () {
       var input = findInput(key);
-      if (input && !button.disabled) {
-        input.click();
+      if (!button.disabled && (input || key === 'graticule')) {
+        if (key === 'graticule') window.rmEarthGraticule.toggle();
+        else input.click();
         var mapsMenu = document.querySelector('.rm-maps-control');
         if (mapKind() === 'earth' && innerWidth <= 790 && mapsMenu && mapsMenu.classList.contains('mm-control-layers-collapsed') && mapsMenu.__rmSetCollapsed) mapsMenu.__rmSetCollapsed(false);
       }
@@ -69,6 +71,7 @@
     return match ? match[1] : null;
   }
   function findInput(key) {
+    if (key === 'graticule') return null;
     var kind = mapKind();
     if (kind === 'earth') {
       var earthSelector = { night: '.rm-tools-earth-lighting .rm-day-night-row input[type="checkbox"],.rm-earth-lighting-controls .rm-day-night-row input[type="checkbox"],.rm-day-night-row input[type="checkbox"]', clouds: '.rm-tools-earth-lighting .rm-clouds-row input[type="checkbox"],.rm-earth-lighting-controls .rm-clouds-row input[type="checkbox"],.rm-clouds-row input[type="checkbox"]', precipitation: '.rm-tools-earth-lighting .rm-precipitation-row input[type="checkbox"],.rm-earth-lighting-controls .rm-precipitation-row input[type="checkbox"],.rm-precipitation-row input[type="checkbox"]', rotation: '.rm-tools-earth-lighting .rm-rotation-row input.rm-rotation-toggle,.rm-earth-lighting-controls .rm-rotation-row input.rm-rotation-toggle,.rm-rotation-row input.rm-rotation-toggle' }[key];
@@ -96,6 +99,7 @@
     });
   }
   function isAvailable(input, key) {
+    if (key === 'graticule') return !!window.rmEarthGraticule?.available();
     if (key === 'day') {
       var night = findInput('night');
       return (isEarthFlat2D() || isEarthGlobe3D()) && !!(night && night.checked) && !!window.rmEarthNightDayPlayback;
@@ -325,7 +329,7 @@
       var key = button.dataset.control;
       var input = key === 'day' ? null : findInput(key);
       var available = isAvailable(input, key);
-      var active = key === 'day' ? !!(window.rmEarthNightDayPlayback && window.rmEarthNightDayPlayback.isPlaying()) : !!(available && input && input.checked);
+      var active = key === 'day' ? !!(window.rmEarthNightDayPlayback && window.rmEarthNightDayPlayback.isPlaying()) : !!(available && (key === 'graticule' ? window.rmEarthGraticule.active() : input && input.checked));
       button.hidden = !available;
       if (key !== 'day') button.parentNode.hidden = !available;
       button.disabled = !available;

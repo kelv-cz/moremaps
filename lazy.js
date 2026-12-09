@@ -127,7 +127,7 @@ var rmFeatureCodeForBasemap = (function() {
   var planetTileVersion = '?v=20261106-world-wrap-r1';
   var flat = ['universe3d.js?v=20261207-explore-link-blue-2', 'universe2d.js?v=20261207-universe-structure-images-3'];
   var planet = flat.concat(['native-tiles.js' + planetTileVersion, 'planet-flat2d.js?v=20261127-moon-mars-night-wrap-1']);
-  var earth = flat.concat(['native-tiles.js' + version, 'earth-flat2d.js?v=20261207-capitals-label-icon-spacing-4']);
+  var earth = flat.concat(['native-tiles.js' + version, 'earth-flat2d.js?v=20261209-graticule-2']);
   var plans = {
     'Earth': earth, 'Countries': earth, 'Territories': earth,
     'National Flags': earth, 'Coats of Arms': earth,

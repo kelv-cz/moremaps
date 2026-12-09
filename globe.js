@@ -8,7 +8,6 @@
   window.__rmEarthGlobeFastPatched = true;
 
   var originalMakeTexture = window.rmEarthGlobeMakeTexture;
-  var cache = Object.create(null);
   var physicalStrips = {
     generation: 0,
     images: [],
@@ -36,10 +35,14 @@
           try { tile.mesh.material.dispose(); } catch (_eDisposeMaterial) {}
         }
         if (tile.image && !tile.mesh) {
-          try { tile.image.onload = tile.image.onerror = null; tile.image.src = ""; } catch (_eCancelTile) {}
+          cancelTileImage(tile.image);
+          cancelTileImage(tile.background);
         }
       });
-      if (layer) layer.__rmTerrainTileMeshes = null;
+      if (layer) {
+        layer.__rmTerrainTileMeshes = null;
+        layer.__rmGlobeTilesDirty = true;
+      }
       detailedTiles.tiles.clear();
       detailedTiles.layer = null;
       detailedTiles.stamp = "";
@@ -73,7 +76,7 @@
   }
 
   function visibleTerrainTiles(layer, zoom) {
-    var camera = layer._camera, d = Number(layer._zoom) || 3.1;
+    var camera = layer._camera, d = Number(camera && camera.position.z) || 3.1;
     if (!camera || !layer._group || !isFinite(d)) return { tiles: [], center: { x: 0, y: 0 } };
     var aspect = Math.max(.5, Number(camera.aspect) || 1), tanV = Math.tan((Number(camera.fov) || 38) * Math.PI / 360), samples = [];
     var n = Math.pow(2, zoom), q = layer._group.quaternion && layer._group.quaternion.clone().conjugate(), centerTile = null;
@@ -102,64 +105,200 @@
     }
     addRay(0, 0);
     if (!samples.length) return { tiles: [], center: { x: 0, y: 0 } };
-    var xs = samples.map(function (p) { return p[0]; }), ys = samples.map(function (p) { return p[1]; });
-    var x0 = Math.max(0, Math.floor(Math.min.apply(null, xs)) - 1), x1 = Math.min(n - 1, Math.floor(Math.max.apply(null, xs)) + 1);
-    var y0 = Math.max(0, Math.floor(Math.min.apply(null, ys)) - 1), y1 = Math.min(n - 1, Math.floor(Math.max.apply(null, ys)) + 1);
+    var centerX = centerTile ? centerTile.x : samples[0][0];
+    var xs = samples.map(function (p) {
+      return centerX + ((p[0] - centerX + 1.5 * n) % n) - n / 2;
+    }), ys = samples.map(function (p) { return p[1]; });
+    var x0 = Math.floor(Math.min.apply(null, xs)), x1 = Math.floor(Math.max.apply(null, xs));
+    var y0 = Math.max(0, Math.floor(Math.min.apply(null, ys))), y1 = Math.min(n - 1, Math.floor(Math.max.apply(null, ys)));
     var out = [];
-    for (var y = y0; y <= y1; y++) for (var x = x0; x <= x1; x++) out.push({ z: zoom, x: x, y: y });
+    var count = (x1 - x0 + 1) * (y1 - y0 + 1);
+    if (count > 120 || y1 < y0) return { tiles: out, center: centerTile };
+    for (var y = y0; y <= y1; y++) {
+      for (var x = x0; x <= x1; x++) out.push({ z: zoom, x: (x + n) % n, y: y });
+    }
     return { tiles: out, center: centerTile || { x: Math.floor((x0 + x1) / 2), y: Math.floor((y0 + y1) / 2) } };
   }
 
-  function installDetailedTerrain(layer, tiles, tileZoom, centerX, centerY, stamp) {
-    disposeDetailedTiles(detailedTiles.layer);
-    detailedTiles.layer = layer;
+  var globeTilesRoot = "/tiles/globe-bases-20261208/";
+  var globeTileSources = {
+    osm: { max: 19, local: "/tiles/osm-globe-mid-20261207/", detail: "https://tile.openstreetmap.org/" },
+    physical: { max: 7, local: "/tiles/earth-webp-20261208/" },
+    photo: { max: 19, detailUrl: function (tile) {
+      return "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/" + tile.z + "/" + tile.y + "/" + tile.x;
+    } },
+    night: { max: 8 },
+    dark: { max: 7 },
+    rail: { max: 19, local: "/tiles/rail-native-20261208/", detail: "https://tiles.openrailwaymap.org/standard/", background: "dark" },
+    weather: { max: 8, detailUrl: function (tile) {
+      return rmWeatherMapUrl(tile.z, tile.x, tile.y);
+    }, background: "osm" },
+    macrostrat: { max: 19, local: "/tiles/geology-native-20261208/", detail: "https://tiles.macrostrat.org/carto/", transparent: true },
+    soilgrids: { max: 12, local: "/tiles/soil-native-20261208/", detailUrl: function (tile) {
+      return rmSoilgridsWmsTileUrl(tile.z, tile.x, tile.y);
+    } },
+    koppen: { max: 7 }
+  };
+  window.rmEarthGlobeHasDetailedTiles = function (base) {
+    return Object.prototype.hasOwnProperty.call(globeTileSources, base);
+  };
+
+  var osmCredit = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+  var globeCredits = {
+    osm: osmCredit,
+    physical: osmCredit + ' | SRTM | © <a href="https://opentopomap.org/">OpenTopoMap</a> (<a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA</a>)',
+    photo: 'Imagery: <a href="https://www.esri.com/">Esri World Imagery</a>',
+    night: 'Night lights: <a href="https://earthobservatory.nasa.gov/">NASA Earth Observatory</a>',
+    dark: osmCredit + ' | <a href="https://protomaps.com/">Protomaps</a> / <a href="https://carto.com/attributions">CARTO</a>',
+    rail: osmCredit + ' | Natural Earth | <a href="https://www.openrailwaymap.org/">OpenRailwayMap</a> (<a href="https://creativecommons.org/licenses/by-sa/2.0/">CC BY-SA</a>)',
+    weather: 'Temperature preview (static)',
+    "weather-live": 'Temperature: <a href="https://www.weatherapi.com/">WeatherAPI.com</a>',
+    macrostrat: 'Geology: <a href="https://macrostrat.org/">Macrostrat</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)',
+    soilgrids: 'Soil data: <a href="https://www.isric.org/explore/soilgrids/">ISRIC SoilGrids</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)',
+    koppen: 'Climate data: <a href="https://www.gloh2o.org/koppen/">GloH2O / Beck et al. (2023)</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)'
+  };
+
+  function updateGlobeBasemapAttribution(layer, base) {
+    if (base === "weather" && layer._zoom <= 1.475 &&
+        layer.__rmTerrainTileMeshes?.some(function (entry) { return entry.live && entry.mesh; })) {
+      base = "weather-live";
+    }
+    if (layer.__rmGlobeBasemapAttribution?.dataset.base === String(base) &&
+        layer.__rmGlobeBasemapAttribution.isConnected) return;
+    if (layer.__rmGlobeBasemapAttribution) {
+      layer.__rmGlobeBasemapAttribution.remove();
+      layer.__rmGlobeBasemapAttribution = null;
+    }
+    var attribution = globeCredits[base] && document.querySelector("#map .mm-control-attribution");
+    if (attribution) {
+      var credit = document.createElement("span");
+      credit.dataset.base = base;
+      credit.innerHTML = " | " + globeCredits[base];
+      attribution.appendChild(credit);
+      layer.__rmGlobeBasemapAttribution = credit;
+    }
+  }
+
+  function cancelTileImage(image) {
+    if (!image) return;
+    image.onload = image.onerror = null;
+    image.removeAttribute("src");
+  }
+
+  function updateGlobeTiles(layer) {
+    var base = layer._baseKey;
+    var profile = window.rmEarthGlobeHasDetailedTiles(base) ? globeTileSources[base] : null;
+    updateGlobeBasemapAttribution(layer, layer._container ? base : false);
+    var camera = layer._camera;
+    // The globe URL zoom rounds to 10 at distance 1.875 and to 12 at 1.475.
+    if (!camera || !layer._group || !profile || layer._zoom > (base === "rail" ? 2.225 : 1.875)) {
+      if (detailedTiles.layer === layer) disposeDetailedTiles(layer);
+      return;
+    }
+    var now = performance.now();
+    if (detailedTiles.layer === layer && now - detailedTiles.lastCheck < 150) return;
+    detailedTiles.lastCheck = now;
+    // At the viewport center, a Mercator radian projects to cos(latitude)
+    // globe radians. Convert that screen scale to the nearest 256 px XYZ zoom.
+    var distance = camera.position.z - 1;
+    var focal = layer._container.clientHeight / (2 * Math.tan(camera.fov * Math.PI / 360));
+    var cosLat = Math.max(0.087, Math.abs(Math.cos(layer._rotX)));
+    var useLocalTiles = layer._zoom > 1.475;
+    var maxTileZoom = useLocalTiles ? Math.min(5, profile.max) : profile.max;
+    var zoom = Math.max(4, Math.min(maxTileZoom, Math.round(Math.log2(2 * Math.PI * focal * cosLat / (256 * distance)))));
+    var view = visibleTerrainTiles(layer, zoom);
+    while (!view.tiles.length && zoom > 4) view = visibleTerrainTiles(layer, --zoom);
+    if (!view.tiles.length) {
+      if (detailedTiles.layer === layer) disposeDetailedTiles(layer);
+      return;
+    }
+    if (detailedTiles.layer !== layer) {
+      disposeDetailedTiles(detailedTiles.layer);
+      detailedTiles.layer = layer;
+    }
+    var local = useLocalTiles || !profile.detail && !profile.detailUrl;
+    var source = base + (local ? "-local" : base === "weather" ? "-" + rmWeatherMapTime() : "-detail");
+    var stamp = view.tiles.map(function (tile) { return source + "/" + tile.z + "/" + tile.x + "/" + tile.y; }).join("|");
+    if (stamp === detailedTiles.stamp) return;
     detailedTiles.stamp = stamp;
-    var generation = ++detailedTiles.generation, tileMap = new Map();
-    // The old GlobeLayer's XYZ source is 180° away from its sphere coordinates,
-    // but terrainGeometry already accounts for that in its lon+180 conversion.
-    // Keep source selection and mesh placement offsets separate: applying -180
-    // to the geometry a second time moves the selected tile to the far side.
+    var wanted = new Set(stamp.split("|"));
+    var cache = detailedTiles.tiles;
     var geometryLongitudeOffset = layer._baseGlobeMaterial ? 0 : 90;
-    layer.__rmTerrainTileMeshes = [];
-    tiles.sort(function (a, b) {
-      return Math.abs(a.x - centerX) + Math.abs(a.y - centerY) - Math.abs(b.x - centerX) - Math.abs(b.y - centerY);
+    cache.forEach(function (entry, key) {
+      if (wanted.has(key)) return;
+      if (entry.mesh) {
+        layer._group.remove(entry.mesh);
+        entry.mesh.geometry.dispose();
+        entry.mesh.material.map.dispose();
+        entry.mesh.material.dispose();
+      } else {
+        cancelTileImage(entry.image);
+        cancelTileImage(entry.background);
+      }
+      cache.delete(key);
     });
-    tiles.forEach(function (tile) {
-      var key = tile.z + "/" + tile.x + "/" + tile.y, image = new Image();
-      var entry = { image: image, mesh: null };
-      tileMap.set(key, entry);
+    view.tiles.forEach(function (tile) {
+      var path = tile.z + "/" + tile.x + "/" + tile.y;
+      var key = source + "/" + path;
+      if (cache.has(key)) return;
+      var image = new Image();
+      var entry = { image: image, mesh: null, live: !local };
+      cache.set(key, entry);
       image.crossOrigin = "anonymous";
       image.decoding = "async";
-      image.onload = function () {
-        if (generation !== detailedTiles.generation || detailedTiles.layer !== layer || layer._baseKey !== "physical") return;
-        var texture = new THREE.Texture(image);
+      var overlayReady = false;
+      var backgroundReady = false;
+      var backgroundZoom = Math.min(tile.z, profile.background === "dark" ? globeTileSources.dark.max : 5);
+      var factor = 2 ** (tile.z - backgroundZoom);
+
+      function installTile() {
+        if (detailedTiles.layer !== layer || cache.get(key) !== entry || layer._baseKey !== base ||
+            !overlayReady || entry.background && !backgroundReady) return;
+        var pixels = image;
+        if (entry.background) {
+          pixels = document.createElement("canvas");
+          pixels.width = pixels.height = Math.min(512, image.width);
+          var ctx = pixels.getContext("2d");
+          var size = entry.background.width / factor;
+          var x = (tile.x % factor) * size;
+          var y = (tile.y % factor) * size;
+          ctx.drawImage(entry.background, x, y, size, size, 0, 0, pixels.width, pixels.height);
+          ctx.drawImage(image, 0, 0, pixels.width, pixels.height);
+        }
+        var texture = new THREE.Texture(pixels);
         texture.colorSpace = THREE.SRGBColorSpace || texture.colorSpace;
         texture.anisotropy = 8;
         texture.generateMipmaps = false;
         texture.minFilter = THREE.LinearFilter;
-        texture.magFilter = THREE.LinearFilter;
         texture.needsUpdate = true;
-        // GlobeLayer also draws translucent sphere overlays. Three.js renders opaque
-        // and transparent meshes in separate passes, so these tile meshes must join
-        // the transparent pass to actually sit above the low-resolution base texture.
-        var material = new THREE.MeshBasicMaterial({ map: texture, side: THREE.FrontSide, transparent: true, opacity: 1, depthTest: false, depthWrite: false });
-        var mesh = new THREE.Mesh(terrainGeometry(tile.x, tile.y, tile.z, 12, geometryLongitudeOffset), material);
-        mesh.renderOrder = 2.1;
+        var material = new THREE.MeshBasicMaterial({ map: texture, transparent: !local && !!profile.transparent, depthTest: false, depthWrite: false });
+        var mesh = new THREE.Mesh(terrainGeometry(tile.x, tile.y, tile.z, 4, geometryLongitudeOffset), material);
+        mesh.renderOrder = 0.5;
         mesh.raycast = function () {};
         layer._group.add(mesh);
         entry.mesh = mesh;
-        layer.__rmTerrainTileMeshes.push(entry);
-        try { layer._render(); } catch (_eRenderTile) {}
+        layer.__rmGlobeTilesDirty = true;
+      }
+      image.onload = function () {
+        overlayReady = true;
+        installTile();
       };
-      image.onerror = function () { entry.failed = true; };
-      image.src = "/tiles/earth/" + tile.z + "/" + tile.x + "/" + tile.y + ".png";
+      if (!local && profile.background) {
+        var background = entry.background = new Image();
+        background.crossOrigin = "anonymous";
+        background.decoding = "async";
+        background.onload = function () {
+          backgroundReady = true;
+          installTile();
+        };
+        var backgroundRoot = globeTileSources[profile.background].local || globeTilesRoot + profile.background + "/";
+        background.src = backgroundRoot + backgroundZoom + "/" + Math.floor(tile.x / factor) + "/" + Math.floor(tile.y / factor) + ".webp";
+      }
+      if (local) image.src = (profile.local || globeTilesRoot + base + "/") + path + ".webp";
+      else image.src = profile.detailUrl ? profile.detailUrl(tile) : profile.detail + path + ".png";
     });
-    detailedTiles.tiles = tileMap;
-  }
-
-  function updateDetailedTerrain() {
-    // Terrain now uses the shared external topographic texture; discard legacy local tile overlays.
-    if (detailedTiles.layer) disposeDetailedTiles(detailedTiles.layer);
+    layer.__rmTerrainTileMeshes = Array.from(cache.values());
+    layer.__rmGlobeTilesDirty = true;
   }
 
   function releasePhysicalStripsIfUnused() {
@@ -272,145 +411,7 @@
   }
 
   function staticTexture(key, sourceZoom, cb) {
-    if (typeof sourceZoom === "function") {
-      cb = sourceZoom;
-      sourceZoom = 4;
-    }
-    key = keyOf(key);
-    if (key === "blank") return originalMakeTexture ? originalMakeTexture.apply(this, arguments) : null;
-    /* OSM uses live z0-z3 label-clean tiles and classic OSM above that; route it
-       through the tile texture builder in world.js instead of static globe art. */
-    if (key === "rail" || key === "osm" || key === "physical") return originalMakeTexture ? originalMakeTexture.call(this, key, sourceZoom, cb) : null;
-    if (!/^(photo|osm|night|dark|rail|soilgrids)$/.test(key))
-      return originalMakeTexture ? originalMakeTexture.call(this, key, sourceZoom, cb) : null;
-
-    var zoom = Number(sourceZoom);
-    if (!isFinite(zoom)) zoom = 4;
-    var staticJpeg = key === "rail" || key === "soilgrids";
-    var detailSize = staticJpeg ? 2048 : 4096;
-    var maxTextureSize = Number(window.__rmEarthGlobeMaxTextureSize) || 8192;
-    var requestedSize = detailSize;
-    if (key === "physical" && zoom >= 5 && maxTextureSize >= 8192) requestedSize = 8192;
-
-    var state = cache[key];
-    if (state) {
-      state.requestedSize = Math.max(state.requestedSize, requestedSize);
-      if (typeof cb === "function") {
-        if (state.loadedSize >= requestedSize || state.failedSizes[requestedSize])
-          setTimeout(function () {
-            cb(state.texture);
-          }, 0);
-        else state.waiters.push({ size: requestedSize, callback: cb });
-      }
-      ensureRequestedSize(state);
-      return state.texture;
-    }
-
-    var canvas = document.createElement("canvas");
-    canvas.width = 2048;
-    canvas.height = 1024;
-    var context = canvas.getContext("2d");
-    context.fillStyle = "#001428";
-    context.fillRect(0, 0, canvas.width, canvas.height);
-
-    var texture = new THREE.CanvasTexture(canvas);
-    try {
-      texture.colorSpace = THREE.SRGBColorSpace || texture.colorSpace;
-    } catch (_eColor) {}
-    texture.wrapS = THREE.RepeatWrapping;
-    texture.offset.x = 0;
-    texture.anisotropy = 16;
-    texture.generateMipmaps = false;
-    texture.minFilter = THREE.LinearFilter;
-    texture.magFilter = THREE.LinearFilter;
-    texture.needsUpdate = true;
-
-    state = cache[key] = {
-      texture: texture,
-      canvas: canvas,
-      context: context,
-      requestedSize: requestedSize,
-      loadedSize: 0,
-      waiters: typeof cb === "function" ? [{ size: requestedSize, callback: cb }] : [],
-      loadingSizes: Object.create(null),
-      failedSizes: Object.create(null),
-      previewStarted: false,
-    };
-
-    function notifyReady() {
-      var remaining = [];
-      state.waiters.forEach(function (waiter) {
-        if (state.loadedSize >= waiter.size || state.failedSizes[waiter.size] || state.failedSizes[4096]) {
-          try {
-            waiter.callback(state.texture);
-          } catch (_eCallback) {}
-        } else remaining.push(waiter);
-      });
-      state.waiters = remaining;
-    }
-
-    function draw(image) {
-      var width = image.naturalWidth || image.width;
-      var height = image.naturalHeight || image.height;
-      if (width < state.loadedSize) return;
-      state.canvas.width = width;
-      state.canvas.height = height;
-      state.context = state.canvas.getContext("2d");
-      state.context.drawImage(image, 0, 0, width, height);
-      state.loadedSize = width;
-      state.texture.needsUpdate = true;
-      notifyReady();
-    }
-
-    function loadSize(size) {
-      if (state.loadingSizes[size] || state.failedSizes[size] || state.loadedSize >= size) return;
-      state.loadingSizes[size] = true;
-      var detail = new Image();
-      detail.decoding = "async";
-      detail.onload = function () {
-        try {
-          draw(detail);
-        } catch (_eDetail) {
-          state.failedSizes[size] = true;
-          notifyReady();
-        }
-        ensureRequestedSize(state);
-      };
-      detail.onerror = function () {
-        state.failedSizes[size] = true;
-        notifyReady();
-        ensureRequestedSize(state);
-      };
-      detail.src = "/images/earth/basemaps/" + key + "-" + size + (staticJpeg ? ".jpg" : ".webp");
-    }
-
-    function ensureRequestedSize(current) {
-      if (current.loadedSize < detailSize) {
-        if (current.previewReady) loadSize(detailSize);
-        return;
-      }
-      if (current.requestedSize >= 8192 && current.loadedSize < 8192 && !current.failedSizes[8192]) {
-        loadSize(8192);
-      }
-    }
-
-    var preview = new Image();
-    state.previewStarted = true;
-    preview.decoding = "async";
-    preview.onload = function () {
-      try {
-        draw(preview);
-      } catch (_ePreview) {}
-      state.previewReady = true;
-      setTimeout(function () { ensureRequestedSize(state); }, 800);
-    };
-    preview.onerror = function () {
-      state.previewReady = true;
-      ensureRequestedSize(state);
-    };
-    preview.src = "/images/earth/basemaps/" + key + "-2048" + (staticJpeg ? ".jpg" : ".webp");
-
-    return state.texture;
+    return originalMakeTexture ? originalMakeTexture(keyOf(key), sourceZoom, cb) : null;
   }
 
   window.rmEarthGlobeMakeTexture = function (key, sourceZoom, cb) {
@@ -479,7 +480,7 @@
         var result = originalOnAdd.apply(this, arguments);
         bindZoomUpdates(this);
         apply(this, this._baseKey);
-        try { updateDetailedTerrain(this); } catch (_eTerrainAdd) {}
+        try { updateGlobeTiles(this); } catch (_eTerrainAdd) {}
         return result;
       };
     }
@@ -489,7 +490,7 @@
       layer.__rmTerrainRenderPatched = true;
       layer._render = function () {
         var result = originalRender.apply(this, arguments);
-        try { updateDetailedTerrain(this); } catch (_eTerrainRender) {}
+        try { updateGlobeTiles(this); } catch (_eTerrainRender) {}
         return result;
       };
     }
@@ -499,7 +500,7 @@
       layer.__rmTerrainAnimatePatched = true;
       layer._animate = function () {
         var result = originalAnimate.apply(this, arguments);
-        try { updateDetailedTerrain(this); } catch (_eTerrainUpdate) {}
+        try { updateGlobeTiles(this); } catch (_eTerrainUpdate) {}
         return result;
       };
     }
@@ -509,6 +510,7 @@
       layer.__rmTerrainRemovePatched = true;
       layer.onRemove = function () {
         disposeDetailedTiles(this);
+        updateGlobeBasemapAttribution(this, false);
         return originalOnRemove.apply(this, arguments);
       };
     }

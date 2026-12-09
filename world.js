@@ -5082,10 +5082,17 @@ function rmInit_countries_globe() {
             );
           } catch (_eEarthEffects) {}
           try {
-            if (!this._drag && !earthEffectActive && window.rm3dNeedsRender && !window.rm3dNeedsRender(this)) return;
+            if (!this.__rmGlobeTilesDirty && !this._drag && !earthEffectActive && window.rm3dNeedsRender && !window.rm3dNeedsRender(this)) return;
+            this.__rmGlobeTilesDirty = false;
           } catch (_eIdleRenderGate) {}
         }
-        this._camera.position.z = this._zoom;
+        var detailedBase = this._zoom < 1.175 && window.rmEarthGlobeHasDetailedTiles?.(this._baseKey);
+        var near = detailedBase ? 0.01 : 0.1;
+        if (this._camera.near !== near) {
+          this._camera.near = near;
+          this._camera.updateProjectionMatrix();
+        }
+        this._camera.position.z = detailedBase ? Math.max(1.05, this._zoom) : this._zoom;
         if (this._selectedFeature && this._highlight) {
           var outlineWidth = this._selectionTextureWidth();
           if (!this._lastSelectionWidth || Math.abs(outlineWidth / this._lastSelectionWidth - 1) > .025) {
@@ -6673,7 +6680,7 @@ function rmInit_earth_globe() {
         );
       if (key === "osm")
         return z <= 3
-          ? "/tiles/osmblank/" + z + "/" + x + "/" + y + ".png?v=20261205-coasts-round2-1"
+          ? "/tiles/osmblank-webp-20261208/" + z + "/" + x + "/" + y + ".webp"
           : "https://tile.openstreetmap.org/" + z + "/" + x + "/" + y + ".png";
       if (key === "rail") return "https://" + ["a", "b", "c"][Math.abs(x + y) % 3] + ".tiles.openrailwaymap.org/standard/" + z + "/" + x + "/" + y + ".png";
       if (key === "hot") return "https://a.tile.openstreetmap.fr/hot/" + z + "/" + x + "/" + y + ".png";
@@ -6724,7 +6731,7 @@ function rmInit_earth_globe() {
       if (baseKey === "blank") return 0;
       if (baseKey === "physical") return viewZoom >= 4 ? 4 : viewZoom >= 2 ? 1 : 0;
       if (baseKey === "rail") return viewZoom >= 7 ? 4 : 3;
-      if (baseKey === "osm") return viewZoom >= 4 ? 4 : viewZoom >= 2 ? 1 : 0;
+      if (baseKey === "osm") return viewZoom >= 4 ? 3 : viewZoom >= 2 ? 1 : 0;
       if (baseKey === "photo" || baseKey === "dark" || baseKey === "topo" || baseKey === "hot" || baseKey === "weather" || baseKey === "openfreemap" || baseKey === "macrostrat" || baseKey === "openinframap" || baseKey === "soilgrids" || baseKey === "koppen")
         return viewZoom >= 8 ? 4 : 3;
       if (baseKey === "night") return viewZoom >= 8 ? 4 : 3;
@@ -6741,13 +6748,14 @@ function rmInit_earth_globe() {
       z = Math.max(0, Math.min(6, Math.round(z)));
       if (baseKey !== "physical" && z > 4) z = 4;
       if (baseKey === "blank") z = 0;
+      if (baseKey === "osm") z = Math.min(3, z);
       // Keep prepared globe textures for the established basemaps and SoilGrids.
       // Railway must use the live OpenRailwayMap tiles below, matching Earth 2D.
-      if (baseKey === "photo" || baseKey === "night" || baseKey === "dark" || baseKey === "topo" || baseKey === "soilgrids") {
+      var packagedOverview = /^(rail|weather|macrostrat|soilgrids|koppen)$/.test(baseKey);
+      if (packagedOverview || /^(physical|photo|night|dark|topo)$/.test(baseKey)) {
         var staticKey = baseKey === "topo" ? "physical" : baseKey;
-        var staticJpeg = staticKey === "soilgrids";
-        var staticExtension = staticJpeg ? "jpg" : "webp";
-        var staticDetailSize = staticJpeg ? 2048 : 4096;
+        var staticRoot = baseKey === "rail" ? "/tiles/rail-native-20261208/" : packagedOverview ? "/tiles/globe-bases-20261208/" : "/images/earth/basemaps/";
+        var staticDetailSize = packagedOverview && baseKey !== "rail" ? 2048 : 4096;
         var staticCacheKey = staticKey + ":static";
         var staticState = __rmEarthGlobeStaticStates[staticCacheKey];
         if (staticState) {
@@ -6771,7 +6779,7 @@ function rmInit_earth_globe() {
           staticTexture.colorSpace = THREE.SRGBColorSpace || staticTexture.colorSpace;
         } catch (_eStaticCS) {}
         staticTexture.wrapS = THREE.RepeatWrapping;
-        staticTexture.offset.x = 0.25;
+        staticTexture.offset.x = 0;
         staticTexture.anisotropy = 16;
         staticTexture.generateMipmaps = false;
         staticTexture.minFilter = THREE.LinearFilter;
@@ -6808,7 +6816,7 @@ function rmInit_earth_globe() {
             staticState.ready = true;
             notifyStatic();
           };
-          detail.src = "/images/earth/basemaps/" + staticKey + "-4096." + staticExtension;
+          detail.src = staticRoot + staticKey + "-" + staticDetailSize + ".webp";
         }
         var preview = new Image();
         preview.decoding = "async";
@@ -6826,7 +6834,7 @@ function rmInit_earth_globe() {
             notifyStatic();
           }
         };
-        preview.src = "/images/earth/basemaps/" + staticKey + "-2048." + staticExtension;
+        preview.src = staticRoot + staticKey + "-2048.webp";
         return staticTexture;
       }
       var cacheKey = baseKey + ":" + z + (baseKey === "weather" ? ":" + rmWeatherMapTime() : "");
@@ -7520,7 +7528,13 @@ function rmInit_earth_globe() {
           self._animate();
         });
         try {
-          this._camera.position.z = this._zoom;
+          var detailedBase = this._zoom < 1.175 && window.rmEarthGlobeHasDetailedTiles?.(this._baseKey);
+          var near = detailedBase ? 0.01 : 0.1;
+          if (this._camera.near !== near) {
+            this._camera.near = near;
+            this._camera.updateProjectionMatrix();
+          }
+          this._camera.position.z = detailedBase ? Math.max(1.05, this._zoom) : this._zoom;
           this._group.rotation.x = this._rotX;
           this._group.rotation.y = this._rotY;
           this._renderer.render(this._scene, this._camera);
