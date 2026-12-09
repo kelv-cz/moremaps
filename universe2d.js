@@ -187,7 +187,7 @@
       this.__rmExpectedHostView=null;this._lastHostView=null;
       var center=fromGeo(c.lat,c.lng);
       if(this._flatCenter&&Math.abs(center.x-this._flatCenter.x)<1e-8&&Math.abs(center.z-this._flatCenter.z)<1e-8&&this._flatZoom===hostZoom)return;
-      this._flatCenter=center;this._flatZoom=hostZoom;this._dirty=true;
+      this._popupFitFlight=null;this._flatCenter=center;this._flatZoom=hostZoom;this._dirty=true;
     },
     _syncUrl: function() {
       if(!this._container || this._syncing)return;
@@ -252,8 +252,8 @@
       if(!this._flatDemand)this._scheduleFlatFrame();
       this._flatRunning=true;
       try{
-        if(cfg.tick)cfg.tick.call(this);
         this._stepPopupFit();
+        if(cfg.tick)cfg.tick.call(this);
         if(!this._dirty)return;this._dirty=false;
         this._updateFlatCamera();this._renderer.render(this._scene,this._camera);this._projectMarkers();if(cfg.project)cfg.project.call(this);this._followFlatPopup();this._updateScale();
       }finally{this._flatRunning=false;if(this._flatDemand&&(this._dirty||this._solarFlight||this._popupFitFlight))this._scheduleFlatFrame();}
