@@ -3522,7 +3522,7 @@ function rmBallsEnsureSolarData() {
         window.rmLoadScriptOnce("data/solar.js?v=20261129-space-wiki-3", function () {
           try {
             window.__rmBallsSolarLookup = null;
-            var scene=window.layer_solar_2d;if(scene&&scene._popup&&scene._activeFeature)scene._showFeaturePopup(scene._activeFeature,0,0);
+            [window.layer_solar_2d,window.layer_solar_3d].forEach(function(scene){if(scene&&scene._popup&&scene._activeFeature)scene._showFeaturePopup(scene._activeFeature,0,0);});
           } catch (r) {}
         }));
   } catch (r) {}
