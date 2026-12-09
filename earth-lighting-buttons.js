@@ -293,7 +293,7 @@
     if (group.parentNode !== root) root.appendChild(group);
     group.classList.remove('rm-lighting-icon-menu-row');
     var compact = innerWidth <= 790;
-    var mobileStyles = {display:'grid', 'grid-template-columns':'26px', width:'30px', 'min-width':'0', 'max-width':'none', gap:'0', padding:'1px', top:'auto', bottom:'52px', left:'10px', right:'auto', 'z-index':'1000'};
+    var mobileStyles = {display:'flex', 'flex-direction':'column', 'flex-wrap':'nowrap', 'align-items':'center', width:'30px', 'min-width':'0', 'max-width':'none', gap:'0', padding:'1px', top:'auto', bottom:'52px', left:'10px', right:'auto', 'z-index':'1000'};
     Object.keys(mobileStyles).forEach(function (key) {
       if (compact) group.style.setProperty(key, mobileStyles[key], 'important');
       else group.style.removeProperty(key);
@@ -302,13 +302,14 @@
       if (item === mobileToggle) return;
       if (compact && !mobileExpanded) item.style.setProperty('display', 'none', 'important');
       else item.style.removeProperty('display');
-      var night = !!item.querySelector('.rm-lighting-icon-night');
       if (compact) {
         item.style.setProperty('width', '26px', 'important');
-        item.style.setProperty('grid-column', night ? '1 / -1' : 'auto', 'important');
+        item.style.setProperty('flex', '0 0 30px', 'important');
+        item.style.setProperty('position', 'relative', 'important');
       } else {
         item.style.removeProperty('width');
-        item.style.removeProperty('grid-column');
+        item.style.removeProperty('flex');
+        item.style.removeProperty('position');
       }
     });
     mobileToggle.style.display = compact && !mobileExpanded ? 'block' : 'none';
