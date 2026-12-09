@@ -899,6 +899,7 @@
         var props = (body.feature && body.feature.properties) || {},
           schema = props;
         try {
+          if (typeof rmBallsPropsByName === "function") props = rmBallsPropsByName(body.name || props.name, props) || props;
           typeof rmSpacePopupSchema === "function" && (schema = rmSpacePopupSchema(props, "solar"));
         } catch (e) {}
         var html = window.rmUniversalPopupHtml ? window.rmUniversalPopupHtml(schema) : "<b>" + esc(props.name || body.name) + "</b>";
