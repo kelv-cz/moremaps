@@ -157,7 +157,7 @@
   }
 
 
-  // Project geographic curves and the translucent polar cylinder using the actual
+  // Project geographic curves and the polar axis using the actual
   // globe camera. Analytic occlusion is necessary because some Earth base meshes
   // deliberately do not write to the WebGL depth buffer.
   let globeCanvas = null;
@@ -243,48 +243,48 @@
     const centerLat = Math.asin(Math.max(-1,Math.min(1,cam.y/distance)))/radians;
     const centerLon = (layer._baseGlobeMaterial ? Math.atan2(-cam.z,cam.x) : Math.atan2(cam.x,cam.z))/radians;
     const angularReach = Math.acos(Math.min(1,1/distance))/radians;
+    const gridMeridians=[], gridParallels=[];
     for(let lon=-180;lon<180;lon+=spacing) {
       if(lon===0)continue;
       if(Math.abs(centerLat)<65 && Math.abs(((lon-centerLon+540)%360)-180)>Math.min(180,angularReach/Math.max(.25,Math.cos(centerLat*radians))+spacing*2))continue;
       curve(longitude(lon),colors.minor,dark?.30:.23,.85,false);
+      gridMeridians.push(lon);
     }
     for(let lat=-90+spacing;lat<90;lat+=spacing) {
       if(lat===0||Math.abs(lat-centerLat)>angularReach+spacing)continue;
       if(parallels.some(([v])=>Math.abs(v-lat)<spacing*.17))continue;
       curve(parallel(lat),colors.minor,dark?.30:.23,.85,false);
+      gridParallels.push(lat);
     }
     curve(longitude(0),colors.prime,.91,1.7,false);
     parallels.forEach(([lat])=>curve(parallel(lat),lat===0?colors.equator:colors.special,.92,lat===0?1.9:1.35,lat!==0));
 
-    // The axis is a straight, glass-like cylinder, without decorative balls or
-    // metallic caps. Its interior is hidden by the planet; exposed sections
-    // are shortened/hidden automatically by perspective and occultation.
+    // A restrained cartographic axis: a fine constant-width line, fading
+    // towards its tip. Only the portions not occulted by Earth are drawn.
     function drawAxis(sign) {
-      const end=1.30, radius=.021, points=[];
+      const points=[];
       for(let i=0;i<=60;i++){
-        const point=new THREE.Vector3(0,sign*(1+i*(end-1)/60),0);
-        if(visible(point))points.push({p:project(point),point});
+        const point=new THREE.Vector3(0,sign*(1+i*.24/60),0);
+        if(visible(point)) {
+          const p=project(point);
+          if(Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.z>=-1&&p.z<=1)points.push(p);
+        }
       }
       if(points.length<2)return null;
-      const a=points[0].p,b=points[points.length-1].p;
+      const a=points[0], b=points[points.length-1];
       const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);
-      if(!Number.isFinite(len)||len<4||a.z< -1||b.z>1)return null;
-      const nx=-dy/len,ny=dx/len;
-      const focal=h/(2*Math.tan(camera.fov*radians/2));
-      const size=point=>Math.max(1.7,Math.min(11,radius*focal/Math.max(.05,point.distanceTo(cam))));
-      const ra=size(points[0].point),rb=size(points[points.length-1].point);
-      const grad=ctx.createLinearGradient(a.x-nx*ra,a.y-ny*ra,a.x+nx*ra,a.y+ny*ra);
-      grad.addColorStop(0,dark?'rgba(181,231,249,.72)':'rgba(55,128,165,.65)');
-      grad.addColorStop(.21,colors.axis);
-      grad.addColorStop(.52,dark?'rgba(231,251,255,.18)':'rgba(236,251,255,.26)');
-      grad.addColorStop(.83,colors.axis);
-      grad.addColorStop(1,dark?'rgba(201,239,253,.76)':'rgba(55,128,165,.65)');
-      ctx.beginPath();ctx.moveTo(a.x+nx*ra,a.y+ny*ra);ctx.lineTo(b.x+nx*rb,b.y+ny*rb);
-      ctx.lineTo(b.x-nx*rb,b.y-ny*rb);ctx.lineTo(a.x-nx*ra,a.y-ny*ra);ctx.closePath();
-      ctx.fillStyle=grad;ctx.fill();ctx.strokeStyle=colors.edge;ctx.lineWidth=.8;ctx.stroke();
-      ctx.save();ctx.translate(b.x,b.y);ctx.rotate(Math.atan2(ny,nx));
-      ctx.beginPath();ctx.ellipse(0,0,rb,Math.max(1,rb*.28),0,0,Math.PI*2);
-      ctx.fillStyle=colors.axis;ctx.fill();ctx.stroke();ctx.restore();
+      if(!Number.isFinite(len)||len<4)return null;
+      const tint=dark?'187,230,248':'37,97,128';
+      const gradient=ctx.createLinearGradient(a.x,a.y,b.x,b.y);
+      gradient.addColorStop(0,'rgba('+tint+',.90)');
+      gradient.addColorStop(.7,'rgba('+tint+',.85)');
+      gradient.addColorStop(1,'rgba('+tint+',.28)');
+      ctx.save();
+      ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);
+      ctx.strokeStyle=dark?'rgba(5,20,34,.55)':'rgba(255,255,255,.62)';
+      ctx.lineWidth=2.8;ctx.lineCap='round';ctx.stroke();
+      ctx.strokeStyle=gradient;ctx.lineWidth=1.35;ctx.stroke();
+      ctx.restore();
       return {x:b.x+dx/len*13,y:b.y+dy/len*13};
     }
     const north=drawAxis(1),south=drawAxis(-1);
@@ -317,6 +317,52 @@
       const v=position(0,Math.max(-80,Math.min(80,centerLat+offset)));
       if(front(v)&&label(meridian+' · 0°',project(v),colors.text))break;
     }
+
+    // Small degree labels directly on the regular grid, without pills.
+    // Prefer a latitude band in the upper hemisphere for longitudes and a
+    // meridian to the right of center for latitudes. At close zoom, alternative
+    // anchor positions keep labels within the viewport. Existing named labels
+    // have priority and collision boxes prevent crowded text.
+    ctx.save();
+    ctx.font='500 10px system-ui,sans-serif';
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.lineJoin='round';
+    function degreeLabel(value,point) {
+      if(!front(point))return false;
+      const p=project(point);
+      if(!Number.isFinite(p.x)||!Number.isFinite(p.y)||p.z< -1||p.z>1)return false;
+      const ww=ctx.measureText(value).width+8,hh=15;
+      const box={x:p.x-ww/2,y:p.y-hh/2,w:ww,h:hh};
+      if(box.x<10||box.x+ww>w-10||box.y<65||box.y+hh>h-44||
+        occupied.some(b=>box.x<b.x+b.w+7&&box.x+ww+7>b.x&&box.y<b.y+b.h+7&&box.y+hh+7>b.y))return false;
+      occupied.push(box);
+      ctx.strokeStyle=dark?'rgba(7,26,43,.90)':'rgba(255,255,255,.94)';
+      ctx.lineWidth=3.1;ctx.strokeText(value,p.x,p.y);
+      ctx.fillStyle=colors.text;ctx.fillText(value,p.x,p.y);return true;
+    }
+    const wrapAngle=v=>((v+180)%360+360)%360-180;
+    const clampLat=v=>Math.max(-84,Math.min(84,v));
+    // Keep numerical labels legible on a small globe; finer grid lines remain.
+    const maxLabels=w<600?7:16;
+    let count=0;
+    const preferredBand=clampLat(centerLat+angularReach*.52);
+    const meridianOrder=gridMeridians.slice().sort((a,b)=>Math.abs(wrapAngle(a-centerLon))-Math.abs(wrapAngle(b-centerLon)));
+    for(const lon of meridianOrder){
+      if(count>=Math.ceil(maxLabels*.55))break;
+      const value=Math.abs(lon)===180?'180°':degrees(lon,'E','W',2);
+      for(const lat of [preferredBand,clampLat(centerLat+angularReach*.28),clampLat(centerLat-angularReach*.45),clampLat(centerLat)]){
+        if(degreeLabel(value,position(lon,lat))){count++;break;}
+      }
+    }
+    const latOrder=gridParallels.slice().sort((a,b)=>Math.abs(a-centerLat)-Math.abs(b-centerLat));
+    const offset=Math.min(75,angularReach*.58/Math.max(.35,Math.cos(centerLat*radians)));
+    for(const lat of latOrder){
+      if(count>=maxLabels)break;
+      for(const shift of [offset,offset*.58,-offset,0]){
+        if(degreeLabel(degrees(lat,'N','S',2),position(centerLon+shift,lat))){count++;break;}
+      }
+    }
+    ctx.restore();
   }
 
   function syncGlobe() {
