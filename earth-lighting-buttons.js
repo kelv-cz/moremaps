@@ -293,7 +293,7 @@
     if (group.parentNode !== root) root.appendChild(group);
     group.classList.remove('rm-lighting-icon-menu-row');
     var compact = innerWidth <= 790;
-    var mobileStyles = {display:'flex', 'flex-direction':'column', 'flex-wrap':'nowrap', 'align-items':'center', width:'30px', 'min-width':'0', 'max-width':'none', gap:'0', padding:'1px', top:'auto', bottom:'52px', left:'10px', right:'auto', 'z-index':'1000'};
+    var mobileStyles = {display:'flex', 'flex-direction':'column', 'flex-wrap':'nowrap', 'align-items':'center', width:'30px', 'min-width':'0', 'max-width':'none', gap:'0', padding:'1px', top:'auto', bottom:'57px', left:'5px', right:'auto', 'z-index':'1000'};
     Object.keys(mobileStyles).forEach(function (key) {
       if (compact) group.style.setProperty(key, mobileStyles[key], 'important');
       else group.style.removeProperty(key);
@@ -314,7 +314,15 @@
     });
     mobileToggle.style.display = compact && !mobileExpanded ? 'block' : 'none';
     mobileToggle.setAttribute('aria-expanded', String(compact && mobileExpanded));
-    if (compact) return true;
+    if (compact) {
+      var scale = root.querySelector('.mm-control-scale');
+      if (scale && scale.getClientRects().length) {
+        var sr = scale.getBoundingClientRect();
+        group.style.setProperty('left', Math.round(sr.left) + 'px', 'important');
+        group.style.setProperty('bottom', Math.round(innerHeight - sr.top + 8) + 'px', 'important');
+      }
+      return true;
+    }
     mobileExpanded = false;
     var anchor = kind === 'earth'
       ? document.querySelector('.rm-earth-layer-choices .rm-countries-base-row')
