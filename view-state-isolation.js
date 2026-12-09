@@ -229,7 +229,7 @@
     if ((target.key === "moon" || target.key === "mars") && target.mode === "2d") ensureTargetHomeCamera(target);
     var q = new URLSearchParams(target.search != null ? target.search : (location.search || "")), mapNameValue = mapName(target.key), lat = Number(q.get("lat")), lng = Number(q.get("lng")), z = Number(q.get("z"));
     var valid = q.has("lat") && q.has("lng") && q.has("z") && isFinite(lat) && isFinite(lng) && isFinite(z);
-    var host = window.RMSceneHost, owner = { mapKey: target.key, projection: target.mode, variant: null }, adapter = host && host.get && host.get(owner);
+    var host = window.RMSceneHost, owner = { mapKey: target.key, projection: target.mode==="2d"&&/^(earth|moon|mars)$/.test(target.key)?"flat":target.mode, variant: null }, adapter = host && host.get && host.get(owner);
     if (adapter && adapter.view) {
       var hostResult = valid
         ? host.applyView(owner, { center: [lat, lng], zoom: z })
@@ -261,11 +261,13 @@
       if (apply) apply(view.center[0], view.center[1], view.zoom);
     }
   }
+  var settleGeneration=0;
   function settle(target) {
     if (!target) return;
+    var generation=++settleGeneration;
     [0, 180, 650, 1500, 3200].forEach(function (delay, index) { setTimeout(function () {
       var active = classify(location.href);
-      if (!active || active.id !== target.id) return;
+      if (generation!==settleGeneration||!active||active.id!==target.id)return;
       applyTargetView(target);
       if (index === 0) try { window.dispatchEvent(new PopStateEvent("popstate", { state: history.state })); } catch (_) {}
       if (index === 4) {

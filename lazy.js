@@ -124,8 +124,8 @@ function rmEnsureBasemapData(a, r) {
 /* Ordered renderer dependencies; the same loader also owns catalogue/CDN requests. */
 var rmFeatureCodeForBasemap = (function() {
   var version = '?v=20261129-earth-horizontal-wrap-1';
-  var tileVersion = '?v=20261209-switch-cache-1';
-  var flat = ['universe3d.js?v=20261207-explore-link-blue-2', 'universe2d.js?v=20261209-switch-3'];
+  var tileVersion = '?v=20261209-switch-cache-2';
+  var flat = ['universe3d.js?v=20261207-explore-link-blue-2', 'universe2d.js?v=20261209-switch-4'];
   var planet = flat.concat(['native-tiles.js' + tileVersion, 'planet-flat2d.js?v=20261209-switch-2']);
   var earth = flat.concat(['native-tiles.js' + tileVersion, 'earth-flat2d.js?v=20261209-earth-startup-1']);
   var plans = {
@@ -138,7 +138,7 @@ var rmFeatureCodeForBasemap = (function() {
     'Milky Way': ['milkyway3d.js?v=20261207-milkyway-3d-performance-1'].concat(flat, ['milkyway2d.js?v=20261110-milkyway-home-1']),
     'Local Galaxies': ['localgroup3d.js?v=20261122-localgroup-2d-style-2'].concat(flat, ['localgroup2d.js?v=20261019-galaxies-core-10x-1']),
     'Laniakea Supercluster': ['laniakea3d.js?v=20261122-laniakea-click-stable-1'].concat(flat, ['laniakea2d.js?v=20261116-mapdata-minimal-404fix-1']),
-    'Visible Universe': ['universe3d.js?v=20261207-explore-link-blue-2', 'universe2d.js?v=20261209-switch-3', 'hyperion-explorer.js?v=20261207-hst-1', 'saraswati-explorer.js?v=20261207-whl-1', 'shapley-explorer.js?v=20261207-cds-1', 'sloan-explorer.js?v=20261207-sdss-1', 'coma-explorer.js?v=20261207-coma-explorer-1', 'perseus-pisces-explorer.js?v=20261207-perseus-pisces-explorer-1', 'universe-catalog-explorer.js?v=20261207-laniakea-named-objects-2']
+    'Visible Universe': ['universe3d.js?v=20261207-explore-link-blue-2', 'universe2d.js?v=20261209-switch-4', 'hyperion-explorer.js?v=20261207-hst-1', 'saraswati-explorer.js?v=20261207-whl-1', 'shapley-explorer.js?v=20261207-cds-1', 'sloan-explorer.js?v=20261207-sdss-1', 'coma-explorer.js?v=20261207-coma-explorer-1', 'perseus-pisces-explorer.js?v=20261207-perseus-pisces-explorer-1', 'universe-catalog-explorer.js?v=20261207-laniakea-named-objects-2']
   };
   return function(name) {
     var urls = Object.prototype.hasOwnProperty.call(plans, name) ? plans[name] : null;
@@ -176,6 +176,19 @@ function rmEnsureBasemapCode(name, callback) {
 try {
   window.rmEnsureBasemapCode = rmEnsureBasemapCode;
 } catch (e) {}
+// Warm small neighboring renderers/catalogues only after a real tile arrives.
+(function(){var queued=false,warmed=Object.create(null);
+  window.rmWarmTerrestrialNeighbors=function(kind){
+    if(queued||warmed[kind]||! /^(earth|moon|mars)$/.test(kind))return;
+    var net=navigator.connection;if(net&&(net.saveData||/^(slow-2g|2g|3g)$/.test(net.effectiveType||'')))return;
+    queued=true;
+    function warm(){queued=false;if(document.hidden)return;warmed[kind]=true;
+      var paths={earth:['earth-flat2d.js?v=20261209-earth-startup-1'],moon:['planet-flat2d.js?v=20261209-switch-2','moon-flat2d.js?v=20261129-earth-horizontal-wrap-1','data/moon.js?v=20261129-space-wiki-3'],mars:['planet-flat2d.js?v=20261209-switch-2','mars-flat2d.js?v=20261129-earth-horizontal-wrap-1','data/mars.js?v=20261129-space-wiki-3']};
+      Object.keys(paths).filter(function(k){return k!==kind;}).forEach(function(k){paths[k].forEach(function(url){if(warmed[url])return;warmed[url]=true;var link=document.createElement('link');link.rel='prefetch';link.as='script';link.href=url;document.head.appendChild(link);});});
+    }
+    if(window.requestIdleCallback)requestIdleCallback(warm,{timeout:2500});else setTimeout(warm,1000);
+  };
+})();
 
 function rmCoatsDataReady() {
   try {

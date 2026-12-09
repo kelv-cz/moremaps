@@ -410,7 +410,11 @@
     if(!wanted()){if(window[flatName]&&map.hasLayer(window[flatName]))map.removeLayer(window[flatName]);return;}
     if(window[flatName]&&map.hasLayer(window[flatName]))return;
     if(loading)return;loading=true;
-    function boot(){loading=false;if(!wanted())return;if(!window[flatName])window[flatName]=new Flat();map.addLayer(window[flatName]);}
+    function boot(){loading=false;if(!wanted())return;
+      // Remove the previous terrestrial scene before creating the next one,
+      // regardless of the order in which the map's event listeners were registered.
+      if(/^(earth|moon|mars)$/.test(key))['earth','moon','mars'].forEach(function(other){if(other===key)return;var previous=window['layer_'+other+'_2d'];if(previous&&map.hasLayer(previous))map.removeLayer(previous);});
+      if(!window[flatName])window[flatName]=new Flat();map.addLayer(window[flatName]);}
     function withData(){
       // Universe points and labels are built once, so wait for their catalogue.
       if(key==='universe'&&!(window.json_universe&&json_universe.features&&json_universe.features.length)){loading=false;return;}

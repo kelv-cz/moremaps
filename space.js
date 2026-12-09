@@ -3868,8 +3868,10 @@ function rmBallsPopupHtmlByName(r, t) {
           window.rmMoonIconMode || (window.rmMoonIconMode = "missions"),
           (window.rmMoonSetIconMode = function (r) {
             try {
-              ((window.rmMoonIconMode = "flags" === r ? "flags" : "missions"),
-                "function" == typeof window.rmMoonRefreshIcons && window.rmMoonRefreshIcons());
+              var mode="flags"===r?"flags":"missions";
+              if(window.rmMoonIconMode===mode)return;
+              window.rmMoonIconMode=mode;
+              if(typeof window.rmMoonRefreshIcons==="function")window.rmMoonRefreshIcons();
             } catch (r) {}
           }));
       } catch (r) {}
@@ -3988,8 +3990,10 @@ function rmBallsPopupHtmlByName(r, t) {
           window.rmMarsIconMode || (window.rmMarsIconMode = "missions"),
           (window.rmMarsSetIconMode = function (r) {
             try {
-              ((window.rmMarsIconMode = "flags" === r ? "flags" : "missions"),
-                "function" == typeof window.rmMarsRefreshIcons && window.rmMarsRefreshIcons());
+              var mode="flags"===r?"flags":"missions";
+              if(window.rmMarsIconMode===mode)return;
+              window.rmMarsIconMode=mode;
+              if(typeof window.rmMarsRefreshIcons==="function")window.rmMarsRefreshIcons();
             } catch (r) {}
           }));
       } catch (r) {}

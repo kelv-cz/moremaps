@@ -539,6 +539,7 @@
               try {
                 activeAfterLoad = getActiveBasemapName();
               } catch (_eAAL) {}
+              if(activeAfterLoad&&String(activeAfterLoad)!==String(name))return;
               var mapsAfterLoad = rmGetBaseMaps();
               var targetAfterLoad = mapsAfterLoad && mapsAfterLoad[name] ? mapsAfterLoad[name] : null;
               if (
