@@ -970,6 +970,8 @@ function rmInit_moon_globe() {
       _showFeaturePopup: function (r, t, e, markerEl) {
         try {
           if (!r) return !1;
+          // Route restoration and retries must never replace a visible detail for the same object.
+          if(this._popup?.isConnected && this._selectedFeature && this._slug(this._selectedFeature)===this._slug(r))return !0;
           this._closePopup();
           var a = r && r.properties ? r.properties : {},
             n = a;
@@ -1154,6 +1156,7 @@ function rmInit_moon_globe() {
       openFeaturePopupBySlug: function (r) {
         var t = this.findFeatureBySlug(r);
         if (!t) return !1;
+        if(this._popup?.isConnected && this._selectedFeature && this._slug(this._selectedFeature)===this._slug(t))return !0;
         var e = this._featureCenter(t);
         return (
           (this._rotY = (-Number(e.lng || 0) * Math.PI) / 180),
@@ -1166,6 +1169,7 @@ function rmInit_moon_globe() {
         try {
           var t = this.findFeatureBySlug(r);
           if (!t) return !1;
+          if(this._popup?.isConnected && this._selectedFeature && this._slug(this._selectedFeature)===this._slug(t))return !0;
           var kind = this === window.layer_mars_globe ? "mars" : "moon";
           var key = this._slug(t);
           var stored = null;
@@ -1893,6 +1897,8 @@ function rmInit_mars_globe() {
       _showFeaturePopup: function (r, t, e, markerEl) {
         try {
           if (!r) return !1;
+          // Route restoration and retries must never replace a visible detail for the same object.
+          if(this._popup?.isConnected && this._selectedFeature && this._slug(this._selectedFeature)===this._slug(r))return !0;
           this._closePopup();
           var a = r && r.properties ? r.properties : {},
             n = a;
@@ -2077,6 +2083,7 @@ function rmInit_mars_globe() {
       openFeaturePopupBySlug: function (r) {
         var t = this.findFeatureBySlug(r);
         if (!t) return !1;
+        if(this._popup?.isConnected && this._selectedFeature && this._slug(this._selectedFeature)===this._slug(t))return !0;
         var e = this._featureCenter(t);
         return (
           (this._rotY = (-Number(e.lng || 0) * Math.PI) / 180),
@@ -2089,6 +2096,7 @@ function rmInit_mars_globe() {
         try {
           var t = this.findFeatureBySlug(r);
           if (!t) return !1;
+          if(this._popup?.isConnected && this._selectedFeature && this._slug(this._selectedFeature)===this._slug(t))return !0;
           var kind = this === window.layer_mars_globe ? "mars" : "moon";
           var key = this._slug(t);
           var stored = null;
