@@ -3629,6 +3629,9 @@ function rmInit_countries_globe() {
           var body = RMCore.DomUtil.create("div", "", pop);
           body.innerHTML = html;
           this._popup = pop;
+          try {
+            if (typeof window.rmSetSpaceFeatureTitle === "function") window.rmSetSpaceFeatureTitle("earth", q.name || q.title || q.tname || "");
+          } catch (_eTitle) {}
           this._positionPopup(pop, clientX - rect.left, clientY - rect.top);
           try {
             if (window.rmUiOnPopupOpen) window.rmUiOnPopupOpen(pop);
@@ -3846,6 +3849,9 @@ function rmInit_countries_globe() {
           var body = RMCore.DomUtil.create("div", "", pop);
           body.innerHTML = html;
           this._popup = pop;
+          try {
+            if (typeof window.rmSetSpaceFeatureTitle === "function") window.rmSetSpaceFeatureTitle("earth", q.name || q.title || q.tname || "");
+          } catch (_eTitle) {}
           this._positionPopup(pop, clientX - rect.left, clientY - rect.top);
           try {
             if (window.rmUiOnPopupOpen) window.rmUiOnPopupOpen(pop);
