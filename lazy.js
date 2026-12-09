@@ -88,7 +88,7 @@ function rmNeedForBasemap(a) {
               ? { url: "data/localgroup.js?v=20261129-space-wiki-3", init: "rmInit_localgroup", flag: "layer_localgroup" }
               : "Laniakea Supercluster" === a
                 ? { url: "data/laniakea.js?v=20261129-space-wiki-3", init: "rmInit_laniakea", flag: "layer_laniakea" }
-                : "Visible Universe" === a
+                : "Universe" === a
                   ? { url: "data/universe.js?v=20261207-universe-structure-images-3", init: "rmInit_universe", flag: "layer_universe" }
                   : null;
 }
@@ -176,7 +176,7 @@ var rmFeatureCodeForBasemap = (function() {
     'Milky Way': ['milkyway3d.js?v=20261209-astro3d-fast-1'].concat(flat, ['milkyway2d.js?v=20261209-space-fast-1']),
     'Local Galaxies': ['localgroup3d.js?v=20261209-astro3d-fast-1'].concat(flat, ['localgroup2d.js?v=20261209-space-fast-1']),
     'Laniakea Supercluster': ['laniakea3d.js?v=20261209-astro3d-fast-1'].concat(flat, ['laniakea2d.js?v=20261209-space-fast-1']),
-    'Visible Universe': ['universe3d.js?v=20261209-point-share-1', 'universe2d.js?v=20261209-earth-moon-fast-1', 'hyperion-explorer.js?v=20261207-hst-1', 'saraswati-explorer.js?v=20261207-whl-1', 'shapley-explorer.js?v=20261207-cds-1', 'sloan-explorer.js?v=20261207-sdss-1', 'coma-explorer.js?v=20261207-coma-explorer-1', 'perseus-pisces-explorer.js?v=20261207-perseus-pisces-explorer-1', 'universe-catalog-explorer.js?v=20261207-laniakea-named-objects-2']
+    'Universe': ['universe3d.js?v=20261209-point-share-1', 'universe2d.js?v=20261209-earth-moon-fast-1', 'hyperion-explorer.js?v=20261207-hst-1', 'saraswati-explorer.js?v=20261207-whl-1', 'shapley-explorer.js?v=20261207-cds-1', 'sloan-explorer.js?v=20261207-sdss-1', 'coma-explorer.js?v=20261207-coma-explorer-1', 'perseus-pisces-explorer.js?v=20261207-perseus-pisces-explorer-1', 'universe-catalog-explorer.js?v=20261207-laniakea-named-objects-2']
   };
   return function(name) {
     var urls = Object.prototype.hasOwnProperty.call(plans, name) ? plans[name] : null;
