@@ -1571,7 +1571,7 @@ function rmNavigationPolygonAnchor(layer){
                           stars: "Nearest Stars",
                           milkyway: "Milky Way",
                           laniakea: "Laniakea Supercluster",
-                          universe: "Visible Universe",
+                          universe: "Universe",
                         }[r] || "",
                       )
                     );
@@ -4063,7 +4063,7 @@ function createCustomIcon(e, t) {
     if (name === "Milky Way") return "milkyway";
     if (name === "Local Galaxies") return "local-group";
     if (name === "Laniakea Supercluster" || name === "Laniakea") return "laniakea";
-    if (name === "Visible Universe" || name === "Universe" || name === "Visible Universe") return "universe";
+    if (name === "Universe" || name === "Universe" || name === "Universe") return "universe";
     try {
       if (document.body.classList.contains("earth") || document.body.classList.contains("countries")) return "earth";
       if (document.body.classList.contains("moon")) return "moon";
@@ -4098,7 +4098,7 @@ function createCustomIcon(e, t) {
       "Nearest Stars view":"stars", "Zobrazení nejbližších hvězd":"stars", "Milky Way view":"milkyway", "Zobrazení Mléčné dráhy":"milkyway",
       "Local Galaxies view":"local-group", "Zobrazení místní skupiny galaxií":"local-group",
       "Laniakea Supercluster view":"laniakea", "Zobrazení nadkupy galaxií Laniakea":"laniakea",
-      "Visible Universe view":"universe", "Zobrazení pozorovatelného vesmíru":"universe"
+      "Universe view":"universe", "Zobrazení pozorovatelného vesmíru":"universe"
     };
     qsa(".rm-countries-spheres-mode,.rm-moon-projection-mode").forEach(function (el) {
       if (el.hasAttribute("data-rm-projection-map")) return;
@@ -4369,14 +4369,14 @@ function createCustomIcon(e, t) {
           if (node && node.nodeType === 3) {
             node.nodeValue = String(node.nodeValue || "")
               .replace("Laniakea Supercluster", "Laniakea")
-              .replace("Visible Universe", "Visible Universe");
+              .replace("Universe", "Universe");
           }
         });
         qsa("span", el).forEach(function (span) {
           if (span && span.childNodes && span.childNodes.length === 1 && span.firstChild.nodeType === 3) {
             span.firstChild.nodeValue = String(span.firstChild.nodeValue || "")
               .replace("Laniakea Supercluster", "Laniakea")
-              .replace("Visible Universe", "Visible Universe");
+              .replace("Universe", "Universe");
           }
         });
       });
@@ -4769,7 +4769,7 @@ function createCustomIcon(e, t) {
     if (!target) return;
     if (target.closest(".rm-map-row, .rm-projection-docked .rm-moon-mode-btn, .rm-countries-mode-btn, .rm-eez-mode-btn, .rm-earth-projection-btn, [data-projection], [data-proj]")) {
       var row=target.closest('.rm-map-row'),input=row&&row.querySelector('[data-map-name]');
-      var key=input&&({'Earth':'earth','Moon':'moon','Mars':'mars','Solar System':'solar','Nearest Stars':'stars','Milky Way':'milkyway','Local Galaxies':'local-group','Laniakea':'laniakea','Laniakea Supercluster':'laniakea','Visible Universe':'universe','Visible Universe':'universe'})[input.getAttribute('data-map-name')];
+      var key=input&&({'Earth':'earth','Moon':'moon','Mars':'mars','Solar System':'solar','Nearest Stars':'stars','Milky Way':'milkyway','Local Galaxies':'local-group','Laniakea':'laniakea','Laniakea Supercluster':'laniakea','Universe':'universe','Universe':'universe'})[input.getAttribute('data-map-name')];
       window.__rmRequestedMapRoot=key||null;
       window.__rmWidePlanetHomePending=!!(key&&window.rmMapViewStateIsolation&&window.rmMapViewStateIsolation.shouldUseWidePlanetHome(key));
       clearSelectionForSwitch(key);
