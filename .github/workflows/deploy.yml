@@ -31,7 +31,7 @@ jobs:
           trap 'rm -rf "$work"' EXIT
           cd "$work"
           test -n "$SSH_PRIVATE_KEY"
-          printf '%s\n' "$SSH_PRIVATE_KEY" > key
+          printf '%s' "$SSH_PRIVATE_KEY" | base64 --decode > key
           unset SSH_PRIVATE_KEY
           printf '%s\n' '37.205.8.44 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICiDksZ3wdz8PV2mYhxNGqta/WuqeiExkHZF4DsYtgEl' > known_hosts
           ssh-keygen -y -f key >/dev/null
