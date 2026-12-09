@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var breakpoint = window.matchMedia('(max-width: 499px)');
+  var breakpoint = window.matchMedia('(max-width: 499px), (orientation:landscape) and (max-height:520px) and (max-width:1100px)');
   var orderByControl = new WeakMap();
   var basemapListDisplay = new WeakMap();
   var basemapControlState = new WeakMap();
@@ -126,7 +126,7 @@
     var map = document.getElementById('map');
     var list = map && map.querySelector('.rm-planet-lighting-control > .mm-control-layers-list');
     if (!list) return;
-    if (window.innerWidth < 1001 || !document.body.classList.contains('earth') || list.classList.contains('rm-mobile-menu-control')) {
+    if (breakpoint.matches || window.innerWidth < 1001 || !document.body.classList.contains('earth') || list.classList.contains('rm-mobile-menu-control')) {
       list.style.removeProperty('--rm-earth-filter-top');
       return;
     }
@@ -226,6 +226,7 @@
   var mapObserver = new MutationObserver(queueSync);
   mapObserver.observe(map, { childList: true });
   window.addEventListener('resize', queueSync, { passive: true });
+  window.addEventListener('orientationchange', queueSync);
   if (breakpoint.addEventListener) breakpoint.addEventListener('change', queueSync);
   else if (breakpoint.addListener) breakpoint.addListener(queueSync);
   queueSync();
