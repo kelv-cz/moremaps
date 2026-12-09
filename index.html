@@ -21,7 +21,7 @@
   if(/^(|earth|countries|eez|flags|coats)$/.test(key||'')){
     var globe=ids.includes('1')||ids.includes('8');
     var urls=['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js','data/countries.js?v=20261208-countries-en-1'];
-    if(!globe)urls=urls.concat(['space3d-measure.js?v=20261018-native-host-1','universe3d.js?v=20261207-explore-link-blue-2','universe2d.js?v=20261209-idle-render-1','native-tiles.js?v=20261209-switch-cache-2','earth-flat2d.js?v=20261209-idle-render-1']);
+    if(!globe)urls=urls.concat(['space3d-measure.js?v=20261018-native-host-1','universe3d.js?v=20261209-deeper-zoom-1','universe2d.js?v=20261209-idle-render-1','native-tiles.js?v=20261209-switch-cache-2','earth-flat2d.js?v=20261209-idle-render-1']);
     window.rmPreloadPlanetScripts(urls);
     // Only preconnect to the selected external raster provider. The clean
     // homepage uses local low-zoom OSM tiles and needs no external tile host.
@@ -38,7 +38,7 @@
     universe:['data/universe.js?v=20261207-universe-structure-images-3']
   };
   if(Object.prototype.hasOwnProperty.call(space,key)&&q.get('v')!=='2'){
-    window.rmPreloadPlanetScripts(['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js','space3d-measure.js?v=20261018-native-host-1','universe3d.js?v=20261207-explore-link-blue-2','universe2d.js?v=20261209-idle-render-1'].concat(space[key]));
+    window.rmPreloadPlanetScripts(['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js','space3d-measure.js?v=20261018-native-host-1','universe3d.js?v=20261209-deeper-zoom-1','universe2d.js?v=20261209-idle-render-1'].concat(space[key]));
     var backgrounds={solar:'/images/solar_background.jpg',stars:'/images/nearest-stars_backround.jpg',milkyway:'/images/milkyway.webp',universe:'/images/universe.svg?v=20261015-laniakea-size-1'};
     if(backgrounds[key]){var image=document.createElement('link');image.rel='preload';image.as='image';image.href=backgrounds[key];image.crossOrigin='anonymous';document.head.appendChild(image);}
     return;
@@ -49,7 +49,7 @@
   window.rmPreloadPlanetScripts([
     'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',
     'space3d-measure.js?v=20261018-native-host-1',
-    'universe3d.js?v=20261207-explore-link-blue-2',
+    'universe3d.js?v=20261209-deeper-zoom-1',
     'universe2d.js?v=20261209-idle-render-1',
     'native-tiles.js?v=20261209-switch-cache-2',
     'planet-flat2d.js?v=20261209-idle-render-1',
@@ -176,7 +176,7 @@ if(typeof json_coats==='undefined'){var json_coats={type:'FeatureCollection',nam
 <script src="globe.js?v=20261209-rail-z9-1"></script>
 <script src="measure.js?v=20261118-visible-universe-domain-1"></script>
 <script src="independent-space-views.js?v=20261118-visible-universe-domain-1"></script>
-<script src="lazy.js?v=20261209-idle-render-1"></script>
+<script src="lazy.js?v=20261209-universe-zoom-1"></script>
 <script src="routes.js?v=20261209-planet-grid-1"></script>
 
 <script src="titles.js?v=20261118-visible-universe-domain-1"></script>

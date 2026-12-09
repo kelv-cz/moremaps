@@ -107,7 +107,7 @@
           if (key === 'localgroup') radius = Math.max(.34, 7 * Math.sqrt(Math.max(0, Number(props.diameter_ly_est) / 1e6 || 0)));
           else if (key === 'laniakea') radius = Math.max(.42, Math.min(3.8, .62 * Math.sqrt(Math.max(0, Number(props.diameter_ly_est) / 1e6 || 0))));
           else if (key === 'universe') radius = 2;
-          var minDist = key === 'universe' ? 60 : key === 'milkyway' ? 600 / Math.pow(2, 19) : 15;
+          var minDist = key === 'universe' ? 25 : key === 'milkyway' ? 600 / Math.pow(2, 19) : 15;
           var maxDist = key === 'universe' ? 300 : 200;
           var desired = (len || 0) + Math.max(.6, radius / Math.max(.08, Math.tan((scene._camera.fov || 45) * Math.PI / 360) * .72) + radius);
           scene._dist = Math.max(minDist, Math.min(maxDist, desired));
@@ -256,13 +256,16 @@
     return t;
   }
 
+  // The volume shader supports a camera inside the sphere (radius 46.5).
+  // Use one zoom range for touch, wheel, direct links and object fit.
+  function clampUniverseDistance(d) { return Math.max(25, Math.min(300, d)); }
   function distToZ(d) {
     return Math.round(10 * Math.log2(1100 / Math.max(1, d))) / 10;
   }
   function zToDist(z) {
     z = Number(z);
     if (!isFinite(z)) return 125;
-    return Math.max(60, Math.min(300, 1100 / Math.pow(2, z)));
+    return clampUniverseDistance(1100 / Math.pow(2, z));
   }
 
   var Universe3D = RMCore.Layer.extend({
@@ -736,7 +739,7 @@
             var a = self._touchPointers[self._pinchZoom.ids[0]], b = self._touchPointers[self._pinchZoom.ids[1]];
             if (!a || !b) return;
             var distance = Math.max(1, Math.hypot(b.x - a.x, b.y - a.y));
-            self._dist = Math.max(60, Math.min(300, self._pinchZoom.startDist * (self._pinchZoom.startDistance / distance)));
+            self._dist = clampUniverseDistance(self._pinchZoom.startDist * (self._pinchZoom.startDistance / distance));
             self._dragMoved = true;
             self._syncUrl(false);
             ev.preventDefault();
@@ -794,7 +797,7 @@
         } catch (e) {}
       };
       this._onWheel = function (ev) {
-        self._dist = Math.max(60, Math.min(300, self._dist * (ev.deltaY > 0 ? 1.12 : 1 / 1.12)));
+        self._dist = clampUniverseDistance(self._dist * (ev.deltaY > 0 ? 1.12 : 1 / 1.12));
         self._syncUrl(false);
         ev.preventDefault();
       };
