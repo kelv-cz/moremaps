@@ -218,7 +218,7 @@
     milkyway: "Milky Way",
     "local-group": "Local Galaxies",
     laniakea: "Laniakea Supercluster",
-    universe: "Visible Universe",
+    universe: "Universe",
   };
   var BASEMAP_TO_PATH = {
     Countries: "earth",
@@ -229,7 +229,7 @@
     "Milky Way": "milkyway",
     "Local Galaxies": "local-group",
     "Laniakea Supercluster": "laniakea",
-    "Visible Universe": "universe",
+    "Universe": "universe",
   };
   var VALID_PATHS = Object.keys(PATH_TO_BASEMAP);
   function rmGetBaseMaps() {
@@ -519,7 +519,7 @@
         need = { url: "data/localgroup.js?v=20261129-space-wiki-3", init: "rmInit_localgroup", flag: "layer_localgroup" };
       else if (name === "Laniakea Supercluster")
         need = { url: "data/laniakea.js?v=20261129-space-wiki-3", init: "rmInit_laniakea", flag: "layer_laniakea" };
-      else if (name === "Visible Universe")
+      else if (name === "Universe")
         need = { url: "data/universe.js?v=20261207-universe-structure-images-3", init: "rmInit_universe", flag: "layer_universe" };
       if (need) {
         var already = false;
@@ -1321,7 +1321,7 @@
           q.z === oldFlatDefault[2] && q.lat === oldFlatDefault[0] && q.lng === oldFlatDefault[1]);
       if (!routeIs3d && shouldReplaceDefault &&
           typeof window.rmDefaultViewForBasemap === "function") {
-        var responsiveNames = {earth:"Earth",moon:"Moon",mars:"Mars",solar:"Solar System",stars:"Nearest Stars",milkyway:"Milky Way","local-group":"Local Galaxies",laniakea:"Laniakea Supercluster",universe:"Visible Universe"};
+        var responsiveNames = {earth:"Earth",moon:"Moon",mars:"Mars",solar:"Solar System",stars:"Nearest Stars",milkyway:"Milky Way","local-group":"Local Galaxies",laniakea:"Laniakea Supercluster",universe:"Universe"};
         var responsiveView = window.rmDefaultViewForBasemap(responsiveNames[p.key], "map");
         if (responsiveView && responsiveView.center) {
           q.lat = Number(responsiveView.center[0]);
