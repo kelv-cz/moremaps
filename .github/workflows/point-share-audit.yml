@@ -1,0 +1,14 @@
+name: Point and share UI audit
+on:
+  push:
+    branches: [audit/point-share-20261209]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save playwright
+      - run: node .github/audit-point-share.cjs
