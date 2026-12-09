@@ -239,7 +239,7 @@
     _followFlatPopup: function(){
       var self=this,w=this._container.clientWidth,h=this._container.clientHeight;
       function screen(p){var v=new THREE.Vector3(p[0],p[2],-p[1]).project(self._camera);return{x:(v.x*.5+.5)*w,y:(-.5*v.y+.5)*h};}
-      if(this._popup&&this._activeFeature&&this._popup.classList.contains('rm-universe-compact')){
+      if(this._popup&&this._activeFeature&&this._popup.classList.contains('rm-universe-compact')&&!this._popup.classList.contains('rm-mobile-detail-sheet')){
         var p=screen(this._flatP3(this._activeFeature));this._popup.style.setProperty('left',p.x+'px','important');this._popup.style.setProperty('top',(p.y-this._popup.offsetHeight-this._flatPopupGap())+'px','important');
       }
       if(this._coordsPopupEl&&this._pointEl){var p=screen(this._pointEl.__rmP3);this._positionPopup(this._coordsPopupEl,p.x,p.y);}
@@ -358,7 +358,8 @@
             var cr=self._container.getBoundingClientRect(),pr=spaceRoot.getBoundingClientRect(),left=18,top=58,right=18,bottom=24;
             if(pr.width&&pr.right>=cr.right-8&&pr.left>cr.left+cr.width*.45)right+=Math.min(cr.width*.55,cr.right-pr.left+18);
             else if(pr.height&&pr.bottom>=cr.bottom-8&&pr.top>cr.top+cr.height*.35)bottom+=Math.min(cr.height*.65,cr.bottom-pr.top+18);
-            var usableW=Math.max(40,cr.width-left-right),usableH=Math.max(40,cr.height-top-bottom),radius=Number(f.solar&&f.solar.radius),starArt=null,z;
+            var mobileArea=window.rmMobileFitArea?.(self._container,spaceRoot);if(mobileArea){left=mobileArea.left;top=mobileArea.top;right=mobileArea.right;bottom=mobileArea.bottom;}
+            var usableW=Math.max(1,cr.width-left-right),usableH=Math.max(1,cr.height-top-bottom),radius=Number(f.solar&&f.solar.radius),starArt=null,z;
             if(key==='stars'&&Array.isArray(window.rmStarsArtwork)){var starId=String(f.properties&&f.properties.id||'');starArt=window.rmStarsArtwork.find(function(item){return String(item.id)===starId;})||null;}
             if(key==='solar'&&isFinite(radius)&&radius>0)z=Math.log2((Math.min(usableW,usableH)*.7/(2*radius))*360*K/256)-3;
             else if(key==='stars'&&starArt&&Array.isArray(starArt.bounds)&&starArt.bounds.length>=4){var starSpan=Math.max(starArt.bounds[2]-starArt.bounds[0],starArt.bounds[3]-starArt.bounds[1])*(360/298),starTarget=Math.max(120,Math.min(usableW,usableH)*.66);z=Math.floor(Math.log2((starTarget/Math.max(.001,starSpan))*360/(256*(self._flatK||1))));}
