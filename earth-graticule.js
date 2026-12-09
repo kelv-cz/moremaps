@@ -193,11 +193,11 @@
     const distance = cam.length();
     const dark = ['blank','photo','dark','night','rail'].includes(layer._baseKey) || layer._emptyBaseVisible;
     const colors = dark ? {
-      minor:'#a6cde3', major:'#b8e3f7', equator:'#f0d285', prime:'#8ce4ff',
+      minor:'#a6cde3', major:'#b8e3f7', equator:'#8ce4ff', prime:'#8ce4ff',
       special:'#b9e8ff', text:'#eaf8ff', plate:'rgba(7,26,43,.86)', edge:'rgba(165,218,244,.48)',
       axis:'rgba(154,220,246,.32)'
     } : {
-      minor:'#244d65', major:'#22546d', equator:'#a66a13', prime:'#087c9d',
+      minor:'#244d65', major:'#22546d', equator:'#087c9d', prime:'#087c9d',
       special:'#236e91', text:'#173d53', plate:'rgba(248,252,253,.91)', edge:'rgba(53,109,137,.40)',
       axis:'rgba(112,191,222,.38)'
     };
@@ -256,8 +256,8 @@
       curve(parallel(lat),colors.minor,dark?.30:.23,.85,false);
       gridParallels.push(lat);
     }
-    curve(longitude(0),colors.prime,.91,1.7,false);
-    parallels.forEach(([lat])=>curve(parallel(lat),lat===0?colors.equator:colors.special,.92,lat===0?1.9:1.35,lat!==0));
+    curve(longitude(0),colors.prime,.92,1.7,false);
+    parallels.forEach(([lat])=>curve(parallel(lat),lat===0?colors.equator:colors.special,.92,lat===0?1.7:1.35,lat!==0));
 
     // A restrained cartographic axis: a fine constant-width line, fading
     // towards its tip. Only the portions not occulted by Earth are drawn.
@@ -318,19 +318,18 @@
       if(front(v)&&label(meridian+' · 0°',project(v),colors.text))break;
     }
 
-    // Small degree labels directly on the regular grid, without pills.
-    // Prefer a latitude band in the upper hemisphere for longitudes and a
-    // meridian to the right of center for latitudes. At close zoom, alternative
-    // anchor positions keep labels within the viewport. Existing named labels
-    // have priority and collision boxes prevent crowded text.
+    // Traditional globe annotation: longitude is read along the equator,
+    // latitude along the prime meridian (or one visible reference meridian
+    // when Greenwich is on the far side). Never move longitude to the poles.
     ctx.save();
     ctx.font='500 10px system-ui,sans-serif';
     ctx.textAlign='center';ctx.textBaseline='middle';
     ctx.lineJoin='round';
-    function degreeLabel(value,point) {
+    function degreeLabel(value,point,dx=0,dy=0) {
       if(!front(point))return false;
       const p=project(point);
       if(!Number.isFinite(p.x)||!Number.isFinite(p.y)||p.z< -1||p.z>1)return false;
+      p.x+=dx;p.y+=dy;
       const ww=ctx.measureText(value).width+8,hh=15;
       const box={x:p.x-ww/2,y:p.y-hh/2,w:ww,h:hh};
       if(box.x<10||box.x+ww>w-10||box.y<65||box.y+hh>h-44||
@@ -341,26 +340,31 @@
       ctx.fillStyle=colors.text;ctx.fillText(value,p.x,p.y);return true;
     }
     const wrapAngle=v=>((v+180)%360+360)%360-180;
-    const clampLat=v=>Math.max(-84,Math.min(84,v));
-    // Keep numerical labels legible on a small globe; finer grid lines remain.
-    const maxLabels=w<600?7:16;
+    const maxLabels=w<600?8:20;
     let count=0;
-    const preferredBand=clampLat(centerLat+angularReach*.52);
     const meridianOrder=gridMeridians.slice().sort((a,b)=>Math.abs(wrapAngle(a-centerLon))-Math.abs(wrapAngle(b-centerLon)));
+    // Label the actual equator crossings, with a small gap below the line.
     for(const lon of meridianOrder){
-      if(count>=Math.ceil(maxLabels*.55))break;
+      if(count>=Math.ceil(maxLabels*.6))break;
       const value=Math.abs(lon)===180?'180°':degrees(lon,'E','W',2);
-      for(const lat of [preferredBand,clampLat(centerLat+angularReach*.28),clampLat(centerLat-angularReach*.45),clampLat(centerLat)]){
-        if(degreeLabel(value,position(lon,lat))){count++;break;}
-      }
+      const point=position(lon,0);
+      if(degreeLabel(value,point,0,10)||degreeLabel(value,point,0,-10))count++;
     }
+    // Choose one common meridian for the latitude scale. Prefer Greenwich
+    // when enough intersections are visible; otherwise use the central grid line.
     const latOrder=gridParallels.slice().sort((a,b)=>Math.abs(a-centerLat)-Math.abs(b-centerLat));
-    const offset=Math.min(75,angularReach*.58/Math.max(.35,Math.cos(centerLat*radians)));
+    function inView(point){
+      if(!front(point))return false;
+      const p=project(point);
+      return p.z>=-1&&p.z<=1&&p.x>30&&p.x<w-30&&p.y>65&&p.y<h-44;
+    }
+    const zeroCount=latOrder.filter(lat=>inView(position(0,lat))).length;
+    const reference=zeroCount>=Math.min(2,latOrder.length)&&zeroCount>0?0:Math.round(centerLon/spacing)*spacing;
     for(const lat of latOrder){
       if(count>=maxLabels)break;
-      for(const shift of [offset,offset*.58,-offset,0]){
-        if(degreeLabel(degrees(lat,'N','S',2),position(centerLon+shift,lat))){count++;break;}
-      }
+      const value=degrees(lat,'N','S',2),point=position(reference,lat);
+      const dx=ctx.measureText(value).width/2+5;
+      if(degreeLabel(value,point,dx,0)||degreeLabel(value,point,-dx,0))count++;
     }
     ctx.restore();
   }
