@@ -5131,14 +5131,10 @@ window.rmOpenAstroDetail=function(space,id){
           if (prPoint.width && prPoint.right >= crPoint.right - 8 && prPoint.left > crPoint.left + crPoint.width * .45) rightPoint += Math.min(crPoint.width * .55, crPoint.right - prPoint.left + 18);
           else if (prPoint.height && prPoint.bottom >= crPoint.bottom - 8 && prPoint.top > crPoint.top + crPoint.height * .35) bottomPoint += Math.min(crPoint.height * .65, crPoint.bottom - prPoint.top + 18);
           pointZoom = Math.max(0, Math.min(scene.options && isFinite(scene.options.maxZoom) ? scene.options.maxZoom : 20, pointZoom));
-          scene._flatZoom = pointZoom;
           var mobilePoint=window.rmMobileFitArea(scene._container,root); if(mobilePoint){leftPoint=mobilePoint.left;topPoint=mobilePoint.top;rightPoint=mobilePoint.right;bottomPoint=mobilePoint.bottom;}
-          var ppuPoint = mobilePoint ? scene._ppu() : 256 * Math.pow(2, pointZoom) / 360 / (scene._K || 1), cxPoint = leftPoint + (crPoint.width - leftPoint - rightPoint) / 2, cyPoint = topPoint + (crPoint.height - topPoint - bottomPoint) / 2;
+          var ppuPoint = scene._ppu()*Math.pow(2,pointZoom-scene._flatZoom), cxPoint = leftPoint + (crPoint.width - leftPoint - rightPoint) / 2, cyPoint = topPoint + (crPoint.height - topPoint - bottomPoint) / 2;
           var mercPoint = Math.log(Math.tan(Math.PI / 4 + Math.max(-85.051128, Math.min(85.051128, lat)) * Math.PI / 360)) * 180 / Math.PI;
-          scene._flatCenter.x = lon - (cxPoint - crPoint.width / 2) / ppuPoint;
-          scene._flatCenter.z = -mercPoint - (cyPoint - crPoint.height / 2) / ppuPoint;
-          scene._dirty = true;
-          if (typeof scene._syncUrl === "function") scene._syncUrl(true);
+          scene._fitFlatView(lon - (cxPoint - crPoint.width / 2) / ppuPoint, -mercPoint - (cyPoint - crPoint.height / 2) / ppuPoint, pointZoom);
           return true;
         } catch (_eFlatPoint) { return false; }
       }
@@ -5175,14 +5171,10 @@ window.rmOpenAstroDetail=function(space,id){
         if(mobileArea){
           zoom=Math.floor(scene._flatZoom+Math.log2(Math.min(usableW/spanX,usableH/spanY)/scene._ppu())+1e-9);
           zoom=Math.max(isFinite(scene._flatMinZoom)?scene._flatMinZoom:0,Math.min(isFinite(scene._flatMaxZoom)?scene._flatMaxZoom:20,zoom));
-          scene._flatZoom=zoom; ppu=scene._ppu();
+          ppu=scene._ppu()*Math.pow(2,zoom-scene._flatZoom);
         }
         var usableCx = mobileArea ? mobileArea.cx : left + usableW / 2, usableCy = mobileArea ? mobileArea.cy : top + usableH / 2;
-        scene._flatZoom = zoom;
-        scene._flatCenter.x = (lonBounds[0] + lonBounds[1]) / 2 - (usableCx - cr.width / 2) / ppu;
-        scene._flatCenter.z = (minY + maxY) / 2 - (usableCy - cr.height / 2) / ppu;
-        scene._dirty = true;
-        if (typeof scene._syncUrl === "function") scene._syncUrl(true);
+        scene._fitFlatView((lonBounds[0] + lonBounds[1]) / 2 - (usableCx - cr.width / 2) / ppu, (minY + maxY) / 2 - (usableCy - cr.height / 2) / ppu, zoom);
         return true;
       } catch (_eFlatFit) { return false; }
     }
@@ -5238,13 +5230,9 @@ window.rmOpenAstroDetail=function(space,id){
       }
       var minZoom = isFinite(scene._flatMinZoom) ? Number(scene._flatMinZoom) : (key === "laniakea" ? -3 : 1);
       var maxZoom = isFinite(scene._flatMaxZoom) ? Number(scene._flatMaxZoom) : 12;
-      scene._flatZoom = Math.max(minZoom, Math.min(maxZoom, Math.round(zoom)));
-      var ppu = scene._ppu(), usableCx = mobileArea ? mobileArea.cx : left + usableW / 2, usableCy = mobileArea ? mobileArea.cy : top + usableH / 2;
-      scene._flatCenter.x = x - (usableCx - cr.width / 2) / ppu;
-      scene._flatCenter.z = y - (usableCy - cr.height / 2) / ppu;
-      scene._dirty = true;
-      if (typeof scene._syncUrl === "function") scene._syncUrl();
-      if (key === "universe" || key === "stars") window.location.reload();
+      zoom = Math.max(minZoom, Math.min(maxZoom, Math.round(zoom)));
+      var ppu = scene._ppu()*Math.pow(2,zoom-scene._flatZoom), usableCx = mobileArea ? mobileArea.cx : left + usableW / 2, usableCy = mobileArea ? mobileArea.cy : top + usableH / 2;
+      scene._fitFlatView(x - (usableCx - cr.width / 2) / ppu, y - (usableCy - cr.height / 2) / ppu, zoom);
       return true;
     } catch (_eSpaceFit) { return false; }
   }
