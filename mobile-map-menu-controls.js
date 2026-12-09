@@ -1,7 +1,8 @@
 (function () {
   'use strict';
 
-  var breakpoint = window.matchMedia('(max-width: 499px), (orientation:landscape) and (max-height:520px) and (max-width:1100px)');
+  var legacyBreakpoint = window.matchMedia('(max-width: 499px), (orientation:landscape) and (max-height:520px) and (max-width:1100px)');
+  var breakpoint = window.matchMedia('(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px)');
   var orderByControl = new WeakMap();
   var basemapListDisplay = new WeakMap();
   var basemapControlState = new WeakMap();
@@ -140,93 +141,98 @@
     var rowOffset = layerRect.bottom - listRect.top;
     list.style.setProperty('--rm-earth-filter-top', (previewsRect.top - 50 - rowOffset) + 'px');
   }
-  function syncControls() {
-    var map = document.getElementById('map');
-    if (!map) return;
-
-    var bottom = map.querySelector('.mm-bottom.mm-left');
-    var list = map.querySelector('.mm-top.mm-left .rm-maps-control > .mm-control-layers-list');
-    if (bottom !== observedBottom) {
-      bottomObserver.disconnect();
-      observedBottom = bottom;
-      if (bottom) bottomObserver.observe(bottom, { childList: true });
-    }
-    if (!bottom || !list) return;
-
-    // The compact bottom-controls section belongs to the Earth map only.
-    // Other map pages keep their own bottom controls in place; their map
-    // destinations already live in the main More Maps list.
-    if (breakpoint.matches && !document.body.classList.contains('earth')) {
-      document.body.classList.remove('rm-controls-in-maps-menu');
-      var nonEarthMoved = Array.prototype.slice.call(map.querySelectorAll('.rm-mobile-menu-control'));
-      nonEarthMoved.sort(function (a, b) {
-        return (orderByControl.get(a) || 0) - (orderByControl.get(b) || 0);
-      });
-      var nonEarthAnchor = bottom.querySelector(':scope > .mm-control-scale, :scope > .mm-control-attribution');
-      nonEarthMoved.forEach(function (control) {
-        control.classList.remove('rm-mobile-menu-control');
-        if (control.matches('.rm-earth-basemaps-control')) {
-          var nonEarthBasemapList = control.querySelector(':scope > .mm-control-layers-list');
-          var nonEarthOriginalDisplay = basemapListDisplay.get(control);
-          if (nonEarthBasemapList && nonEarthOriginalDisplay) {
-            restoreBasemaps(control);
-            if (nonEarthOriginalDisplay.value) nonEarthBasemapList.style.setProperty('display', nonEarthOriginalDisplay.value, nonEarthOriginalDisplay.priority);
-            else nonEarthBasemapList.style.removeProperty('display');
-            basemapListDisplay.delete(control);
-          }
-        }
-        bottom.insertBefore(control, nonEarthAnchor || null);
-      });
-      return;
-    }
-
-    if (breakpoint.matches) {
-      Array.prototype.slice.call(bottom.children).forEach(function (control, index) {
-        if (control.matches('.mm-control-scale, .mm-control-attribution')) return;
-        if (!orderByControl.has(control)) orderByControl.set(control, index);
-        control.classList.add('rm-mobile-menu-control');
-        list.appendChild(control);
-      });
-      Array.prototype.slice.call(map.querySelectorAll('.rm-mobile-menu-control')).forEach(function (control) {
-        if (control.parentElement !== list) list.appendChild(control);
-        if (control.matches('.rm-earth-basemaps-control')) {
-          compactBasemaps(control);
-        }
-      });
-      document.body.classList.add('rm-controls-in-maps-menu');
-      return;
-    }
-
-    document.body.classList.remove('rm-controls-in-maps-menu');
-    basemapDisplayObserver.disconnect();
-    observedBasemapList = null;
-    var moved = Array.prototype.slice.call(map.querySelectorAll('.rm-mobile-menu-control'));
-    moved.sort(function (a, b) {
-      return (orderByControl.get(a) || 0) - (orderByControl.get(b) || 0);
+  // Keep the original controls, including their handlers, in two compact Earth drawers.
+  var dock = document.createElement('div'), activeDrawer = null, slots = {};
+  dock.className = 'rm-mobile-earth-dock';
+  dock.hidden = true;
+  dock.setAttribute('role','group');
+  dock.setAttribute('aria-label','Earth map controls');
+  function setDrawer(key) {
+    activeDrawer = activeDrawer === key ? null : key;
+    Object.keys(slots).forEach(function(name){
+      var slot=slots[name], open=activeDrawer===name;
+      slot.panel.hidden=!open;
+      slot.button.setAttribute('aria-expanded',String(open));
     });
-    var anchor = bottom.querySelector(':scope > .mm-control-scale, :scope > .mm-control-attribution');
-    moved.forEach(function (control) {
-      control.classList.remove('rm-mobile-menu-control');
-      if (control.matches('.rm-earth-basemaps-control')) {
-        var basemapList = control.querySelector(':scope > .mm-control-layers-list');
-        var originalDisplay = basemapListDisplay.get(control);
-        if (basemapList && originalDisplay) {
-          restoreBasemaps(control);
-          if (originalDisplay.value) basemapList.style.setProperty('display', originalDisplay.value, originalDisplay.priority);
-          else basemapList.style.removeProperty('display');
-          basemapListDisplay.delete(control);
-        }
+  }
+  [
+    {key:'layers',label:'Map layers',path:'<path d="m3 8 9-5 9 5-9 5-9-5Zm0 4 9 5 9-5M3 16l9 5 9-5"/>'},
+    {key:'basemaps',label:'Map backgrounds',path:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8" cy="9" r="1.5"/><path d="m3 17 6-5 4 4 3-3 5 5"/>'}
+  ].forEach(function(item){
+    var button=document.createElement('button'),panel=document.createElement('div');
+    button.type='button';button.className='rm-mobile-earth-dock-toggle';
+    button.title=item.label;button.setAttribute('aria-label',item.label);button.setAttribute('aria-expanded','false');
+    button.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+item.path+'</svg>';
+    panel.className='rm-mobile-earth-drawer rm-mobile-earth-drawer-'+item.key;panel.hidden=true;
+    button.addEventListener('click',function(event){event.preventDefault();event.stopPropagation();setDrawer(item.key);});
+    dock.append(button,panel);slots[item.key]={button:button,panel:panel};
+  });
+  document.addEventListener('pointerdown',function(event){if(activeDrawer&&!dock.contains(event.target))setDrawer(null);},true);
+  document.addEventListener('keydown',function(event){if(event.key==='Escape'&&activeDrawer)setDrawer(null);});
+  ['pointerdown','pointerup','mousedown','mouseup','click','dblclick','touchstart','touchend','wheel'].forEach(function(name){dock.addEventListener(name,function(event){event.stopPropagation();});});
+
+  function putInDrawer(control, key) {
+    if(!control)return;
+    if(!orderByControl.has(control))orderByControl.set(control,Array.prototype.indexOf.call(control.parentElement.children,control));
+    control.classList.remove('rm-mobile-menu-control');
+    control.classList.add('rm-mobile-earth-docked-control');
+    if(control.parentElement!==slots[key].panel)slots[key].panel.appendChild(control);
+    if(key==='basemaps')compactBasemaps(control);
+  }
+  function restoreControl(control,bottom,anchor) {
+    control.classList.remove('rm-mobile-menu-control','rm-mobile-earth-docked-control');
+    if(control.matches('.rm-earth-basemaps-control')&&basemapControlState.has(control)){
+      var list=control.querySelector(':scope > .mm-control-layers-list'),saved=basemapListDisplay.get(control);
+      restoreBasemaps(control);
+      if(list&&saved){
+        if(saved.value)list.style.setProperty('display',saved.value,saved.priority);else list.style.removeProperty('display');
       }
-      bottom.insertBefore(control, anchor || null);
-    });
+      basemapListDisplay.delete(control);
+    }
+    if(control.parentElement!==bottom)bottom.insertBefore(control,anchor||null);
+  }
+  function syncControls() {
+    var map=document.getElementById('map');
+    if(!map)return;
+    var bottom=map.querySelector('.mm-bottom.mm-left');
+    var list=map.querySelector('.mm-top.mm-left .rm-maps-control > .mm-control-layers-list');
+    if(bottom!==observedBottom){bottomObserver.disconnect();observedBottom=bottom;if(bottom)bottomObserver.observe(bottom,{childList:true});}
+    if(!bottom||!list)return;
+    var earth=document.body.classList.contains('earth'), compact=breakpoint.matches&&earth;
+    var layers=map.querySelector('.rm-planet-lighting-control'),bases=map.querySelector('.rm-earth-basemaps-control');
+    var anchor=bottom.querySelector(':scope > .mm-control-scale, :scope > .mm-control-attribution');
+    if(compact&&layers&&bases){
+      if(dock.parentNode!==map)map.appendChild(dock);
+      putInDrawer(layers,'layers');putInDrawer(bases,'basemaps');
+      dock.hidden=false;map.classList.add('rm-mobile-earth-dock-active');
+    }else{
+      dock.hidden=true;setDrawer(null);map.classList.remove('rm-mobile-earth-dock-active');
+      basemapDisplayObserver.disconnect();observedBasemapList=null;
+      Array.from(dock.querySelectorAll('.rm-mobile-earth-docked-control')).forEach(function(control){restoreControl(control,bottom,anchor);});
+    }
+    // Preserve the existing narrow-screen behavior for any other bottom controls.
+    var legacy=legacyBreakpoint.matches&&earth;
+    if(legacy){
+      Array.from(bottom.children).forEach(function(control,index){
+        if(control.matches('.mm-control-scale,.mm-control-attribution,.rm-planet-lighting-control,.rm-earth-basemaps-control'))return;
+        if(!orderByControl.has(control))orderByControl.set(control,index);
+        control.classList.add('rm-mobile-menu-control');list.appendChild(control);
+      });
+    }else{
+      Array.from(map.querySelectorAll('.rm-mobile-menu-control')).sort(function(a,b){return(orderByControl.get(a)||0)-(orderByControl.get(b)||0);}).forEach(function(control){restoreControl(control,bottom,anchor);});
+    }
+    document.body.classList.toggle('rm-controls-in-maps-menu',legacy);
+    if(map.classList.contains('rm-mobile-detail-sheet-open')||document.body.classList.contains('rm-ui-hidden'))setDrawer(null);
   }
 
   var map = document.getElementById('map');
   if (!map) return;
   var mapObserver = new MutationObserver(queueSync);
-  mapObserver.observe(map, { childList: true });
+  mapObserver.observe(map, { childList: true, attributes:true, attributeFilter:['class'] });
+  new MutationObserver(queueSync).observe(document.body,{attributes:true,attributeFilter:['class']});
+  if(window.map&&typeof window.map.on==='function')window.map.on('rmroute',queueSync);
   window.addEventListener('resize', queueSync, { passive: true });
-  window.addEventListener('orientationchange', queueSync);
+  window.addEventListener('orientationchange', function(){setDrawer(null);queueSync();});
   if (breakpoint.addEventListener) breakpoint.addEventListener('change', queueSync);
   else if (breakpoint.addListener) breakpoint.addListener(queueSync);
   queueSync();
