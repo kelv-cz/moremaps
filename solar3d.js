@@ -866,6 +866,7 @@
     _closePopupToBase: function () {
       if (!this._popup) return;
       this._closePopup();
+        if (window.rmSetSpaceLayerTitle) window.rmSetSpaceLayerTitle("solar");
       try {
         var sp = new URLSearchParams(location.search || ""),
           qs = typeof rmQsWithLb === "function" ? rmQsWithLb(sp) : sp.toString();
@@ -907,6 +908,7 @@
         close.innerHTML = "&times;";
         RMCore.DomUtil.create("div", "", pop).innerHTML = html;
         this._popup = pop;
+        if (window.rmSetSpaceFeatureTitle) window.rmSetSpaceFeatureTitle("solar", props.name || props.title || props.ms_name || "");
         try {
           var v = body.v.clone(),
             len = v.length();
