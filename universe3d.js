@@ -1175,6 +1175,7 @@
     _closePopupToBase: function () {
       if (!this._popup) return;
       this._closePopup();
+        if (window.rmSetSpaceLayerTitle) window.rmSetSpaceLayerTitle((this._spaceKey || "universe"));
       try {
         var sp = new URLSearchParams(location.search || ""),
           qs = "function" == typeof rmQsWithLb ? rmQsWithLb(sp) : sp.toString();
@@ -1228,6 +1229,7 @@
         close.innerHTML = "&times;";
         RMCore.DomUtil.create("div", "", pop).innerHTML = html;
         this._popup = pop;
+        if (window.rmSetSpaceFeatureTitle) window.rmSetSpaceFeatureTitle((this._spaceKey || "universe"), props.name || props.title || props.ms_name || "");
         if (props.name === "Quipu" && window.rmOpenQuipuDetail) {
           var explore = document.createElement("button");
           explore.type = "button"; explore.className = "rm-quipu-explore";
