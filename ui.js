@@ -5109,8 +5109,11 @@ window.rmOpenAstroDetail=function(space,id){
     var edge=Math.min(cr.height, Math.max(top+1, cr.height-pr.height));
     var bottom=edge-10;
     if(bottom<=top) bottom=edge;
-    var w=Math.max(1,cr.width-24), h=Math.max(1,bottom-top);
-    return {left:12,top:top,right:12,bottom:cr.height-bottom,width:w,height:h,cx:cr.width/2,cy:top+h/2};
+    // Aim at the upper golden-section point, with symmetric fit room around it.
+    var w=Math.max(1,cr.width-24), visibleH=Math.max(1,bottom-top);
+    var h=visibleH*(3-Math.sqrt(5));
+    var cy=top+h/2;
+    return {left:12,top:top,right:12,bottom:cr.height-top-h,width:w,height:h,cx:cr.width/2,cy:cy};
   };
   function fitLeaflet(feature, root, scene, popup, type) {
     var geometry = geometryOf(feature), point = pointOf(feature), points = geometry && pointsFor(geometry), map = window.map || popup && popup._source && popup._source._map;
