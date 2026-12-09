@@ -84,7 +84,7 @@
       if(this._planetBooting){this._planetBooting=false;this._dirty=true;this._scheduleFlatFrame();}
     },
     onRemove: function(map) {
-      this._planetBooting=true;this._flatRunning=false;
+      this._planetBooting=true;this._flatRunning=false;this._popupFitFlight=null;
       if(this._raf!==null){cancelAnimationFrame(this._raf);this._raf=null;}
       if(/^(moon|mars)$/.test(key)&&this._flatCenter){var planetName=key.charAt(0).toUpperCase()+key.slice(1),planetGeo=toGeo(this._flatCenter);window['__rm'+planetName+'2DView']={lat:planetGeo.lat,lng:planetGeo.lng,zoom:this._flatZoom};if(!window['__rm'+planetName+'3DView'])window['__rm'+planetName+'3DView']={rotX:0,rotY:0,zoom:3.1};}
       if(cfg.onRemove)cfg.onRemove.call(this);
@@ -209,6 +209,27 @@
       } finally {this._syncing=false;}
     },
     _ppu: function(){return 256*Math.pow(2,this._flatZoom)/360/K;},
+    // Fit the existing camera in place; never recreate the document or popup.
+    _fitFlatView:function(x,z,zoom){
+      if(!this._container||!this._flatCenter)return;
+      zoom=clampZoom(zoom);
+      this._solarFlight=null;
+      var from=this._flatCenter, startZoom=this._flatZoom;
+      if(Math.abs(from.x-x)<1e-8&&Math.abs(from.z-z)<1e-8&&Math.abs(startZoom-zoom)<1e-8){this._popupFitFlight=null;this._dirty=true;this._syncUrl();return;}
+      this._popupFitFlight={x:from.x,z:from.z,zoom:startZoom,toX:x,toZ:z,toZoom:zoom,start:performance.now(),duration:280,popup:this._popup};
+      if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)this._popupFitFlight.duration=0;
+      this._dirty=true;
+    },
+    _stepPopupFit:function(){
+      var f=this._popupFitFlight;if(!f)return;
+      if(f.popup!==this._popup){this._popupFitFlight=null;return;}
+      var t=f.duration?Math.min(1,(performance.now()-f.start)/f.duration):1,e=t*t*(3-2*t);
+      this._flatZoom=f.zoom+(f.toZoom-f.zoom)*e;
+      this._flatCenter.x=f.x+(f.toX-f.x)*e;
+      this._flatCenter.z=f.z+(f.toZ-f.z)*e;
+      this._dirty=true;
+      if(t>=1){this._popupFitFlight=null;this._syncUrl();}
+    },
     _updateFlatCamera: function() {
       if(!this._camera || !this._container)return;
       var w=this._container.clientWidth||1,h=this._container.clientHeight||1,p=this._ppu(),c=this._camera;
@@ -232,9 +253,10 @@
       this._flatRunning=true;
       try{
         if(cfg.tick)cfg.tick.call(this);
+        this._stepPopupFit();
         if(!this._dirty)return;this._dirty=false;
         this._updateFlatCamera();this._renderer.render(this._scene,this._camera);this._projectMarkers();if(cfg.project)cfg.project.call(this);this._followFlatPopup();this._updateScale();
-      }finally{this._flatRunning=false;if(this._flatDemand&&(this._dirty||this._solarFlight))this._scheduleFlatFrame();}
+      }finally{this._flatRunning=false;if(this._flatDemand&&(this._dirty||this._solarFlight||this._popupFitFlight))this._scheduleFlatFrame();}
     },
     _followFlatPopup: function(){
       var self=this,w=this._container.clientWidth,h=this._container.clientHeight;
@@ -252,6 +274,7 @@
       if(dx||dy){this._flatCenter.x-=dx/this._ppu();this._flatCenter.z-=dy/this._ppu();this._updateFlatCamera();this._followFlatPopup();this._syncUrl();this._dirty=true;}
     },
     _zoomAt: function(z,x,y) {
+      this._popupFitFlight=null;
       var before=this._ppu(),w=this._container.clientWidth,h=this._container.clientHeight;
       this._flatZoom=clampZoom(z);var after=this._ppu();
       this._flatCenter.x+=(x-w/2)*(1/before-1/after);this._flatCenter.z+=(y-h/2)*(1/before-1/after);this._dirty=true;
@@ -261,6 +284,7 @@
       el.style.touchAction='none';el.tabIndex=0;el.setAttribute('role','region');el.setAttribute('aria-label',title+' map. Arrow keys to pan, plus and minus to zoom.');
       this._onDown=function(e){
         if(e.button && e.button!==0)return;
+        self._popupFitFlight=null;
         el.focus({preventScroll:true});
         self._points.set(e.pointerId,{x:e.clientX,y:e.clientY});el.setPointerCapture(e.pointerId);
         self._dragMoved=false;
@@ -306,7 +330,7 @@
         var r=el.getBoundingClientRect();self._zoomAt(self._flatZoom+(e.shiftKey?-1:1),e.clientX-r.left,e.clientY-r.top);self._syncUrl();e.preventDefault();e.stopPropagation();
       };
       this._onKey=function(e){
-        if(e.target!==el)return;var p=self._ppu(),step=60/p;
+        if(e.target!==el)return;self._popupFitFlight=null;var p=self._ppu(),step=60/p;
         if(e.key==='ArrowLeft')self._flatCenter.x-=step;else if(e.key==='ArrowRight')self._flatCenter.x+=step;
         else if(e.key==='ArrowUp')self._flatCenter.z-=step;else if(e.key==='ArrowDown')self._flatCenter.z+=step;
         else if(e.key==='+'||e.key==='=')self._zoomAt(self._flatZoom+1,el.clientWidth/2,el.clientHeight/2);
@@ -364,8 +388,8 @@
             if(key==='solar'&&isFinite(radius)&&radius>0)z=Math.log2((Math.min(usableW,usableH)*.7/(2*radius))*360*K/256)-3;
             else if(key==='stars'&&starArt&&Array.isArray(starArt.bounds)&&starArt.bounds.length>=4){var starSpan=Math.max(starArt.bounds[2]-starArt.bounds[0],starArt.bounds[3]-starArt.bounds[1])*(360/298),starTarget=Math.max(120,Math.min(usableW,usableH)*.66);z=Math.floor(Math.log2((starTarget/Math.max(.001,starSpan))*360/(256*(self._flatK||1))));}
             else z=/^(moon|mars)$/.test(key)?10:key==='milkyway'?Math.max(8,Number(f.properties&&f.properties.lz)||0):8;
-            self._flatZoom=Math.max(minimumZoom,Math.min(cfg.maxZoom||12,Math.round(z)));var ppu=self._ppu(),ux=left+usableW/2,uy=top+usableH/2;
-            self._flatCenter.x=x-(ux-cr.width/2)/ppu;self._flatCenter.z=y-(uy-cr.height/2)/ppu;self._dirty=true;self._syncUrl();if(key==='universe'||key==='stars')window.location.reload();
+            z=clampZoom(z);var ppu=self._ppu()*Math.pow(2,z-self._flatZoom),ux=left+usableW/2,uy=top+usableH/2;
+            self._fitFlatView(x-(ux-cr.width/2)/ppu,y-(uy-cr.height/2)/ppu,z);
           }
           zoomButton.addEventListener('click',function(e){
             e.preventDefault();e.stopPropagation();if(self._popup!==spaceRoot||self._activeFeature!==f)return;
