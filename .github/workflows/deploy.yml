@@ -1,11 +1,19 @@
-name: MoreMaps SFTP deployment test
+name: MoreMaps SFTP deployment
 
 on:
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Compare only (do not upload)'
+        type: boolean
+        default: true
   push:
     branches: [main]
-    paths:
-      - '.github/workflows/deploy.yml'
+    paths-ignore:
+      - '.github/**'
+      - 'AGENTS.md'
+      - 'CLAUDE.md'
+      - 'pro fable.txt'
 
 permissions:
   contents: read
@@ -15,15 +23,16 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  test:
+  deploy:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
-      - name: Test upload of existing Earth globe options file
+      - name: Compare and deploy existing allowlisted files
         shell: bash
         env:
           SSH_PRIVATE_KEY: ${{ secrets.MOREMAPS }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
         run: |
           set -euo pipefail
           umask 077
@@ -36,24 +45,126 @@ jobs:
           printf '%s\n' '37.205.8.44 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICiDksZ3wdz8PV2mYhxNGqta/WuqeiExkHZF4DsYtgEl' > known_hosts
           ssh-keygen -y -f key >/dev/null
           git init -q
-          git fetch --quiet --depth=1 "https://github.com/${GITHUB_REPOSITORY}.git" "$GITHUB_SHA"
-          git show FETCH_HEAD:earth-globe-options.js > desired.js
+          git fetch --quiet --depth=1 "https://github.com/${GITHUB_REPOSITORY}.git" refs/heads/main
+          echo "Deploy source: $(git rev-parse FETCH_HEAD)"
+          mkdir desired before verified
+          cat > allowlist <<'EOF'
+          about.html
+          app-core.css
+          app-core.js
+          astro-labels.css
+          astro-style.js
+          coma-explorer.js
+          contact.html
+          country-explorer.js
+          credits.html
+          css.css
+          earth-atmosphere.js
+          earth-clouds.js
+          earth-country-detail.js
+          earth-day-night.js
+          earth-flat2d.js
+          earth-globe-options.js
+          earth-graticule.js
+          earth-lighting-buttons.js
+          earth-night-detail.js
+          earth-precipitation.js
+          earth-rotation.js
+          earth2d.js
+          favicon.ico
+          favicon.png
+          favicon.svg
+          globe.js
+          hyperion-explorer.js
+          independent-space-views.js
+          index.html
+          laniakea2d.js
+          laniakea3d.js
+          lazy.js
+          localgroup2d.js
+          localgroup3d.js
+          marker-gestures.js
+          mars-flat2d.js
+          mars-html-detail.js
+          measure.js
+          milkyway2d.js
+          milkyway3d.js
+          mobile-map-menu-controls.js
+          moon-fallback-2-2-1.png
+          moon-flat2d.js
+          moon-mars-lighting.js
+          moon-repair-3-4-2.svg
+          native-tiles.js
+          perseus-pisces-explorer.js
+          planet-flat2d.js
+          planet2d.js
+          privacy.html
+          rm.js
+          robots.txt
+          route-identity.js
+          router.js
+          routes.js
+          saraswati-explorer.js
+          scene-contract.js
+          search.css
+          search.js
+          shapley-explorer.js
+          sitemap.xml
+          six-maps-state.js
+          sloan-explorer.js
+          solar-flat2d.js
+          solar2d.js
+          solar3d.js
+          space.js
+          space3d-measure.js
+          sphere-view-oval.svg
+          sphere-view-user-bold.svg
+          sphere-view-user.png
+          sphere-view.svg
+          stars-flat2d.js
+          stars2d.js
+          stars3d.js
+          support.js
+          titles.js
+          ui.js
+          universe-catalog-explorer.js
+          universe2d.js
+          universe3d.js
+          view-state-isolation.js
+          world.js
+          EOF
+          # Never upload directories, newly added paths, or development notes.
+          # Reconcile the current main tree so skipped or failed pushes can recover.
+          : > get.batch
+          while IFS= read -r name; do
+            git show "FETCH_HEAD:$name" > "desired/$name"
+            printf 'get /web/%s before/%s\n' "$name" "$name" >> get.batch
+          done < allowlist
           transfer() {
-            sftp -q -b - -i "$work/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$work/known_hosts" -o GlobalKnownHostsFile=/dev/null -o ConnectTimeout=20 -o Port=22 moremaps-deploy@37.205.8.44
+            sftp -q -b "$1" -i "$work/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$work/known_hosts" -o GlobalKnownHostsFile=/dev/null -o ConnectTimeout=20 -o Port=22 moremaps-deploy@37.205.8.44
           }
-          printf '%s\n' 'get /web/earth-globe-options.js before.js' | transfer
-          if cmp -s before.js desired.js; then
-            echo "Remote file already matches the repository."
+          # Read every existing target before changing anything. Missing files abort.
+          transfer get.batch
+          : > changed
+          : > put.batch
+          while IFS= read -r name; do
+            if ! cmp -s "before/$name" "desired/$name"; then
+              echo "$name" >> changed
+              printf 'put desired/%s /web/%s\nget /web/%s verified/%s\n' "$name" "$name" "$name" "$name" >> put.batch
+            fi
+          done < allowlist
+          echo "Different files: $(wc -l < changed)"
+          cat changed
+          if [[ "$DRY_RUN" == "true" ]]; then
+            echo "Dry run; nothing uploaded."
             exit 0
           fi
-          python3 - <<'PY'
-          from pathlib import Path
-          before = Path("before.js").read_bytes().replace(b"\r\n", b"\n")
-          desired = Path("desired.js").read_bytes().replace(b"\r\n", b"\n")
-          comment = b"   // Notify map controls after updating the URL without reloading the page.\n"
-          if desired.count(comment) != 1 or before != desired.replace(comment, b"", 1):
-              raise SystemExit("Remote file differs beyond the test comment; refusing to overwrite it.")
-          PY
-          printf '%s\n' 'put desired.js /web/earth-globe-options.js' 'get /web/earth-globe-options.js verified.js' | transfer
-          cmp desired.js verified.js
-          echo "SFTP upload verified byte for byte."
+          if [[ ! -s changed ]]; then
+            echo "All allowlisted files already match."
+            exit 0
+          fi
+          transfer put.batch
+          while IFS= read -r name; do
+            cmp "desired/$name" "verified/$name"
+          done < changed
+          echo "All uploaded files verified byte for byte."
