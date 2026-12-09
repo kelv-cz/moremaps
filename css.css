@@ -5356,8 +5356,10 @@ body.earth #map .rm-countries-globe-capital:before{width:18px;height:18px;border
  #map#map#map#map#map#map#map#map#map#map .pop-wrap .rm-pop-unified>.rm-pop-col-text :is(p,.pop-row,.pop-link,.pop-links,.official){font-size:inherit!important;line-height:inherit!important;margin:0!important;padding:0!important;min-height:0!important;}
  #map#map#map#map#map#map#map#map#map#map .pop-wrap .rm-pop-unified>.rm-pop-col-text :is(p,.pop-row,.pop-link) :is(span,b,strong,a){font-size:inherit!important;line-height:inherit!important;}
  #map#map#map#map#map#map#map#map#map#map .pop-wrap .rm-pop-unified>.rm-pop-col-text .pop-links{gap:5px!important;}
- #map#map#map#map#map#map#map#map#map#map .pop-wrap .rm-pop-unified>.rm-pop-col-media :is(.rm-pop-inline-image,.rm-pop-photo,.rm-pop-img,img[data-rm-kind="img"]){max-width:300px!important;align-self:center!important;}
- #map#map#map#map#map#map#map#map#map#map .pop-wrap .rm-pop-unified>.rm-pop-col-media :is(img.rm-pop-flag,img.rm-pop-coat){width:auto!important;height:auto!important;max-width:min(100%,300px)!important;max-height:300px!important;object-fit:contain!important;margin:0 auto!important;}
+ /* Mobile popup artwork: one landscape frame for every map; never stretch the source. */
+ #map#map#map#map#map#map#map#map#map#map .pop-wrap .rm-pop-unified>.rm-pop-col-media :is(.rm-pop-inline-image,a:has(>img)){width:100%!important;max-width:300px!important;min-width:0!important;align-self:center!important;height:auto!important;aspect-ratio:auto!important;margin:0 auto!important;}
+ #map#map#map#map#map#map#map#map#map#map .pop-wrap .rm-pop-unified>.rm-pop-col-media img{display:block!important;box-sizing:border-box!important;width:100%!important;max-width:300px!important;min-width:0!important;height:auto!important;min-height:0!important;max-height:none!important;aspect-ratio:3/2!important;object-fit:cover!important;object-position:center!important;align-self:center!important;margin:0 auto!important;}
+ #map#map#map#map#map#map#map#map#map#map .pop-wrap .rm-pop-unified>.rm-pop-col-media :is(img.rm-pop-flag,img.rm-pop-coat){object-fit:contain!important;}
 }
 /* Preserve the wide-screen ordering: country information first; space artwork first. */
 @media(min-width:791px) and (min-height:521px), (min-width:1101px){
