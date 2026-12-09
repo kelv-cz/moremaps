@@ -286,6 +286,39 @@
       return true;
     };
   } catch (_e) {}
+  // Native flat and globe scenes do not always emit the map popup events.
+  // Synchronize from the actual detail panel, including lazily loaded scenes.
+  function rmInstallDetailTitleSync() {
+    var root = map && map.getContainer && map.getContainer();
+    if (!root || root.__rmDetailTitleSync) return;
+    root.__rmDetailTitleSync = true;
+    var queued = false, previous = null;
+    function sync() {
+      queued = false;
+      var route = parsePath(location.pathname);
+      var panels = root.querySelectorAll('.mm-popup,.rm-countries-globe-popup');
+      var selected = null, name = "";
+      for (var i = 0; i < panels.length; i++) {
+        var p = panels[i], wrap = p.querySelector('.pop-wrap[data-rm-type],.pop-wrap[data-rm-space]');
+        if (!wrap || !p.getClientRects().length || getComputedStyle(p).visibility === 'hidden') continue;
+        var heading = wrap.querySelector('.rm-pop-title,.pop-title,h1,h2,h3,h4');
+        var value = heading && heading.textContent.trim();
+        if (value) { selected = p; name = value; }
+      }
+      if (selected) {
+        var layer = route.key === "earth" ? "Earth" : (PATH_TO_BASEMAP[route.key] || getActiveBasemapName());
+        rmSetTitle(layer, name);
+      } else if (previous && !route.slug) {
+        rmSetTitleLayer(route.key === "earth" ? "Countries" : (PATH_TO_BASEMAP[route.key] || getActiveBasemapName()));
+      }
+      previous = selected;
+    }
+    function schedule() { if (!queued) { queued = true; requestAnimationFrame(sync); } }
+    new MutationObserver(schedule).observe(root, {childList:true,subtree:true,characterData:true});
+    map.on('popupopen popupclose baselayerchange',schedule);
+    window.addEventListener('popstate',schedule);
+    schedule();
+  }
   var RM_SPACE_TITLE_KEYS = ["moon", "mars", "solar", "stars", "milkyway", "local-group", "laniakea", "universe"];
   function rmSpacePopupProperties(value, depth) {
     if (!value || typeof value !== "object" || depth > 4) return null;
@@ -2168,6 +2201,7 @@
     }
   }
   if (typeof map !== "undefined" && map && map.on) {
+    rmInstallDetailTitleSync();
     map.on("layeradd", function (e) { try { rmPatchSpaceTitleLayer(e && e.layer); } catch (_titleLayerError) {} });
     try { map.eachLayer(rmPatchSpaceTitleLayer); } catch (_titleExistingError) {}
     map.whenReady(function () {
