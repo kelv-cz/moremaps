@@ -163,6 +163,7 @@
   let globeCanvas = null;
   let globeOwner = null;
   let globeKey = '';
+  let earthFacts = null;
 
   function drawGlobe(layer) {
     if (globeOwner !== layer || !globeCanvas || !globeCanvas.isConnected) {
@@ -191,14 +192,15 @@
     ctx.scale(ratio, ratio);
     const cam = group.worldToLocal(camera.getWorldPosition(new THREE.Vector3()));
     const distance = cam.length();
-    const dark = ['blank','photo','dark','night','rail'].includes(layer._baseKey) || layer._emptyBaseVisible;
+    // _emptyBaseVisible controls country overlays, not the basemap brightness.
+    const dark = ['blank','photo','dark','night','rail'].includes(layer._baseKey);
     const colors = dark ? {
-      minor:'#a6cde3', major:'#b8e3f7', equator:'#8ce4ff', prime:'#8ce4ff',
+      minor:'#d0e8f4', major:'#b8e3f7', equator:'#91e7ff', prime:'#91e7ff',
       special:'#b9e8ff', text:'#eaf8ff', plate:'rgba(7,26,43,.86)', edge:'rgba(165,218,244,.48)',
       axis:'rgba(154,220,246,.32)'
     } : {
-      minor:'#244d65', major:'#22546d', equator:'#087c9d', prime:'#087c9d',
-      special:'#236e91', text:'#173d53', plate:'rgba(248,252,253,.91)', edge:'rgba(53,109,137,.40)',
+      minor:'#345266', major:'#22546d', equator:'#075477', prime:'#075477',
+      special:'#185b79', text:'#173d53', plate:'rgba(248,252,253,.91)', edge:'rgba(53,109,137,.40)',
       axis:'rgba(112,191,222,.38)'
     };
     const position = (lon,lat) => {
@@ -232,8 +234,17 @@
         if (pen) ctx.lineTo(p.x,p.y); else ctx.moveTo(p.x,p.y);
         pen = true;
       }
-      ctx.strokeStyle=color;ctx.globalAlpha=alpha;ctx.lineWidth=width;
-      ctx.setLineDash(dashed ? [5,4] : []);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;
+      // Opposite-luminance casing preserves the grid over oceans, ice,
+      // borders, satellite imagery and thematic maps without heavy lines.
+      const major=width>1.1;
+      ctx.save();
+      ctx.lineJoin='round';ctx.lineCap='butt';
+      ctx.setLineDash(dashed ? [5,4] : []);
+      ctx.strokeStyle=dark?'#061522':'#ffffff';
+      ctx.globalAlpha=major?.78:.48;
+      ctx.lineWidth=width+(major?1.7:1.15);ctx.stroke();
+      ctx.strokeStyle=color;ctx.globalAlpha=alpha;ctx.lineWidth=width;ctx.stroke();
+      ctx.restore();
     }
     const parallel = lat => Array.from({length:361},(_,i)=>position(i-180,lat));
     const longitude = lon => Array.from({length:181},(_,i)=>position(lon,i-90));
@@ -247,13 +258,13 @@
     for(let lon=-180;lon<180;lon+=spacing) {
       if(lon===0)continue;
       if(Math.abs(centerLat)<65 && Math.abs(((lon-centerLon+540)%360)-180)>Math.min(180,angularReach/Math.max(.25,Math.cos(centerLat*radians))+spacing*2))continue;
-      curve(longitude(lon),colors.minor,dark?.30:.23,.85,false);
+      curve(longitude(lon),colors.minor,dark?.53:.57,.9,false);
       gridMeridians.push(lon);
     }
     for(let lat=-90+spacing;lat<90;lat+=spacing) {
       if(lat===0||Math.abs(lat-centerLat)>angularReach+spacing)continue;
       if(parallels.some(([v])=>Math.abs(v-lat)<spacing*.17))continue;
-      curve(parallel(lat),colors.minor,dark?.30:.23,.85,false);
+      curve(parallel(lat),colors.minor,dark?.53:.57,.9,false);
       gridParallels.push(lat);
     }
     curve(longitude(0),colors.prime,.92,1.7,false);
@@ -369,8 +380,43 @@
     ctx.restore();
   }
 
+  function syncEarthFacts(layer) {
+    if (!layer) { earthFacts?.remove(); earthFacts=null; return; }
+    if (!earthFacts || !earthFacts.isConnected || earthFacts.parentNode!==layer._container) {
+      earthFacts?.remove();
+      earthFacts=document.createElement('aside');
+      earthFacts.className='rm-earth-graticule-facts';
+      earthFacts.setAttribute('aria-label',czech?'Rozměry Země':'Earth dimensions');
+      earthFacts.style.cssText='position:absolute;right:12px;bottom:68px;z-index:2;pointer-events:none;box-sizing:border-box;width:190px;padding:10px 12px;color:#e5f1f8;background:rgba(9,29,44,.89);border:1px solid rgba(161,208,233,.34);border-radius:8px;font:11px/1.45 system-ui,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.14)';
+      const title=document.createElement('div');
+      title.textContent=czech?'ROZMĚRY ZEMĚ':'EARTH DIMENSIONS';
+      title.style.cssText='font-size:10px;font-weight:650;letter-spacing:1.2px;color:#a8d7e9;margin-bottom:6px';
+      earthFacts.appendChild(title);
+      const rows=czech?[['Rovníkový poloměr','6 378 km'],['Rovníkový průměr','12 756 km'],['Obvod rovníku','40 075 km']]:[['Equatorial radius','6,378 km'],['Equatorial diameter','12,756 km'],['Equator length','40,075 km']];
+      for(const [name,value] of rows){
+        const row=document.createElement('div');
+        row.style.cssText='display:flex;justify-content:space-between;align-items:baseline;gap:7px;white-space:nowrap;margin-top:3px';
+        const k=document.createElement('span'),v=document.createElement('span');
+        k.textContent=name;k.style.color='#c0d3de';
+        v.textContent=value;v.style.cssText='font-weight:600;font-variant-numeric:tabular-nums';
+        row.append(k,v);earthFacts.appendChild(row);
+      }
+      layer._container.appendChild(earthFacts);
+    }
+    const narrow=layer._container.clientWidth<600;
+    earthFacts.style.width=narrow?'174px':'208px';
+    earthFacts.style.right=narrow?'8px':'12px';
+    earthFacts.style.bottom=narrow?'56px':'68px';
+    earthFacts.style.padding=narrow?'7px 8px':'10px 12px';
+    earthFacts.style.fontSize=narrow?'10px':'11px';
+    // Avoid the docked feature panel and respect the map's hide-UI switch.
+    const hidden=document.body.classList.contains('rm-ui-hidden')||!!(layer._popup&&layer._popup.isConnected&&layer._popup.getBoundingClientRect().width>0);
+    earthFacts.hidden=hidden;
+  }
+
   function syncGlobe() {
     const layer = active() ? currentGlobe() : null;
+    syncEarthFacts(layer);
     if (!layer) {
       if (globeCanvas) globeCanvas.remove();
       globeCanvas=null;globeOwner=null;globeKey='';
