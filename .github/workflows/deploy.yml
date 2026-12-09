@@ -1,0 +1,59 @@
+name: MoreMaps SFTP deployment test
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/deploy.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: moremaps-sftp
+  cancel-in-progress: false
+
+jobs:
+  test:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Test upload of existing Earth globe options file
+        shell: bash
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.MOREMAPS }}
+        run: |
+          set -euo pipefail
+          umask 077
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          cd "$work"
+          test -n "$SSH_PRIVATE_KEY"
+          printf '%s\n' "$SSH_PRIVATE_KEY" > key
+          unset SSH_PRIVATE_KEY
+          printf '%s\n' '37.205.8.44 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICiDksZ3wdz8PV2mYhxNGqta/WuqeiExkHZF4DsYtgEl' > known_hosts
+          ssh-keygen -y -f key >/dev/null
+          git init -q
+          git fetch --quiet --depth=1 "https://github.com/${GITHUB_REPOSITORY}.git" "$GITHUB_SHA"
+          git show FETCH_HEAD:earth-globe-options.js > desired.js
+          transfer() {
+            sftp -q -b - -i "$work/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$work/known_hosts" -o GlobalKnownHostsFile=/dev/null -o ConnectTimeout=20 -o Port=22 moremaps-deploy@37.205.8.44
+          }
+          printf '%s\n' 'get /web/earth-globe-options.js before.js' | transfer
+          if cmp -s before.js desired.js; then
+            echo "Remote file already matches the repository."
+            exit 0
+          fi
+          python3 - <<'PY'
+          from pathlib import Path
+          before = Path("before.js").read_bytes().replace(b"\r\n", b"\n")
+          desired = Path("desired.js").read_bytes().replace(b"\r\n", b"\n")
+          comment = b"   // Notify map controls after updating the URL without reloading the page.\n"
+          if desired.count(comment) != 1 or before != desired.replace(comment, b"", 1):
+              raise SystemExit("Remote file differs beyond the test comment; refusing to overwrite it.")
+          PY
+          printf '%s\n' 'put desired.js /web/earth-globe-options.js' 'get /web/earth-globe-options.js verified.js' | transfer
+          cmp desired.js verified.js
+          echo "SFTP upload verified byte for byte."
