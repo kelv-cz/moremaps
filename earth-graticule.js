@@ -163,6 +163,13 @@
       line(x(lon), top, x(lon), bottom);
       if (labelY < bottom) label(Math.abs(wrapped) === 180 ? '180°' : degrees(wrapped, 'E', 'W'), x(lon), labelY);
     }
+    // The antimeridian labels must sit inside the canonical world clip.
+    if (kind === 'earth' && labelY < bottom) {
+      ctx.font = '11px system-ui, sans-serif';
+      const inset = ctx.measureText('180°').width / 2 + 6;
+      if (west <= -180) label('180°', x(-180) + inset, labelY);
+      if (east >= 180) label('180°', x(180) - inset, labelY);
+    }
     const north = latitude(-centerY + h / (2 * p));
     const south = latitude(-centerY - h / (2 * p));
     for (let index = Math.ceil(south / step); index <= Math.floor(north / step); index++) {
