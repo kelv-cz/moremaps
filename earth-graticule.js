@@ -26,9 +26,16 @@
     return enabled;
   }
 
+  function currentGlobe() {
+    if (!window.rmEarthGlobeOptions?.isGlobe()) return null;
+    const map = window.map;
+    return [window.layer_countries_globe, window.layer_eez_globe, window.layer_earth_globe]
+      .find(g => g && map?.hasLayer(g) && g._container && g._camera && g._group) || null;
+  }
+
   function available() {
     const map = window.map;
-    return !!(map && window.layer_earth_2d && map.hasLayer(window.layer_earth_2d) &&
+    return !!currentGlobe() || !!(map && window.layer_earth_2d && map.hasLayer(window.layer_earth_2d) &&
       !window.rmEarthGlobeOptions?.isGlobe());
   }
 
@@ -148,6 +155,189 @@
       label(name + ' · ' + degrees(lat, 'N', 'S', 2), xMin + (xMax - xMin) * (w < 600 ? 0.38 : 0.23), py, true);
     });
   }
+
+
+  // Project geographic curves and the translucent polar cylinder using the actual
+  // globe camera. Analytic occlusion is necessary because some Earth base meshes
+  // deliberately do not write to the WebGL depth buffer.
+  let globeCanvas = null;
+  let globeOwner = null;
+  let globeKey = '';
+
+  function drawGlobe(layer) {
+    if (globeOwner !== layer || !globeCanvas || !globeCanvas.isConnected) {
+      globeCanvas?.remove();
+      globeOwner = layer;
+      globeCanvas = document.createElement('canvas');
+      globeCanvas.className = 'rm-earth-graticule-globe';
+      globeCanvas.setAttribute('aria-hidden', 'true');
+      globeCanvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none';
+      layer._container.appendChild(globeCanvas);
+      globeKey = '';
+    }
+    const w = globeCanvas.clientWidth, h = globeCanvas.clientHeight;
+    if (!w || !h) return;
+    const camera = layer._camera, group = layer._group;
+    camera.updateMatrixWorld(true);
+    group.updateMatrixWorld(true);
+    const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    const key = [w,h,ratio,layer._baseKey,layer._emptyBaseVisible,
+      ...group.matrixWorld.elements,...camera.matrixWorld.elements,...camera.projectionMatrix.elements].join('|');
+    if (key === globeKey) return;
+    globeKey = key;
+    globeCanvas.width = Math.round(w * ratio);
+    globeCanvas.height = Math.round(h * ratio);
+    const ctx = globeCanvas.getContext('2d');
+    ctx.scale(ratio, ratio);
+    const cam = group.worldToLocal(camera.getWorldPosition(new THREE.Vector3()));
+    const distance = cam.length();
+    const dark = ['blank','photo','dark','night','rail'].includes(layer._baseKey) || layer._emptyBaseVisible;
+    const colors = dark ? {
+      minor:'#a6cde3', major:'#b8e3f7', equator:'#f0d285', prime:'#8ce4ff',
+      special:'#b9e8ff', text:'#eaf8ff', plate:'rgba(7,26,43,.86)', edge:'rgba(165,218,244,.48)',
+      axis:'rgba(154,220,246,.32)'
+    } : {
+      minor:'#244d65', major:'#22546d', equator:'#a66a13', prime:'#087c9d',
+      special:'#236e91', text:'#173d53', plate:'rgba(248,252,253,.91)', edge:'rgba(53,109,137,.40)',
+      axis:'rgba(112,191,222,.38)'
+    };
+    const position = (lon,lat) => {
+      const a = lon*radians, b = lat*radians, c = Math.cos(b);
+      // Countries/EEZ and the older standalone Earth globe use different
+      // longitude origins (see world.js _labelVector and _syncUrl).
+      return layer._baseGlobeMaterial
+        ? new THREE.Vector3(Math.cos(a)*c,Math.sin(b),-Math.sin(a)*c)
+        : new THREE.Vector3(Math.sin(a)*c,Math.sin(b),Math.cos(a)*c);
+    };
+    function project(point) {
+      const p = point.clone().applyMatrix4(group.matrixWorld).project(camera);
+      return {x:(p.x+1)*w/2,y:(1-p.y)*h/2,z:p.z};
+    }
+    function visible(point) {
+      const ray = point.clone().sub(cam);
+      const length2 = ray.lengthSq();
+      if (!length2) return false;
+      const t = -cam.dot(ray)/length2;
+      if (t <= 0 || t >= 1) return true;
+      return cam.clone().addScaledVector(ray,t).lengthSq() >= 0.99995;
+    }
+    function front(point) { return cam.dot(point) >= 1.00001; }
+    function curve(points,color,alpha,width,dashed) {
+      ctx.beginPath();
+      let pen = false;
+      for (const point of points) {
+        if (!front(point)) { pen = false; continue; }
+        const p = project(point);
+        if (!Number.isFinite(p.x) || !Number.isFinite(p.y) || p.z < -1 || p.z > 1) { pen=false; continue; }
+        if (pen) ctx.lineTo(p.x,p.y); else ctx.moveTo(p.x,p.y);
+        pen = true;
+      }
+      ctx.strokeStyle=color;ctx.globalAlpha=alpha;ctx.lineWidth=width;
+      ctx.setLineDash(dashed ? [5,4] : []);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;
+    }
+    const parallel = lat => Array.from({length:361},(_,i)=>position(i-180,lat));
+    const longitude = lon => Array.from({length:181},(_,i)=>position(lon,i-90));
+    const step = distance < 1.12 ? 2 : distance < 1.5 ? 5 : distance < 2.2 ? 10 : 15;
+    // At very close zoom, avoid producing a dense global set of lines.
+    const spacing = Math.max(5,step);
+    const centerLat = Math.asin(Math.max(-1,Math.min(1,cam.y/distance)))/radians;
+    const centerLon = (layer._baseGlobeMaterial ? Math.atan2(-cam.z,cam.x) : Math.atan2(cam.x,cam.z))/radians;
+    const angularReach = Math.acos(Math.min(1,1/distance))/radians;
+    for(let lon=-180;lon<180;lon+=spacing) {
+      if(lon===0)continue;
+      if(Math.abs(centerLat)<65 && Math.abs(((lon-centerLon+540)%360)-180)>Math.min(180,angularReach/Math.max(.25,Math.cos(centerLat*radians))+spacing*2))continue;
+      curve(longitude(lon),colors.minor,dark?.30:.23,.85,false);
+    }
+    for(let lat=-90+spacing;lat<90;lat+=spacing) {
+      if(lat===0||Math.abs(lat-centerLat)>angularReach+spacing)continue;
+      if(parallels.some(([v])=>Math.abs(v-lat)<spacing*.17))continue;
+      curve(parallel(lat),colors.minor,dark?.30:.23,.85,false);
+    }
+    curve(longitude(0),colors.prime,.91,1.7,false);
+    parallels.forEach(([lat])=>curve(parallel(lat),lat===0?colors.equator:colors.special,.92,lat===0?1.9:1.35,lat!==0));
+
+    // The axis is a straight, glass-like cylinder, without decorative balls or
+    // metallic caps. Its interior is hidden by the planet; exposed sections
+    // are shortened/hidden automatically by perspective and occultation.
+    function drawAxis(sign) {
+      const end=1.30, radius=.021, points=[];
+      for(let i=0;i<=60;i++){
+        const point=new THREE.Vector3(0,sign*(1+i*(end-1)/60),0);
+        if(visible(point))points.push({p:project(point),point});
+      }
+      if(points.length<2)return null;
+      const a=points[0].p,b=points[points.length-1].p;
+      const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);
+      if(!Number.isFinite(len)||len<4||a.z< -1||b.z>1)return null;
+      const nx=-dy/len,ny=dx/len;
+      const focal=h/(2*Math.tan(camera.fov*radians/2));
+      const size=point=>Math.max(1.7,Math.min(11,radius*focal/Math.max(.05,point.distanceTo(cam))));
+      const ra=size(points[0].point),rb=size(points[points.length-1].point);
+      const grad=ctx.createLinearGradient(a.x-nx*ra,a.y-ny*ra,a.x+nx*ra,a.y+ny*ra);
+      grad.addColorStop(0,dark?'rgba(181,231,249,.72)':'rgba(55,128,165,.65)');
+      grad.addColorStop(.21,colors.axis);
+      grad.addColorStop(.52,dark?'rgba(231,251,255,.18)':'rgba(236,251,255,.26)');
+      grad.addColorStop(.83,colors.axis);
+      grad.addColorStop(1,dark?'rgba(201,239,253,.76)':'rgba(55,128,165,.65)');
+      ctx.beginPath();ctx.moveTo(a.x+nx*ra,a.y+ny*ra);ctx.lineTo(b.x+nx*rb,b.y+ny*rb);
+      ctx.lineTo(b.x-nx*rb,b.y-ny*rb);ctx.lineTo(a.x-nx*ra,a.y-ny*ra);ctx.closePath();
+      ctx.fillStyle=grad;ctx.fill();ctx.strokeStyle=colors.edge;ctx.lineWidth=.8;ctx.stroke();
+      ctx.save();ctx.translate(b.x,b.y);ctx.rotate(Math.atan2(ny,nx));
+      ctx.beginPath();ctx.ellipse(0,0,rb,Math.max(1,rb*.28),0,0,Math.PI*2);
+      ctx.fillStyle=colors.axis;ctx.fill();ctx.stroke();ctx.restore();
+      return {x:b.x+dx/len*13,y:b.y+dy/len*13};
+    }
+    const north=drawAxis(1),south=drawAxis(-1);
+
+    // Label each visible special parallel once; dynamically pick a front-facing
+    // anchor rather than fixing all captions to one longitude.
+    const occupied=[];
+    ctx.font='600 11px system-ui,sans-serif';
+    function label(value,p,color) {
+      if(!p||!Number.isFinite(p.x)||!Number.isFinite(p.y))return false;
+      const ww=ctx.measureText(value).width+14, hh=18;
+      const box={x:p.x-ww/2,y:p.y-hh/2,w:ww,h:hh};
+      if(box.x<6||box.x+ww>w-6||box.y<48||box.y+hh>h-34||
+        occupied.some(b=>box.x<b.x+b.w+5&&box.x+ww+5>b.x&&box.y<b.y+b.h+4&&box.y+hh+4>b.y))return false;
+      occupied.push(box);ctx.beginPath();ctx.roundRect(box.x,box.y,ww,hh,7);
+      ctx.fillStyle=colors.plate;ctx.fill();ctx.strokeStyle=colors.edge;ctx.lineWidth=.75;ctx.stroke();
+      ctx.fillStyle=color||colors.text;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(value,p.x,p.y);return true;
+    }
+    label(czech?'Severní pól':'North Pole',north,colors.text);
+    label(czech?'Jižní pól':'South Pole',south,colors.text);
+    const ordered=[parallels[2],parallels[1],parallels[3],parallels[0],parallels[4]];
+    for(const [lat,name] of ordered){
+      const text=name+' · '+degrees(lat,'N','S',2);
+      for(const offset of [-23,23,-8,8,0,-38,38]){
+        const v=position(centerLon+offset,lat);
+        if(front(v)&&label(text,project(v),lat===0?colors.equator:colors.text))break;
+      }
+    }
+    for(const offset of [28,42,12,-16,0]){
+      const v=position(0,Math.max(-80,Math.min(80,centerLat+offset)));
+      if(front(v)&&label(meridian+' · 0°',project(v),colors.text))break;
+    }
+  }
+
+  function syncGlobe() {
+    const layer = active() ? currentGlobe() : null;
+    if (!layer) {
+      if (globeCanvas) globeCanvas.remove();
+      globeCanvas=null;globeOwner=null;globeKey='';
+      return;
+    }
+    if (window.THREE) drawGlobe(layer);
+  }
+
+  // The overlay follows the current camera even when the globe renderer idles.
+  // Cache unchanged frames and do no geometry work when the layer is off.
+  function globeFrame() {
+    requestAnimationFrame(globeFrame);
+    try { syncGlobe(); } catch (error) {
+      if (!globeFrame.warned) { globeFrame.warned=true; console.warn('Earth graticule:',error); }
+    }
+  }
+  requestAnimationFrame(globeFrame);
 
   window.rmEarthGraticule = {active, available, toggle, draw};
 })();
