@@ -101,10 +101,10 @@
     ctx.scale(ratio, ratio);
     const x = lon => w / 2 + (lon - lng) * p;
     const y = lat => h / 2 + (-mercator(lat) - centerY) * p;
-    const blank = scene._earthBase === 'blank';
+    // Restrict the grid to the canonical Mercator world.
     const west = lng - w / (2 * p), east = lng + w / (2 * p);
-    const left = blank ? Math.max(-180, west) : west;
-    const right = blank ? Math.min(180, east) : east;
+    const left = Math.max(-180, west);
+    const right = Math.min(180, east);
     if (left >= right) return;
     const xMin = Math.max(0, x(left)), xMax = Math.min(w, x(right));
     const top = Math.max(0, y(85.05112878)), bottom = Math.min(h, y(-85.05112878));
@@ -112,10 +112,12 @@
     const step = steps.find(value => value * p >= (w < 600 ? 62 : 70)) || 180;
     const labelY = Math.max(w < 600 ? 120 : 68, top + 13);
     const labelX = Math.min(w - 26, xMax - 30);
+    ctx.save();ctx.beginPath();ctx.rect(xMin,top,xMax-xMin,bottom-top);ctx.clip();
     const dark = kind!=='earth'||['blank', 'photo', 'dark', 'night', 'rail'].includes(scene._earthBase);
-    const ink = dark ? '#e5f5ff' : '#173951';
-    const halo = dark ? '#071a2b' : '#fff';
-    const major = dark ? '#bceaff' : '#11577a';
+    const lunar=kind==='moon';
+    const ink = lunar ? '#e8c88d' : dark ? '#e5f5ff' : '#173951';
+    const halo = lunar ? '#30271c' : dark ? '#071a2b' : '#fff';
+    const major = lunar ? '#ffda8b' : dark ? '#bceaff' : '#11577a';
 
     function line(x1, y1, x2, y2, special = false, dashed = false) {
       ctx.beginPath();
@@ -123,11 +125,11 @@
       ctx.lineTo(x2, y2);
       if(kind!=='earth'){
         ctx.setLineDash(dashed?[7,5]:[]);
-        ctx.strokeStyle='#101d28';ctx.globalAlpha=special?.8:.55;ctx.lineWidth=special?3:2;
+        ctx.strokeStyle=lunar?'#282219':'#101d28';ctx.globalAlpha=special?.8:.55;ctx.lineWidth=special?3:2;
         ctx.stroke();
       }
       ctx.strokeStyle = special ? major : ink;
-      ctx.globalAlpha = special ? 0.85 : kind==='earth'?0.29:.60;
+      ctx.globalAlpha = special ? (lunar?.93:.85) : lunar ? .76 : kind==='earth'?0.29:.60;
       ctx.lineWidth = special ? 1.4 : 1;
       ctx.setLineDash(dashed ? [7, 5] : []);
       ctx.stroke();
@@ -137,7 +139,8 @@
     function label(value, px, py, special = false) {
       ctx.font = (special ? '600 12px' : '11px') + ' system-ui, sans-serif';
       const width = ctx.measureText(value).width;
-      if (py < 12 || py > h - 12 || px < width / 2 + 8 || px > w - width / 2 - 8) return;
+      const margin=special?9:4;
+      if(py<top+10||py>bottom-10||px<xMin+width/2+margin||px>xMax-width/2-margin)return;
       if (special) {
         ctx.beginPath();
         ctx.roundRect(px - width / 2 - 7, py - 10, width + 14, 20, 10);
@@ -169,16 +172,23 @@
       if (Math.abs(y(lat) - labelY) > 16) label(degrees(lat, 'N', 'S'), labelX, y(lat));
     }
 
-    for (let lon = Math.ceil(left / 360) * 360; lon <= right; lon += 360) {
-      line(x(lon), top, x(lon), bottom, true);
-      label(meridian + ' · 0°', Math.max(67, Math.min(w - 67, x(lon))), Math.min(bottom - 12, labelY + 23), true);
+    if(left<=0&&right>=0){
+      line(x(0),top,x(0),bottom,true);
+      const caption=meridian+' · 0°';
+      ctx.font='600 12px system-ui, sans-serif';
+      const margin=ctx.measureText(caption).width/2+9;
+      label(caption,Math.max(xMin+margin,Math.min(xMax-margin,x(0))),Math.min(bottom-12,labelY+23),true);
     }
     parallels.forEach(([lat, name]) => {
       const py = y(lat);
       if (py < top || py > bottom) return;
       line(xMin, py, xMax, py, true, lat !== 0);
-      label(name + ' · ' + degrees(lat, 'N', 'S', 2), xMin + (xMax - xMin) * (w < 600 ? 0.38 : 0.23), py, true);
+      const caption=name+' · '+degrees(lat,'N','S',2);
+      ctx.font='600 12px system-ui, sans-serif';
+      const margin=ctx.measureText(caption).width/2+9;
+      label(caption,Math.max(xMin+margin,Math.min(xMax-margin,xMin+(xMax-xMin)*(w<600?.38:.23))),py,true);
     });
+    ctx.restore();
   }
 
 
@@ -220,7 +230,11 @@
     const distance = cam.length();
     // _emptyBaseVisible controls country overlays, not the basemap brightness.
     const dark = kind!=='earth'||['blank','photo','dark','night','rail'].includes(layer._baseKey);
-    const colors = dark ? {
+    const colors = kind==='moon' ? {
+      minor:'#e8c88d', major:'#e8c88d', equator:'#ffda8b', prime:'#ffda8b',
+      special:'#ffda8b', text:'#fff1d2', plate:'rgba(48,39,28,.94)', edge:'rgba(255,218,139,.55)',
+      axis:'rgba(255,218,139,.35)'
+    } : dark ? {
       minor:'#d0e8f4', major:'#b8e3f7', equator:'#91e7ff', prime:'#91e7ff',
       special:'#b9e8ff', text:'#eaf8ff', plate:'rgba(7,26,43,.86)', edge:'rgba(165,218,244,.48)',
       axis:'rgba(154,220,246,.32)'
@@ -266,7 +280,7 @@
       ctx.save();
       ctx.lineJoin='round';ctx.lineCap='butt';
       ctx.setLineDash(dashed ? [5,4] : []);
-      ctx.strokeStyle=dark?'#061522':'#ffffff';
+      ctx.strokeStyle=kind==='moon'?'#282219':dark?'#061522':'#ffffff';
       ctx.globalAlpha=major?.78:.48;
       ctx.lineWidth=width+(major?1.7:1.15);ctx.stroke();
       ctx.strokeStyle=color;ctx.globalAlpha=alpha;ctx.lineWidth=width;ctx.stroke();
@@ -284,13 +298,13 @@
     for(let lon=-180;lon<180;lon+=spacing) {
       if(lon===0)continue;
       if(Math.abs(centerLat)<65 && Math.abs(((lon-centerLon+540)%360)-180)>Math.min(180,angularReach/Math.max(.25,Math.cos(centerLat*radians))+spacing*2))continue;
-      curve(longitude(lon),colors.minor,dark?.53:.57,.9,false);
+      curve(longitude(lon),colors.minor,kind==='moon'?.76:dark?.53:.57,.9,false);
       gridMeridians.push(lon);
     }
     for(let lat=-90+spacing;lat<90;lat+=spacing) {
       if(lat===0||Math.abs(lat-centerLat)>angularReach+spacing)continue;
       if(parallels.some(([v])=>Math.abs(v-lat)<spacing*.17))continue;
-      curve(parallel(lat),colors.minor,dark?.53:.57,.9,false);
+      curve(parallel(lat),colors.minor,kind==='moon'?.76:dark?.53:.57,.9,false);
       gridParallels.push(lat);
     }
     curve(longitude(0),colors.prime,.92,1.7,false);
@@ -311,7 +325,7 @@
       const a=points[0], b=points[points.length-1];
       const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);
       if(!Number.isFinite(len)||len<4)return null;
-      const tint=dark?'187,230,248':'37,97,128';
+      const tint=kind==='moon'?'255,218,139':dark?'187,230,248':'37,97,128';
       const gradient=ctx.createLinearGradient(a.x,a.y,b.x,b.y);
       gradient.addColorStop(0,'rgba('+tint+',.90)');
       gradient.addColorStop(.7,'rgba('+tint+',.85)');
@@ -372,7 +386,7 @@
       if(box.x<10||box.x+ww>w-10||box.y<65||box.y+hh>h-44||
         occupied.some(b=>box.x<b.x+b.w+7&&box.x+ww+7>b.x&&box.y<b.y+b.h+7&&box.y+hh+7>b.y))return false;
       occupied.push(box);
-      ctx.strokeStyle=dark?'rgba(7,26,43,.90)':'rgba(255,255,255,.94)';
+      ctx.strokeStyle=kind==='moon'?'rgba(48,39,28,.95)':dark?'rgba(7,26,43,.90)':'rgba(255,255,255,.94)';
       ctx.lineWidth=3.1;ctx.strokeText(value,p.x,p.y);
       ctx.fillStyle=colors.text;ctx.fillText(value,p.x,p.y);return true;
     }
@@ -416,7 +430,7 @@
       earthFacts.className='rm-earth-graticule-facts';
       earthFacts.dataset.body=kind;
       earthFacts.setAttribute('aria-label',body.title);
-      earthFacts.style.cssText='position:absolute;right:12px;bottom:68px;z-index:2;pointer-events:none;box-sizing:border-box;width:190px;padding:10px 12px;color:#e5f1f8;background:rgba(9,29,44,.89);border:1px solid rgba(161,208,233,.34);border-radius:8px;font:11px/1.45 system-ui,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.14)';
+      earthFacts.style.cssText='position:absolute;right:12px;bottom:68px;z-index:6;pointer-events:none;box-sizing:border-box;width:190px;padding:10px 12px;color:#e5f1f8;background:#091d2c;border:1px solid rgba(161,208,233,.34);border-radius:8px;font:11px/1.45 system-ui,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.14)';
       const title=document.createElement('div');
       title.textContent=body.title;
       title.style.cssText='font-size:10px;font-weight:650;letter-spacing:1.2px;color:#a8d7e9;margin-bottom:6px';
