@@ -10,7 +10,7 @@ function rmMapMenuIcon(name) {
   "Milky Way": "<g transform=\"rotate(-28 16 16)\"><ellipse cx=\"16\" cy=\"16\" rx=\"13.5\" ry=\"6.6\"/><path d=\"M3 16c4.2-1.6 7.8-2.4 10.2-2.6M19 17.5c4.1-.3 7.3-1 10-1.5\"/><ellipse cx=\"16\" cy=\"16\" rx=\"4.3\" ry=\"3.2\"/><ellipse cx=\"16\" cy=\"16\" rx=\"1.3\" ry=\"1.8\" fill=\"currentColor\"/></g>",
   "Local Galaxies": "<g transform=\"rotate(-30 10 11)\"><ellipse cx=\"10\" cy=\"11\" rx=\"8\" ry=\"3.5\"/><ellipse cx=\"10\" cy=\"11\" rx=\"2.4\" ry=\"1.3\" fill=\"currentColor\"/></g><g transform=\"rotate(30 23 22)\"><ellipse cx=\"23\" cy=\"22\" rx=\"6.8\" ry=\"3.1\"/><ellipse cx=\"23\" cy=\"22\" rx=\"1.7\" ry=\"1.2\" fill=\"currentColor\"/></g><ellipse cx=\"6.5\" cy=\"25\" rx=\"2.2\" ry=\"1.3\" transform=\"rotate(-25 6.5 25)\"/>",
   "Laniakea Supercluster": "<path d=\"M4 25C9 23 8 18 15 16s9-5 13-11M6 9c3 1 5 3 9 7M12 5c-1 4 0 7 3 11M26 18c-4-2-7-3-11-2M17 27c-2-4-3-7-2-11M4 18c3 1 4 1 7 0\"/><g fill=\"currentColor\"><circle cx=\"4\" cy=\"25\" r=\"1.6\"/><circle cx=\"9\" cy=\"21\" r=\"1.4\"/><circle cx=\"15\" cy=\"16\" r=\"2.3\"/><circle cx=\"22\" cy=\"12\" r=\"1.7\"/><circle cx=\"28\" cy=\"5\" r=\"1.6\"/><circle cx=\"6\" cy=\"9\" r=\"1.3\"/><circle cx=\"12\" cy=\"5\" r=\"1.2\"/><circle cx=\"26\" cy=\"18\" r=\"1.3\"/><circle cx=\"17\" cy=\"27\" r=\"1.2\"/></g>",
-  "Visible Universe": "<circle cx=\"16\" cy=\"16\" r=\"13\"/><g transform=\"rotate(-30 11 11)\"><ellipse cx=\"11\" cy=\"11\" rx=\"4.4\" ry=\"2\"/><path d=\"M9 11h4\"/></g><g transform=\"rotate(30 22 19)\"><ellipse cx=\"22\" cy=\"19\" rx=\"4\" ry=\"1.9\"/><path d=\"M20.5 19h3\"/></g><ellipse cx=\"11\" cy=\"23\" rx=\"2.8\" ry=\"1.4\" transform=\"rotate(-35 11 23)\"/><path d=\"M21 7v4M19 9h4M6 17h2M16 17h1\"/>"
+  "Universe": "<circle cx=\"16\" cy=\"16\" r=\"13\"/><g transform=\"rotate(-30 11 11)\"><ellipse cx=\"11\" cy=\"11\" rx=\"4.4\" ry=\"2\"/><path d=\"M9 11h4\"/></g><g transform=\"rotate(30 22 19)\"><ellipse cx=\"22\" cy=\"19\" rx=\"4\" ry=\"1.9\"/><path d=\"M20.5 19h3\"/></g><ellipse cx=\"11\" cy=\"23\" rx=\"2.8\" ry=\"1.4\" transform=\"rotate(-35 11 23)\"/><path d=\"M21 7v4M19 9h4M6 17h2M16 17h1\"/>"
 };
   return '<svg class="rm-map-schematic" viewBox="0 0 32 32" aria-hidden="true" focusable="false">' + (shapes[name] || shapes.Earth) + "</svg>";
 }
@@ -128,7 +128,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
           { name: "Milky Way", layer: r.milkyway },
           { name: "Local Galaxies", layer: r.localgroup },
           { name: "Laniakea Supercluster", layer: r.laniakea },
-          { name: "Visible Universe", layer: r.universe },
+          { name: "Universe", layer: r.universe },
         ],
       },
     ],
@@ -259,7 +259,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
         "Solar System":{center:[39.859155,1.450195],zoom:3},
         "Nearest Stars":{center:[1.6448,7.7822],zoom:1},
         "Milky Way":{center:[23.606768,2.738281],zoom:2},"Local Galaxies":{center:[26,11],zoom:2},
-        "Laniakea Supercluster":{center:[-10.268999,-10.445313],zoom:3},"Visible Universe":{center:[26,11],zoom:2}
+        "Laniakea Supercluster":{center:[-10.268999,-10.445313],zoom:3},"Universe":{center:[26,11],zoom:2}
       };
       if(!space3d&&!globe&&size.x<=1000&&narrowFlatViews[t]){
         return{center:narrowFlatViews[t].center.slice(),zoom:narrowFlatViews[t].zoom};
@@ -288,7 +288,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
         "function" == typeof map.setMinZoom &&
         ("Nearest Stars" === t
           ? map.setMinZoom(-10)
-          : "Local Galaxies" === t || "Laniakea Supercluster" === t || "Visible Universe" === t
+          : "Local Galaxies" === t || "Laniakea Supercluster" === t || "Universe" === t
             ? map.setMinZoom(-5)
             : "Solar System" === t
               ? map.setMinZoom(-8)
@@ -586,7 +586,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
                   (function (e) {
                     if (e && e.name) {
                       var r = document.createElement("a"),
-                        mapPaths = { Countries: "/earth", Moon: "/moon", Mars: "/mars", "Solar System": "/solar", "Nearest Stars": "/stars", "Milky Way": "/milkyway", "Local Galaxies": "/local-group", "Laniakea Supercluster": "/laniakea", "Visible Universe": "/universe" };
+                        mapPaths = { Countries: "/earth", Moon: "/moon", Mars: "/mars", "Solar System": "/solar", "Nearest Stars": "/stars", "Milky Way": "/milkyway", "Local Galaxies": "/local-group", "Laniakea Supercluster": "/laniakea", "Universe": "/universe" };
                       r.href = mapPaths[String(e.name)] || "/earth";
                       r.className = "rm-map-row" + (String(t) === String(e.name) ? " is-active" : "");
                       r.style.textDecoration = "none";
