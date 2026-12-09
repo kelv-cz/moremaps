@@ -59,7 +59,7 @@
   var mobileToggle = document.createElement('button');
   mobileToggle.type = 'button';
   mobileToggle.className = 'rm-lighting-mobile-toggle';
-  mobileToggle.textContent = '•••';
+  mobileToggle.innerHTML = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:middle"><circle cx="12" cy="12" r="3"/><ellipse cx="12" cy="12" rx="10" ry="5" transform="rotate(-45 12 12)"/><circle cx="18.8" cy="5.2" r="1.5" fill="#f5f2e9"/></svg>';
   mobileToggle.setAttribute('aria-label', 'Lighting and rotation');
   mobileToggle.setAttribute('aria-expanded', 'false');
   mobileToggle.style.cssText = 'display:none;grid-column:1/-1;width:28px;height:30px;border:0;border-radius:6px;background:#f5f2e9;color:#333;font: bold 16px Arial;cursor:pointer;padding:0;justify-self:start;';
