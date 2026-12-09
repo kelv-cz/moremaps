@@ -1,6 +1,7 @@
 /* Compact lower-left icon controls for Earth, Moon and Mars lighting. */
 (function () {
   'use strict';
+  var compactMedia = window.matchMedia('(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px)');
   var root = document.getElementById('map');
   if (!root) return;
 
@@ -70,7 +71,7 @@
   });
   group.appendChild(mobileToggle);
   document.addEventListener('pointerdown', function (event) {
-    if (mobileExpanded && innerWidth <= 790 && !group.contains(event.target)) {
+    if (mobileExpanded && compactMedia.matches && !group.contains(event.target)) {
       mobileExpanded = false;
       sync();
     }
@@ -292,7 +293,7 @@
     var kind = mapKind();
     if (group.parentNode !== root) root.appendChild(group);
     group.classList.remove('rm-lighting-icon-menu-row');
-    var compact = innerWidth <= 790;
+    var compact = compactMedia.matches;
     var mobileStyles = {display:'flex', 'flex-direction':'column', 'flex-wrap':'nowrap', 'align-items':'center', width:'30px', 'min-width':'0', 'max-width':'none', gap:'0', padding:'1px', top:'auto', bottom:'57px', left:'5px', right:'auto', 'z-index':'1000'};
     Object.keys(mobileStyles).forEach(function (key) {
       if (compact) group.style.setProperty(key, mobileStyles[key], 'important');
@@ -372,7 +373,7 @@
     hideTextControls();
     group.hidden = !kind || document.body.classList.contains('rm-ui-hidden');
     group.style.visibility = 'hidden';
-    if (group.hidden || (kind === 'earth' && innerWidth > 790 && !earthControlsReady())) return;
+    if (group.hidden || (kind === 'earth' && !compactMedia.matches && !earthControlsReady())) return;
     Array.prototype.forEach.call(group.querySelectorAll('button[data-control]'), function (button) {
       var key = button.dataset.control;
       var input = key === 'day' ? null : findInput(key);
@@ -403,7 +404,7 @@
     if (rotationButton && rotationButton._rmSourceRotationTray && rotationButton._rmSourceRotationTray.contains(event.target)) syncRotationProxyValues(rotationButton, rotationButton._rmSourceRotationTray);
   });
   window.addEventListener('resize', sync);
-  window.addEventListener('orientationchange', sync);
+  window.addEventListener('orientationchange', function () { mobileExpanded = false; sync(); });
   window.addEventListener('rm-earth-night-day-playback', sync);
   if (window.map && typeof window.map.on === 'function') window.map.on('rmroute', sync);
   setInterval(sync, 400);
