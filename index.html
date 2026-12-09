@@ -4,6 +4,34 @@
 <base href="/" />
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
+<script>
+(function(){
+  var seen=Object.create(null);
+  window.rmPreloadPlanetScripts=function(urls){
+    urls.forEach(function(url){
+      if(seen[url])return;
+      seen[url]=true;
+      var link=document.createElement('link');
+      link.rel='preload';link.as='script';link.href=url;
+      document.head.appendChild(link);
+    });
+  };
+  var key=location.pathname.replace(/^\/cz(?=\/|$)/,'').split('/')[1];
+  if(!/^(moon|mars)$/.test(key)||new URLSearchParams(location.search).get('g')==='1')return;
+  var connect=document.createElement('link');
+  connect.rel='preconnect';connect.href='https://cartocdn-gusc.global.ssl.fastly.net';connect.crossOrigin='anonymous';document.head.appendChild(connect);
+  window.rmPreloadPlanetScripts([
+    'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',
+    'space3d-measure.js?v=20261018-native-host-1',
+    'universe3d.js?v=20261207-explore-link-blue-2',
+    'universe2d.js?v=20261209-planet-startup-1',
+    'native-tiles.js?v=20261106-world-wrap-r1',
+    'planet-flat2d.js?v=20261209-planet-startup-1',
+    key+'-flat2d.js?v=20261129-earth-horizontal-wrap-1',
+    'data/'+key+'.js?v=20261129-space-wiki-3'
+  ]);
+})();
+</script>
 <script>window.__rmHyperionDetailDeepLink=location.hash==='#hyperion-detail';</script>
 <script>window.__rmSaraswatiDetailDeepLink=location.hash==='#saraswati-detail';</script>
 <script>window.__rmShapleyDetailDeepLink=location.hash==='#shapley-detail';</script>
@@ -122,7 +150,7 @@ if(typeof json_coats==='undefined'){var json_coats={type:'FeatureCollection',nam
 <script src="globe.js?v=20261209-rail-z9-1"></script>
 <script src="measure.js?v=20261118-visible-universe-domain-1"></script>
 <script src="independent-space-views.js?v=20261118-visible-universe-domain-1"></script>
-<script src="lazy.js?v=20261209-graticule-2"></script>
+<script src="lazy.js?v=20261209-planet-startup-1"></script>
 <script src="routes.js?v=20261209-planet-grid-1"></script>
 
 <script src="titles.js?v=20261118-visible-universe-domain-1"></script>

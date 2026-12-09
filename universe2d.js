@@ -31,6 +31,7 @@
       this._flatZoom = clampZoom(map.getZoom());
       this._points = new Map();
       this._lastHostView=null;
+      this._planetBooting=/^(moon|mars)$/.test(key);
       Base.prototype.onAdd.call(this,map);
       if(this._container.clientWidth<=700)this._responsiveHomeView();
       this._renderer.setClearColor(key==='earth'?(document.documentElement.classList.contains('rm-earth-base-light-canvas')?0xb3d8e6:0x071a2b):0x000000,1);
@@ -49,6 +50,7 @@
       var entry=window.__rmEntryOverview,initialOverview=entry&&entry.wanted&&entry.route===routeKey,isDefaultView=!planetView&&(initialOverview||window.__rmDefaultFlatTitle===title||(title==='Earth'&&window.__rmDefaultFlatTitle==='Countries'));if(isDefaultView){window.__rmDefaultFlatTitle=null;if(initialOverview)entry.wanted=false;if(this._container.clientWidth<=700){if(/^(earth|moon|mars)$/.test(key))this._flatZoom=Math.max(1,this._flatZoom);else if(key==='laniakea')this._flatZoom=Math.max(3,this._flatZoom);else if(/^(localgroup|universe)$/.test(key))this._flatZoom=Math.max(2,this._flatZoom);if(key==='universe')this._flatCenter.x=this._art?this._art.position.x:-CX*K;this._rmInitialHomeState={center:this._flatCenter.clone(),zoom:this._flatZoom};this._syncUrl();this._dirty=true;}else if(initialOverview)this.resetHome();}
       if(!isDefaultView&&key==='universe'&&this._container.clientWidth<=700){var oldOverview=new URLSearchParams(location.search);if(Number(oldOverview.get('z'))===2&&Number(oldOverview.get('lat'))===-26&&Number(oldOverview.get('lng'))===11){this._flatCenter.x=this._art?this._art.position.x:-CX*K;this._rmInitialHomeState={center:this._flatCenter.clone(),zoom:this._flatZoom};this._syncUrl();this._dirty=true;}}
       if(window.__rmWidePlanetHomePending&&/^(moon|mars)$/.test(key)){window.__rmWidePlanetHomePending=false;if(this._container.clientWidth>1000){this._flatCenter=fromGeo(26,11);this._flatZoom=clampZoom(3);this._syncUrl();this._dirty=true;}}
+      if(this._planetBooting){this._planetBooting=false;this._dirty=true;this._animate();}
     },
     onRemove: function(map) {
       if(/^(moon|mars)$/.test(key)&&this._flatCenter){var planetName=key.charAt(0).toUpperCase()+key.slice(1),planetGeo=toGeo(this._flatCenter);window['__rm'+planetName+'2DView']={lat:planetGeo.lat,lng:planetGeo.lng,zoom:this._flatZoom};if(!window['__rm'+planetName+'3DView'])window['__rm'+planetName+'3DView']={rotX:0,rotY:0,zoom:3.1};}
@@ -173,7 +175,7 @@
       var w=this._container.clientWidth||1,h=this._container.clientHeight||1,p=this._ppu(),c=this._camera;
       c.left=-w/p/2;c.right=w/p/2;c.top=h/p/2;c.bottom=-h/p/2;
       c.up.set(0,0,-1);c.position.set(this._flatCenter.x,500,this._flatCenter.z);c.lookAt(this._flatCenter.x,0,this._flatCenter.z);
-      c.updateProjectionMatrix();c.updateMatrixWorld(true);this._group.updateMatrixWorld(true);if(cfg.updateSprites)cfg.updateSprites.call(this);
+      c.updateProjectionMatrix();c.updateMatrixWorld(true);this._group.updateMatrixWorld(true);if(cfg.updateSprites&&!this._planetBooting)cfg.updateSprites.call(this);
     },
     _resize: function() {
       if(!this._container)return;this._renderer.setSize(this._container.clientWidth||1,this._container.clientHeight||1);
@@ -182,6 +184,8 @@
       if(this._coordsPopupEl)this._ensureFlatPointVisible();
     },
     _animate: function() {
+      // Do not request tiles for the provisional host view during onAdd.
+      if(this._planetBooting)return;
       var self=this;this._raf=requestAnimationFrame(function(){self._animate();});
       if(cfg.tick)cfg.tick.call(this);
       if(!this._dirty)return;this._dirty=false;
