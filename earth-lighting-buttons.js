@@ -55,6 +55,20 @@
     sync();
   });
   group.querySelector('.rm-lighting-icon-night').parentNode.appendChild(dayButton);
+  var mobileExpanded = false;
+  var mobileToggle = document.createElement('button');
+  mobileToggle.type = 'button';
+  mobileToggle.className = 'rm-lighting-mobile-toggle';
+  mobileToggle.textContent = '•••';
+  mobileToggle.setAttribute('aria-label', 'Lighting and rotation');
+  mobileToggle.setAttribute('aria-expanded', 'false');
+  mobileToggle.style.cssText = 'display:none;grid-column:1/-1;width:28px;height:30px;border:0;border-radius:6px;background:#f5f2e9;color:#333;font: bold 16px Arial;cursor:pointer;padding:0;justify-self:start;';
+  mobileToggle.addEventListener('click', function (event) {
+    event.stopPropagation();
+    mobileExpanded = !mobileExpanded;
+    sync();
+  });
+  group.appendChild(mobileToggle);
   root.classList.add('rm-lighting-icons-enabled');
   root.appendChild(group);
   if (window.RMCore && window.RMCore.DomEvent) window.RMCore.DomEvent.disableClickPropagation(group);
@@ -267,12 +281,15 @@
     if (group.parentNode !== root) root.appendChild(group);
     group.classList.remove('rm-lighting-icon-menu-row');
     var compact = innerWidth <= 790;
-    var mobileStyles = {display:'grid', 'grid-template-columns':'repeat(2, 28px)', width:'60px', 'min-width':'0', 'max-width':'none', gap:'0', padding:'1px', top:'auto', bottom:'47px', left:'8px', right:'auto', 'z-index':'1000'};
+    var mobileStyles = {display:'grid', 'grid-template-columns':'repeat(2, 28px)', width:mobileExpanded ? '60px' : '32px', 'min-width':'0', 'max-width':'none', gap:'0', padding:'1px', top:'auto', bottom:'52px', left:'8px', right:'auto', 'z-index':'1000'};
     Object.keys(mobileStyles).forEach(function (key) {
       if (compact) group.style.setProperty(key, mobileStyles[key], 'important');
       else group.style.removeProperty(key);
     });
     Array.prototype.forEach.call(group.children, function (item) {
+      if (item === mobileToggle) return;
+      if (compact && !mobileExpanded) item.style.setProperty('display', 'none', 'important');
+      else item.style.removeProperty('display');
       var night = !!item.querySelector('.rm-lighting-icon-night');
       if (compact) {
         item.style.setProperty('width', '28px', 'important');
@@ -282,7 +299,10 @@
         item.style.removeProperty('grid-column');
       }
     });
+    mobileToggle.style.display = compact ? 'block' : 'none';
+    mobileToggle.setAttribute('aria-expanded', String(compact && mobileExpanded));
     if (compact) return true;
+    mobileExpanded = false;
     var anchor = kind === 'earth'
       ? document.querySelector('.rm-earth-layer-choices .rm-countries-base-row')
       : document.querySelector(kind === 'moon' ? '.rm-country-codes-control .rm-moon-toprow' : '.rm-mars-type-control .rm-moon-toprow');
@@ -332,7 +352,7 @@
     group.hidden = !kind || document.body.classList.contains('rm-ui-hidden');
     group.style.visibility = 'hidden';
     if (group.hidden || (kind === 'earth' && innerWidth > 790 && !earthControlsReady())) return;
-    Array.prototype.forEach.call(group.querySelectorAll('button'), function (button) {
+    Array.prototype.forEach.call(group.querySelectorAll('button[data-control]'), function (button) {
       var key = button.dataset.control;
       var input = key === 'day' ? null : findInput(key);
       var available = isAvailable(input, key);
