@@ -177,7 +177,7 @@
     control.classList.remove('rm-mobile-menu-control');
     control.classList.add('rm-mobile-earth-docked-control');
     if(control.parentElement!==slots[key].panel)slots[key].panel.appendChild(control);
-    if(key==='basemaps')compactBasemaps(control);
+    if(key==='basemaps'&&!basemapControlState.has(control))compactBasemaps(control);
   }
   function restoreControl(control,bottom,anchor) {
     control.classList.remove('rm-mobile-menu-control','rm-mobile-earth-docked-control');
@@ -204,9 +204,9 @@
     if(compact&&layers&&bases){
       if(dock.parentNode!==map)map.appendChild(dock);
       putInDrawer(layers,'layers');putInDrawer(bases,'basemaps');
-      dock.hidden=false;map.classList.add('rm-mobile-earth-dock-active');
+      dock.hidden=false;if(!map.classList.contains('rm-mobile-earth-dock-active')){map.classList.add('rm-mobile-earth-dock-active');map.dispatchEvent(new Event('rm-earth-dock-change'));}
     }else{
-      dock.hidden=true;setDrawer(null);map.classList.remove('rm-mobile-earth-dock-active');
+      dock.hidden=true;setDrawer(null);if(map.classList.contains('rm-mobile-earth-dock-active')){map.classList.remove('rm-mobile-earth-dock-active');map.dispatchEvent(new Event('rm-earth-dock-change'));}
       basemapDisplayObserver.disconnect();observedBasemapList=null;
       Array.from(dock.querySelectorAll('.rm-mobile-earth-docked-control')).forEach(function(control){restoreControl(control,bottom,anchor);});
     }
@@ -221,7 +221,7 @@
     }else{
       Array.from(map.querySelectorAll('.rm-mobile-menu-control')).sort(function(a,b){return(orderByControl.get(a)||0)-(orderByControl.get(b)||0);}).forEach(function(control){restoreControl(control,bottom,anchor);});
     }
-    document.body.classList.toggle('rm-controls-in-maps-menu',legacy);
+    if(document.body.classList.contains('rm-controls-in-maps-menu')!==legacy)document.body.classList.toggle('rm-controls-in-maps-menu',legacy);
     if(map.classList.contains('rm-mobile-detail-sheet-open')||document.body.classList.contains('rm-ui-hidden'))setDrawer(null);
   }
 
