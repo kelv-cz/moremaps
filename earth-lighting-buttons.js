@@ -62,7 +62,7 @@
   mobileToggle.innerHTML = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:middle"><circle cx="12" cy="12" r="3"/><ellipse cx="12" cy="12" rx="10" ry="5" transform="rotate(-45 12 12)"/><circle cx="18.8" cy="5.2" r="1.5" fill="#f5f2e9"/></svg>';
   mobileToggle.setAttribute('aria-label', 'Lighting and rotation');
   mobileToggle.setAttribute('aria-expanded', 'false');
-  mobileToggle.style.cssText = 'display:none;grid-column:1/-1;width:28px;height:30px;border:0;border-radius:6px;background:#f5f2e9;color:#333;font: bold 16px Arial;cursor:pointer;padding:0;justify-self:start;';
+  mobileToggle.style.cssText = 'display:none;grid-column:1/-1;width:26px;height:30px;border:0;border-radius:6px;background:#f5f2e9;color:#333;font: bold 16px Arial;cursor:pointer;padding:0;justify-self:center;';
   mobileToggle.addEventListener('click', function (event) {
     event.stopPropagation();
     mobileExpanded = !mobileExpanded;
@@ -281,7 +281,7 @@
     if (group.parentNode !== root) root.appendChild(group);
     group.classList.remove('rm-lighting-icon-menu-row');
     var compact = innerWidth <= 790;
-    var mobileStyles = {display:'grid', 'grid-template-columns':'repeat(2, 28px)', width:mobileExpanded ? '60px' : '32px', 'min-width':'0', 'max-width':'none', gap:'0', padding:'1px', top:'auto', bottom:'52px', left:'8px', right:'auto', 'z-index':'1000'};
+    var mobileStyles = {display:'grid', 'grid-template-columns':mobileExpanded ? 'repeat(2, 28px)' : '26px', width:mobileExpanded ? '60px' : '30px', 'min-width':'0', 'max-width':'none', gap:'0', padding:'1px', top:'auto', bottom:'52px', left:'10px', right:'auto', 'z-index':'1000'};
     Object.keys(mobileStyles).forEach(function (key) {
       if (compact) group.style.setProperty(key, mobileStyles[key], 'important');
       else group.style.removeProperty(key);
