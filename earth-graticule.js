@@ -436,7 +436,7 @@
       title.style.cssText='font-size:10px;font-weight:650;letter-spacing:1.2px;color:#a8d7e9;margin-bottom:6px';
       earthFacts.appendChild(title);
       const format=n=>Math.round(n).toLocaleString(czech?'cs-CZ':'en-US')+' km';
-      const names=czech?['Rovníkový poloměr','Rovníkový průměr','Obvod rovníku']:['Equatorial radius','Equatorial diameter','Equator length'];
+      const names=czech?['r · Poloměr','⌀ · Průměr','C · Obvod']:['r · Radius','⌀ · Diameter','C · Equator'];
       const rows=names.map((name,i)=>[name,format([body.radius,2*body.radius,2*Math.PI*body.radius][i])]);
       for(const [name,value] of rows){
         const row=document.createElement('div');
@@ -449,7 +449,7 @@
       layer._container.appendChild(earthFacts);
     }
     const narrow=layer._container.clientWidth<600;
-    earthFacts.style.width=narrow?'174px':'208px';
+    earthFacts.style.width=narrow?'158px':'178px';
     earthFacts.style.right=narrow?'8px':'12px';
     earthFacts.style.bottom=narrow?'56px':'68px';
     earthFacts.style.padding=narrow?'7px 8px':'10px 12px';
@@ -470,7 +470,7 @@
     }
     lastPlanetFlat=flat;
     if(flat)draw(flat);
-    syncEarthFacts(layer||flat);
+    syncEarthFacts(layer);
     if (!layer) {
       if (globeCanvas) globeCanvas.remove();
       globeCanvas=null;globeOwner=null;globeKey='';
