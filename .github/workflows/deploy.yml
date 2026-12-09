@@ -143,8 +143,22 @@ jobs:
           transfer() {
             sftp -q -b "$1" -i "$work/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$work/known_hosts" -o GlobalKnownHostsFile=/dev/null -o ConnectTimeout=20 -o Port=22 moremaps-deploy@37.205.8.44
           }
-          # Read every existing target before changing anything. Missing files abort.
-          transfer get.batch
+          # Compare all existing targets in parallel, preserving the full
+          # reconciliation safety net. No upload starts unless every read succeeds.
+          split -n l/4 -d get.batch get.part.
+          pids=()
+          for batch in get.part.*; do
+            transfer "$batch" &
+            pids+=("$!")
+          done
+          failed=0
+          for pid in "${pids[@]}"; do
+            wait "$pid" || failed=1
+          done
+          if (( failed )); then
+            echo "At least one comparison transfer failed; nothing uploaded."
+            exit 1
+          fi
           : > changed
           : > put.batch
           while IFS= read -r name; do
