@@ -35,7 +35,7 @@
       "Milky Way": "Milky Way",
       "Local Galaxies": "Local Galaxies",
       "Laniakea Supercluster": "Laniakea Supercluster",
-      "Visible Universe": "Visible Universe",
+      "Universe": "Universe",
     },
     r = {
       countries: "Countries",
@@ -50,7 +50,7 @@
       "milky-way": "Milky Way",
       "local-group": "Local Galaxies",
       "laniakea-supercluster": "Laniakea Supercluster",
-      "observable-universe": "Visible Universe",
+      "observable-universe": "Universe",
     },
     n = {};
   for (var i in e) e.hasOwnProperty(i) && (n[i] = a(e[i]));
