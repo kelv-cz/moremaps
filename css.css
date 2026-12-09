@@ -4605,9 +4605,6 @@ body.rm-ui-right #map .rm-lighting-icon-group .rm-lighting-icon-item .rm-lightin
   }
   #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel{top:40px!important;}
 }
-    top:8px!important;left:calc(var(--rm-mobile-maps-width,116px) + 110px)!important;right:auto!important;
-  }
-}
 @media(max-width:462px){
   #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel{
     left:auto!important;right:calc(var(--rm-mobile-maps-width,116px) + 164px - 100vw)!important;
