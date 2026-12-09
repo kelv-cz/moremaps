@@ -3348,6 +3348,8 @@ function rmInit_countries_globe() {
             usableHeight = Math.max(48, popupRect.top - rect.top - 18);
             targetY = usableHeight / 2;
           }
+          var mobileArea = window.rmMobileFitArea && window.rmMobileFitArea(this._container, this._popup);
+          if (mobileArea) { usableWidth=mobileArea.width; usableHeight=mobileArea.height; targetX=mobileArea.cx; targetY=mobileArea.cy; }
           var safeRadius = Math.max(24, Math.min(usableWidth, usableHeight) / 2 - 36);
           var distance = Math.cos(theta) + Math.sin(theta) * focal / safeRadius;
           if (geometry.type === "MultiPolygon" && theta >= Math.PI / 2 - .02) {
@@ -3417,6 +3419,8 @@ function rmInit_countries_globe() {
           } else if (popupRect && popupRect.height && popupRect.bottom >= rect.bottom - 8 && popupRect.top > rect.top + rect.height * .35) {
             usableHeight = Math.max(48, popupRect.top - rect.top - 18); targetY = usableHeight / 2;
           }
+          var mobileArea = window.rmMobileFitArea && window.rmMobileFitArea(this._container, this._popup);
+          if (mobileArea) { usableWidth=mobileArea.width; usableHeight=mobileArea.height; targetX=mobileArea.cx; targetY=mobileArea.cy; }
           var focal = height / (2 * Math.tan(38 * Math.PI / 360)), distance = urlZoomToCamera(targetZoom);
           function offsetAngle(pixels, vertical) {
             if (Math.abs(pixels) < 1) return 0;
