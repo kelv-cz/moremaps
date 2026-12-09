@@ -266,16 +266,25 @@
   function positionGroup() {
     if (group.hidden) return false;
     var kind = mapKind();
-    if (kind === 'earth' && innerWidth <= 790) {
-      var menuList = document.querySelector('.rm-planet-lighting-control > .mm-control-layers-list');
-      var choices = menuList && menuList.querySelector(':scope > .rm-earth-layer-choices');
-      if (!menuList || !choices) return false;
-      if (group.parentNode !== menuList || group.nextElementSibling !== choices) menuList.insertBefore(group, choices);
-      group.classList.add('rm-lighting-icon-menu-row');
-      return true;
-    }
     if (group.parentNode !== root) root.appendChild(group);
     group.classList.remove('rm-lighting-icon-menu-row');
+    var compact = innerWidth <= 790;
+    var mobileStyles = {display:'grid', 'grid-template-columns':'repeat(2, 28px)', width:'60px', 'min-width':'0', 'max-width':'none', gap:'0', padding:'1px', top:'auto', bottom:'32px', left:'8px', right:'auto'};
+    Object.keys(mobileStyles).forEach(function (key) {
+      if (compact) group.style.setProperty(key, mobileStyles[key], 'important');
+      else group.style.removeProperty(key);
+    });
+    Array.prototype.forEach.call(group.children, function (item) {
+      var night = !!item.querySelector('.rm-lighting-icon-night');
+      if (compact) {
+        item.style.setProperty('width', '28px', 'important');
+        item.style.setProperty('grid-column', night ? '1 / -1' : 'auto', 'important');
+      } else {
+        item.style.removeProperty('width');
+        item.style.removeProperty('grid-column');
+      }
+    });
+    if (compact) return true;
     var anchor = kind === 'earth'
       ? document.querySelector('.rm-earth-layer-choices .rm-countries-base-row')
       : document.querySelector(kind === 'moon' ? '.rm-country-codes-control .rm-moon-toprow' : '.rm-mars-type-control .rm-moon-toprow');
