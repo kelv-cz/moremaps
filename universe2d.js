@@ -31,7 +31,7 @@
       this._flatZoom = clampZoom(map.getZoom());
       this._points = new Map();
       this._lastHostView=null;
-      this._planetBooting=/^(moon|mars)$/.test(key);
+      this._planetBooting=/^(earth|moon|mars)$/.test(key);
       Base.prototype.onAdd.call(this,map);
       if(this._container.clientWidth<=700)this._responsiveHomeView();
       this._renderer.setClearColor(key==='earth'?(document.documentElement.classList.contains('rm-earth-base-light-canvas')?0xb3d8e6:0x071a2b):0x000000,1);

@@ -17,14 +17,26 @@
     });
   };
   var key=location.pathname.replace(/^\/cz(?=\/|$)/,'').split('/')[1];
-  if(!/^(moon|mars)$/.test(key)||new URLSearchParams(location.search).get('g')==='1')return;
+  var q=new URLSearchParams(location.search),ids=String(q.get('v')||'').split('-');
+  if(/^(|earth|countries|eez|flags|coats)$/.test(key||'')){
+    var globe=ids.includes('1')||ids.includes('8');
+    var urls=['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js','data/countries.js?v=20261208-countries-en-1'];
+    if(!globe)urls=urls.concat(['space3d-measure.js?v=20261018-native-host-1','universe3d.js?v=20261207-explore-link-blue-2','universe2d.js?v=20261209-earth-startup-2','native-tiles.js?v=20261129-earth-horizontal-wrap-1','earth-flat2d.js?v=20261209-earth-startup-1']);
+    window.rmPreloadPlanetScripts(urls);
+    // Only preconnect to the selected external raster provider. The clean
+    // homepage uses local low-zoom OSM tiles and needs no external tile host.
+    var host=ids.includes('32')?'https://server.arcgisonline.com':ids.includes('31')?'https://a.tile.opentopomap.org':ids.includes('35')||ids.includes('33')&&Number(q.get('z'))>3?'https://tile.openstreetmap.org':'';
+    if(host&&!globe){var conn=document.createElement('link');conn.rel='preconnect';conn.href=host;conn.crossOrigin='anonymous';document.head.appendChild(conn);}
+    return;
+  }
+  if(!/^(moon|mars)$/.test(key)||q.get('g')==='1')return;
   var connect=document.createElement('link');
   connect.rel='preconnect';connect.href='https://cartocdn-gusc.global.ssl.fastly.net';connect.crossOrigin='anonymous';document.head.appendChild(connect);
   window.rmPreloadPlanetScripts([
     'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',
     'space3d-measure.js?v=20261018-native-host-1',
     'universe3d.js?v=20261207-explore-link-blue-2',
-    'universe2d.js?v=20261209-planet-startup-1',
+    'universe2d.js?v=20261209-earth-startup-2',
     'native-tiles.js?v=20261106-world-wrap-r1',
     'planet-flat2d.js?v=20261209-planet-startup-1',
     key+'-flat2d.js?v=20261129-earth-horizontal-wrap-1',
@@ -139,7 +151,7 @@ window.__rmCountriesDataReady=false;
 <script>
 if(typeof json_coats==='undefined'){var json_coats={type:'FeatureCollection',name:'coats',features:[]};}
 </script>
-<script src="earth2d.js?v=20261025-earth-group-fast-toggle-1"></script>
+<script src="earth2d.js?v=20261209-vector-cache-1"></script>
 <script src="world.js?v=20261209-grid-sync-2"></script>
 <script src="earth-country-detail.js?v=20261124-screen-stable-borders-2"></script>
 <script src="space.js?v=20261209-grid-sync-1"></script>
@@ -150,7 +162,7 @@ if(typeof json_coats==='undefined'){var json_coats={type:'FeatureCollection',nam
 <script src="globe.js?v=20261209-rail-z9-1"></script>
 <script src="measure.js?v=20261118-visible-universe-domain-1"></script>
 <script src="independent-space-views.js?v=20261118-visible-universe-domain-1"></script>
-<script src="lazy.js?v=20261209-planet-startup-1"></script>
+<script src="lazy.js?v=20261209-earth-startup-1"></script>
 <script src="routes.js?v=20261209-planet-grid-1"></script>
 
 <script src="titles.js?v=20261118-visible-universe-domain-1"></script>

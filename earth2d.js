@@ -1,7 +1,7 @@
 /* Nonvisual Earth data/provider adapters for existing routing and layer controls. */
 (function(){'use strict';
 var q=new URLSearchParams(location.search);if((/^\/(earth|countries|eez|flags|coats)(\/|$)/.test(location.pathname)||location.pathname==='/')&&!String(q.get('v')||'').split('-').includes('1')&&['lat','lng','z'].every(function(k){return q.has(k)&&isFinite(Number(q.get(k)))}))window.__rmEarthFlatBoot={lat:Number(q.get('lat')),lng:Number(q.get('lng')),z:Number(q.get('z'))};
-function dirty(){var s=window.layer_earth_2d;if(s)s._dirty=true;}
+function dirty(){var s=window.layer_earth_2d;if(s){s._earthVectorRevision=(s._earthVectorRevision||0)+1;s._dirty=true;}}
 function bounds(f){var out=RMCore.latLngBounds([]);function walk(c){if(!c)return;if(typeof c[0]==='number'){out.extend([c[1],c[0]]);return;}c.forEach(walk);}walk(f.geometry&&f.geometry.coordinates);return out;}
 function center(f){if(f.geometry?.type==='Point')return RMCore.latLng(f.geometry.coordinates[1],f.geometry.coordinates[0]);var p=f.properties||{},id=String(p.code2||p.s_kod||'').toLowerCase(),point=(window.json_flags?.features||[]).find(function(q){var a=q.properties||{};return q.geometry&&(String(a.s_kod||'').toLowerCase()===id||a.id===p.id||a.name===p.name);});if(point)return RMCore.latLng(point.geometry.coordinates[1],point.geometry.coordinates[0]);return bounds(f).getCenter();}
 window.rmEarthFeatureCenter=center;

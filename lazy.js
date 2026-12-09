@@ -125,9 +125,9 @@ function rmEnsureBasemapData(a, r) {
 var rmFeatureCodeForBasemap = (function() {
   var version = '?v=20261129-earth-horizontal-wrap-1';
   var planetTileVersion = '?v=20261106-world-wrap-r1';
-  var flat = ['universe3d.js?v=20261207-explore-link-blue-2', 'universe2d.js?v=20261209-planet-startup-1'];
+  var flat = ['universe3d.js?v=20261207-explore-link-blue-2', 'universe2d.js?v=20261209-earth-startup-2'];
   var planet = flat.concat(['native-tiles.js' + planetTileVersion, 'planet-flat2d.js?v=20261209-planet-startup-1']);
-  var earth = flat.concat(['native-tiles.js' + version, 'earth-flat2d.js?v=20261209-graticule-2']);
+  var earth = flat.concat(['native-tiles.js' + version, 'earth-flat2d.js?v=20261209-earth-startup-1']);
   var plans = {
     'Earth': earth, 'Countries': earth, 'Territories': earth,
     'National Flags': earth, 'Coats of Arms': earth,
@@ -138,7 +138,7 @@ var rmFeatureCodeForBasemap = (function() {
     'Milky Way': ['milkyway3d.js?v=20261207-milkyway-3d-performance-1'].concat(flat, ['milkyway2d.js?v=20261110-milkyway-home-1']),
     'Local Galaxies': ['localgroup3d.js?v=20261122-localgroup-2d-style-2'].concat(flat, ['localgroup2d.js?v=20261019-galaxies-core-10x-1']),
     'Laniakea Supercluster': ['laniakea3d.js?v=20261122-laniakea-click-stable-1'].concat(flat, ['laniakea2d.js?v=20261116-mapdata-minimal-404fix-1']),
-    'Visible Universe': ['universe3d.js?v=20261207-explore-link-blue-2', 'universe2d.js?v=20261209-planet-startup-1', 'hyperion-explorer.js?v=20261207-hst-1', 'saraswati-explorer.js?v=20261207-whl-1', 'shapley-explorer.js?v=20261207-cds-1', 'sloan-explorer.js?v=20261207-sdss-1', 'coma-explorer.js?v=20261207-coma-explorer-1', 'perseus-pisces-explorer.js?v=20261207-perseus-pisces-explorer-1', 'universe-catalog-explorer.js?v=20261207-laniakea-named-objects-2']
+    'Visible Universe': ['universe3d.js?v=20261207-explore-link-blue-2', 'universe2d.js?v=20261209-earth-startup-2', 'hyperion-explorer.js?v=20261207-hst-1', 'saraswati-explorer.js?v=20261207-whl-1', 'shapley-explorer.js?v=20261207-cds-1', 'sloan-explorer.js?v=20261207-sdss-1', 'coma-explorer.js?v=20261207-coma-explorer-1', 'perseus-pisces-explorer.js?v=20261207-perseus-pisces-explorer-1', 'universe-catalog-explorer.js?v=20261207-laniakea-named-objects-2']
   };
   return function(name) {
     var urls = Object.prototype.hasOwnProperty.call(plans, name) ? plans[name] : null;
@@ -159,7 +159,11 @@ function rmEnsureBasemapCode(name, callback) {
       .concat([spec.url], spec.dependencies);
     // Fetch independent resources concurrently, but execute renderer scripts
     // in their original dependency order.
-    if (/^(Moon|Mars)$/.test(name) && window.rmPreloadPlanetScripts) window.rmPreloadPlanetScripts(urls.concat(['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js']));
+    if (/^(Moon|Mars|Earth|Countries|Territories|National Flags|Coats of Arms)$/.test(name)) {
+      var three='https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
+      if(window.rmPreloadPlanetScripts)window.rmPreloadPlanetScripts(urls.concat([three]));
+      if(!window.THREE)window.rmLoadScriptOnce(three);
+    }
     function next(ok) {
       if (ok === false) return finish(false);
       var url = urls.shift();
