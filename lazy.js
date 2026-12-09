@@ -121,11 +121,46 @@ function rmEnsureBasemapData(a, r) {
   }
 }
 
+// Astronomy-only render lifecycle. Planetary globes retain their existing gate.
+(function(){
+  window.rmAstronomyNeedsRender=function(layer){
+    if(!layer||!layer._container||!layer._renderer||document.hidden)return false;
+    var g=layer._group,m=layer._markers,labels=layer._ringLabels,r=layer._renderer;
+    var s=[window.__rm3dUiRevision||0,layer._rotX,layer._rotY,layer._rotZ,layer._dist,layer._sizeT,layer._activeFeature,layer._popup,layer._pointEl,layer._locateEl,layer._measureLine,layer._measureLabels?.length,layer._measurePts?.length,g?.children.length,m,m?.length,labels?.length,layer._container.clientWidth,layer._container.clientHeight,r.info?.memory?.textures,location.pathname,location.search];
+    var prev=layer.__rmAstroRenderState,now=performance.now();
+    // Keep a low-rate safety refresh for asynchronous assets and external UI.
+    if(prev&&s.every(function(x,i){return x===prev[i];})&&now-layer.__rmAstroRenderAt<1000)return false;
+    layer.__rmAstroRenderState=s;layer.__rmAstroRenderAt=now;return true;
+  };
+  window.rmDisposeAstroObject=function(root){
+    if(!root)return;
+    var geometry=new Set(),materials=new Set(),textures=new Set();
+    function texture(t){if(t&&t.isTexture)textures.add(t);}
+    function visit(o){
+      if(o.geometry)geometry.add(o.geometry);
+      (Array.isArray(o.material)?o.material:[o.material]).forEach(function(m){if(!m||materials.has(m))return;materials.add(m);Object.keys(m).forEach(function(k){texture(m[k]);});Object.values(m.uniforms||{}).forEach(function(u){if(u)texture(u.value);});});
+    }
+    if(root.traverse)root.traverse(visit);else visit(root);
+    geometry.forEach(function(g){g.dispose();});materials.forEach(function(m){m.dispose();});textures.forEach(function(t){t.dispose();});
+  };
+  window.rmReleaseAstroScene=function(layer){
+    if(!layer||layer._flat)return;
+    window.rmDisposeAstroObject(layer._scene);
+    var renderer=layer._renderer;
+    if(renderer){renderer.dispose();if(renderer.forceContextLoss)renderer.forceContextLoss();}
+    layer.__rmAstroRenderState=null;layer.__rmAstroRenderAt=0;
+    layer._scene=layer._group=layer._renderer=layer._camera=null;
+    ['_starSprites','_featureSprites','_galaxySprites','_meshes','_bodies','_markers','_ringLabels','_measureLabels','_measurePts'].forEach(function(k){if(Array.isArray(layer[k]))layer[k]=[];});
+    layer._volumeTexture=layer._volumeMaterial=layer._volumeCameraObject=layer._volumeInverse=null;
+    layer._galaxyPointMaterial=layer._measureLine=layer._focusBody=null;
+  };
+})();
+
 /* Ordered renderer dependencies; the same loader also owns catalogue/CDN requests. */
 var rmFeatureCodeForBasemap = (function() {
   var version = '?v=20261129-earth-horizontal-wrap-1';
   var tileVersion = '?v=20261209-switch-cache-2';
-  var flat = ['universe3d.js?v=20261209-deeper-zoom-1', 'universe2d.js?v=20261209-idle-render-1'];
+  var flat = ['universe3d.js?v=20261209-astro3d-fast-1', 'universe2d.js?v=20261209-idle-render-1'];
   var planet = flat.concat(['native-tiles.js' + tileVersion, 'planet-flat2d.js?v=20261209-idle-render-1']);
   var earth = flat.concat(['native-tiles.js' + tileVersion, 'earth-flat2d.js?v=20261209-idle-render-1']);
   var plans = {
@@ -133,12 +168,12 @@ var rmFeatureCodeForBasemap = (function() {
     'National Flags': earth, 'Coats of Arms': earth,
     'Moon': planet.concat(['moon-flat2d.js' + version]),
     'Mars': planet.concat(['mars-flat2d.js' + version]),
-    'Solar System': ['solar3d.js?v=20261126-solar-slider-fit-1'].concat(flat, ['solar-flat2d.js?v=20261209-space-fast-1']),
-    'Nearest Stars': ['stars3d.js?v=20261121-space-3d-fit-1'].concat(flat, ['stars-flat2d.js?v=20261209-space-fast-1']),
-    'Milky Way': ['milkyway3d.js?v=20261207-milkyway-3d-performance-1'].concat(flat, ['milkyway2d.js?v=20261209-space-fast-1']),
-    'Local Galaxies': ['localgroup3d.js?v=20261122-localgroup-2d-style-2'].concat(flat, ['localgroup2d.js?v=20261209-space-fast-1']),
-    'Laniakea Supercluster': ['laniakea3d.js?v=20261122-laniakea-click-stable-1'].concat(flat, ['laniakea2d.js?v=20261209-space-fast-1']),
-    'Visible Universe': ['universe3d.js?v=20261209-deeper-zoom-1', 'universe2d.js?v=20261209-idle-render-1', 'hyperion-explorer.js?v=20261207-hst-1', 'saraswati-explorer.js?v=20261207-whl-1', 'shapley-explorer.js?v=20261207-cds-1', 'sloan-explorer.js?v=20261207-sdss-1', 'coma-explorer.js?v=20261207-coma-explorer-1', 'perseus-pisces-explorer.js?v=20261207-perseus-pisces-explorer-1', 'universe-catalog-explorer.js?v=20261207-laniakea-named-objects-2']
+    'Solar System': ['solar3d.js?v=20261209-astro3d-fast-1'].concat(flat, ['solar-flat2d.js?v=20261209-space-fast-1']),
+    'Nearest Stars': ['stars3d.js?v=20261209-astro3d-fast-1'].concat(flat, ['stars-flat2d.js?v=20261209-space-fast-1']),
+    'Milky Way': ['milkyway3d.js?v=20261209-astro3d-fast-1'].concat(flat, ['milkyway2d.js?v=20261209-space-fast-1']),
+    'Local Galaxies': ['localgroup3d.js?v=20261209-astro3d-fast-1'].concat(flat, ['localgroup2d.js?v=20261209-space-fast-1']),
+    'Laniakea Supercluster': ['laniakea3d.js?v=20261209-astro3d-fast-1'].concat(flat, ['laniakea2d.js?v=20261209-space-fast-1']),
+    'Visible Universe': ['universe3d.js?v=20261209-astro3d-fast-1', 'universe2d.js?v=20261209-idle-render-1', 'hyperion-explorer.js?v=20261207-hst-1', 'saraswati-explorer.js?v=20261207-whl-1', 'shapley-explorer.js?v=20261207-cds-1', 'sloan-explorer.js?v=20261207-sdss-1', 'coma-explorer.js?v=20261207-coma-explorer-1', 'perseus-pisces-explorer.js?v=20261207-perseus-pisces-explorer-1', 'universe-catalog-explorer.js?v=20261207-laniakea-named-objects-2']
   };
   return function(name) {
     var urls = Object.prototype.hasOwnProperty.call(plans, name) ? plans[name] : null;

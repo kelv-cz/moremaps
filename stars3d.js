@@ -167,9 +167,6 @@
         this._unbindEvents();
       } catch (e) {}
       try {
-        this._renderer && this._renderer.dispose();
-      } catch (e) {}
-      try {
         this._closePopup();
       } catch (e) {}
       try {
@@ -181,6 +178,7 @@
       try {
         this._container && this._container.parentNode && this._container.parentNode.removeChild(this._container);
       } catch (e) {}
+      window.rmReleaseAstroScene?.(this);
       this._container = null;
     },
     _features: function () {
@@ -352,16 +350,17 @@
     },
     _projectOne: function (el, w, hgt, fade) {
       var p = el.__rmP3;
-      var v = new THREE.Vector3(Number(p[0]) || 0, Number(p[2]) || 0, -(Number(p[1]) || 0));
+      var v = this.__rmProjectScratch||(this.__rmProjectScratch=new THREE.Vector3());
+      v.set(Number(p[0]) || 0, Number(p[2]) || 0, -(Number(p[1]) || 0));
       v.applyMatrix4(this._group.matrixWorld);
       var dCam = fade ? v.distanceTo(this._camera.position) : 0;
       v.project(this._camera);
       var cx = (0.5 * v.x + 0.5) * w,
         cy = (0.5 * -v.y + 0.5) * hgt;
-      if (v.z < -1 || v.z > 1 || cx < -90 || cx > w + 90 || cy < -60 || cy > hgt + 60) el.style.display = "none";
+      if (v.z < -1 || v.z > 1 || cx < -90 || cx > w + 90 || cy < -60 || cy > hgt + 60) {if(el.style.display!=="none")el.style.display="none";}
       else {
-        el.style.display = "";
-        el.style.transform = "translate(" + Math.round(cx) + "px," + Math.round(cy) + "px) translate(-50%,-50%)";
+        if(el.style.display!=="")el.style.display="";
+        var transform="translate(" + Math.round(cx) + "px," + Math.round(cy) + "px) translate(-50%,-50%)";if(el.style.transform!==transform)el.style.transform=transform;
         if (fade) {
           var t = (dCam - (this._dist - 30)) / 60,
             af = this._activeFeature,
@@ -378,8 +377,7 @@
         if (!this._camera || !this._group || !this._container) return;
         var w = this._container.clientWidth || 1,
           h = this._container.clientHeight || 1;
-        this._group.updateMatrixWorld(true);
-        this._camera.updateMatrixWorld(true);
+        if(!this.__rmProjectedAfterRender){this._group.updateMatrixWorld(true);this._camera.updateMatrixWorld(true);}
         var i;
         for (i = 0; i < this._markers.length; i++) this._projectOne(this._markers[i], w, h, true);
         for (i = 0; i < this._ringLabels.length; i++) this._projectOne(this._ringLabels[i], w, h, false);
@@ -499,11 +497,12 @@
       } catch (e) {}
     },
     _animate: function () {
+      if(!this._container)return;
       var self = this;
       this._raf = requestAnimationFrame(function () {
         self._animate();
       });
-      if (window.rm3dNeedsRender && !window.rm3dNeedsRender(this)) return;
+      if (window.rmAstronomyNeedsRender && !window.rmAstronomyNeedsRender(this)) return;
       try {
         this._group.rotation.x = this._rotX;
         this._group.rotation.y = this._rotY;
@@ -513,7 +512,7 @@
         if (this._starSprites)
           for (var i = 0; i < this._starSprites.length; i++) this._starSprites[i].scale.set(1.5 * sc, 1.5 * sc, 1);
         this._renderer.render(this._scene, this._camera);
-        this._projectMarkers();
+        this.__rmProjectedAfterRender=true;try{this._projectMarkers();}finally{this.__rmProjectedAfterRender=false;}
       } catch (e) {}
     },
     _measureAdd: function (v) {
@@ -537,6 +536,7 @@
       try {
         if (this._measureLine) {
           this._group.remove(this._measureLine);
+          window.rmDisposeAstroObject?.(this._measureLine);
           this._measureLine = null;
         }
         if (this._measurePts.length < 2) return;
@@ -557,6 +557,7 @@
         this._measurePts = [];
         if (this._measureLine) {
           this._group && this._group.remove(this._measureLine);
+          window.rmDisposeAstroObject?.(this._measureLine);
           this._measureLine = null;
         }
         for (var i = 0; i < (this._measureLabels || []).length; i++)

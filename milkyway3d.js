@@ -259,9 +259,6 @@
         this._unbindEvents();
       } catch (e) {}
       try {
-        this._renderer && this._renderer.dispose();
-      } catch (e) {}
-      try {
         this._closePopup();
       } catch (e) {}
       try {
@@ -273,17 +270,19 @@
       try {
         this._container && this._container.parentNode && this._container.parentNode.removeChild(this._container);
       } catch (e) {}
+      window.rmReleaseAstroScene?.(this);
       this._container = null;
     },
     _rebuildWhenFeaturesReady: function () {
       try {
         if (this._features().length) return;
-        var self = this,
+        var self = this,owner=this._container,
           tries = 0;
         var tick = function () {
           try {
-            if (!self._container || !self._group) return;
+            if (self._container!==owner || !self._group) return;
             if (self._features().length) {
+              window.rmDisposeAstroObject?.(self._group);
               while (self._group.children && self._group.children.length) self._group.remove(self._group.children[0]);
               self._buildScene();
               self.refreshMarkers();
@@ -556,19 +555,18 @@
     },
     _projectOne: function (el, w, hgt, fade) {
       var p = el.__rmP3;
-      var v = new THREE.Vector3(Number(p[0]) || 0, Number(p[2]) || 0, -(Number(p[1]) || 0));
+      var v = this.__rmProjectScratch||(this.__rmProjectScratch=new THREE.Vector3());
+      v.set(Number(p[0]) || 0, Number(p[2]) || 0, -(Number(p[1]) || 0));
       v.applyMatrix4(this._group.matrixWorld);
-      var dCam = fade ? v.distanceTo(this._camera.position) : 0;
       v.project(this._camera);
       var cx = (0.5 * v.x + 0.5) * w,
         cy = (0.5 * -v.y + 0.5) * hgt;
-      if (v.z < -1 || v.z > 1 || cx < -90 || cx > w + 90 || cy < -60 || cy > hgt + 60) el.style.display = "none";
+      if (v.z < -1 || v.z > 1 || cx < -90 || cx > w + 90 || cy < -60 || cy > hgt + 60) {if(el.style.display!=="none")el.style.display="none";}
       else {
-        el.style.display = "";
-        el.style.transform = "translate(" + Math.round(cx) + "px," + Math.round(cy) + "px) translate(-50%,-50%)";
+        if(el.style.display!=="")el.style.display="";
+        var transform="translate(" + Math.round(cx) + "px," + Math.round(cy) + "px) translate(-50%,-50%)";if(el.style.transform!==transform)el.style.transform=transform;
         if (fade) {
-          var t = (dCam - (this._dist - 30)) / 60;
-          el.style.opacity = "1";
+          if(el.style.opacity!=="1")el.style.opacity = "1";
         }
       }
     },
@@ -580,8 +578,7 @@
         if (!this._camera || !this._group || !this._container) return;
         var w = this._container.clientWidth || 1,
           h = this._container.clientHeight || 1;
-        this._group.updateMatrixWorld(true);
-        this._camera.updateMatrixWorld(true);
+        if(!this.__rmProjectedAfterRender){this._group.updateMatrixWorld(true);this._camera.updateMatrixWorld(true);}
         // label density mirrors the 2D map's lz zoom gates
         var lzMax = this._lzMax();
         var i;
@@ -710,11 +707,12 @@
       } catch (e) {}
     },
     _animate: function () {
+      if(!this._container)return;
       var self = this;
       this._raf = requestAnimationFrame(function () {
         self._animate();
       });
-      if (window.rm3dNeedsRender && !window.rm3dNeedsRender(this)) return;
+      if (window.rmAstronomyNeedsRender && !window.rmAstronomyNeedsRender(this)) return;
       try {
         this._group.rotation.x = this._rotX;
         this._group.rotation.y = this._rotY;
@@ -732,7 +730,7 @@
             sp.scale.set(s, s, 1);
           }
         this._renderer.render(this._scene, this._camera);
-        this._projectMarkers();
+        this.__rmProjectedAfterRender=true;try{this._projectMarkers();}finally{this.__rmProjectedAfterRender=false;}
       } catch (e) {}
     },
     _measureAdd: function (v) {
@@ -756,6 +754,7 @@
       try {
         if (this._measureLine) {
           this._group.remove(this._measureLine);
+          window.rmDisposeAstroObject?.(this._measureLine);
           this._measureLine = null;
         }
         if (this._measurePts.length < 2) return;
@@ -776,6 +775,7 @@
         this._measurePts = [];
         if (this._measureLine) {
           this._group && this._group.remove(this._measureLine);
+          window.rmDisposeAstroObject?.(this._measureLine);
           this._measureLine = null;
         }
         for (var i = 0; i < (this._measureLabels || []).length; i++)

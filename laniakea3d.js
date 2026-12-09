@@ -14,6 +14,8 @@
   window.__rmLaniakea3DInstalled = true;
 
   var THREE_URL = "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js";
+  var packedGalaxyRows=new WeakMap();
+  function packGalaxyRows(rows){var packed=packedGalaxyRows.get(rows);if(packed)return packed;var values=[];for(var i=0;i<rows.length;i++){var row=rows[i],ra=Number(row[0])*D2R,dec=Number(row[1])*D2R,d=Number(row[2])*SCALE;if(!isFinite(ra)||!isFinite(dec)||!isFinite(d))continue;var cd=Math.cos(dec);values.push(d*cd*Math.cos(ra),d*cd*Math.sin(ra),-d*Math.sin(dec));}packed=new Float32Array(values);packedGalaxyRows.set(rows,packed);return packed;}
   var CF4_CATALOG_URL = "data/laniakea3d-cf4-basin.js?v=20261116-cf4-neighbor-basins-3";
 
   var BOOT = (function () {
@@ -289,9 +291,6 @@
         this._unbindEvents();
       } catch (e) {}
       try {
-        this._renderer && this._renderer.dispose();
-      } catch (e) {}
-      try {
         this._closePopup();
       } catch (e) {}
       try {
@@ -303,17 +302,19 @@
       try {
         this._container && this._container.parentNode && this._container.parentNode.removeChild(this._container);
       } catch (e) {}
+      window.rmReleaseAstroScene?.(this);
       this._container = null;
     },
     _rebuildWhenFeaturesReady: function () {
       try {
         if (this._features().length) return;
-        var self = this,
+        var self = this,owner=this._container,
           tries = 0;
         var tick = function () {
           try {
-            if (!self._container || !self._group) return;
+            if (self._container!==owner || !self._group) return;
             if (self._features().length) {
+              window.rmDisposeAstroObject?.(self._group);
               while (self._group.children && self._group.children.length) self._group.remove(self._group.children[0]);
               self._buildScene();
               self.refreshMarkers();
@@ -344,47 +345,14 @@
       var supplemental=(window.rmLaniakea3DCatalog&&window.rmLaniakea3DCatalog.supplemental_points)||[];
       var context=(window.rmLaniakea3DCatalog&&window.rmLaniakea3DCatalog.context_points)||[];
       var contextSupplemental=(window.rmLaniakea3DCatalog&&window.rmLaniakea3DCatalog.context_supplemental_points)||[];
-      var feats=this._features(),galaxyPositions=[],supplementalPositions=[],contextPositions=[],contextSupplementalPositions=[];
-      // Bright points: CF4 distance estimates filtered by the published 2023
-      // ungrouped watershed. These are the higher-confidence distance sample.
-      for(var i=0;i<catalog.length;i++){
-        var row=catalog[i],ra=Number(row[0])*D2R,dec=Number(row[1])*D2R,d=Number(row[2])*SCALE;
-        if(!isFinite(ra)||!isFinite(dec)||!isFinite(d))continue;
-        var cd=Math.cos(dec),x=d*cd*Math.cos(ra),north=d*Math.sin(dec),depth=d*cd*Math.sin(ra);
-        galaxyPositions.push(x,depth,-north);
-      }
-      var geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.Float32BufferAttribute(galaxyPositions,3));
+      var feats=this._features();
+      var geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.BufferAttribute(packGalaxyRows(catalog),3));
       g.add(new THREE.Points(geo,new THREE.PointsMaterial({map:glowTex,color:0xffd477,size:0.29,sizeAttenuation:true,transparent:true,opacity:0.92,alphaTest:0.025,depthWrite:false,blending:THREE.AdditiveBlending})));
-
-      // Dimmer points: distinct observed 2MRS galaxies in the same basin.
-      // Their radial distances come from CMB-corrected redshifts, so they are
-      // shown separately and more quietly than the CF4 distance estimates.
-      for(var j=0;j<supplemental.length;j++){
-        var extra=supplemental[j],era=Number(extra[0])*D2R,edec=Number(extra[1])*D2R,ed=Number(extra[2])*SCALE;
-        if(!isFinite(era)||!isFinite(edec)||!isFinite(ed))continue;
-        var ecd=Math.cos(edec),ex=ed*ecd*Math.cos(era),enorth=ed*Math.sin(edec),edepth=ed*ecd*Math.sin(era);
-        supplementalPositions.push(ex,edepth,-enorth);
-      }
-      var extraGeo=new THREE.BufferGeometry();extraGeo.setAttribute("position",new THREE.Float32BufferAttribute(supplementalPositions,3));
+      var extraGeo=new THREE.BufferGeometry();extraGeo.setAttribute("position",new THREE.BufferAttribute(packGalaxyRows(supplemental),3));
       g.add(new THREE.Points(extraGeo,new THREE.PointsMaterial({map:glowTex,color:0xd7ad6b,size:0.24,sizeAttenuation:true,transparent:true,opacity:0.62,alphaTest:0.025,depthWrite:false,blending:THREE.AdditiveBlending})));
-
-      // Neighboring basins are real catalogue context, colored blue so they
-      // do not read as Laniakea members.
-      for(var m=0;m<context.length;m++){
-        var neighbor=context[m],nra=Number(neighbor[0])*D2R,ndec=Number(neighbor[1])*D2R,nd=Number(neighbor[2])*SCALE;
-        if(!isFinite(nra)||!isFinite(ndec)||!isFinite(nd))continue;
-        var ncd=Math.cos(ndec),nx=nd*ncd*Math.cos(nra),nnorth=nd*Math.sin(ndec),ndepth=nd*ncd*Math.sin(nra);
-        contextPositions.push(nx,ndepth,-nnorth);
-      }
-      var contextGeo=new THREE.BufferGeometry();contextGeo.setAttribute("position",new THREE.Float32BufferAttribute(contextPositions,3));
+      var contextGeo=new THREE.BufferGeometry();contextGeo.setAttribute("position",new THREE.BufferAttribute(packGalaxyRows(context),3));
       g.add(new THREE.Points(contextGeo,new THREE.PointsMaterial({map:glowTex,color:0x829fda,size:0.25,sizeAttenuation:true,transparent:true,opacity:0.52,alphaTest:0.025,depthWrite:false,blending:THREE.AdditiveBlending})));
-      for(var n=0;n<contextSupplemental.length;n++){
-        var neighborExtra=contextSupplemental[n],cra=Number(neighborExtra[0])*D2R,cdec=Number(neighborExtra[1])*D2R,cdist=Number(neighborExtra[2])*SCALE;
-        if(!isFinite(cra)||!isFinite(cdec)||!isFinite(cdist))continue;
-        var ccd=Math.cos(cdec),cx=cdist*ccd*Math.cos(cra),cnorth=cdist*Math.sin(cdec),cdepth=cdist*ccd*Math.sin(cra);
-        contextSupplementalPositions.push(cx,cdepth,-cnorth);
-      }
-      var contextExtraGeo=new THREE.BufferGeometry();contextExtraGeo.setAttribute("position",new THREE.Float32BufferAttribute(contextSupplementalPositions,3));
+      var contextExtraGeo=new THREE.BufferGeometry();contextExtraGeo.setAttribute("position",new THREE.BufferAttribute(packGalaxyRows(contextSupplemental),3));
       g.add(new THREE.Points(contextExtraGeo,new THREE.PointsMaterial({map:glowTex,color:0x61769e,size:0.21,sizeAttenuation:true,transparent:true,opacity:0.38,alphaTest:0.025,depthWrite:false,blending:THREE.AdditiveBlending})));
 
       // Named structure markers remain separate from both galaxy samples.
@@ -460,17 +428,18 @@
     },
     _projectOne: function (el, w, hgt, fade) {
       var p = el.__rmP3;
-      var v = new THREE.Vector3(Number(p[0]) || 0, Number(p[2]) || 0, -(Number(p[1]) || 0));
+      var v = this.__rmProjectScratch||(this.__rmProjectScratch=new THREE.Vector3());
+      v.set(Number(p[0]) || 0, Number(p[2]) || 0, -(Number(p[1]) || 0));
       v.applyMatrix4(this._group.matrixWorld);
       var dCam = fade ? v.distanceTo(this._camera.position) : 0;
       v.project(this._camera);
       var off = el.__rmOffset || [0, 0],
         cx = (0.5 * v.x + 0.5) * w + off[0],
         cy = (0.5 * -v.y + 0.5) * hgt + off[1];
-      if (v.z < -1 || v.z > 1 || cx < -90 || cx > w + 90 || cy < -60 || cy > hgt + 60) el.style.display = "none";
+      if (v.z < -1 || v.z > 1 || cx < -90 || cx > w + 90 || cy < -60 || cy > hgt + 60) {if(el.style.display!=="none")el.style.display="none";}
       else {
-        el.style.display = "";
-        el.style.transform = "translate(" + Math.round(cx) + "px," + Math.round(cy) + "px) translate(-50%,-50%)";
+        if(el.style.display!=="")el.style.display="";
+        var transform="translate(" + Math.round(cx) + "px," + Math.round(cy) + "px) translate(-50%,-50%)";if(el.style.transform!==transform)el.style.transform=transform;
         if (fade) {
           var t = (dCam - (this._dist - 30)) / 60;
           el.style.opacity = String(Math.max(0.4, Math.min(1, 1.05 - 0.65 * Math.max(0, Math.min(1, t)))));
@@ -482,16 +451,14 @@
         if (!this._camera || !this._group || !this._container) return;
         var w = this._container.clientWidth || 1,
           h = this._container.clientHeight || 1;
-        this._group.updateMatrixWorld(true);
-        this._camera.updateMatrixWorld(true);
+        if(!this.__rmProjectedAfterRender){this._group.updateMatrixWorld(true);this._camera.updateMatrixWorld(true);}
         // label density: lz3 always, lz4/lz5 as the camera moves in
-        var lzMax = this._dist < 32 ? 5 : this._dist <= 75.1 ? 4 : 3;
         var i;
         for (i = 0; i < this._markers.length; i++) {
           var m = this._markers[i];
           this._projectOne(m, w, h, true);
           var tip = m.firstChild;
-          if (tip && tip.style) tip.style.display = "";
+          if (tip && tip.style && tip.style.display!=="") tip.style.display = "";
         }
         for (i = 0; i < this._ringLabels.length; i++) this._projectOne(this._ringLabels[i], w, h, false);
         if (this._measureLabels)
@@ -610,11 +577,12 @@
       } catch (e) {}
     },
     _animate: function () {
+      if(!this._container)return;
       var self = this;
       this._raf = requestAnimationFrame(function () {
         self._animate();
       });
-      if (window.rm3dNeedsRender && !window.rm3dNeedsRender(this)) return;
+      if (window.rmAstronomyNeedsRender && !window.rmAstronomyNeedsRender(this)) return;
       try {
         this._group.rotation.x = this._rotX;
         this._group.rotation.y = this._rotY;
@@ -629,7 +597,7 @@
             sp.scale.set(s, s * sp.__rmFlat, 1);
           }
         this._renderer.render(this._scene, this._camera);
-        this._projectMarkers();
+        this.__rmProjectedAfterRender=true;try{this._projectMarkers();}finally{this.__rmProjectedAfterRender=false;}
       } catch (e) {}
     },
     _measureAdd: function (v) {
@@ -653,6 +621,7 @@
       try {
         if (this._measureLine) {
           this._group.remove(this._measureLine);
+          window.rmDisposeAstroObject?.(this._measureLine);
           this._measureLine = null;
         }
         if (this._measurePts.length < 2) return;
@@ -673,6 +642,7 @@
         this._measurePts = [];
         if (this._measureLine) {
           this._group && this._group.remove(this._measureLine);
+          window.rmDisposeAstroObject?.(this._measureLine);
           this._measureLine = null;
         }
         for (var i = 0; i < (this._measureLabels || []).length; i++)

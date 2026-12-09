@@ -268,6 +268,8 @@
     return clampUniverseDistance(1100 / Math.pow(2, z));
   }
 
+  // Immutable CPU volume, rebuilt only once per document. New GPU texture per scene.
+  var universeVolumeVoxels=null;
   var Universe3D = RMCore.Layer.extend({
     onAdd: function (map) {
       this._map = map;
@@ -339,13 +341,8 @@
       try {
         this._unbindEvents();
       } catch (e) {}
-      try {
-        this._volumeTexture && this._volumeTexture.dispose();
-        this._volumeMaterial && this._volumeMaterial.dispose();
-      } catch (e) {}
-      try {
-        this._renderer && this._renderer.dispose();
-      } catch (e) {}
+      // Flat subclasses already dispose their scene resources before this hook.
+      if(this._flat)try{this._renderer&&this._renderer.dispose();}catch(e){}
       try {
         this._closePopup();
       } catch (e) {}
@@ -358,6 +355,7 @@
       try {
         this._container && this._container.parentNode && this._container.parentNode.removeChild(this._container);
       } catch (e) {}
+      if(!this._flat)window.rmReleaseAstroScene?.(this);
       this._container = null;
     },
     _features: function () {
@@ -380,7 +378,9 @@
       (function (layer) {
         if (!layer._renderer.capabilities.isWebGL2 || !THREE.DataTexture3D) return;
         var radius = 46.5, grid = 144, cellSize = 10.2, cellMin = -7, cellSide = 14;
-        var voxels = new Uint8Array(grid * grid * grid * 4);
+        var voxels=universeVolumeVoxels;
+        if(!voxels){
+        voxels = new Uint8Array(grid * grid * grid * 4);
         var seedGrid = new Float32Array(cellSide * cellSide * cellSide * 3);
         var seedIndex = 0;
         for (var cz = 0; cz < cellSide; cz++) {
@@ -437,6 +437,8 @@
               voxels[vi + 3] = 255;
             }
           }
+        }
+        universeVolumeVoxels=voxels;
         }
         var volumeTex = new THREE.DataTexture3D(voxels, grid, grid, grid);
         volumeTex.format = THREE.RGBAFormat;
@@ -620,9 +622,10 @@
     },
     _projectOne: function (el, w, hgt, fade) {
       var p = el.__rmP3;
-      var v = new THREE.Vector3(Number(p[0]) || 0, Number(p[2]) || 0, -(Number(p[1]) || 0));
+      var v = this.__rmProjectScratch||(this.__rmProjectScratch=new THREE.Vector3());
+      v.set(Number(p[0]) || 0, Number(p[2]) || 0, -(Number(p[1]) || 0));
       v.applyMatrix4(this._group.matrixWorld);
-      var dCam = fade ? v.distanceTo(this._camera.position) : 0;
+      var dCam = fade&&!this._flat ? v.distanceTo(this._camera.position) : 0;
       v.project(this._camera);
       var cx = (0.5 * v.x + 0.5) * w,
         cy = (0.5 * -v.y + 0.5) * hgt;
@@ -646,8 +649,7 @@
         if (!this._camera || !this._group || !this._container) return;
         var w = this._container.clientWidth || 1,
           h = this._container.clientHeight || 1;
-        this._group.updateMatrixWorld(true);
-        this._camera.updateMatrixWorld(true);
+        if(!this.__rmProjectedAfterRender){this._group.updateMatrixWorld(true);this._camera.updateMatrixWorld(true);}
         var i;
         for (i = 0; i < this._markers.length; i++) this._projectOne(this._markers[i], w, h, true);
         for (i = 0; i < this._ringLabels.length; i++) this._projectOne(this._ringLabels[i], w, h, false);
@@ -826,11 +828,12 @@
       } catch (e) {}
     },
     _animate: function () {
+      if(!this._container)return;
       var self = this;
       this._raf = requestAnimationFrame(function () {
         self._animate();
       });
-      if (window.rm3dNeedsRender && !window.rm3dNeedsRender(this)) return;
+      if (window.rmAstronomyNeedsRender && !window.rmAstronomyNeedsRender(this)) return;
       try {
         this._group.rotation.x = this._rotX;
         this._group.rotation.y = this._rotY;
@@ -845,7 +848,7 @@
         if (this._starSprites)
           for (var i = 0; i < this._starSprites.length; i++) this._starSprites[i].scale.set(1.5 * sc, 1.5 * sc, 1);
         this._renderer.render(this._scene, this._camera);
-        this._projectMarkers();
+        this.__rmProjectedAfterRender=true;try{this._projectMarkers();}finally{this.__rmProjectedAfterRender=false;}
       } catch (e) {}
     },
     _measureAdd: function (v) {

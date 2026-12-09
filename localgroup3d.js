@@ -239,9 +239,6 @@
         this._unbindEvents();
       } catch (e) {}
       try {
-        this._renderer && this._renderer.dispose();
-      } catch (e) {}
-      try {
         this._closePopup();
       } catch (e) {}
       try {
@@ -253,17 +250,19 @@
       try {
         this._container && this._container.parentNode && this._container.parentNode.removeChild(this._container);
       } catch (e) {}
+      window.rmReleaseAstroScene?.(this);
       this._container = null;
     },
     _rebuildWhenFeaturesReady: function () {
       try {
         if (this._features().length) return;
-        var self = this,
+        var self = this,owner=this._container,
           tries = 0;
         var tick = function () {
           try {
-            if (!self._container || !self._group) return;
+            if (self._container!==owner || !self._group) return;
             if (self._features().length) {
+              window.rmDisposeAstroObject?.(self._group);
               while (self._group.children && self._group.children.length) self._group.remove(self._group.children[0]);
               self._buildScene();
               self.refreshMarkers();
@@ -567,8 +566,7 @@
         if (!this._camera || !this._group || !this._container) return;
         var w = this._container.clientWidth || 1,
           h = this._container.clientHeight || 1;
-        this._group.updateMatrixWorld(true);
-        this._camera.updateMatrixWorld(true);
+        if(!this.__rmProjectedAfterRender){this._group.updateMatrixWorld(true);this._camera.updateMatrixWorld(true);}
         // label density: lz3 always, lz4/lz5 as the camera moves in
         var lzMax = this._dist < 32 ? 5 : this._dist < 58 ? 4 : 3;
         var i;
@@ -702,11 +700,12 @@
       } catch (e) {}
     },
     _animate: function () {
+      if(!this._container)return;
       var self = this;
       this._raf = requestAnimationFrame(function () {
         self._animate();
       });
-      if (window.rm3dNeedsRender && !window.rm3dNeedsRender(this)) return;
+      if (window.rmAstronomyNeedsRender && !window.rmAstronomyNeedsRender(this)) return;
       try {
         this._group.rotation.x = this._rotX;
         this._group.rotation.y = this._rotY;
@@ -716,7 +715,7 @@
         if (this._galaxyPointMaterial)
           this._galaxyPointMaterial.uniforms.uMinSize.value = 0.0135 * this._dist;
         this._renderer.render(this._scene, this._camera);
-        this._projectMarkers();
+        this.__rmProjectedAfterRender=true;try{this._projectMarkers();}finally{this.__rmProjectedAfterRender=false;}
       } catch (e) {}
     },
     _measureAdd: function (v) {
@@ -740,6 +739,7 @@
       try {
         if (this._measureLine) {
           this._group.remove(this._measureLine);
+          window.rmDisposeAstroObject?.(this._measureLine);
           this._measureLine = null;
         }
         if (this._measurePts.length < 2) return;
@@ -760,6 +760,7 @@
         this._measurePts = [];
         if (this._measureLine) {
           this._group && this._group.remove(this._measureLine);
+          window.rmDisposeAstroObject?.(this._measureLine);
           this._measureLine = null;
         }
         for (var i = 0; i < (this._measureLabels || []).length; i++)

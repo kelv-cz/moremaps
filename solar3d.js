@@ -246,6 +246,7 @@
       this._wallEpoch = Date.now();
       this._orbitEpoch = this._wallEpoch;
       this._orbitRate = 2000;
+      this._lastOrbitUpdate=0;
       this._buildScene();
       this._applySizeT(getSizeT());
       this._readUrlState();
@@ -264,6 +265,7 @@
       } catch (e) {}
       try {
         this._unbindEvents();
+        this._closePopup();
       } catch (e) {}
       try {
         this._raf && cancelAnimationFrame(this._raf);
@@ -271,6 +273,7 @@
       try {
         this._container && this._container.parentNode && this._container.parentNode.removeChild(this._container);
       } catch (e) {}
+      window.rmReleaseAstroScene?.(this);
       this._container = null;
       try { document.body && document.body.classList && document.body.classList.remove("rm-solar3d-active"); } catch (e) {}
     },
@@ -297,8 +300,9 @@
     _loadTex: function (file, cb) {
       try {
         if (!this._texLoader) this._texLoader = new THREE.TextureLoader();
-        var self = this;
+        var self = this, owner=this._container;
         this._texLoader.load(TEXTURE_BASE + file, function (tex) {
+          if(self._container!==owner||!owner){tex.dispose();return;}
           try {
             tex.encoding = THREE.sRGBEncoding;
             tex.anisotropy = self._maxAniso || 1;
@@ -562,16 +566,17 @@
     },
     _projectOne: function (el, w, hgt, fade) {
       var p = el.__rmP3;
-      var v = new THREE.Vector3(Number(p[0]) || 0, Number(p[2]) || 0, -(Number(p[1]) || 0));
+      var v = this.__rmProjectScratch||(this.__rmProjectScratch=new THREE.Vector3());
+      v.set(Number(p[0]) || 0, Number(p[2]) || 0, -(Number(p[1]) || 0));
       v.applyMatrix4(this._group.matrixWorld);
       var dCam = fade ? v.distanceTo(this._camera.position) : 0;
       v.project(this._camera);
       var cx = (0.5 * v.x + 0.5) * w,
         cy = (0.5 * -v.y + 0.5) * hgt;
-      if (v.z < -1 || v.z > 1 || cx < -90 || cx > w + 90 || cy < -60 || cy > hgt + 60) el.style.display = "none";
+      if (v.z < -1 || v.z > 1 || cx < -90 || cx > w + 90 || cy < -60 || cy > hgt + 60) {if(el.style.display!=="none")el.style.display="none";}
       else {
-        el.style.display = "";
-        el.style.transform = "translate(" + Math.round(cx) + "px," + Math.round(cy) + "px) translate(-50%,-50%)";
+        if(el.style.display!=="")el.style.display="";
+        var transform="translate(" + Math.round(cx) + "px," + Math.round(cy) + "px) translate(-50%,-50%)";if(el.style.transform!==transform)el.style.transform=transform;
         if (fade) el.style.opacity = String(Math.max(0.42, Math.min(1, 1.04 - 0.42 * Math.max(0, Math.min(1, (dCam - (this._dist - 28)) / 55)))));
       }
     },
@@ -580,8 +585,7 @@
         if (!this._camera || !this._group || !this._container) return;
         var w = this._container.clientWidth || 1,
           h = this._container.clientHeight || 1;
-        this._group.updateMatrixWorld(true);
-        this._camera.updateMatrixWorld(true);
+        if(!this.__rmProjectedAfterRender){this._group.updateMatrixWorld(true);this._camera.updateMatrixWorld(true);}
         var moonLabelsVisible = distToZ(this._dist) >= 5.9;
         for (var i = 0; i < this._markers.length; i++) {
           var markerBody = this._markers[i].__rmBody;
@@ -773,10 +777,12 @@
       } catch (e) {}
     },
     _animate: function () {
+      if(!this._container)return;
       var self = this;
       this._raf = requestAnimationFrame(function () {
         self._animate();
       });
+      if(document.hidden)return;
       try {
         var wallNow = Date.now();
         if (!this._lastOrbitUpdate || wallNow - this._lastOrbitUpdate >= 100) {
@@ -812,8 +818,7 @@
         for (i = 0; i < this._bodies.length; i++) {
           var bd = this._bodies[i];
           if (!bd.moon) continue;
-          var pk = bd.moon.parentMesh ? bd.moon.parentMesh.cur / bd.moon.parentMesh.styl : 1,
-            off = bd.moon.realOff,
+          var off = bd.moon.realOff,
             pv = bd.moon.parentV;
           bd.v.set(pv.x + Math.cos(bd.moon.ang) * off, pv.y, pv.z - Math.sin(bd.moon.ang) * off);
           bd.moon.holder.position.copy(bd.v);
@@ -825,7 +830,7 @@
         var near = Math.max(1e-10, Math.min(0.02,this._dist/1000));
         if (this._camera.near !== near) { this._camera.near=near; this._camera.updateProjectionMatrix(); }
         this._renderer.render(this._scene, this._camera);
-        this._projectMarkers();
+        this.__rmProjectedAfterRender=true;try{this._projectMarkers();}finally{this.__rmProjectedAfterRender=false;}
       } catch (e) {}
     },
     _tiltFor: function (len) {
