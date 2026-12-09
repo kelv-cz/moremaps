@@ -4500,53 +4500,27 @@ function createCustomIcon(e, t) {
   } catch (e) {}
 })();
 
-/* Native Web Share opens outside the page, so keep the toolbar button active ourselves. */
-(function () {
-  try {
-    if (window.__rmNativeShareButtonState) return;
-    window.__rmNativeShareButtonState = true;
-    var timer = null;
-    function setOpen(open) {
-      try {
-        if (!document || !document.body) return;
-        document.body.classList.toggle("rm-share-dialog-open", !!open);
-        if (timer) clearTimeout(timer);
-        timer = open
-          ? setTimeout(function () {
-              setOpen(false);
-            }, 30000)
-          : null;
-      } catch (e) {}
+/* Focus each newly opened note once. Never steal focus during map redraws. */
+(function(){
+  var seen=new WeakSet();
+  window.rmFocusPointNote=function(root){
+    var input=root?.matches?.('.rm-coords-pop-text')?root:root?.querySelector?.('.rm-coords-pop-text');
+    if(!input||!input.isConnected||!input.getClientRects().length||seen.has(input))return;
+    if(!input.__rmNoteKeysBound){
+      input.__rmNoteKeysBound=true;
+      ['keydown','keyup','keypress','pointerdown','mousedown'].forEach(function(type){input.addEventListener(type,function(e){e.stopPropagation();});});
     }
-    document.addEventListener(
-      "click",
-      function (ev) {
-        try {
-          var target =
-            ev && ev.target && ev.target.closest
-              ? ev.target.closest(".easy-button-button.rm-share-active,.rm-share-control .easy-button-button")
-              : null;
-          if (target) setOpen(true);
-        } catch (e) {}
-      },
-      true,
-    );
-    window.addEventListener("focus", function () {
-      setTimeout(function () {
-        setOpen(false);
-      }, 160);
-    });
-    document.addEventListener("visibilitychange", function () {
-      try {
-        if (!document.hidden)
-          setTimeout(function () {
-            setOpen(false);
-          }, 160);
-      } catch (e) {}
-    });
-  } catch (e) {}
+    input.focus({preventScroll:true});
+    if(document.activeElement===input){seen.add(input);input.setSelectionRange(input.value.length,input.value.length);}
+  };
+  // Legacy 2D and globe popups share the editor markup but not their lifecycle.
+  new MutationObserver(function(records){
+    records.forEach(function(record){record.addedNodes.forEach(function(node){
+      if(node.nodeType!==1)return;
+      if(node.matches('.rm-coords-pop-text')||node.querySelector('.rm-coords-pop-text'))window.rmFocusPointNote(node);
+    });});
+  }).observe(document.body,{childList:true,subtree:true});
 })();
-
 /* Keep Make Point's toolbar state in sync when the coordinates popup is closed. */
 (function () {
   try {

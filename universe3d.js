@@ -986,7 +986,7 @@
               self._coordsSyncUrl(v, s);
             } catch (e) {}
           });
-        if (!skipUrl) this._coordsSyncUrl(v, note);
+        if (!skipUrl) {this._coordsSyncUrl(v, note);window.rmFocusPointNote?.(pop);}
       } catch (e) {}
     },
     _coordsSyncUrl: function (v, note) {

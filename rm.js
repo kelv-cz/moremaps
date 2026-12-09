@@ -760,18 +760,22 @@ function rmShowGeolocateToast(t) {
   } catch (t) {}
 }
 function rmShareUrl(t) {
+  function state(open) {
+    document.body.classList.toggle("rm-share-dialog-open",open);
+    document.querySelectorAll(".rm-share-control .easy-button-button").forEach(function(b){b.setAttribute("aria-pressed",String(open));});
+  }
+  state(false);
   try {
-    if (!(t = String(t || ("undefined" != typeof location ? location.href : "")))) return;
-    if (navigator && "function" == typeof navigator.share)
-      return void navigator
-        .share({ title: document && document.title ? document.title : "More Maps", url: t })
-        .catch(function () {});
-    if (navigator && navigator.clipboard && "function" == typeof navigator.clipboard.writeText)
-      return void navigator.clipboard.writeText(t).catch(function () {});
-    try {
-      window.prompt("Copy URL:", t);
-    } catch (t) {}
-  } catch (t) {}
+    t=String(t||location.href);
+    if(!t)return;
+    if(typeof navigator.share==="function"){
+      state(true);
+      try{return Promise.resolve(navigator.share({title:document.title||"More Maps",url:t})).catch(function(){}).finally(function(){state(false);});}
+      catch(e){state(false);return;}
+    }
+    if(navigator.clipboard&&typeof navigator.clipboard.writeText==="function")return navigator.clipboard.writeText(t).catch(function(){});
+    window.prompt("Copy URL:",t);
+  }catch(e){state(false);}
 }
 (!(function () {
   try {
@@ -1006,7 +1010,7 @@ function rmShareUrl(t) {
               radius: 8,
               color: "#ffffff",
               weight: 3,
-              fillColor: "#2A93EE",
+              fillColor: "#236b38",
               fillOpacity: 1,
               opacity: 1,
               interactive: !1,
@@ -1061,7 +1065,7 @@ function rmShareUrl(t) {
                         radius: 8,
                         color: "#ffffff",
                         weight: 3,
-                        fillColor: "#2A93EE",
+                        fillColor: "#236b38",
                         fillOpacity: 1,
                         opacity: 1,
                         interactive: !1,
