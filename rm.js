@@ -9,7 +9,7 @@ function rmAutoZoomEnabled() {
       "Milky Way" === t ||
       "Local Galaxies" === t ||
       "Laniakea Supercluster" === t ||
-      "Visible Universe" === t
+      "Universe" === t
     )
       return !1;
   } catch (t) {}
@@ -627,7 +627,7 @@ function rmAttributionVisibilityUpdate() {
               ? ((window.__rmScaleHidden = !1), (window.__rmScaleMode = "ly_localgroup"), (window.__rmScaleFactor = 1))
               : "Laniakea Supercluster" === r
                 ? ((window.__rmScaleHidden = !1), (window.__rmScaleMode = "ly_laniakea"), (window.__rmScaleFactor = 1))
-                : "Visible Universe" === r
+                : "Universe" === r
                   ? ((window.__rmScaleHidden = !1),
                     (window.__rmScaleMode = "ly_universe"),
                     (window.__rmScaleFactor = 1))
@@ -867,7 +867,7 @@ function rmShareUrl(t) {
           "Milky Way": !0,
           "Local Galaxies": !0,
           "Laniakea Supercluster": !0,
-          "Visible Universe": !0,
+          "Universe": !0,
         },
         e = { Moon: !0, Mars: !0 },
         o = {
@@ -875,7 +875,7 @@ function rmShareUrl(t) {
           "Milky Way": [-14, 0],
           "Local Galaxies": [8.48935, 34.22791],
           "Laniakea Supercluster": [44.9292, 0.04154],
-          "Visible Universe": [25, 0],
+          "Universe": [25, 0],
           "Solar System": [41.312569, -2.365794],
         },
         r = !1,
@@ -1354,7 +1354,7 @@ function rmShareUrl(t) {
             "Milky Way" === i ||
             "Local Galaxies" === i ||
             "Laniakea Supercluster" === i ||
-            "Visible Universe" === i;
+            "Universe" === i;
           try {
             if (!c && "undefined" != typeof location && location && "string" == typeof location.pathname) {
               var s = location.pathname.toLowerCase();
