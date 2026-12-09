@@ -5401,3 +5401,14 @@ body.earth #map .rm-countries-globe-capital:before{width:18px;height:18px;border
  #map#map#map#map#map#map .rm-mobile-detail-sheet .pop-wrap .rm-pop-main>.rm-pop-col-media>a:has(>img){order:2!important;align-self:center!important;max-width:300px!important;}
  #map#map#map#map#map#map .rm-mobile-detail-sheet .pop-wrap .rm-pop-main>.rm-pop-col-text>.rm-pop-ident-empty{display:none!important;}
 }
+
+/* Canonical mobile reading section is physically before the remaining facts. */
+@media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
+ #map#map#map#map#map#map#map#map#map#map .rm-mobile-detail-sheet .rm-mobile-reading-order{display:flex!important;flex-direction:column!important;gap:10px!important;width:100%!important;max-width:100%!important;min-width:0!important;margin:0 0 14px!important;float:none!important;}
+ #map#map#map#map#map#map#map#map#map#map .rm-mobile-detail-sheet .rm-mobile-reading-order>div{display:block!important;float:none!important;width:100%!important;max-width:100%!important;margin:0!important;min-width:0!important;}
+ #map#map#map#map#map#map#map#map#map#map .rm-mobile-detail-sheet .rm-mobile-reading-order .pop-desc,#map#map#map#map#map#map#map#map#map#map .rm-mobile-detail-sheet .rm-mobile-reading-order .rm-pop-desc{display:block!important;width:100%!important;max-width:100%!important;margin:0!important;float:none!important;overflow:visible!important;}
+ #map#map#map#map#map#map#map#map#map#map .rm-mobile-detail-sheet .rm-mobile-reading-order .rm-mobile-reading-wiki{line-height:1.45!important;}
+ #map#map#map#map#map#map#map#map#map#map .rm-mobile-detail-sheet .rm-mobile-reading-order .rm-mobile-reading-image{display:flex!important;flex-direction:column!important;align-items:center!important;gap:8px!important;}
+ #map#map#map#map#map#map#map#map#map#map .rm-mobile-detail-sheet .rm-mobile-reading-order .rm-mobile-reading-image :is(.rm-pop-inline-image,a,img){display:block!important;float:none!important;width:100%!important;max-width:300px!important;min-width:0!important;height:auto!important;max-height:none!important;aspect-ratio:auto!important;object-fit:contain!important;margin:0 auto!important;overflow:visible!important;}
+ #map#map#map#map#map#map#map#map#map#map .rm-mobile-detail-sheet .rm-mobile-reading-order .rm-mobile-reading-image :is(img.rm-pop-flag,img.rm-pop-coat){width:auto!important;max-width:min(100%,300px)!important;max-height:300px!important;}
+}
