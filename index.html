@@ -89,7 +89,7 @@
 })();
 </script>
 <style id="rm-earth-lighting-startup-hide">#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-countries-overlay-control .rm-earth-lighting-controls,#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-planet-lighting-control .rm-earth-lighting-controls,#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-integrated-earth-layers .rm-earth-lighting-controls,#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-planet-lighting-control .rm-planet-options .rm-planet-lighting-controls{display:none!important}</style>
-<link rel="stylesheet" href="css.css?v=20261209-point-share-1" />
+<link rel="stylesheet" href="css.css?v=20261209-startup-css-1" />
 <link rel="stylesheet" href="astro-labels.css?v=20261018-native-host-1">
 <link rel="stylesheet" href="search.css?v=20261020-icon-search-share-1" />
 <script>
@@ -185,8 +185,7 @@ if(typeof json_coats==='undefined'){var json_coats={type:'FeatureCollection',nam
 <script src="six-maps-state.js?v=20261125-cz-18-map-audit-4"></script>
 <script src="router.js?v=20261209-space-fast-1"></script>
 <script src="search.js?v=20261020-icon-search-share-1"></script>
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-KDYRXM7D01">
-</script>
+
 <script>
 function gtag(){dataLayer.push(arguments)}window.dataLayer=window.dataLayer||[],gtag("js",new Date),gtag("config","G-KDYRXM7D01");
 </script>
@@ -213,8 +212,10 @@ function gtag(){dataLayer.push(arguments)}window.dataLayer=window.dataLayer||[],
 <div class="tile" data-map="dark">
 </div>
 </div>
-<script type='text/javascript'>
-window.smartlook||function(e){var t=smartlook=function(){t.api.push(arguments)},a=e.getElementsByTagName("head")[0],r=e.createElement("script");t.api=new Array,r.async=!0,r.type="text/javascript",r.charset="utf-8",r.src="https://web-sdk.smartlook.com/recorder.js",a.appendChild(r)}(document),smartlook("init","b7c9e9596f5e268612825705fff6efd0298e6ba4",{region:"eu"});
+<script>
+(function(){function start(){var g=document.createElement('script');g.async=true;g.src='https://www.googletagmanager.com/gtag/js?id=G-KDYRXM7D01';document.head.appendChild(g);window.smartlook||function(e){var t=smartlook=function(){t.api.push(arguments)},a=e.getElementsByTagName("head")[0],r=e.createElement("script");t.api=new Array,r.async=!0,r.type="text/javascript",r.charset="utf-8",r.src="https://web-sdk.smartlook.com/recorder.js",a.appendChild(r)}(document),smartlook("init","b7c9e9596f5e268612825705fff6efd0298e6ba4",{region:"eu"});
+
+}function later(){if(window.requestIdleCallback)requestIdleCallback(start,{timeout:5000});else setTimeout(start,1500);}if(document.readyState==='complete')later();else window.addEventListener('load',later,{once:true});})();
 </script>
 <svg style="position:absolute;width:0;height:0" aria-hidden="true">
 <defs>
