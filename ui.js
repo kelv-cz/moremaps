@@ -4987,15 +4987,53 @@ window.rmOpenAstroDetail=function(space,id){
   function mobileClose(p){return p&&p.querySelector('.rm-countries-globe-popup-close,.rm-moon-globe-popup-close,.rm-mars-globe-popup-close,.mm-popup-close-button');}
   function pinClose(p){var close=mobileClose(p),host=p&&p.querySelector('.rm-pop');if(!close||!host||close.parentNode===host)return;if(!close.__rmMobileCloseHome)close.__rmMobileCloseHome={parent:close.parentNode,next:close.nextSibling};host.insertBefore(close,host.firstChild);}
   function restoreClose(p){var close=mobileClose(p),home=close&&close.__rmMobileCloseHome;if(!home)return;var next=home.next&&home.next.parentNode===home.parent?home.next:null;home.parent.insertBefore(close,next);delete close.__rmMobileCloseHome;}  function restoreStyles(p){var saved=p.__rmMobileSheetStyles;if(saved)Object.keys(saved).forEach(function(k){var v=saved[k];if(v[0])p.style.setProperty(k,v[0],v[1]);else p.style.removeProperty(k);});var body=p.__rmMobileSheetBody,bs=p.__rmMobileSheetBodyStyles;if(body&&bs)Object.keys(bs).forEach(function(k){var v=bs[k];if(v[0])body.style.setProperty(k,v[0],v[1]);else body.style.removeProperty(k);});delete p.__rmMobileSheetStyles;delete p.__rmMobileSheetBody;delete p.__rmMobileSheetBodyStyles;}
+  // Move the existing DOM nodes rather than relying on competing per-map CSS order rules.
+  function restoreReadingOrder(p){
+    var state=p.__rmMobileReadingOrder;if(!state)return;
+    state.moves.forEach(function(m){if(m.anchor.parentNode)m.anchor.replaceWith(m.node);});
+    state.section.remove();delete p.__rmMobileReadingOrder;
+  }
+  function mobileReadingOrder(p){
+    var main=p.querySelector('.pop-wrap .rm-pop-main');if(!main)return;
+    var state=p.__rmMobileReadingOrder;
+    if(state&&state.main===main&&state.section.isConnected)return;
+    if(state)restoreReadingOrder(p);
+    var section=document.createElement('div');section.className='rm-mobile-reading-order';
+    var groups=[[],[],[]], seen=new Set();
+    function add(node,group){if(!node||seen.has(node))return;seen.add(node);groups[group].push(node);}
+    var photoSelector='.rm-pop-inline-image,.rm-pop-photo,.rm-pop-img,img[data-rm-kind="img"],.rm-pop-col-media img:not(.info-ico):not(.link-ico)';
+    main.querySelectorAll(photoSelector).forEach(function(img){
+      var node=img.closest('.rm-pop-inline-image')||img;
+      if(node.parentElement&&node.parentElement.matches('a')&&node.parentElement.children.length===1)node=node.parentElement;
+      if(node.closest('.rm-pop-ident'))return;
+      add(node,2);
+    });
+    main.querySelectorAll('.pop-desc,.rm-pop-desc').forEach(function(node){if(!node.parentElement.closest('.pop-desc,.rm-pop-desc'))add(node,0);});
+    main.querySelectorAll('.pop-country-wiki-links,.pop-wiki-links,.pop-wiki,.pop-wikipedia,a[href*="wikipedia.org/"]').forEach(function(node){
+      if(node.closest('.pop-desc,.rm-pop-desc'))return;
+      var parent=node.closest('.pop-country-wiki-links,.pop-wiki-links,.pop-wiki,.pop-wikipedia,.pop-row');
+      add(parent&&main.contains(parent)?parent:node,1);
+    });
+    if(!seen.size)return;
+    var moves=[];
+    // Extract photographs before moving descriptions, including photographs nested in description HTML.
+    groups[2].concat(groups[1],groups[0]).forEach(function(node){
+      if(!node.parentNode)return;
+      var anchor=document.createComment('rm-mobile-original-position');node.parentNode.insertBefore(anchor,node);moves.push({node:node,anchor:anchor});node.remove();
+    });
+    groups.forEach(function(nodes,i){if(!nodes.length)return;var block=document.createElement('div');block.className=['rm-mobile-reading-desc','rm-mobile-reading-wiki','rm-mobile-reading-image'][i];nodes.forEach(function(node){block.appendChild(node);});section.appendChild(block);});
+    main.parentNode.insertBefore(section,main);
+    p.__rmMobileReadingOrder={main:main,section:section,moves:moves};
+  }
   function applyLayout(p,expanded){p.style.setProperty('--rm-sheet-top-gap',window.rmMobileSheetTopGap()+'px');p.style.setProperty('position','fixed','important');p.style.setProperty('left','0','important');p.style.setProperty('right','0','important');p.style.setProperty('top','auto','important');p.style.setProperty('bottom','0','important');p.style.setProperty('transform','none','important');p.style.setProperty('width','100vw','important');p.style.setProperty('max-width','100vw','important');p.style.setProperty('height',expanded?'calc(100svh - var(--rm-sheet-top-gap, 54px))':'auto','important');p.style.setProperty('max-height',expanded?'calc(100svh - var(--rm-sheet-top-gap, 54px))':'250px','important');p.style.setProperty('overflow','hidden','important');
     var body=p.__rmMobileSheetBody;if(body){body.style.setProperty('max-height',expanded?'calc(100svh - var(--rm-sheet-top-gap, 54px) - 26px)':'226px','important');body.style.setProperty('overflow-y',expanded?'auto':'hidden','important');body.style.setProperty('overscroll-behavior','contain','important');body.style.setProperty('box-sizing','border-box','important');body.style.setProperty('padding-top','26px','important');}
     if(p.matches('.mm-popup')){var scrolled=p.querySelector('.mm-popup-scrolled');if(scrolled){scrolled.style.setProperty('max-height',expanded?'calc(100svh - var(--rm-sheet-top-gap, 54px) - 26px)':'226px','important');scrolled.style.setProperty('overflow-y',expanded?'auto':'hidden','important');}}
   }
-  function clear(p){if(!p)return;restoreClose(p);p.classList.remove('rm-mobile-detail-sheet','rm-mobile-detail-sheet-expanded');var b=p.querySelector(':scope > .rm-mobile-sheet-toggle');if(b)b.remove();if(p.matches('.rm-countries-globe-popup')){styleKeys.forEach(function(k){p.style.removeProperty(k);});var body=p.__rmMobileSheetBody;if(body)['max-height','overflow-y','overscroll-behavior','box-sizing','padding-top'].forEach(function(k){body.style.removeProperty(k);});delete p.__rmMobileSheetStyles;delete p.__rmMobileSheetBody;delete p.__rmMobileSheetBodyStyles;}else restoreStyles(p);}
+  function clear(p){if(!p)return;restoreReadingOrder(p);restoreClose(p);p.classList.remove('rm-mobile-detail-sheet','rm-mobile-detail-sheet-expanded');var b=p.querySelector(':scope > .rm-mobile-sheet-toggle');if(b)b.remove();if(p.matches('.rm-countries-globe-popup')){styleKeys.forEach(function(k){p.style.removeProperty(k);});var body=p.__rmMobileSheetBody;if(body)['max-height','overflow-y','overscroll-behavior','box-sizing','padding-top'].forEach(function(k){body.style.removeProperty(k);});delete p.__rmMobileSheetStyles;delete p.__rmMobileSheetBody;delete p.__rmMobileSheetBodyStyles;}else restoreStyles(p);}
   function apply(){queued=false;var narrow=root.clientWidth<=790||window.matchMedia('(orientation:landscape) and (max-height:520px) and (max-width:1100px)').matches,found=null;root.querySelectorAll('.mm-popup,.rm-countries-globe-popup').forEach(function(p){if(isDetail(p)&&getComputedStyle(p).display!=='none'&&p.getBoundingClientRect().width>0)found=p;});
     if(active&&active!==found)clear(active);active=found;root.classList.toggle('rm-mobile-detail-sheet-open',!!(narrow&&found));document.body.classList.toggle('rm-mobile-detail-sheet-open',!!(narrow&&found));
     if(!found||!narrow){if(found)clear(found);return;}
-    saveStyles(found);found.classList.add('rm-mobile-detail-sheet');pinClose(found);
+    saveStyles(found);found.classList.add('rm-mobile-detail-sheet');pinClose(found);mobileReadingOrder(found);
     var button=found.querySelector(':scope > .rm-mobile-sheet-toggle');
     if(!button){button=document.createElement('button');button.type='button';button.className='rm-mobile-sheet-toggle';button.setAttribute('aria-label','Rozbalit panel');button.setAttribute('aria-expanded','false');button.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();var panel=found,btn=button,expanded=panel.classList.toggle('rm-mobile-detail-sheet-expanded');btn.setAttribute('aria-expanded',expanded?'true':'false');btn.setAttribute('aria-label',expanded?'Sbalit panel':'Rozbalit panel');if(!expanded){var body=panel.__rmMobileSheetBody;if(body)body.scrollTop=0;var scrolled=panel.querySelector('.mm-popup-scrolled');if(scrolled)scrolled.scrollTop=0;}applyLayout(panel,expanded);});found.appendChild(button);}
     applyLayout(found,found.classList.contains('rm-mobile-detail-sheet-expanded'));
