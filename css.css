@@ -206,7 +206,7 @@ body.z4 .rm-localgroup-tip-major.mm-tooltip,body.z5 .rm-localgroup-tip-major.mm-
 .rm-countries-globe-flag img{width:28px;height:auto;border-radius:2px}
 .rm-countries-globe-coat img{width:24px;height:24px}
 .rm-countries-globe-popup .pop-wrap[data-rm-type="flag"] img.rm-pop-flag,.rm-countries-globe-popup .pop-wrap[data-rm-type="coat"] img.rm-pop-coat{height:180px!important;max-height:180px!important;width:auto!important;max-width:calc(100% - 32px)!important;object-fit:contain!important;margin:0 auto!important}
-@media (max-width:790px){.rm-countries-globe-popup{width:calc(100vw - 24px);max-width:calc(100vw - 24px)}
+@media (max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){.rm-countries-globe-popup{width:calc(100vw - 24px);max-width:calc(100vw - 24px)}
 .rm-countries-globe-popup .rm-pop{padding:12px}
 .rm-countries-globe-popup .rm-pop-main{flex-direction:column;gap:12px}
 .rm-countries-globe-popup .rm-pop-col-media{max-width:none;flex:none;align-items:flex-start;margin:0;width:100%}
@@ -216,7 +216,7 @@ body.z4 .rm-localgroup-tip-major.mm-tooltip,body.z5 .rm-localgroup-tip-major.mm-
 }
 
 /* Final narrow-screen stability pass. */
-@media (max-width:790px){
+@media (max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
   /* Every item in the top toolbar shares one baseline. */
   .mm-top.mm-left>.mm-control-locate,
   .mm-top.mm-left>.mm-control.easy-button-container:has(.rm-topcoords),
@@ -418,7 +418,7 @@ img.rm-pop-coat{height:70px;max-height:70px;margin:0 auto;cursor:zoom-in}
 .pop-link span{display:flex;align-items:center;min-height:24px}
 .link-ico{margin:0}
 .mm-popup-scrolled{overflow:hidden}
-@media (max-width:790px){.rm-lightbox.show .lb-frame::after{top:20px}
+@media (max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){.rm-lightbox.show .lb-frame::after{top:20px}
 .rm-support{left:auto!important;right:10px!important;bottom:0!important;transform:none!important}
 .mm-top.mm-left{position:absolute;top:0;left:0;display:flex;flex-direction:row;flex-wrap:wrap;align-items:flex-start;column-gap:6px;row-gap:5px;padding:0;pointer-events:none}
 .mm-top.mm-left .mm-control{margin:0!important;position:relative!important;border-radius:0}
@@ -515,7 +515,7 @@ body.moon .rm-coords-pop-share,body.mars .rm-coords-pop-share,body.solar .rm-coo
 .mm-layer.earth_hs img.mm-tile{mix-blend-mode:multiply;opacity:.35;filter:contrast(.85) brightness(1.05) saturate(0) blur(.3px)}
 .rm-earth-baselens{pointer-events:auto;position:relative}
 .rm-earth-baselens [hidden]{display:none !important}
-@media (max-width:790px){.rm-earth-baselens .rm-lens-pop{width:174px;height:174px}
+@media (max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){.rm-earth-baselens .rm-lens-pop{width:174px;height:174px}
 }
 .mm-pane.mm-pane_world_hs-pane{mix-blend-mode:multiply}
 .mm-pane.mm-pane_ice_hs-pane{mix-blend-mode:multiply}
@@ -1247,7 +1247,7 @@ body.rm-ui-right .rm-maps-control.mm-control-layers{left:auto!important;right:10
   .mm-bottom.mm-left .rm-support{left:auto!important;right:4px!important;bottom:0!important;transform:none!important}
 }
 
-@media (max-width:790px){
+@media (max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
   .mm-popup .rm-pop .rm-pop-arrows,
   .rm-countries-globe-popup .rm-pop .rm-pop-arrows{right:38px!important;gap:0!important}
   .mm-popup .rm-pop .rm-pop-arrows .rm-pop-arrow,
@@ -2023,7 +2023,7 @@ img.mm-marker-icon.rm-earth-point-icon.rm-selected[src*="markers/gold.svg"]{back
 }
 
 /* Narrow Earth layout: keep legal attribution and expanded controls usable. */
-@media (max-width:790px){
+@media (max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
   .mm-container .mm-control-attribution{
     max-width:100vw!important;
     box-sizing:border-box!important;
@@ -2177,7 +2177,7 @@ img.mm-marker-icon.rm-earth-point-icon.rm-selected[src*="markers/gold.svg"]{back
 .mm-top.mm-left>.mm-control.easy-button-container:has(.rm-topmeasure){right:122px!important}
 .mm-top.mm-left>.mm-control.easy-button-container:has(.rm-topcoords){right:164px!important}
 .mm-top.mm-left>.mm-control-locate{right:206px!important}
-@media (max-width:790px){
+@media (max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
   .mm-top.mm-left>.mm-control.rm-share-control{right:10px!important}
   .mm-top.mm-left>.mm-control.easy-button-container:has(.rm-topmeasure){right:52px!important}
   .mm-top.mm-left>.mm-control.easy-button-container:has(.rm-topcoords){right:94px!important}
@@ -2186,7 +2186,7 @@ img.mm-marker-icon.rm-earth-point-icon.rm-selected[src*="markers/gold.svg"]{back
 
 
 /* Compact projection and collision-safe mobile toolbar. */
-@media (max-width:790px){
+@media (max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
   .mm-top.mm-left .rm-projection-docked{width:72px!important;min-width:72px!important;max-width:72px!important}
   .mm-top.mm-left .rm-projection-docked .rm-moon-mode-btn,
   .mm-top.mm-left .rm-projection-docked .rm-moon-mode-btn:first-child,
@@ -2207,7 +2207,7 @@ img.mm-marker-icon.rm-earth-point-icon.rm-selected[src*="markers/gold.svg"]{back
 }
 
 /* Narrow toolbar: use the compact Search-button surface for every top control. */
-@media (max-width:790px){
+@media (max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
   .mm-top.mm-left .mm-bar,
 .mm-top.mm-left .rm-projection-docked
 {
@@ -2264,7 +2264,7 @@ img.mm-marker-icon.rm-earth-point-icon.rm-selected[src*="markers/gold.svg"]{back
 }
 
 /* Narrow toolbar: only Home matches the compact 34px Search-style button. */
-@media (min-width:341px) and (max-width:790px){
+@media (min-width:341px) and (max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
   .mm-top.mm-left>.mm-control-zoomhome.mm-bar.mm-control{
     width:34px!important;
     min-width:34px!important;
@@ -2291,7 +2291,7 @@ img.mm-marker-icon.rm-earth-point-icon.rm-selected[src*="markers/gold.svg"]{back
 }
 
 /* Narrow toolbar: collapsed Maps and Layers buttons align with Hide UI. */
-@media (max-width:790px){
+@media (max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
   .mm-top.mm-left>.rm-maps-control.mm-control-layers.mm-control-layers-collapsed,
   .mm-bottom.mm-left>.rm-countries-overlay-control.mm-control-layers.mm-control-layers-collapsed{
     left:4px!important;
@@ -2363,7 +2363,7 @@ img.mm-marker-icon.rm-earth-point-icon.rm-selected[src*="markers/gold.svg"]{back
 }
 
 /* Compact country/territory popup at or below 790px: facts left, symbols and square photo right. */
-@media (max-width:790px){
+@media (max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
   .mm-popup-content:has(>.pop-wrap[data-rm-type="country"]),
   .mm-popup-content:has(>.pop-wrap[data-rm-type="eez"]){
     width:min(500px,calc(100vw - 52px))!important;
@@ -2454,7 +2454,7 @@ img.mm-marker-icon.rm-earth-point-icon.rm-selected[src*="markers/gold.svg"]{back
 }
 
 /* Narrow-screen overrides intentionally live last in the cascade. */
-@media (max-width:790px){
+@media (max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
   .mm-top.mm-left>.mm-control-locate,
   .mm-top.mm-left>.mm-control.easy-button-container:has(.rm-topcoords),
   .mm-top.mm-left>.mm-control.easy-button-container:has(.rm-topmeasure),
@@ -2559,7 +2559,7 @@ img.mm-marker-icon.rm-earth-point-icon.rm-selected[src*="markers/gold.svg"]{back
     left:226px!important;
   }
 }
-@media (max-width:790px){
+@media (max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
   .mm-top.mm-left>.rm-maps-control{top:18px!important;left:16px!important;margin:0!important}
   .mm-top.mm-left>.rm-share-control{top:8px!important;right:4px!important}
   .mm-top.mm-left>.rm-tools-control{top:8px!important;right:44px!important;width:34px!important;height:34px!important}
@@ -2588,7 +2588,7 @@ body .mm-container .mm-control-container :is(.mm-left,.mm-right) .mm-control-lay
   height:34px!important;min-height:34px!important;max-height:34px!important;line-height:34px!important;
   box-sizing:border-box!important;border-radius:5px!important;font-size:13px!important;
 }
-@media (max-width:790px){
+@media (max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
   body .mm-container .mm-control-container :is(.mm-left,.mm-right) .mm-control-layers:is(.rm-maps-control,.rm-subcontrol,.rm-earth-basemaps-control):not(.mm-control-layers-expanded){
     height:34px!important;min-height:34px!important;max-height:34px!important;border-radius:4px!important;
   }
@@ -2855,7 +2855,7 @@ html[data-rm-arrow-flash="next"] #map#map#map .rm-pop .rm-pop-next,
 }
 
 /* Phone icon controls. Maps has its own labelled layout below. */
-@media(max-width:790px){
+@media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
  #map#map#map#map#map#map .mm-bottom .rm-subcontrol:not(.rm-maps-control)>a.mm-control-layers-toggle{font-size:0!important;letter-spacing:0!important;padding:0!important;}
  #map#map#map#map#map#map .mm-bottom .rm-subcontrol:not(.rm-maps-control)>a.mm-control-layers-toggle::after{display:none!important;}
  #map#map#map#map#map#map .mm-bottom .rm-subcontrol:not(.rm-maps-control)>a.mm-control-layers-toggle::before{left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;}
@@ -2874,19 +2874,19 @@ html[data-rm-arrow-flash="next"] #map#map#map .rm-pop .rm-pop-next,
 }
 
 /* Center the expanded mobile search independently of its toolbar button. */
-@media (max-width:790px){
+@media (max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
   .rm-search-control .rm-search-form,
   .rm-search-control .rm-search-panel{left:50%!important;right:auto!important;transform:translateX(-50%)!important;box-sizing:border-box}
 }
 
 /* Keep mobile layer triggers aligned with More Maps in both states. */
-@media(max-width:790px){
+@media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
  #map#map#map#map#map#map#map#map#map .mm-bottom.mm-left .rm-subcontrol:not(.rm-maps-control){left:-6px!important;right:auto!important;margin-left:0!important;transform:none!important}
 }
 
 .rm-earth-dark-tiles {filter:invert(1) hue-rotate(180deg) brightness(.65) saturate(.6);}
 .rm-countries-overlay-control input[type=radio] {float:right;margin-left:12px;accent-color:#55c768;}
-@media(max-width:790px){
+@media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
  #map .mm-bottom.mm-left .mm-control-attribution {
   position:relative!important;left:auto!important;right:auto!important;bottom:auto!important;
   width:100vw!important;max-width:100vw!important;box-sizing:border-box!important;clear:both!important;
@@ -2927,7 +2927,7 @@ html[data-rm-arrow-flash="next"] #map#map#map .rm-pop .rm-pop-next,
 .rm-space-years{font:12px/1.4 Arial,sans-serif;text-align:center;padding:4px 0;}
 .rm-moon-tl-h:focus-visible{outline:2px solid green;outline-offset:3px;}
 .rm-space-layers .rm-moon-timeline{padding-top:6px;}
-@media(max-width:790px){
+@media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
  .rm-space-layers .rm-moon-timeline{clear:both;}
  .rm-space-mobile-popup::after,.rm-space-mobile-popup::before{display:none!important;}
 }
@@ -2936,7 +2936,7 @@ html[data-rm-arrow-flash="next"] #map#map#map .rm-pop .rm-pop-next,
 .rm-space-layers .rm-moon-timeline{padding-bottom:0;}
 .rm-moon-tl-h::before{content: '';position:absolute;inset:-8px;}
 
-@media(max-width:790px){.rm-space-layers .mm-control-layers-list{overflow-x:hidden!important;}.rm-space-layers .rm-moon-tl{margin-left:8px;margin-right:8px;}}
+@media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){.rm-space-layers .mm-control-layers-list{overflow-x:hidden!important;}.rm-space-layers .rm-moon-tl{margin-left:8px;margin-right:8px;}}
 
 .rm-space-layers .rm-moon-timeline{position:relative;}
 .rm-space-layers .rm-space-years{top:auto;bottom:0;padding:0;line-height:20px;}
@@ -2952,7 +2952,7 @@ html[data-rm-arrow-flash="next"] #map#map#map .rm-pop .rm-pop-next,
   position:fixed!important;left:5px!important;bottom:65px!important;right:auto!important;top:auto!important;margin:0!important;
  }
 /* Earth mobile globe cards open above the selected place. */
-@media(max-width:790px){
+@media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
  body.earth #map .rm-countries-globe-popup:not(.rm-countries-globe-coords-popup)::after {
   display:block!important;top:auto!important;bottom:-10px!important;left:50%!important;
   width:20px!important;height:20px!important;background:#fff!important;
@@ -3004,7 +3004,7 @@ img.mm-marker-icon.rm-space-2d-selected{border-radius:50%!important;outline:4px 
 .rm-anim-active .rm-mars-globe-tip:before,.rm-anim-active.rm-mars-globe-tip:before{border-top-color:#000;}
 
 /* Narrow Earth country cards: reduce the square photo by 25 percent. */
-@media(max-width:790px){
+@media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
  body.earth .pop-wrap[data-rm-type="country"] .rm-pop-col-media,
  body.earth .pop-wrap[data-rm-type="eez"] .rm-pop-col-media{
   width:75%!important;min-width:0!important;justify-self:end!important;
@@ -3013,7 +3013,7 @@ img.mm-marker-icon.rm-space-2d-selected{border-radius:50%!important;outline:4px 
 }
 
 /* Give the space released by the smaller photo to the links column. */
-@media(max-width:790px){
+@media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
  body.earth .pop-wrap[data-rm-type="country"] .rm-pop-main,
  body.earth .pop-wrap[data-rm-type="eez"] .rm-pop-main{
   grid-template-columns:minmax(0,1fr) clamp(90px,calc((100% - 12px)*.375),187.5px)!important;
@@ -3023,14 +3023,14 @@ img.mm-marker-icon.rm-space-2d-selected{border-radius:50%!important;outline:4px 
 }
 
 /* EEZ facts: water area follows land area before the links. */
-@media(max-width:790px){
+@media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
  .pop-wrap[data-rm-type="eez"] .pop-row-areaeez{grid-column:1!important;grid-row:4!important;}
  .pop-wrap[data-rm-type="eez"] .pop-links{grid-row:5 / span 2!important;}
  .pop-wrap[data-rm-type="eez"] .rm-pop-col-media{grid-row:2 / span 5!important;}
 }
 
 /* One compact image-and-text layout for floating detail popups. */
-@media(max-width:790px){
+@media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
  #map#map#map :is(.mm-popup,.rm-countries-globe-popup) .pop-wrap:not([data-rm-type="country"]):not([data-rm-type="eez"]):not([data-rm-type="flag"]):not([data-rm-type="coat"]) .rm-pop-main:has(>.rm-pop-col-media){
   display:flow-root!important;grid-template-columns:none!important;column-gap:0!important;width:100%!important;margin-top:14px!important;
  }
@@ -3043,12 +3043,12 @@ img.mm-marker-icon.rm-space-2d-selected{border-radius:50%!important;outline:4px 
  #map#map#map :is(.mm-popup,.rm-countries-globe-popup) .pop-wrap:not([data-rm-type="country"]):not([data-rm-type="eez"]):not([data-rm-type="flag"]):not([data-rm-type="coat"]) .rm-pop-main .pop-desc p{display:block!important;width:auto!important;clear:none!important;overflow:visible!important;}
 }
 /* Narrow lightbox: title and image without descriptive text. */
-@media(max-width:790px){.rm-lightbox .lb-desc{display:none!important;}}
+@media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){.rm-lightbox .lb-desc{display:none!important;}}
 
-@media(max-width:790px){.rm-lightbox.show .lb-frame::after{top:30px!important;right:-7px!important;}}
+@media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){.rm-lightbox.show .lb-frame::after{top:30px!important;right:-7px!important;}}
 
 /* Consistent breathing room around narrow detail popup headers. */
-@media(max-width:790px){
+@media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
  #map#map#map .pop-wrap .rm-pop-head{
   padding-top:8px!important;padding-bottom:12px!important;margin-top:0!important;margin-bottom:0!important;
  }
@@ -3057,7 +3057,7 @@ img.mm-marker-icon.rm-space-2d-selected{border-radius:50%!important;outline:4px 
 }
 
 /* Mobile content fits its actual popup, not the viewport width. */
-@media(max-width:790px){
+@media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
  #map#map#map .mm-popup-content:has(>.pop-wrap){
   width:auto!important;max-width:100%!important;box-sizing:border-box!important;
  }
@@ -3077,10 +3077,10 @@ img.mm-marker-icon.rm-space-2d-selected{border-radius:50%!important;outline:4px 
 /* Preserve a readable pause between a Laniakea description and its compact fact lines. */
 #map#map#map .pop-wrap:is([data-rm-space="laniakea"],[data-rm-space="universe"]) .pop-desc p{margin:14px 0 12px!important;line-height:1.55!important;}
 #map#map#map .pop-wrap:is([data-rm-space="laniakea"],[data-rm-space="universe"]) .pop-desc p:last-child{margin-bottom:0!important;}
-@media(max-width:790px){
+@media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
  #map#map#map .pop-wrap .rm-pop-main{row-gap:8px!important;}
 }
-@media(max-width:790px){
+@media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
  #map#map#map .pop-wrap[data-rm-space] .pop-row{margin-bottom:6px!important;}
  #map#map#map .pop-wrap[data-rm-space] .rm-pop-main:has(.rm-pop-col-media){margin-top:0!important;}
 }
@@ -3102,7 +3102,7 @@ img.mm-marker-icon.rm-space-2d-selected{border-radius:50%!important;outline:4px 
 
 /* Keep the full Share label throughout the medium toolbar layout. */
 
-@media(max-width:790px){
+@media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
  #map#map#map#map .mm-top.mm-left>.rm-share-control .button-state::after{content:""!important;display:none!important;}
  #map#map#map#map .mm-top.mm-left>.rm-share-control{right:5px!important;top:8px!important;width:34px!important;height:34px!important;}
  #map#map#map#map .mm-top.mm-left>.rm-share-control .easy-button-button{width:34px!important;min-width:34px!important;max-width:34px!important;height:34px!important;padding:0!important;}
@@ -3123,16 +3123,16 @@ img.mm-marker-icon.rm-space-2d-selected{border-radius:50%!important;outline:4px 
 
 
 /* Extra space below the detail navigation above the right media column. */
-@media(max-width:790px){
+@media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
 #map#map#map .pop-wrap .rm-pop-col-media{padding-top:10px!important;}
 }
 
 /* Put the extra navigation clearance above the identity row, not below it. */
-@media(max-width:790px){
+@media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
 #map#map#map .pop-wrap:has(.rm-pop-ident:not(.rm-pop-ident-empty)) .rm-pop-col-media{padding-top:0!important;}
 #map#map#map .pop-wrap .rm-pop-ident:not(.rm-pop-ident-empty){padding-top:10px!important;}
 }
-@media(max-width:790px){#map#map#map .pop-wrap:has(.rm-pop-ident:not(.rm-pop-ident-empty)) .rm-pop-col-media{padding-top:10px!important;}#map#map#map .pop-wrap .rm-pop-ident:not(.rm-pop-ident-empty){padding-top:0!important;transform:translateY(10px)!important;}}
+@media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){#map#map#map .pop-wrap:has(.rm-pop-ident:not(.rm-pop-ident-empty)) .rm-pop-col-media{padding-top:10px!important;}#map#map#map .pop-wrap .rm-pop-ident:not(.rm-pop-ident-empty){padding-top:0!important;transform:translateY(10px)!important;}}
 
 /* Labeled Moon/Mars marker display modes. */
 #map#map#map .rm-country-codes-control .rm-moon-mode-btn[data-mode]{width:auto!important;min-width:0!important;max-width:none!important;padding:0 8px!important;white-space:nowrap!important;}
@@ -3165,7 +3165,7 @@ img.mm-marker-icon.rm-space-2d-selected{border-radius:50%!important;outline:4px 
 #map#map#map .pop-wrap[data-rm-type="country"] .rm-pop-col-media>.pop-country-wiki-links .pop-country-reference-item{display:inline-flex!important;align-items:center!important;white-space:nowrap!important;gap:0!important;}
 #map#map#map .pop-wrap[data-rm-type="country"] .rm-pop-col-media>.pop-country-wiki-links .pop-country-reference-item>a{font-weight:400!important;text-decoration:underline!important;text-decoration-thickness:1px!important;text-underline-offset:2px!important;}
 #map#map#map .pop-wrap[data-rm-type="country"] .rm-pop-col-media>.pop-country-wiki-links .pop-country-reference-separator{color:inherit!important;text-decoration:none!important;}
-@media(max-width:790px){
+@media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
  #map#map#map .pop-wrap[data-rm-type="country"] .rm-pop-col-media{aspect-ratio:auto!important;overflow:visible!important;grid-row:2 / span 4!important;}
  #map#map#map .pop-wrap[data-rm-type="country"] .rm-pop-col-media>img.rm-pop-photo{height:auto!important;aspect-ratio:1 / 1!important;}
  #map#map#map .pop-wrap[data-rm-type="country"] .rm-pop-col-media>.pop-country-wiki-links{font-size:12px!important;line-height:1.4!important;}
@@ -3304,13 +3304,13 @@ body:is(.moon,.mars,.stars,.milkyway,.local-group,.localgroup,.laniakea,.univers
 #map#map#map#map#map#map .mm-bottom .rm-countries-overlay-control>.mm-control-layers-list{max-height:calc(100vh - 160px)!important;max-height:calc(100dvh - 160px)!important;overscroll-behavior:contain;scrollbar-gutter:auto;}
 
 /* Country/EEZ cards must fit narrow phones before Leaflet measures them. */
-@media(max-width:790px){
+@media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
 #map#map#map#map#map#map .mm-popup:has(.pop-wrap:is([data-rm-type="country"],[data-rm-type="eez"])){width:min(340px,calc(100vw - 24px))!important;max-width:calc(100vw - 24px)!important;}
 #map#map#map#map#map#map .mm-popup:has(.pop-wrap:is([data-rm-type="country"],[data-rm-type="eez"])) .mm-popup-content-wrapper{width:100%!important;box-sizing:border-box!important;}
 #map#map#map#map#map#map .mm-popup:has(.pop-wrap:is([data-rm-type="country"],[data-rm-type="eez"])) .mm-popup-content{width:auto!important;max-height:calc(100dvh - 110px)!important;overflow-y:auto!important;}
 }
 /* Globe cards use viewport coordinates rather than a stale projected anchor. */
-@media(max-width:790px){
+@media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
 #map#map#map#map#map#map .rm-countries-globe-popup.rm-earth-compact-detail:not(.rm-earth-flat-popup){position:fixed!important;left:50%!important;right:auto!important;top:52px!important;bottom:auto!important;transform:translateX(-50%)!important;width:min(340px,calc(100vw - 24px))!important;max-width:calc(100vw - 24px)!important;max-height:calc(100dvh - 76px)!important;overflow-y:auto!important;box-sizing:border-box!important;}
 #map#map#map#map#map#map .rm-countries-globe-popup.rm-earth-compact-detail:not(.rm-earth-flat-popup)::after{display:none!important;}
 }
@@ -3320,7 +3320,7 @@ body:is(.moon,.mars,.stars,.milkyway,.local-group,.localgroup,.laniakea,.univers
 /* More functions belongs at the outer right, after Share. */
 #map#map#map#map#map#map#map#map#map#map#map#map .mm-top.mm-left>.rm-tools-control{right:10px!important;}
 #map#map#map#map#map#map#map#map#map#map#map#map .mm-top.mm-left>.rm-share-control{right:52px!important;}
-@media(max-width:790px){
+@media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
 #map#map#map#map#map#map#map#map#map#map#map#map .mm-top.mm-left>.rm-tools-control{right:5px!important;}
 #map#map#map#map#map#map#map#map#map#map#map#map .mm-top.mm-left>.rm-share-control{right:45px!important;}
 }
@@ -3334,14 +3334,14 @@ body:is(.moon,.mars,.stars,.milkyway,.local-group,.localgroup,.laniakea,.univers
 #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel>.mm-control .button-state{position:absolute!important;right:0!important;left:auto!important;top:0!important;width:34px!important;min-width:34px!important;max-width:34px!important;}
 #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel>.mm-control::after{content:attr(data-rm-tool-label);position:absolute;left:12px;top:0;height:35px;line-height:35px;font:400 13px/35px Arial,sans-serif;color:#111;pointer-events:none;z-index:2;white-space:nowrap;}
 #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel .mm-control-locate-location-arrow{position:absolute!important;right:8px!important;left:auto!important;top:9px!important;margin:0!important;}
-@media(max-width:790px){
+@media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
 #map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-toggle[aria-expanded='true']{height:34px!important;}
 #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel{top:43px!important;}
 }
 #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel .mm-control-locate a::before{left:auto!important;right:6px!important;top:50%!important;transform:translateY(-50%)!important;}
 
 /* Single phone Maps layout: label, disclosure, and neighbouring control positions. */
-@media(max-width:790px){
+@media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
  :root{--rm-mobile-maps-width:116px;}
  #map#map#map#map#map#map#map#map .mm-top.mm-left>.rm-maps-control{position:fixed!important;top:8px!important;left:4px!important;margin:0!important;padding:0!important;border:0!important;background:transparent!important;height:34px!important;min-height:34px!important;max-height:34px!important;box-shadow:none!important;overflow:visible!important;width:var(--rm-mobile-maps-width)!important;min-width:var(--rm-mobile-maps-width)!important;max-width:var(--rm-mobile-maps-width)!important;}
  #map#map#map#map#map#map#map#map .rm-maps-control>a.mm-control-layers-toggle{position:absolute!important;left:0!important;top:0!important;right:auto!important;bottom:auto!important;transform:none!important;margin:0!important;height:34px!important;min-height:34px!important;max-height:34px!important;box-sizing:border-box!important;flex:0 0 34px!important;width:var(--rm-mobile-maps-width)!important;min-width:var(--rm-mobile-maps-width)!important;max-width:var(--rm-mobile-maps-width)!important;display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:4px!important;padding:0 18px 0 6px!important;font:12px Arial,sans-serif!important;letter-spacing:0!important;text-indent:0!important;white-space:nowrap!important;overflow:visible!important;}
@@ -3361,7 +3361,7 @@ body:is(.moon,.mars,.stars,.milkyway,.local-group,.localgroup,.laniakea,.univers
 :root:root:root:root:root:root .rm-location-search a::before{content:''!important;position:absolute!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;width:18px!important;height:18px!important;background:currentColor!important;-webkit-mask:var(--rm-ui-svg-locate) center/contain no-repeat!important;mask:var(--rm-ui-svg-locate) center/contain no-repeat!important;}
 :root:root:root:root:root:root .rm-location-search a::after,:root:root:root:root:root:root .rm-location-search a>*{display:none!important;}
 :root:root:root:root:root:root .rm-location-search:is(.active,.following,.requesting) a{color:green!important;}
-@media(max-width:790px){
+@media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
 :root:root:root:root:root:root .rm-search-control>.rm-location-search,:root:root:root:root:root:root .rm-location-search a{width:34px!important;min-width:34px!important;max-width:34px!important;height:34px!important;}
 }
 /* Below 360px, Locate and Search retain their fallback row. */
@@ -3415,7 +3415,7 @@ body:is(.rm-toptool-active,.rm-coords-active) #map :is(.rm-universe2d-hit,.rm-st
 #map#map#map#map#map#map#map#map#map#map#map#map .mm-control-zoomhome-home::before{background-color:#111!important;}
 #map#map#map#map#map#map#map#map#map#map#map#map .mm-control-zoomhome-home.rm-home-flash{color:green!important;-webkit-text-fill-color:green!important;}
 #map#map#map#map#map#map#map#map#map#map#map#map .mm-control-zoomhome-home.rm-home-flash::before{background-color:green!important;}
-@media(max-width:790px){#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel{top:44px!important;}}
+@media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel{top:44px!important;}}
 #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel{top:44px!important;}
 
 /* More keeps its closed geometry and rounded border when expanded. */
@@ -3423,7 +3423,7 @@ body:is(.rm-toptool-active,.rm-coords-active) #map :is(.rm-universe2d-hit,.rm-st
 #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel{top:46px!important;border:1px solid rgba(0,0,0,.3)!important;border-radius:6px!important;overflow:hidden!important;box-sizing:border-box!important;background:#f4f1e8!important;}
 #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel>.mm-control,#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel>.mm-control.mm-bar,#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel>.mm-control>.mm-bar{width:100%!important;min-width:100%!important;max-width:100%!important;border:0!important;border-radius:0!important;}
 #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel>.mm-control:not(:last-child){border-bottom:1px solid rgba(0,0,0,.3)!important;}
-@media(max-width:790px){#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-toggle[aria-expanded='true']{height:34px!important;border-radius:4px!important;}#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel{top:44px!important;border-radius:4px!important;}}
+@media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-toggle[aria-expanded='true']{height:34px!important;border-radius:4px!important;}#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel{top:44px!important;border-radius:4px!important;}}
 
 /* Keep the pointer consistent on all floating, marker-anchored 3D detail cards. */
   #map#map#map#map#map#map .rm-countries-globe-popup:is(.rm-moon-globe-popup,.rm-mars-globe-popup,.rm-stars3d-popup):not(.rm-popup-docked):not(.rm-stars3d-coords):not(.rm-moon-globe-coords-popup):not(.rm-mars-globe-coords-popup)::after{
@@ -3514,7 +3514,7 @@ body:is(.rm-toptool-active,.rm-coords-active) #map :is(.rm-universe2d-hit,.rm-st
 #map#map#map .rm-countries-overlay-control .rm-earth-basemap-more-tray{position:fixed!important;z-index:100100!important;display:none!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:0!important;overflow:visible!important;filter:drop-shadow(0 3px 6px rgba(0,0,0,.3))!important;}
 #map#map#map .rm-countries-overlay-control .rm-earth-basemap-strip.is-more-open>.rm-earth-basemap-more-tray{display:grid!important;}
 #map#map#map .rm-countries-overlay-control .rm-earth-basemap-more-tray>.rm-earth-basemap-thumb{display:block!important;width:100%!important;min-width:0!important;aspect-ratio:1/1!important;}
-@media(max-width:790px){
+@media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
  #map#map#map .rm-countries-overlay-control .rm-earth-basemap-more-toggle{z-index:100101!important;}
  #map#map#map .rm-countries-overlay-control .rm-earth-basemap-more-tray{position:fixed!important;left:auto;top:auto;width:160px!important;min-width:160px!important;max-width:160px!important;height:58px!important;display:none!important;grid-template-columns:none!important;grid-template-rows:58px!important;grid-auto-flow:column!important;grid-auto-columns:58px!important;gap:0!important;padding:0!important;box-sizing:border-box!important;overflow-x:auto!important;overflow-y:hidden!important;overscroll-behavior-x:contain!important;scrollbar-width:auto!important;scrollbar-color:#777 #e8e8e8!important;filter:drop-shadow(0 3px 6px rgba(0,0,0,.3))!important;}
  #map#map#map .rm-countries-overlay-control .rm-earth-basemap-strip.is-more-open>.rm-earth-basemap-more-tray{display:grid!important;}
@@ -3546,7 +3546,7 @@ body.rm-ui-right #map#map#map#map#map#map#map#map#map#map#map#map .mm-bottom.mm-
 #map#map#map#map#map#map#map#map#map#map#map#map .mm-bottom.mm-left .rm-countries-overlay-control .rm-menu-minimize{top:29px!important;right:4px!important;left:auto!important;}
 #map#map#map#map#map#map#map#map#map#map#map#map .mm-bottom.mm-left .rm-countries-overlay-control .rm-countries-base-row{width:100%!important;box-sizing:border-box!important;}
 #map#map#map .mm-control-layers.rm-countries-overlay-control.mm-control-layers-expanded>a.mm-control-layers-toggle{display:none!important;visibility:hidden!important;pointer-events:none!important;}
-@media(max-width:790px){
+@media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
  #map#map#map#map#map#map#map#map#map#map#map#map .mm-bottom.mm-left .rm-countries-overlay-control:not(.mm-control-layers-collapsed){
   width:calc(var(--rm-mobile-maps-width,116px) + 20px)!important;min-width:calc(var(--rm-mobile-maps-width,116px) + 20px)!important;max-width:calc(var(--rm-mobile-maps-width,116px) + 20px)!important;padding-right:30px!important;
  }
@@ -3555,7 +3555,7 @@ body.rm-ui-right #map#map#map#map#map#map#map#map#map#map#map#map .mm-bottom.mm-
  }
 }
 /* Keep the expanded Earth Layers panel and its map previews at desktop size on phones. */
-@media(max-width:790px){
+@media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
  #map#map#map#map#map#map#map#map#map#map#map#map .mm-bottom.mm-left .rm-countries-overlay-control:not(.mm-control-layers-collapsed){
   width:230px!important;min-width:230px!important;max-width:230px!important;
  }
@@ -4235,7 +4235,7 @@ body.earth #map#map#map#map#map#map .rm-earth-basemap-strip.is-more-open>.rm-ear
  height:84px!important;min-height:84px!important;gap:4px!important;grid-auto-columns:64px!important;overflow-y:hidden!important;
 }
 body.earth #map#map#map#map#map#map .rm-earth-basemap-more-tray>.rm-earth-basemap-thumb{flex:0 0 64px!important;}
-@media(max-width:790px){
+@media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
  body.earth #map#map#map#map#map#map#map#map#map#map#map#map .mm-bottom.mm-left .rm-earth-basemaps-control.mm-control-layers-collapsed{
   bottom:59px!important;width:230px!important;min-width:230px!important;max-width:230px!important;
   height:84px!important;min-height:84px!important;max-height:84px!important;
@@ -4253,7 +4253,7 @@ body:is(.moon,.mars) #map#map#map#map#map#map#map#map#map#map#map#map .mm-bottom
 }
 
 /* Under 500px, place lower-left map controls at the end of the scrollable Maps menu. */
-@media(max-width:499px){
+@media(max-width:499px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
  #map#map#map#map#map#map#map#map .rm-maps-control.mm-control-layers-expanded>.mm-control-layers-list{
   max-height:calc(100dvh - 58px)!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;
  }
@@ -4411,7 +4411,7 @@ body.earth #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#
 body.earth #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-earth-basemap-more-tray>.rm-earth-basemap-thumb.is-active::after,
 body.earth #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-earth-basemaps-grid>.rm-earth-basemap-thumb.is-active::after{content:''!important;display:block!important;position:absolute!important;z-index:4!important;left:0!important;right:0!important;bottom:0!important;height:3px!important;background:#62df7e!important;border:0!important;border-radius:0!important;box-shadow:none!important;pointer-events:none!important;}
 
-@media(max-width:499px){
+@media(max-width:499px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
 body.earth #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-earth-basemap-strip .rm-earth-basemap-thumb::before,
 body.earth #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-earth-basemap-more-tray>.rm-earth-basemap-thumb::before,
 body.earth #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-earth-basemaps-grid>.rm-earth-basemap-thumb::before{height:58px!important;}
@@ -4436,7 +4436,7 @@ body.earth #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#
 body.earth #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-earth-basemaps-grid>.rm-earth-basemap-thumb.is-active .rm-earth-basemap-thumb-label{
  border-color:#a7cbaa!important;background:#dff4e2!important;color:#174826!important;-webkit-text-fill-color:#174826!important;
 }
-@media(max-width:499px){
+@media(max-width:499px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
  body.earth #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-earth-basemap-strip .rm-earth-basemap-thumb-label,
  body.earth #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-earth-basemap-more-tray>.rm-earth-basemap-thumb .rm-earth-basemap-thumb-label,
  body.earth #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-earth-basemaps-grid>.rm-earth-basemap-thumb .rm-earth-basemap-thumb-label{left:0!important;right:0!important;padding:0 1px!important;font-size:8px!important;line-height:9px!important;}
@@ -4599,7 +4599,7 @@ body.rm-ui-right #map .rm-lighting-icon-group .rm-lighting-icon-item .rm-lightin
   top:42px!important;left:0!important;right:auto!important;width:220px!important;min-width:220px!important;max-width:220px!important;
   max-height:calc(100dvh - 62px)!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;
 }
-@media(max-width:790px){
+@media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
   #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .mm-top.mm-left>.rm-tools-control{
     top:8px!important;left:calc(var(--rm-mobile-maps-width,116px) + 110px)!important;right:auto!important;
   }
@@ -4633,7 +4633,7 @@ body.rm-ui-right #map .rm-lighting-icon-group .rm-lighting-icon-item .rm-lightin
   transform:none!important;box-sizing:border-box!important;
 }
 #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel>.rm-search-control .rm-search-results{max-height:min(42dvh,300px)!important;}
-@media(max-width:790px){
+@media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
   body:is(.moon,.mars) #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel>.mm-control-locate.rm-location-search{display:none!important;}
 }
 #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel>:is(.rm-search-control,.rm-share-control,.mm-control-locate,.rm-ui-bar-control,.easy-button-container:has(.rm-topcoords),.easy-button-container:has(.rm-topmeasure)){order:0!important;}
@@ -4671,7 +4671,7 @@ body.rm-ui-right #map .rm-lighting-icon-group .rm-lighting-icon-item .rm-lightin
 
 
 /* Mobile detail sheets sit at the bottom and scroll their own content. */
-@media(max-width:790px){
+@media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
  #map.rm-mobile-detail-sheet-open .mm-control-scale,#map.rm-mobile-detail-sheet-open .mm-control-attribution{display:none!important;visibility:hidden!important}
  #map .rm-mobile-detail-sheet{position:fixed!important;left:0!important;right:0!important;top:auto!important;bottom:0!important;transform:none!important;width:100vw!important;max-width:100vw!important;max-height:250px!important;overflow:hidden!important;box-sizing:border-box!important;border-radius:14px 14px 0 0!important;z-index:1200!important;background:#fff!important;box-shadow:0 -3px 18px rgba(0,0,0,.28)!important}
  #map .mm-popup.rm-mobile-detail-sheet,#map .mm-popup.rm-mobile-detail-sheet .mm-popup-content-wrapper{margin:0!important;padding:0!important;width:100%!important;max-width:100%!important;max-height:250px!important;overflow:hidden!important;border-radius:14px 14px 0 0!important;box-sizing:border-box!important}
@@ -4689,11 +4689,11 @@ body.rm-ui-right #map .rm-lighting-icon-group .rm-lighting-icon-item .rm-lightin
 }
 
 
-@media(max-width:790px){body.rm-mobile-detail-sheet-open .mm-control-scale,body.rm-mobile-detail-sheet-open .mm-control-attribution,body.rm-mobile-detail-sheet-open .rm-support{display:none!important;visibility:hidden!important}}
+@media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){body.rm-mobile-detail-sheet-open .mm-control-scale,body.rm-mobile-detail-sheet-open .mm-control-attribution,body.rm-mobile-detail-sheet-open .rm-support{display:none!important;visibility:hidden!important}}
 
 
 /* Narrow toolbar polish: label the sphere control and keep tools beside it. */
-@media(max-width:790px){
+@media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
  #map#map#map#map#map#map#map#map#map#map .mm-top.mm-left>.rm-projection-docked,
  #map#map#map#map#map#map#map#map#map#map .mm-top.mm-left>.rm-projection-docked>.rm-moon-mode{width:52px!important;min-width:52px!important;max-width:52px!important;}
  #map#map#map#map#map#map#map#map#map#map .rm-projection-docked .rm-moon-mode-btn:last-child{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:4px!important;width:52px!important;min-width:52px!important;max-width:52px!important;flex:0 0 52px!important;padding:0!important;font-size:12px!important;line-height:1!important;}
@@ -4749,7 +4749,7 @@ body.rm-ui-right #map .rm-lighting-icon-group .rm-lighting-icon-item .rm-lightin
 }
 
 /* Keep lightbox navigation reachable on narrow viewports. */
-@media(max-width:790px){.rm-lightbox .rm-lb-prev{left:8px!important;right:auto!important}.rm-lightbox .rm-lb-next{right:8px!important;left:auto!important}}
+@media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){.rm-lightbox .rm-lb-prev{left:8px!important;right:auto!important}.rm-lightbox .rm-lb-next{right:8px!important;left:auto!important}}
 
 /* Keep lightbox arrows inside the viewport when the image nearly fills medium-wide screens. */
 @media (min-width:791px) and (max-width:1100px){.rm-lightbox .rm-lb-prev{left:8px!important;right:auto!important}.rm-lightbox .rm-lb-next{right:8px!important;left:auto!important}}
@@ -4835,7 +4835,7 @@ html.rm-earth-base-blank-canvas body.earth #map .mm-pane_world_bg .mm-tile,
 html.rm-earth-base-blank-canvas body.earth .mm-container{background-color:#071a2b!important;}
 
 /* Keep mobile Earth lighting controls in a compact row beside the More Maps drawer. */
-@media(max-width:790px){
+@media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
  body.earth #map>.rm-lighting-icon-group{top:54px!important;right:8px!important;left:auto!important;width:max-content!important;min-width:0!important;max-width:calc(100vw - 16px)!important;flex-direction:row!important;align-items:center!important;gap:2px!important;padding:1px 3px!important;}
  body.earth #map>.rm-lighting-icon-group .rm-lighting-icon-item{flex:0 0 28px!important;width:28px!important;height:30px!important;}
  body.earth #map>.rm-lighting-icon-group .rm-lighting-icon-item:has(.rm-lighting-icon-night){flex-basis:62px!important;width:62px!important;}
@@ -5289,7 +5289,7 @@ body.earth #map .rm-countries-globe-capital:before{width:18px;height:18px;border
   body:is(.moon, .mars) .rm-precipitation-row { display: none !important; }
 }
 /* Dock Earth lighting icons above Countries inside the narrow More Maps menu. */
-@media(max-width:790px){
+@media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
  body.earth #map .rm-planet-lighting-control>.mm-control-layers-list>.rm-lighting-icon-group.rm-lighting-icon-menu-row{
   position:relative!important;z-index:auto!important;inset:auto!important;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:4px!important;
   width:100%!important;min-width:0!important;max-width:100%!important;height:36px!important;margin:0 0 5px!important;padding:0 4px 4px!important;box-sizing:border-box!important;overflow:visible!important;
@@ -5301,7 +5301,7 @@ body.earth #map .rm-countries-globe-capital:before{width:18px;height:18px;border
  body.earth #map:has(.rm-maps-control.mm-control-layers-expanded) .rm-planet-lighting-control>.mm-control-layers-list>.rm-lighting-icon-group .rm-lighting-day-time{display:none!important;}
 }
 /* Keep the mobile icons adjacent; reveal the one-day button underneath Night only when active. */
-@media(max-width:790px){
+@media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
  body.earth #map .rm-planet-lighting-control>.mm-control-layers-list>.rm-lighting-icon-group.rm-lighting-icon-menu-row{gap:0!important;align-items:flex-start!important;}
  body.earth #map .rm-planet-lighting-control>.mm-control-layers-list>.rm-lighting-icon-group.rm-lighting-icon-menu-row:has(.rm-lighting-icon-day:not([hidden])){height:68px!important;}
  body.earth #map .rm-planet-lighting-control>.mm-control-layers-list>.rm-lighting-icon-group.rm-lighting-icon-menu-row>.rm-lighting-icon-item:has(.rm-lighting-icon-night){flex-basis:28px!important;width:28px!important;}
@@ -5328,7 +5328,7 @@ body.earth #map .rm-countries-globe-capital:before{width:18px;height:18px;border
 .rm-coords-popup :is(.mm-popup-close-button,.rm-countries-globe-popup-close){top:6px!important;right:10px!important;}
 .rm-coords-popup .rm-coords-pop-text{caret-color:#222;touch-action:auto;user-select:text;-webkit-user-select:text;}
 
-@media(max-width:790px){
+@media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
  body > .rm-support, body > .rm-support .rm-support-link {width:44px!important;min-width:44px!important;max-width:44px!important;height:44px!important;overflow:hidden!important;border-radius:6px!important;}
  body > .rm-support .rm-support-link {background:#ffdd00!important;position:relative!important;}
  body > .rm-support .rm-support-img {display:none!important;}
