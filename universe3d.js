@@ -73,7 +73,9 @@
         var left = 16, top = 58, right = 16, bottom = 16;
         if (pr.width && pr.right >= cr.right - 8 && pr.left > cr.left + cr.width * .45) right += Math.min(cr.width * .58, cr.right - pr.left + 18);
         else if (pr.height && pr.bottom >= cr.bottom - 8 && pr.top > cr.top + cr.height * .35) bottom += Math.min(cr.height * .72, cr.bottom - pr.top + 18);
-        var usableW = Math.max(40, cr.width - left - right), usableH = Math.max(40, cr.height - top - bottom);
+        var mobileArea=window.rmMobileFitArea && window.rmMobileFitArea(scene._container,popup);
+        if(mobileArea){left=mobileArea.left;top=mobileArea.top;right=mobileArea.right;bottom=mobileArea.bottom;}
+        var usableW = mobileArea ? mobileArea.width : Math.max(40, cr.width - left - right), usableH = mobileArea ? mobileArea.height : Math.max(40, cr.height - top - bottom);
         var usableCx = left + usableW / 2, usableCy = top + usableH / 2;
         var props = feature && (feature.properties || feature.feature && feature.feature.properties) || {};
         var radius, point, len, vector;
