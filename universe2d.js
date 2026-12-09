@@ -50,7 +50,7 @@
       var entry=window.__rmEntryOverview,initialOverview=entry&&entry.wanted&&entry.route===routeKey,isDefaultView=!planetView&&(initialOverview||window.__rmDefaultFlatTitle===title||(title==='Earth'&&window.__rmDefaultFlatTitle==='Countries'));if(isDefaultView){window.__rmDefaultFlatTitle=null;if(initialOverview)entry.wanted=false;if(this._container.clientWidth<=700){if(/^(earth|moon|mars)$/.test(key))this._flatZoom=Math.max(1,this._flatZoom);else if(key==='laniakea')this._flatZoom=Math.max(3,this._flatZoom);else if(/^(localgroup|universe)$/.test(key))this._flatZoom=Math.max(2,this._flatZoom);if(key==='universe')this._flatCenter.x=this._art?this._art.position.x:-CX*K;this._rmInitialHomeState={center:this._flatCenter.clone(),zoom:this._flatZoom};this._syncUrl();this._dirty=true;}else if(initialOverview)this.resetHome();}
       if(!isDefaultView&&key==='universe'&&this._container.clientWidth<=700){var oldOverview=new URLSearchParams(location.search);if(Number(oldOverview.get('z'))===2&&Number(oldOverview.get('lat'))===-26&&Number(oldOverview.get('lng'))===11){this._flatCenter.x=this._art?this._art.position.x:-CX*K;this._rmInitialHomeState={center:this._flatCenter.clone(),zoom:this._flatZoom};this._syncUrl();this._dirty=true;}}
       if(window.__rmWidePlanetHomePending&&/^(moon|mars)$/.test(key)){window.__rmWidePlanetHomePending=false;if(this._container.clientWidth>1000){this._flatCenter=fromGeo(26,11);this._flatZoom=clampZoom(3);this._syncUrl();this._dirty=true;}}
-      if(this._planetBooting){this._planetBooting=false;this._dirty=true;this._animate();}
+      if(this._planetBooting){this._planetBooting=false;this._dirty=true;var self=this;this._raf=requestAnimationFrame(function(){if(self._container)self._animate();});}
     },
     onRemove: function(map) {
       if(/^(moon|mars)$/.test(key)&&this._flatCenter){var planetName=key.charAt(0).toUpperCase()+key.slice(1),planetGeo=toGeo(this._flatCenter);window['__rm'+planetName+'2DView']={lat:planetGeo.lat,lng:planetGeo.lng,zoom:this._flatZoom};if(!window['__rm'+planetName+'3DView'])window['__rm'+planetName+'3DView']={rotX:0,rotY:0,zoom:3.1};}
@@ -146,10 +146,13 @@
     },
     _fromHost: function() {
       if(this._writingHost || !this._container)return;
+      if(/^(earth|moon|mars)$/.test(key)&&!wanted())return;
       var c=this._map.getCenter(),hostZoom=clampZoom(this._map.getZoom()),expected=this.__rmExpectedHostView;
       if(expected&&Math.abs(c.lat-expected.lat)<1e-7&&Math.abs(c.lng-expected.lng)<1e-7&&Math.abs(hostZoom-expected.zoom)<1e-6){this.__rmExpectedHostView=null;return;}
       this.__rmExpectedHostView=null;this._lastHostView=null;
-      this._flatCenter=fromGeo(c.lat,c.lng);this._flatZoom=hostZoom;this._dirty=true;
+      var center=fromGeo(c.lat,c.lng);
+      if(this._flatCenter&&Math.abs(center.x-this._flatCenter.x)<1e-8&&Math.abs(center.z-this._flatCenter.z)<1e-8&&this._flatZoom===hostZoom)return;
+      this._flatCenter=center;this._flatZoom=hostZoom;this._dirty=true;
     },
     _syncUrl: function() {
       if(!this._container || this._syncing)return;
@@ -185,7 +188,7 @@
     },
     _animate: function() {
       // Do not request tiles for the provisional host view during onAdd.
-      if(this._planetBooting)return;
+      if(this._planetBooting||!this._container)return;
       var self=this;this._raf=requestAnimationFrame(function(){self._animate();});
       if(cfg.tick)cfg.tick.call(this);
       if(!this._dirty)return;this._dirty=false;
@@ -416,8 +419,9 @@
     }
     if(key==='universe'&&typeof window.rmEnsureBasemapData==='function')rmEnsureBasemapData(title,withData);else withData();
   }
-  map.on('layeradd layerremove baselayerchange',function(){setTimeout(sync,0);});
-  window[api+'ApplyView']=function(lat,lng,z){var s=window[flatName];if(!s||!s._container)return;s._flatCenter=fromGeo(lat,lng);s._flatZoom=clampZoom(z);s._syncUrl();s._dirty=true;};
+  var syncPending=false;
+  map.on('layeradd layerremove baselayerchange',function(){if(syncPending)return;syncPending=true;setTimeout(function(){syncPending=false;sync();},0);});
+  window[api+'ApplyView']=function(lat,lng,z){var s=window[flatName];if(!s||!s._container||!wanted())return;var center=fromGeo(lat,lng),zoom=clampZoom(z);if(Math.abs(center.x-s._flatCenter.x)<1e-8&&Math.abs(center.z-s._flatCenter.z)<1e-8&&zoom===s._flatZoom)return;s._flatCenter=center;s._flatZoom=zoom;s._syncUrl();s._dirty=true;};
   window.addEventListener('popstate',function(){
     var q=new URLSearchParams(location.search),restore=location.pathname.split('/')[1]===routeKey&&(cfg.keepFilters?q.get('g')!=='1':q.get('v')!=='2')&&['lat','lng','z'].every(function(k){return q.has(k)&&isFinite(Number(q.get(k)));});
     setTimeout(function(){sync();var s=window[flatName];if(s&&s._container){if(restore){s._flatCenter=fromGeo(Number(q.get('lat')),Number(q.get('lng')));s._flatZoom=clampZoom(q.get('z'));s._syncUrl();s._dirty=true;}s._closePopup();s._restorePopupSoon();}},100);

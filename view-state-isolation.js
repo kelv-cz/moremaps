@@ -235,6 +235,9 @@
         ? host.applyView(owner, { center: [lat, lng], zoom: z })
         : host.home(owner);
       if (hostResult && hostResult.status === "applied" && target.mode === "3d") return;
+      // Native terrestrial flats have already received this view through the
+      // adapter; do not apply the same camera a second time via the host map.
+      if(hostResult&&hostResult.status==='applied'&&valid&&target.mode==='2d'&&/^(earth|moon|mars)$/.test(target.key))return;
     }
     if (target.mode === "3d") {
       var scene = target.key === "earth" ? window.layer_earth_globe : target.key === "moon" || target.key === "mars" ? window["layer_" + target.key + "_globe"] : window["layer_" + SPACE[target.key] + "_3d"];

@@ -488,7 +488,9 @@
       window.__rmBasemapViews[String(name)] = { lat: c.lat, lng: c.lng, z: map.getZoom() };
     } catch (_eView) {}
   }
+  var rmBasemapRequest=0;
   function setBasemapByName(name) {
+    var request=++rmBasemapRequest;
     var bm = rmGetBaseMaps();
     if (!bm || typeof map === "undefined" || !map) return;
     var prevName = "";
@@ -532,6 +534,7 @@
               if (typeof window[need.init] === "function") window[need.init]();
             } catch (_e2) {}
             try {
+              if(request!==rmBasemapRequest)return;
               var activeAfterLoad = "";
               try {
                 activeAfterLoad = getActiveBasemapName();
