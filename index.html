@@ -21,12 +21,26 @@
   if(/^(|earth|countries|eez|flags|coats)$/.test(key||'')){
     var globe=ids.includes('1')||ids.includes('8');
     var urls=['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js','data/countries.js?v=20261208-countries-en-1'];
-    if(!globe)urls=urls.concat(['space3d-measure.js?v=20261018-native-host-1','universe3d.js?v=20261207-explore-link-blue-2','universe2d.js?v=20261209-switch-4','native-tiles.js?v=20261209-switch-cache-2','earth-flat2d.js?v=20261209-earth-startup-1']);
+    if(!globe)urls=urls.concat(['space3d-measure.js?v=20261018-native-host-1','universe3d.js?v=20261207-explore-link-blue-2','universe2d.js?v=20261209-space-fast-1','native-tiles.js?v=20261209-switch-cache-2','earth-flat2d.js?v=20261209-earth-startup-1']);
     window.rmPreloadPlanetScripts(urls);
     // Only preconnect to the selected external raster provider. The clean
     // homepage uses local low-zoom OSM tiles and needs no external tile host.
     var host=ids.includes('32')?'https://server.arcgisonline.com':ids.includes('31')?'https://a.tile.opentopomap.org':ids.includes('35')||ids.includes('33')&&Number(q.get('z'))>3?'https://tile.openstreetmap.org':'';
     if(host&&!globe){var conn=document.createElement('link');conn.rel='preconnect';conn.href=host;conn.crossOrigin='anonymous';document.head.appendChild(conn);}
+    return;
+  }
+  var space={
+    solar:['solar3d.js?v=20261126-solar-slider-fit-1','solar-flat2d.js?v=20261209-space-fast-1','data/solar-js.js?v=20261018-native-host-1'],
+    stars:['stars3d.js?v=20261121-space-3d-fit-1','stars-flat2d.js?v=20261209-space-fast-1','data/stars.js?v=20261129-space-wiki-3'],
+    milkyway:['milkyway3d.js?v=20261207-milkyway-3d-performance-1','milkyway2d.js?v=20261209-space-fast-1','data/milkyway.js?v=20261129-space-wiki-3'],
+    'local-group':['localgroup3d.js?v=20261122-localgroup-2d-style-2','localgroup2d.js?v=20261209-space-fast-1','data/localgroup.js?v=20261129-space-wiki-3'],
+    laniakea:['laniakea3d.js?v=20261122-laniakea-click-stable-1','laniakea2d.js?v=20261209-space-fast-1','data/laniakea.js?v=20261129-space-wiki-3','data/laniakea2d-snapshot.js?v=20261116-clean-catalog-restore-1'],
+    universe:['data/universe.js?v=20261207-universe-structure-images-3']
+  };
+  if(Object.prototype.hasOwnProperty.call(space,key)&&q.get('v')!=='2'){
+    window.rmPreloadPlanetScripts(['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js','space3d-measure.js?v=20261018-native-host-1','universe3d.js?v=20261207-explore-link-blue-2','universe2d.js?v=20261209-space-fast-1'].concat(space[key]));
+    var backgrounds={solar:'/images/solar_background.jpg',stars:'/images/nearest-stars_backround.jpg',milkyway:'/images/milkyway.webp',universe:'/images/universe.svg?v=20261015-laniakea-size-1'};
+    if(backgrounds[key]){var image=document.createElement('link');image.rel='preload';image.as='image';image.href=backgrounds[key];image.crossOrigin='anonymous';document.head.appendChild(image);}
     return;
   }
   if(!/^(moon|mars)$/.test(key)||q.get('g')==='1')return;
@@ -36,7 +50,7 @@
     'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',
     'space3d-measure.js?v=20261018-native-host-1',
     'universe3d.js?v=20261207-explore-link-blue-2',
-    'universe2d.js?v=20261209-switch-4',
+    'universe2d.js?v=20261209-space-fast-1',
     'native-tiles.js?v=20261209-switch-cache-2',
     'planet-flat2d.js?v=20261209-switch-2',
     key+'-flat2d.js?v=20261129-earth-horizontal-wrap-1',
@@ -162,12 +176,12 @@ if(typeof json_coats==='undefined'){var json_coats={type:'FeatureCollection',nam
 <script src="globe.js?v=20261209-rail-z9-1"></script>
 <script src="measure.js?v=20261118-visible-universe-domain-1"></script>
 <script src="independent-space-views.js?v=20261118-visible-universe-domain-1"></script>
-<script src="lazy.js?v=20261209-switch-3"></script>
+<script src="lazy.js?v=20261209-space-fast-1"></script>
 <script src="routes.js?v=20261209-planet-grid-1"></script>
 
 <script src="titles.js?v=20261118-visible-universe-domain-1"></script>
 <script src="six-maps-state.js?v=20261125-cz-18-map-audit-4"></script>
-<script src="router.js?v=20261209-switch-2"></script>
+<script src="router.js?v=20261209-space-fast-1"></script>
 <script src="search.js?v=20261020-icon-search-share-1"></script>
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-KDYRXM7D01">
 </script>

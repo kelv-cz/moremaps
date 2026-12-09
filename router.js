@@ -520,7 +520,7 @@
       else if (name === "Laniakea Supercluster")
         need = { url: "data/laniakea.js?v=20261129-space-wiki-3", init: "rmInit_laniakea", flag: "layer_laniakea" };
       else if (name === "Visible Universe")
-        need = { url: "data/universe.js?v=20261207-perseus-pisces-photo-2", init: "rmInit_universe", flag: "layer_universe" };
+        need = { url: "data/universe.js?v=20261207-universe-structure-images-3", init: "rmInit_universe", flag: "layer_universe" };
       if (need) {
         var already = false;
         try {

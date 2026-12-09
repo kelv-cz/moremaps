@@ -2,6 +2,29 @@
    L.Layer is only the host application's lifecycle/search adapter. */
 (function () {
   'use strict';
+  // Keep CPU-side decoded art and generated raster data, never disposed GPU textures.
+  // A bounded LRU covers all six astronomy flats; every scene owns its textures.
+  var artCache=new Map(),artPending=new Map(),artBytes=0;
+  function artGet(key){var entry=artCache.get(key);if(!entry)return null;artCache.delete(key);artCache.set(key,entry);return entry.value;}
+  function artPut(key,value){
+    var bytes=(value.naturalWidth||value.width||0)*(value.naturalHeight||value.height||0)*4;
+    var limit=(window.innerWidth<=700?32:80)*1024*1024;
+    if(!bytes||bytes>limit)return value;
+    var old=artCache.get(key);if(old){artBytes-=old.bytes;artCache.delete(key);}
+    artCache.set(key,{value:value,bytes:bytes});artBytes+=bytes;
+    while(artBytes>limit||artCache.size>256){var first=artCache.keys().next().value;artBytes-=artCache.get(first).bytes;artCache.delete(first);}
+    return value;
+  }
+  window.rmFlatRaster=function(key,build){key='raster|'+key;return artGet(key)||artPut(key,build());};
+  window.rmFlatImageLoad=function(url,success,error){
+    var key='image|'+url,hit=artGet(key);
+    if(hit){Promise.resolve().then(function(){success(hit);});return;}
+    if(artPending.has(key)){artPending.get(key).push([success,error]);return;}
+    artPending.set(key,[[success,error]]);
+    function finish(image,err){var wait=artPending.get(key)||[];artPending.delete(key);if(image)artPut(key,image);wait.forEach(function(pair){try{if(image)pair[0](image);else if(pair[1])pair[1](err);}catch(e){console.error(e);}});}
+    try{new THREE.ImageLoader().load(url,function(image){finish(image);},undefined,function(e){finish(null,e);});}catch(e){finish(null,e);}
+  };
+  window.rmFlatTextureLoad=function(url,success,progress,error){window.rmFlatImageLoad(url,function(image){var texture=new THREE.Texture(image);texture.needsUpdate=true;success(texture);},error);};
   window.rmRegisterSpaceFlat = function(cfg) {
   var key=cfg.key,groupKey=cfg.group||key,routeKey=cfg.route||key,title=cfg.title,flatName='layer_'+key+'_2d',sphereName=cfg.sphereName||'layer_'+key+'_3d',api=cfg.api;
   if(window[api+'Installed'])return;window[api+'Installed']=true;
@@ -31,7 +54,7 @@
       this._flatZoom = clampZoom(map.getZoom());
       this._points = new Map();
       this._lastHostView=null;
-      this._planetBooting=/^(earth|moon|mars)$/.test(key);
+      this._planetBooting=true;
       Base.prototype.onAdd.call(this,map);
       if(this._container.clientWidth<=700)this._responsiveHomeView();
       this._renderer.setClearColor(key==='earth'?(document.documentElement.classList.contains('rm-earth-base-light-canvas')?0xb3d8e6:0x071a2b):0x000000,1);
@@ -116,10 +139,9 @@
       this._art.position.set(-CX*K,-0.1,CY*K);
       this._group.add(this._art);
       var mesh=this._art;
-      new THREE.TextureLoader().load('/images/universe.svg?v=20261015-laniakea-size-1',function(texture){
+      rmFlatTextureLoad('/images/universe.svg?v=20261015-laniakea-size-1',function(texture){
         if(!self._container || self._art!==mesh){texture.dispose();return;}
-        var raster=document.createElement('canvas'),size=Math.min(4096,self._renderer.capabilities.maxTextureSize);
-        raster.width=raster.height=size;raster.getContext('2d').drawImage(texture.image,0,0,size,size);
+        var size=Math.min(4096,self._renderer.capabilities.maxTextureSize),raster=rmFlatRaster('universe.svg|20261015|'+size,function(){var canvas=document.createElement('canvas');canvas.width=canvas.height=size;canvas.getContext('2d').drawImage(texture.image,0,0,size,size);return canvas;});
         texture.image=raster;texture.needsUpdate=true;
         texture.minFilter=THREE.LinearFilter;texture.generateMipmaps=false;
         mesh.material.map=texture;mesh.material.needsUpdate=true;mesh.visible=true;self._dirty=true;
@@ -146,7 +168,7 @@
     },
     _fromHost: function() {
       if(this._writingHost || !this._container)return;
-      if(/^(earth|moon|mars)$/.test(key)&&!wanted())return;
+      if(!wanted())return;
       var c=this._map.getCenter(),hostZoom=clampZoom(this._map.getZoom()),expected=this.__rmExpectedHostView;
       if(expected&&Math.abs(c.lat-expected.lat)<1e-7&&Math.abs(c.lng-expected.lng)<1e-7&&Math.abs(hostZoom-expected.zoom)<1e-6){this.__rmExpectedHostView=null;return;}
       this.__rmExpectedHostView=null;this._lastHostView=null;
@@ -416,12 +438,12 @@
       if(/^(earth|moon|mars)$/.test(key))['earth','moon','mars'].forEach(function(other){if(other===key)return;var previous=window['layer_'+other+'_2d'];if(previous&&map.hasLayer(previous))map.removeLayer(previous);});
       if(!window[flatName])window[flatName]=new Flat();map.addLayer(window[flatName]);}
     function withData(){
-      // Universe points and labels are built once, so wait for their catalogue.
-      if(key==='universe'&&!(window.json_universe&&json_universe.features&&json_universe.features.length)){loading=false;return;}
+      // Astronomy geometry is built once. Do not create an empty scene before its catalogue arrives.
+      if(/^(stars|milkyway|localgroup|laniakea|universe)$/.test(key)&&!(window['json_'+key]&&window['json_'+key].features&&window['json_'+key].features.length)){loading=false;return;}
       if(!wanted()){loading=false;return;}
       if(window.THREE)boot();else rmLoadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',boot);
     }
-    if(key==='universe'&&typeof window.rmEnsureBasemapData==='function')rmEnsureBasemapData(title,withData);else withData();
+    if(/^(stars|milkyway|localgroup|laniakea|universe)$/.test(key)&&typeof window.rmEnsureBasemapData==='function')rmEnsureBasemapData(title,withData);else withData();
   }
   var syncPending=false;
   map.on('layeradd layerremove baselayerchange',function(){if(syncPending)return;syncPending=true;setTimeout(function(){syncPending=false;sync();},0);});
@@ -460,7 +482,6 @@
     var w=container.clientWidth||1,h=container.clientHeight||1,small=w<=700;
     markers.forEach(function(marker){if(marker.classList.contains('rm-universe2d-cmb-ring')){var diameter=256*Math.pow(2,scene._flatZoom)*(2*85.523117/382.67),p=marker.__rmP3||[0,0,0],point=new THREE.Vector3(Number(p[0])||0,Number(p[2])||0,-(Number(p[1])||0)).project(scene._camera),cx=(.5*point.x+.5)*w,cy=(-.5*point.y+.5)*h;marker.style.width=diameter+'px';marker.style.height=diameter+'px';marker.style.transform='translate('+cx+'px,'+cy+'px) translate(-50%,-50%)';marker.style.display=cx+diameter/2>=0&&cx-diameter/2<=w&&cy+diameter/2>=0&&cy-diameter/2<=h?'':'none';marker.style.zIndex='2';}});
     var viewKey=[this._flatZoom,this._flatCenter&&this._flatCenter.x,this._flatCenter&&this._flatCenter.z,w,h,markers.map(function(marker){return marker.style.display==='none'?'0':'1';}).join('')].join('|');
-      viewKey=[this._flatZoom,this._flatCenter&&this._flatCenter.x,this._flatCenter&&this._flatCenter.z,w,h,markers.map(function(marker){return marker.style.display==='none'?'0':'1';}).join('')].join('|');
     if(scene.__rmUniversePanLayoutLock)return;
     if(scene.__rmUniversePanLayoutKeepOnce){scene.__rmUniversePanLayoutKeepOnce=false;scene.__rmUniverseLabelLayoutViewKey=viewKey;return;}
     if(scene.__rmUniverseLabelLayoutViewKey===viewKey)return;

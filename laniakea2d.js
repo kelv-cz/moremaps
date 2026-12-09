@@ -80,6 +80,7 @@
     return texture;
   }
 
+  var packedCatalog=new WeakMap();
   function addCatalogPoints(scene) {
     if (!scene || !scene._group || !scene._container || !scene._container.isConnected || scene._snapshotPoints || !window.rmLaniakea2DSnapshot) return;
     var buckets = window.rmLaniakea2DSnapshot.points || {};
@@ -93,14 +94,11 @@
     scene._snapshotPoints = [];
     definitions.forEach(function (definition, index) {
       var rows = buckets[definition[0]] || [];
-      var positions = [];
-      rows.forEach(function (row) {
-        if (!row || !Number.isFinite(Number(row[0])) || !Number.isFinite(Number(row[1]))) return;
-        positions.push(Number(row[0]), 0, -Number(row[1]));
-      });
+      var positions=packedCatalog.get(rows);
+      if(!positions){var values=[];rows.forEach(function(row){if(!row||!Number.isFinite(Number(row[0]))||!Number.isFinite(Number(row[1])))return;values.push(Number(row[0]),0,-Number(row[1]));});positions=new Float32Array(values);packedCatalog.set(rows,positions);}
       if (!positions.length) return;
       var geometry = new THREE.BufferGeometry();
-      geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
       var material = new THREE.PointsMaterial({
         map: texture,
         color: definition[1],
@@ -268,9 +266,10 @@
       this._features().forEach(function (feature) {
         var icon = rmLaniakeaIcon(feature);
         var size = icon.options.iconSize[0];
+        var pad=32;
+        var canvas=rmFlatRaster('laniakea|'+size+'|'+icon.options.html,function(){
         var box = document.createElement('div');
         box.innerHTML = icon.options.html;
-        var pad = 32;
         var canvas = document.createElement('canvas');
         canvas.width = canvas.height = (size + pad * 2) * 2;
         var context = canvas.getContext('2d');
@@ -289,6 +288,7 @@
           context.arc(pad + x, pad + y, radius, 0, Math.PI * 2);
           context.fill();
         });
+        return canvas;});
         var texture = new THREE.CanvasTexture(canvas);
         var sprite = new THREE.Sprite(new THREE.SpriteMaterial({
           map: texture, transparent: true, depthTest: false, depthWrite: false
