@@ -922,6 +922,7 @@ function rmInit_moon_globe() {
       _closePopupAndUrl: function () {
         try {
           this._closePopup();
+        if (window.rmSetSpaceLayerTitle) window.rmSetSpaceLayerTitle("moon");
         } catch (r) {}
         try {
           sessionStorage.removeItem("rm_space_globe_active:moon");
@@ -989,6 +990,7 @@ function rmInit_moon_globe() {
             (s.innerHTML = "&times;"),
             (RMCore.DomUtil.create("div", "", o).innerHTML = i),
             (this._popup = o));
+        if (window.rmSetSpaceFeatureTitle) window.rmSetSpaceFeatureTitle("moon", a.name || a.title || a.ms_name || "");
           try {
             var rmSel = markerEl || null;
             if (!rmSel && this._markers) {
@@ -1843,6 +1845,7 @@ function rmInit_mars_globe() {
       _closePopupAndUrl: function () {
         try {
           this._closePopup();
+        if (window.rmSetSpaceLayerTitle) window.rmSetSpaceLayerTitle("mars");
         } catch (r) {}
         try {
           sessionStorage.removeItem("rm_space_globe_active:mars");
@@ -1910,6 +1913,7 @@ function rmInit_mars_globe() {
             (s.innerHTML = "&times;"),
             (RMCore.DomUtil.create("div", "", o).innerHTML = i),
             (this._popup = o));
+        if (window.rmSetSpaceFeatureTitle) window.rmSetSpaceFeatureTitle("mars", a.name || a.title || a.ms_name || "");
           try {
             var rmSel = markerEl || null;
             if (!rmSel && this._markers) {
