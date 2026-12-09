@@ -10152,3 +10152,17 @@ body.earth #map .rm-countries-globe-capital:before{width:18px;height:18px;border
  body.earth #map .rm-planet-lighting-control>.mm-control-layers-list>.rm-lighting-icon-group.rm-lighting-icon-menu-row>.rm-lighting-icon-item:has(.rm-lighting-icon-night){flex-basis:28px!important;width:28px!important;}
  body.earth #map .rm-planet-lighting-control>.mm-control-layers-list>.rm-lighting-icon-group.rm-lighting-icon-menu-row .rm-lighting-icon-item .rm-lighting-icon-day{top:34px!important;left:1px!important;}
 }
+
+/* Keep the location icon green while locating/following, like the other active tools.
+   The layered important declarations override the shared desktop button face. */
+@layer moremaps-location-and-support {
+  .mm-control-locate:is(.active,.following,.requesting) a {
+    color: green !important;
+  }
+  .mm-control-locate:is(.active,.following,.requesting) a::before {
+    background-color: green !important;
+  }
+  body > .rm-support {
+    bottom: 10px !important;
+  }
+}
