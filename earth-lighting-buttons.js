@@ -82,6 +82,7 @@
       sync();
     }
   });
+  root.addEventListener('rm-earth-dock-change',sync);
   root.classList.add('rm-lighting-icons-enabled');
   root.appendChild(group);
   if (window.RMCore && window.RMCore.DomEvent) window.RMCore.DomEvent.disableClickPropagation(group);
@@ -316,12 +317,16 @@
     mobileToggle.style.display = compact && !mobileExpanded ? 'block' : 'none';
     mobileToggle.setAttribute('aria-expanded', String(compact && mobileExpanded));
     if (compact) {
-      var scale = root.querySelector('.mm-control-scale');
+      var scale = root.querySelector('.mm-control-scale'), left=5, bottom=57;
       if (scale && scale.getClientRects().length) {
         var sr = scale.getBoundingClientRect();
-        group.style.setProperty('left', Math.round(sr.left) + 'px', 'important');
-        group.style.setProperty('bottom', Math.round(innerHeight - sr.top + 8) + 'px', 'important');
+        left=Math.round(sr.left);bottom=Math.round(innerHeight-sr.top+8);
       }
+      var earthDock=kind==='earth'&&root.classList.contains('rm-mobile-earth-dock-active');
+      root.style.setProperty('--rm-mobile-dock-left',left+'px');
+      root.style.setProperty('--rm-mobile-dock-bottom',bottom+'px');
+      group.style.setProperty('left',left+'px','important');
+      group.style.setProperty('bottom',(bottom+(earthDock?76:0))+'px','important');
       return true;
     }
     mobileExpanded = false;
