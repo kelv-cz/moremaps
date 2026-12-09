@@ -1,0 +1,21 @@
+name: MoreMaps browser audit
+on:
+  push:
+    branches: [audit/18-maps-20261209]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [desktop, mobile]
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save playwright
+      - name: Browser audit
+        env:
+          AUDIT_MODE: ${{ matrix.mode }}
+        run: node .github/audit-maps.cjs
