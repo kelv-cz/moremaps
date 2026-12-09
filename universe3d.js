@@ -1,4 +1,4 @@
-/* Visible Universe ? Sphere View (3D). Laniakea at the origin; radii are present-day comoving distances in billion light-years. */
+/* Universe ? Sphere View (3D). Laniakea at the origin; radii are present-day comoving distances in billion light-years. */
 (function () {
   "use strict";
 
@@ -1446,7 +1446,7 @@
         if ("undefined" != typeof THREE) return boot();
         if ("function" == typeof window.rmLoadScriptOnce) window.rmLoadScriptOnce(THREE_URL, boot);
       };
-      if ("function" == typeof window.rmEnsureBasemapData) window.rmEnsureBasemapData("Visible Universe", withThree);
+      if ("function" == typeof window.rmEnsureBasemapData) window.rmEnsureBasemapData("Universe", withThree);
       else withThree();
     } catch (e) {}
   }
@@ -1481,7 +1481,7 @@
       pillEl = document.createElement("div");
       pillEl.className = "rm-moon-mode rm-moon-projection-mode";
       pillEl.setAttribute("role", "tablist");
-      pillEl.setAttribute("aria-label", "Visible Universe view");
+      pillEl.setAttribute("aria-label", "Universe view");
       pillEl.innerHTML =
         '<button type="button" class="rm-moon-mode-btn is-active" data-view="map" title="Map View" aria-label="Map View">' +
         '<span class="rm-countries-mode-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M4.5 6.5l5-1.8 5 1.8 5-1.8v12.8l-5 1.8-5-1.8-5 1.8z"></path><path d="M9.5 4.7v12.8M14.5 6.5v12.8"></path></svg></span></button>' +
