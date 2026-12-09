@@ -35,8 +35,6 @@
       if (!button.disabled && (input || key === 'graticule')) {
         if (key === 'graticule') window.rmEarthGraticule.toggle();
         else input.click();
-        var mapsMenu = document.querySelector('.rm-maps-control');
-        if (mapKind() === 'earth' && innerWidth <= 790 && mapsMenu && mapsMenu.classList.contains('mm-control-layers-collapsed') && mapsMenu.__rmSetCollapsed) mapsMenu.__rmSetCollapsed(false);
       }
       sync();
     });
@@ -269,7 +267,7 @@
     if (group.parentNode !== root) root.appendChild(group);
     group.classList.remove('rm-lighting-icon-menu-row');
     var compact = innerWidth <= 790;
-    var mobileStyles = {display:'grid', 'grid-template-columns':'repeat(2, 28px)', width:'60px', 'min-width':'0', 'max-width':'none', gap:'0', padding:'1px', top:'auto', bottom:'32px', left:'8px', right:'auto'};
+    var mobileStyles = {display:'grid', 'grid-template-columns':'repeat(2, 28px)', width:'60px', 'min-width':'0', 'max-width':'none', gap:'0', padding:'1px', top:'auto', bottom:'47px', left:'8px', right:'auto', 'z-index':'1000'};
     Object.keys(mobileStyles).forEach(function (key) {
       if (compact) group.style.setProperty(key, mobileStyles[key], 'important');
       else group.style.removeProperty(key);
