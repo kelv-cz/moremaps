@@ -1,0 +1,21 @@
+name: Earth Moon performance audit
+on:
+  push:
+    branches: [audit/earth-moon-20261209]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [desktop, mobile]
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save playwright
+      - name: Browser audit
+        env:
+          AUDIT_MODE: ${{ matrix.mode }}
+        run: node .github/audit-earth-moon.cjs
