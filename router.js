@@ -286,90 +286,6 @@
       return true;
     };
   } catch (_e) {}
-  // Native flat and globe scenes do not always emit the map popup events.
-  // Synchronize from the actual detail panel, including lazily loaded scenes.
-  function rmInstallDetailTitleSync() {
-    var root = map && map.getContainer && map.getContainer();
-    if (!root || root.__rmDetailTitleSync) return;
-    root.__rmDetailTitleSync = true;
-    var queued = false, previous = null;
-    function sync() {
-      queued = false;
-      var route = parsePath(location.pathname);
-      var panels = root.querySelectorAll('.mm-popup,.rm-countries-globe-popup');
-      var selected = null, name = "";
-      for (var i = 0; i < panels.length; i++) {
-        var p = panels[i], wrap = p.querySelector('.pop-wrap[data-rm-type],.pop-wrap[data-rm-space]');
-        if (!wrap || !p.getClientRects().length || getComputedStyle(p).visibility === 'hidden') continue;
-        var heading = wrap.querySelector('.rm-pop-title,.pop-title,h1,h2,h3,h4');
-        var value = heading && heading.textContent.trim();
-        if (value) { selected = p; name = value; }
-      }
-      if (selected) {
-        var layer = route.key === "earth" ? "Earth" : (PATH_TO_BASEMAP[route.key] || getActiveBasemapName());
-        rmSetTitle(layer, name);
-      } else if (previous && !route.slug) {
-        rmSetTitleLayer(route.key === "earth" ? "Countries" : (PATH_TO_BASEMAP[route.key] || getActiveBasemapName()));
-      }
-      previous = selected;
-    }
-    function schedule() { if (!queued) { queued = true; requestAnimationFrame(sync); } }
-    new MutationObserver(schedule).observe(root, {childList:true,subtree:true,characterData:true});
-    map.on('popupopen popupclose baselayerchange',schedule);
-    window.addEventListener('popstate',schedule);
-    schedule();
-  }
-  var RM_SPACE_TITLE_KEYS = ["moon", "mars", "solar", "stars", "milkyway", "local-group", "laniakea", "universe"];
-  function rmSpacePopupProperties(value, depth) {
-    if (!value || typeof value !== "object" || depth > 4) return null;
-    if (value.properties && typeof value.properties === "object") return value.properties;
-    return rmSpacePopupProperties(value.feature, depth + 1) ||
-      rmSpacePopupProperties(value.__rmFeature, depth + 1) ||
-      rmSpacePopupProperties(value.__rmBody, depth + 1) ||
-      rmSpacePopupProperties(value.body, depth + 1);
-  }
-  function rmPatchSpaceTitleLayer(layer) {
-    if (!layer) return;
-    if (typeof layer._showFeaturePopup === "function" && !layer.__rmSpaceTitleSync) {
-      layer.__rmSpaceTitleSync = true;
-      var showPopup = layer._showFeaturePopup;
-      layer._showFeaturePopup = function () {
-        var result = showPopup.apply(this, arguments);
-        try {
-          if (!this._popup) return result;
-          var current = parsePath(location.pathname), key = current && current.key;
-          if (RM_SPACE_TITLE_KEYS.indexOf(key) === -1) return result;
-          var source = arguments[0] || this._activeFeature || this._selectedFeature || this._selectedBody;
-          var props = rmSpacePopupProperties(source, 0) || source;
-          var name = props && (props.name || props.title || props.ms_name);
-          if (name && window.rmSetSpaceFeatureTitle) window.rmSetSpaceFeatureTitle(key, name);
-        } catch (_titleError) {}
-        return result;
-      };
-    }
-    function patchClose(methodName, flagName) {
-      if (typeof layer[methodName] !== "function" || layer[flagName]) return;
-      layer[flagName] = true;
-      var closePopup = layer[methodName];
-      layer[methodName] = function () {
-        var hadPopup = !!this._popup;
-        var result = closePopup.apply(this, arguments);
-        if (hadPopup) {
-          try {
-            var current = parsePath(location.pathname);
-            if (current && RM_SPACE_TITLE_KEYS.indexOf(current.key) !== -1 && window.rmSetSpaceLayerTitle)
-              window.rmSetSpaceLayerTitle(current.key);
-          } catch (_titleCloseError) {}
-        }
-        return result;
-      };
-    }
-    patchClose("_closePopupToBase", "__rmSpaceTitleCloseBaseSync");
-    patchClose("_closePopupAndUrl", "__rmSpaceTitleCloseUrlSync");
-    if (typeof layer.eachLayer === "function") {
-      try { layer.eachLayer(rmPatchSpaceTitleLayer); } catch (_nestedLayerError) {}
-    }
-  }
   function parsePath(pathname) {
     var p = String(pathname || "/").replace(/\/+$/, "");
     if (!p) p = "/";
@@ -2201,9 +2117,6 @@
     }
   }
   if (typeof map !== "undefined" && map && map.on) {
-    rmInstallDetailTitleSync();
-    map.on("layeradd", function (e) { try { rmPatchSpaceTitleLayer(e && e.layer); } catch (_titleLayerError) {} });
-    try { map.eachLayer(rmPatchSpaceTitleLayer); } catch (_titleExistingError) {}
     map.whenReady(function () {
       applyUrlToState();
       ensureDefaultUrl();
