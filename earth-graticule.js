@@ -7,7 +7,7 @@
   const latitude = y => Math.atan(Math.sinh(y * radians)) / radians;
   const steps = [0.0001, 0.0002, 0.0005, 0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 15, 20, 30, 45, 90, 180];
   const czech = document.documentElement.lang === 'cs';
-  const parallels = [
+  const earthParallels = [
     [66.562, czech ? 'Severní polární kruh' : 'Arctic Circle'],
     [23.438, czech ? 'Obratník Raka' : 'Tropic of Cancer'],
     [0, czech ? 'Rovník' : 'Equator'],
@@ -15,6 +15,24 @@
     [-66.562, czech ? 'Jižní polární kruh' : 'Antarctic Circle']
   ];
   const meridian = czech ? 'Nultý poledník' : 'Prime Meridian';
+  const equator=earthParallels[2];
+  const bodies={
+    earth:{radius:6378.137,title:czech?'ROZMĚRY ZEMĚ':'EARTH DIMENSIONS',parallels:earthParallels},
+    moon:{radius:1738.1,title:czech?'ROZMĚRY MĚSÍCE':'MOON DIMENSIONS',parallels:[equator]},
+    mars:{radius:3396.2,title:czech?'ROZMĚRY MARSU':'MARS DIMENSIONS',parallels:[
+      [64.81,czech?'Severní polární kruh':'North Polar Circle'],
+      [25.19,czech?'Severní obratník':'Northern Tropic'],equator,
+      [-25.19,czech?'Jižní obratník':'Southern Tropic'],
+      [-64.81,czech?'Jižní polární kruh':'South Polar Circle']]}
+  };
+  function bodyKind(){
+    const path=location.pathname.replace(/^\/cz(?=\/|$)/,'');
+    if(/^\/moon(?:\/|$)/.test(path))return 'moon';
+    if(/^\/mars(?:\/|$)/.test(path))return 'mars';
+    if(/^\/(earth|countries|eez|flags|coats)(?:\/|$)/.test(path)||path==='/')return 'earth';
+    return null;
+  }
+  function globeMode(kind){return kind==='earth'?window.rmEarthGlobeOptions?.isGlobe():new URLSearchParams(location.search).get('g')==='1';}
   let lastSearch;
   let enabled = false;
 
@@ -26,18 +44,19 @@
     return enabled;
   }
 
-  function currentGlobe() {
-    if (!window.rmEarthGlobeOptions?.isGlobe()) return null;
-    const map = window.map;
-    return [window.layer_countries_globe, window.layer_eez_globe, window.layer_earth_globe]
-      .find(g => g && map?.hasLayer(g) && g._container && g._camera && g._group) || null;
+  function currentGlobe(){
+    const kind=bodyKind(),map=window.map;
+    if(!kind||!map||!globeMode(kind))return null;
+    const candidates=kind==='earth'?[window.layer_countries_globe,window.layer_eez_globe,window.layer_earth_globe]:[window['layer_'+kind+'_globe']];
+    return candidates.find(g=>g&&map.hasLayer(g)&&g._container&&g._camera&&g._group)||null;
   }
-
-  function available() {
-    const map = window.map;
-    return !!currentGlobe() || !!(map && window.layer_earth_2d && map.hasLayer(window.layer_earth_2d) &&
-      !window.rmEarthGlobeOptions?.isGlobe());
+  function currentFlat(){
+    const kind=bodyKind(),map=window.map;
+    if(!kind||!map||globeMode(kind))return null;
+    const scene=window['layer_'+kind+'_2d'];
+    return scene&&map.hasLayer(scene)&&scene._container&&scene._flatCenter&&typeof scene._ppu==='function'?scene:null;
   }
+  function available(){return !!(currentGlobe()||currentFlat());}
 
   function toggle() {
     const on = !active();
@@ -55,8 +74,9 @@
   }
 
   function draw(scene) {
+    const kind=bodyKind(),body=bodies[kind],parallels=body?.parallels||earthParallels;
     let canvas = scene._graticuleCanvas;
-    if (!active() || window.rmEarthGlobeOptions?.isGlobe()) {
+    if (!active() || !body || globeMode(kind)) {
       if (canvas) canvas.style.display = "none";
       return;
     }
@@ -72,7 +92,7 @@
     if (!w || !h || !p) return;
     const {x: lng, z: centerY} = scene._flatCenter;
     const ratio = Math.min(window.devicePixelRatio || 1, 2);
-    const key = [w, h, p, lng, centerY, ratio, scene._earthBase].join('|');
+    const key = [w, h, p, lng, centerY, ratio, scene._earthBase,kind].join('|');
     if (canvas._drawKey === key) return;
     canvas._drawKey = key;
     canvas.width = Math.round(w * ratio);
@@ -92,7 +112,7 @@
     const step = steps.find(value => value * p >= (w < 600 ? 62 : 70)) || 180;
     const labelY = Math.max(w < 600 ? 120 : 68, top + 13);
     const labelX = Math.min(w - 26, xMax - 30);
-    const dark = ['blank', 'photo', 'dark', 'night', 'rail'].includes(scene._earthBase);
+    const dark = kind!=='earth'||['blank', 'photo', 'dark', 'night', 'rail'].includes(scene._earthBase);
     const ink = dark ? '#e5f5ff' : '#173951';
     const halo = dark ? '#071a2b' : '#fff';
     const major = dark ? '#bceaff' : '#11577a';
@@ -101,8 +121,13 @@
       ctx.beginPath();
       ctx.moveTo(x1, y1);
       ctx.lineTo(x2, y2);
+      if(kind!=='earth'){
+        ctx.setLineDash(dashed?[7,5]:[]);
+        ctx.strokeStyle='#101d28';ctx.globalAlpha=special?.8:.55;ctx.lineWidth=special?3:2;
+        ctx.stroke();
+      }
       ctx.strokeStyle = special ? major : ink;
-      ctx.globalAlpha = special ? 0.85 : 0.29;
+      ctx.globalAlpha = special ? 0.85 : kind==='earth'?0.29:.60;
       ctx.lineWidth = special ? 1.4 : 1;
       ctx.setLineDash(dashed ? [7, 5] : []);
       ctx.stroke();
@@ -166,6 +191,7 @@
   let earthFacts = null;
 
   function drawGlobe(layer) {
+    const kind=bodyKind(),parallels=bodies[kind].parallels;
     if (globeOwner !== layer || !globeCanvas || !globeCanvas.isConnected) {
       globeCanvas?.remove();
       globeOwner = layer;
@@ -193,7 +219,7 @@
     const cam = group.worldToLocal(camera.getWorldPosition(new THREE.Vector3()));
     const distance = cam.length();
     // _emptyBaseVisible controls country overlays, not the basemap brightness.
-    const dark = ['blank','photo','dark','night','rail'].includes(layer._baseKey);
+    const dark = kind!=='earth'||['blank','photo','dark','night','rail'].includes(layer._baseKey);
     const colors = dark ? {
       minor:'#d0e8f4', major:'#b8e3f7', equator:'#91e7ff', prime:'#91e7ff',
       special:'#b9e8ff', text:'#eaf8ff', plate:'rgba(7,26,43,.86)', edge:'rgba(165,218,244,.48)',
@@ -316,7 +342,7 @@
     }
     label(czech?'Severní pól':'North Pole',north,colors.text);
     label(czech?'Jižní pól':'South Pole',south,colors.text);
-    const ordered=[parallels[2],parallels[1],parallels[3],parallels[0],parallels[4]];
+    const ordered=parallels.slice().sort((a,b)=>Math.abs(a[0])-Math.abs(b[0]));
     for(const [lat,name] of ordered){
       const text=name+' · '+degrees(lat,'N','S',2);
       for(const offset of [-23,23,-8,8,0,-38,38]){
@@ -382,17 +408,22 @@
 
   function syncEarthFacts(layer) {
     if (!layer) { earthFacts?.remove(); earthFacts=null; return; }
-    if (!earthFacts || !earthFacts.isConnected || earthFacts.parentNode!==layer._container) {
+    const kind=bodyKind(),body=bodies[kind];
+    if(!body)return;
+    if (!earthFacts || !earthFacts.isConnected || earthFacts.parentNode!==layer._container || earthFacts.dataset.body!==kind) {
       earthFacts?.remove();
       earthFacts=document.createElement('aside');
       earthFacts.className='rm-earth-graticule-facts';
-      earthFacts.setAttribute('aria-label',czech?'Rozměry Země':'Earth dimensions');
+      earthFacts.dataset.body=kind;
+      earthFacts.setAttribute('aria-label',body.title);
       earthFacts.style.cssText='position:absolute;right:12px;bottom:68px;z-index:2;pointer-events:none;box-sizing:border-box;width:190px;padding:10px 12px;color:#e5f1f8;background:rgba(9,29,44,.89);border:1px solid rgba(161,208,233,.34);border-radius:8px;font:11px/1.45 system-ui,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.14)';
       const title=document.createElement('div');
-      title.textContent=czech?'ROZMĚRY ZEMĚ':'EARTH DIMENSIONS';
+      title.textContent=body.title;
       title.style.cssText='font-size:10px;font-weight:650;letter-spacing:1.2px;color:#a8d7e9;margin-bottom:6px';
       earthFacts.appendChild(title);
-      const rows=czech?[['Rovníkový poloměr','6 378 km'],['Rovníkový průměr','12 756 km'],['Obvod rovníku','40 075 km']]:[['Equatorial radius','6,378 km'],['Equatorial diameter','12,756 km'],['Equator length','40,075 km']];
+      const format=n=>Math.round(n).toLocaleString(czech?'cs-CZ':'en-US')+' km';
+      const names=czech?['Rovníkový poloměr','Rovníkový průměr','Obvod rovníku']:['Equatorial radius','Equatorial diameter','Equator length'];
+      const rows=names.map((name,i)=>[name,format([body.radius,2*body.radius,2*Math.PI*body.radius][i])]);
       for(const [name,value] of rows){
         const row=document.createElement('div');
         row.style.cssText='display:flex;justify-content:space-between;align-items:baseline;gap:7px;white-space:nowrap;margin-top:3px';
@@ -414,9 +445,18 @@
     earthFacts.hidden=hidden;
   }
 
-  function syncGlobe() {
-    const layer = active() ? currentGlobe() : null;
-    syncEarthFacts(layer);
+  let lastPlanetFlat=null;
+  function syncGlobe(){
+    const kind=bodyKind(),on=active();
+    const layer=on?currentGlobe():null;
+    const flat=on&&(kind==='moon'||kind==='mars')?currentFlat():null;
+    if(lastPlanetFlat&&lastPlanetFlat!==flat){
+      lastPlanetFlat._graticuleCanvas?.remove();
+      lastPlanetFlat._graticuleCanvas=null;
+    }
+    lastPlanetFlat=flat;
+    if(flat)draw(flat);
+    syncEarthFacts(layer||flat);
     if (!layer) {
       if (globeCanvas) globeCanvas.remove();
       globeCanvas=null;globeOwner=null;globeKey='';

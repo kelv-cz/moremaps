@@ -26,13 +26,16 @@ function rmMergeEarthLayerIds(current, owned, selected) {
   // meaning, so recover type-mode links with the default country selection.
   if (/^\/(moon|mars)(?:\/|$)/.test(location.pathname)) {
     var typeParams = new URLSearchParams(location.search || '');
-    if (typeParams.get('m') === 'missions') typeParams.delete('v');
+    if (typeParams.get('m') === 'missions') {
+      if ((typeParams.get('v')||'').split('-').includes('53')) typeParams.set('v','53');
+      else typeParams.delete('v');
+    }
     typeParams.set('m', 'flags');
     history.replaceState(history.state, '', location.pathname + '?' + typeParams.toString() + location.hash);
   }
   // Preserve the visitor's Moon selection before other controls initialize.
   var moonEntrySelection = /^\/moon(?:\/|$)/.test(location.pathname)
-    ? { ids: new URLSearchParams(location.search || "").get("v") || "", applied: false }
+    ? { ids: (new URLSearchParams(location.search || "").get("v") || "").split("-").filter(function(id){return id !== "53";}).join("-"), applied: false }
     : null;
   // Recover empty startup links produced by the former Earth -> Moon bug.
   // All can still be switched off during the current visit.
@@ -3410,7 +3413,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
                           var e = new URLSearchParams(location.search || ""),
                             t = moonEntrySelection && !moonEntrySelection.applied
                               ? moonEntrySelection.ids
-                              : u("moon") ? String(e.get("v") || "") : "";
+                              : u("moon") ? String(e.get("v") || "").split("-").filter(function(id){return id !== "53";}).join("-") : "";
                           if (!t) {
                             // No URL selection means All, including a fresh anonymous visit.
                             for (var a = [], n = 0; n < h.length; n++) {
@@ -3508,7 +3511,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
                           })
                           .filter(Boolean)
                           .join("-");
-                      r.set("v", a || "0");
+                      r.set("v", (a || "0") + (String(r.get("v") || "").split("-").includes("53") ? "-53" : ""));
                       var n = e(r);
                       history.replaceState(null, "", location.pathname + (n ? "?" + n : "") + (location.hash || ""));
                     } catch (e) {}
@@ -4452,7 +4455,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
                     var r = (function () {
                         try {
                           var e = new URLSearchParams(location.search || ""),
-                            t = u("mars") ? String(e.get("v") || "") : "";
+                            t = u("mars") ? String(e.get("v") || "").split("-").filter(function(id){return id !== "53";}).join("-") : "";
                           if (!t) {
                             // Match Moon: a fresh Mars visit starts with all countries enabled.
                             for (var a = [], n = 0; n < h.length; n++) {
@@ -4554,7 +4557,8 @@ function rmMergeEarthLayerIds(current, owned, selected) {
                           })
                           .filter(Boolean)
                           .join("-");
-                      a ? r.set("v", a) : r.delete("v");
+                      if (String(r.get("v") || "").split("-").includes("53")) r.set("v", (a || "0") + "-53");
+                      else a ? r.set("v", a) : r.delete("v");
                       var n = e(r);
                       history.replaceState(null, "", location.pathname + (n ? "?" + n : "") + (location.hash || ""));
                     } catch (e) {}

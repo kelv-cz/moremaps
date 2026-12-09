@@ -383,6 +383,16 @@
             target.search = url.search;
           }
         }
+        // Preserve the grid across planetary projections, independent of filters.
+        if (modeSwitch && before && (before.key==="moon"||before.key==="mars")) {
+          var sourceGrid=String(new URLSearchParams(location.search).get("v")||"").split("-").includes("53");
+          var planetQuery=new URLSearchParams(url.search);
+          var planetIds=String(planetQuery.get("v")||"").split("-").filter(function(id){return id&&id!=="53";});
+          if(sourceGrid)planetIds.push("53");
+          if(planetIds.length)planetQuery.set("v",planetIds.join("-"));else planetQuery.delete("v");
+          url.search=planetQuery.toString();
+          target.search=url.search;
+        }
         pendingViewRestore = { id: target.id, key: target.key, search: url.search, until: Date.now() + 5000 };
         arguments[2] = url.pathname + url.search + url.hash;
         var result = original.apply(this, arguments);
