@@ -1,0 +1,83 @@
+name: Mobile popup order regression
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/mobile-popup-order.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        map: [earth, moon, mars, solar, stars, milkyway, local-group, laniakea, universe]
+    steps:
+      - name: Install browser driver
+        run: npm install --no-save playwright
+      - name: Verify live mobile 2D and 3D popups
+        env:
+          MAP_NAME: ${{ matrix.map }}
+        run: |
+          node <<'NODE'
+          const {chromium}=require('playwright');
+          const assert=require('node:assert/strict');
+          (async()=>{
+            const browser=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox','--enable-unsafe-swiftshader','--use-angle=swiftshader','--disable-dev-shm-usage']});
+            const route=process.env.MAP_NAME,key=route==='local-group'?'localgroup':route;
+            let failures=[];
+            for(const mode of ['2d','3d']){
+              const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});
+              try{
+                const query=route==='earth'?(mode==='3d'?'v=1-3-33-37':'v=3-33-37'):['moon','mars'].includes(route)?(mode==='3d'?'g=1':'g=0'):(mode==='3d'?'v=2':'v=1');
+                await page.goto('https://www.moremaps.org/'+route+'?'+query,{waitUntil:'domcontentloaded',timeout:60000});
+                await page.waitForFunction(()=>typeof window.rmUniversalPopupHtml==='function'&&window.rmUniversalPopupHtml.toString().includes('rm-pop-unified'),null,{timeout:60000});
+                const layer=mode==='2d'?'layer_'+key+'_2d':key==='earth'?'layer_countries_globe':['moon','mars'].includes(key)?'layer_'+key+'_globe':'layer_'+key+'_3d';
+                await page.waitForFunction(name=>window[name]&&window[name]._container&&window.map&&map.hasLayer(window[name]),layer,{timeout:90000});
+                const feature=await page.evaluate(({layer,key,mode})=>{
+                  const s=window[layer];
+                  const getProps=f=>f?.feature?.properties||f?.properties||{};
+                  const isCandidate=f=>{const p=getProps(f);return !!((p.desc||p.description||p.s_desc)&&(p.img||p.image||p.photo||key==='earth'));};
+                  let list=[];
+                  if(key==='earth')list=s._sourceData?.features||window.json_countries?.features||[];
+                  else if(key==='solar'&&mode==='3d')list=s._bodies||[];
+                  else{
+                    try{list=s._features?.()||[];}catch{}
+                    if(!list.length)list=(s._markers||[]).map(m=>m.__rmFeature||m.__rmBody).filter(Boolean);
+                    if(!list.length)list=window['json_'+key]?.features||[];
+                  }
+                  let f=list.find(isCandidate);
+                  if(!f&&key==='solar')f=list.find(x=>getProps(x).name==='Earth')||list.find(x=>getProps(x).name==='Sun');
+                  if(!f)throw Error('No real feature with description and image; candidates='+list.length);
+                  if(key==='earth'){
+                    if(mode==='2d')s.openFeature(f,'countries');
+                    else s._openFeaturePopup(f);
+                  }else s._showFeaturePopup(f,0,0);
+                  return getProps(f).name||getProps(f).id;
+                },{layer,key,mode});
+                const popup=page.locator('.rm-mobile-detail-sheet .rm-pop-unified').last();
+                await popup.waitFor({state:'visible',timeout:30000});
+                const toggle=page.locator('.rm-mobile-detail-sheet .rm-mobile-sheet-toggle').last();
+                if(await toggle.count())await toggle.click({force:true});
+                const result=await popup.evaluate(main=>{
+                  const head=main.parentElement.querySelector('.rm-pop-head');
+                  const desc=main.querySelector(':scope > .rm-pop-description-block');
+                  const media=main.querySelector(':scope > .rm-pop-col-media');
+                  const facts=main.querySelector(':scope > .rm-pop-col-text');
+                  const img=media?.querySelector('img');
+                  const rect=e=>e?e.getBoundingClientRect().toJSON():null;
+                  return {title:head?.textContent,description:desc?.textContent,children:[...main.children].map(x=>x.className),head:rect(head),desc:rect(desc),img:rect(img),facts:rect(facts),imageSrc:img?.getAttribute('src'),width:img?.getBoundingClientRect().width,viewport:innerWidth};
+                });
+                assert(result.title&&result.description&&result.imageSrc,JSON.stringify(result));
+                assert(result.head.bottom<=result.desc.top+2 && result.desc.bottom<=result.img.top+2 && (!result.facts||result.img.bottom<=result.facts.top+2),JSON.stringify(result));
+                assert(result.width>0&&result.width<=301,JSON.stringify(result));
+                console.log('PASS',route,mode,feature,JSON.stringify(result.children),result.width);
+              }catch(e){failures.push(mode+': '+e.message);console.error('FAIL',route,mode,e.message);}
+              finally{await page.close();}
+            }
+            await browser.close();
+            if(failures.length)throw Error(failures.join('\n'));
+          })().catch(e=>{console.error(e);process.exit(1)});
+          NODE
