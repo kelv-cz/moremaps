@@ -2326,7 +2326,9 @@ window.rmBuildAstroObjectPopupData = function (props, schema) {
   }
 
   var facts = cards.length ? cards.join("") : "";
-  result.desc = String(result.desc == null ? "" : result.desc) + inlineImage(result.img != null ? result.img : props.img) + missionFacts.join("") + facts;
+  result.desc = String(result.desc == null ? "" : result.desc);
+  result.__rm_facts_html = (result.__rm_facts_html || '') + missionFacts.join('') + facts;
+  result.__rm_media_html = inlineImage(result.img != null ? result.img : props.img);
   result.img = void 0;
   if (isMissionMap) {
     result.__rm_desc_full = result.desc;
@@ -2584,7 +2586,7 @@ function rmSpacePopupSchema(r, t) {
     })(r, t);
     if (m) {
       var u = null != e.desc ? String(e.desc) : "";
-          ((u = u.replace(/^(?:\s*<p>[^<]*(?:Distance|Size|Mass):[\s\S]*?<\/p>\s*)+/i, "")), (e.desc = u + m));
+          ((u = u.replace(/^(?:\s*<p>[^<]*(?:Distance|Size|Mass):[\s\S]*?<\/p>\s*)+/i, "")), (e.desc = u), (e.__rm_facts_html = m));
     }
   } catch (r) {}
   try {
@@ -3219,14 +3221,16 @@ function rmLocalGroupRefreshLabels() {
     null != r.desc && "" !== String(r.desc).trim() && (i += String(r.desc)));
   var description = String(r.desc == null ? "" : r.desc), descriptionAt = description ? i.lastIndexOf(description) : -1;
   if (descriptionAt >= 0 && descriptionAt + description.length === i.length) i = i.slice(0, descriptionAt);
-  i = inlineImage(r) + rmSpaceDescriptionWithWiki(description, r, isCzech) + i + galaxyFacts(r);
+  var descriptionHtml = rmSpaceDescriptionWithWiki(description, r, isCzech), factsHtml = i + galaxyFacts(r);
   var s = {
     name: null != r.name ? String(r.name) : "",
     id: null != r.id ? r.id : void 0,
     seq: null != r.seq ? r.seq : void 0,
     img: void 0,
     __rm_space: "localgroup",
-    desc: i,
+    desc: descriptionHtml,
+    __rm_media_html: inlineImage(r),
+    __rm_facts_html: factsHtml,
   };
   try {
     if (null != s.img) {
@@ -3673,17 +3677,19 @@ function rmBallsPopupHtmlByName(r, t) {
     null != r.desc && "" !== String(r.desc).trim() && (i += String(r.desc)));
   var description = String(r.desc == null ? "" : r.desc), descriptionAt = description ? i.lastIndexOf(description) : -1;
   if (descriptionAt >= 0 && descriptionAt + description.length === i.length) i = i.slice(0, descriptionAt);
-  i = inlineImage(r) + rmSpaceDescriptionWithWiki(description, r, isCzech) + i;
+  var descriptionHtml = rmSpaceDescriptionWithWiki(description, r, isCzech), factsHtml = i;
   var c = {
     name: null != r.name ? String(r.name) : "",
     id: null != r.id ? r.id : void 0,
     seq: null != r.seq ? r.seq : void 0,
     img: void 0,
     __rm_space: "laniakea",
-    desc: i,
+    desc: descriptionHtml,
+    __rm_media_html: inlineImage(r),
+    __rm_facts_html: factsHtml,
   };
   try {
-    c.__rm_desc_full = i;
+    c.__rm_desc_full = descriptionHtml;
   } catch (r) {}
   return c;
 }),
@@ -3719,12 +3725,11 @@ function rmBallsPopupHtmlByName(r, t) {
       type = universeTypes[type.toLowerCase()] || type;
     }
     desc = rmSpaceDescriptionWithWiki(desc, r, isCzechUniverse);
-    var html = universeImage(r) + '<div class="pop-desc">' + desc;
+    var html = '';
     if (distance) html += '<p>' + (isCzechUniverse ? "Vzdálenost: " : "Distance: ") + distance + '</p>';
     if (type) html += '<p>' + (isCzechUniverse ? "Typ: " : "Type: ") + universeEsc(type) + '</p>';
-    html += '</div>';
-    var compact = { name: String(r.name == null ? "" : r.name), id: r.id, seq: r.seq, img: void 0, __rm_space: "universe", desc: html };
-    compact.__rm_desc_full = html;
+    var compact = { name: String(r.name == null ? "" : r.name), id: r.id, seq: r.seq, img: void 0, __rm_space: "universe", desc: desc, __rm_media_html: universeImage(r), __rm_facts_html: html };
+    compact.__rm_desc_full = desc;
     return compact;
   }),
   (window.rmInit_laniakea = function () {
