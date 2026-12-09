@@ -3171,6 +3171,9 @@ function rmInit_countries_globe() {
           var slug = "";
           var routeKey = this._isEez ? "eez" : "countries";
           try {
+            if (typeof window.rmSetSpaceFeatureTitle === "function") window.rmSetSpaceFeatureTitle("earth", p.name || p.title || "");
+          } catch (_eTitle) {}
+          try {
             if (typeof window.rmSlugForFeature === "function")
               slug = String(window.rmSlugForFeature(routeKey, p) || "");
           } catch (_eSlug0) {}
@@ -4074,7 +4077,7 @@ function rmInit_countries_globe() {
           var qs = typeof rmQsWithLb === "function" ? rmQsWithLb(sp) : sp.toString();
           history.pushState(null, "", "/earth" + (qs ? "?" + qs : "") + (location.hash || ""));
           try {
-            if (typeof rmSetTitleLayer === "function") rmSetTitleLayer("Countries");
+            if (typeof rmSetTitleLayer === "function") rmSetTitleLayer(this._isEez ? "Territories" : "Countries");
           } catch (_eTitle) {}
         } catch (_eUrl) {}
       },
