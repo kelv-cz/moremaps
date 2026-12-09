@@ -392,17 +392,27 @@
             }
           }
         }
+        // Precalculate the separable warp terms (same arithmetic and seed).
+        // Avoid millions of repeated nested sine evaluations at first entry.
+        var coord=new Float64Array(grid),sin29=new Float64Array(grid),sin28=new Float64Array(grid),sin30=new Float64Array(grid),grainY=new Float64Array(grid),grainZ=new Float64Array(grid);
+        var warpX=new Float64Array(grid*grid),warpY=new Float64Array(grid*grid),warpZ=new Float64Array(grid*grid);
+        for(var a=0;a<grid;a++){var c0=coord[a]=((a+.5)/grid*2-1)*radius;sin29[a]=Math.sin(c0*.29);sin28[a]=Math.sin(c0*.28);sin30[a]=Math.sin(c0*.3);grainY[a]=Math.sin(c0*.23);grainZ[a]=Math.sin(c0*.27);}
+        for(var a=0;a<grid;a++)for(var b=0;b<grid;b++){
+          warpX[a*grid+b]=2.1*Math.sin(coord[a]*.15+Math.sin(coord[b]*.1));
+          warpY[a*grid+b]=2.1*Math.sin(coord[a]*.145+Math.sin(coord[b]*.105));
+          warpZ[a*grid+b]=2.1*Math.sin(coord[a]*.155+Math.sin(coord[b]*.095));
+        }
         var index = 0;
         for (var gz = 0; gz < grid; gz++) {
-          var z = ((gz + 0.5) / grid * 2 - 1) * radius;
+          var z=coord[gz];
           for (var gy = 0; gy < grid; gy++) {
-            var y = ((gy + 0.5) / grid * 2 - 1) * radius;
+            var y=coord[gy],xWarp=warpX[gy*grid+gz];
             for (var gx = 0; gx < grid; gx++, index++) {
-              var x = ((gx + 0.5) / grid * 2 - 1) * radius;
+              var x=coord[gx];
               if (x * x + y * y + z * z > radius * radius) continue;
-              var wx = x + 2.1 * Math.sin(y * 0.15 + Math.sin(z * 0.1)) + Math.sin(z * 0.29);
-              var wy = y + 2.1 * Math.sin(z * 0.145 + Math.sin(x * 0.105)) + Math.sin(x * 0.28);
-              var wz = z + 2.1 * Math.sin(x * 0.155 + Math.sin(y * 0.095)) + Math.sin(y * 0.3);
+              var wx=x+xWarp+sin29[gz];
+              var wy=y+warpY[gz*grid+gx]+sin28[gx];
+              var wz=z+warpZ[gx*grid+gy]+sin30[gy];
               var baseX = Math.floor(wx / cellSize), baseY = Math.floor(wy / cellSize), baseZ = Math.floor(wz / cellSize);
               var d1 = 1e9, d2 = 1e9, d3 = 1e9, d4 = 1e9;
               for (var oz = -1; oz <= 1; oz++) {
@@ -429,7 +439,7 @@
               var wall = Math.exp(-(gap12 * gap12) / 0.22);
               var filament = Math.exp(-(gap12 * gap12 + gap23 * gap23) / 0.22);
               var node = Math.exp(-(gap12 * gap12 + gap23 * gap23 + gap34 * gap34) / 0.26);
-              var grain = 0.72 + 0.28 * (0.5 + 0.5 * Math.sin(x * 0.39 + Math.sin(y * 0.23) + Math.sin(z * 0.27)));
+              var grain = 0.72 + 0.28 * (0.5 + 0.5 * Math.sin(x * 0.39 + grainY[gy] + grainZ[gz]));
               var vi = index * 4;
               voxels[vi] = Math.round(255 * wall * grain);
               voxels[vi + 1] = Math.round(255 * filament * grain);
@@ -872,6 +882,7 @@
       try {
         if (this._measureLine) {
           this._group.remove(this._measureLine);
+          if(!this._flat)window.rmDisposeAstroObject?.(this._measureLine);
           this._measureLine = null;
         }
         if (this._measurePts.length < 2) return;
@@ -892,6 +903,7 @@
         this._measurePts = [];
         if (this._measureLine) {
           this._group && this._group.remove(this._measureLine);
+          if(!this._flat)window.rmDisposeAstroObject?.(this._measureLine);
           this._measureLine = null;
         }
         for (var i = 0; i < (this._measureLabels || []).length; i++)
