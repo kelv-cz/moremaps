@@ -5098,6 +5098,20 @@ window.rmOpenAstroDetail=function(space,id){
     while (center < -180) center += 360;
     return [center - span / 2, center + span / 2];
   }
+  // Mobile zoom-to-fit uses the visible map rectangle above the bottom sheet.
+  window.rmMobileFitArea = function(container, panel) {
+    if (!container || !panel || !window.matchMedia('(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px)').matches) return null;
+    if (!panel.classList.contains('rm-mobile-detail-sheet')) return null;
+    var cr=container.getBoundingClientRect(), pr=panel.getBoundingClientRect();
+    var toolbar=document.querySelector('.mm-top.mm-left > .rm-maps-control');
+    var tr=toolbar&&toolbar.getBoundingClientRect();
+    var top=Math.max(0, tr&&tr.height ? tr.bottom-cr.top+8 : 54);
+    var edge=Math.min(cr.height, Math.max(top+1, cr.height-pr.height));
+    var bottom=edge-10;
+    if(bottom<=top) bottom=edge;
+    var w=Math.max(1,cr.width-24), h=Math.max(1,bottom-top);
+    return {left:12,top:top,right:12,bottom:cr.height-bottom,width:w,height:h,cx:cr.width/2,cy:top+h/2};
+  };
   function fitLeaflet(feature, root, scene, popup, type) {
     var geometry = geometryOf(feature), point = pointOf(feature), points = geometry && pointsFor(geometry), map = window.map || popup && popup._source && popup._source._map;
     if (point) {
@@ -5112,7 +5126,8 @@ window.rmOpenAstroDetail=function(space,id){
           else if (prPoint.height && prPoint.bottom >= crPoint.bottom - 8 && prPoint.top > crPoint.top + crPoint.height * .35) bottomPoint += Math.min(crPoint.height * .65, crPoint.bottom - prPoint.top + 18);
           pointZoom = Math.max(0, Math.min(scene.options && isFinite(scene.options.maxZoom) ? scene.options.maxZoom : 20, pointZoom));
           scene._flatZoom = pointZoom;
-          var ppuPoint = 256 * Math.pow(2, pointZoom) / 360 / (scene._K || 1), cxPoint = leftPoint + (crPoint.width - leftPoint - rightPoint) / 2, cyPoint = topPoint + (crPoint.height - topPoint - bottomPoint) / 2;
+          var mobilePoint=window.rmMobileFitArea(scene._container,root); if(mobilePoint){leftPoint=mobilePoint.left;topPoint=mobilePoint.top;rightPoint=mobilePoint.right;bottomPoint=mobilePoint.bottom;}
+          var ppuPoint = mobilePoint ? scene._ppu() : 256 * Math.pow(2, pointZoom) / 360 / (scene._K || 1), cxPoint = leftPoint + (crPoint.width - leftPoint - rightPoint) / 2, cyPoint = topPoint + (crPoint.height - topPoint - bottomPoint) / 2;
           var mercPoint = Math.log(Math.tan(Math.PI / 4 + Math.max(-85.051128, Math.min(85.051128, lat)) * Math.PI / 360)) * 180 / Math.PI;
           scene._flatCenter.x = lon - (cxPoint - crPoint.width / 2) / ppuPoint;
           scene._flatCenter.z = -mercPoint - (cyPoint - crPoint.height / 2) / ppuPoint;
@@ -5143,13 +5158,20 @@ window.rmOpenAstroDetail=function(space,id){
         var left = 18, top = 58, right = 18, bottom = 24;
         if (pr.width && pr.right >= cr.right - 8 && pr.left > cr.left + cr.width * .45) right += Math.min(cr.width * .55, cr.right - pr.left + 18);
         else if (pr.height && pr.bottom >= cr.bottom - 8 && pr.top > cr.top + cr.height * .35) bottom += Math.min(cr.height * .65, cr.bottom - pr.top + 18);
-        var usableW = Math.max(40, cr.width - left - right), usableH = Math.max(40, cr.height - top - bottom);
+        var mobileArea=window.rmMobileFitArea(container,root);
+        if(mobileArea){left=mobileArea.left;top=mobileArea.top;right=mobileArea.right;bottom=mobileArea.bottom;}
+        var usableW = mobileArea ? mobileArea.width : Math.max(40, cr.width - left - right), usableH = mobileArea ? mobileArea.height : Math.max(40, cr.height - top - bottom);
         var spanX = Math.max(.0001, lonBounds[1] - lonBounds[0]), spanY = Math.max(.0001, maxY - minY);
         var ppu = Math.min(usableW / spanX, usableH / spanY);
         var zoom = Math.floor(Math.log(ppu * 360 * (scene._K || 1) / 256) / Math.LN2 + 1e-9);
         zoom = Math.max(scene.options && isFinite(scene.options.minZoom) ? scene.options.minZoom : 0, Math.min(scene.options && isFinite(scene.options.maxZoom) ? scene.options.maxZoom : 20, zoom));
         ppu = 256 * Math.pow(2, zoom) / 360 / (scene._K || 1);
-        var usableCx = left + usableW / 2, usableCy = top + usableH / 2;
+        if(mobileArea){
+          zoom=Math.floor(scene._flatZoom+Math.log2(Math.min(usableW/spanX,usableH/spanY)/scene._ppu())+1e-9);
+          zoom=Math.max(isFinite(scene._flatMinZoom)?scene._flatMinZoom:0,Math.min(isFinite(scene._flatMaxZoom)?scene._flatMaxZoom:20,zoom));
+          scene._flatZoom=zoom; ppu=scene._ppu();
+        }
+        var usableCx = mobileArea ? mobileArea.cx : left + usableW / 2, usableCy = mobileArea ? mobileArea.cy : top + usableH / 2;
         scene._flatZoom = zoom;
         scene._flatCenter.x = (lonBounds[0] + lonBounds[1]) / 2 - (usableCx - cr.width / 2) / ppu;
         scene._flatCenter.z = (minY + maxY) / 2 - (usableCy - cr.height / 2) / ppu;
@@ -5176,7 +5198,7 @@ window.rmOpenAstroDetail=function(space,id){
   }
   function fitFlatSpaceFeature(feature, root, scene) {
     if (!feature || !scene || !scene._container || !scene._flatCenter || typeof scene._flatP3 !== "function" || typeof scene._ppu !== "function") return false;
-    var mobileToggle = window.innerWidth <= 790 && root.classList.contains("rm-mobile-detail-sheet-expanded") && root.querySelector(".rm-mobile-sheet-toggle");
+    var mobileToggle = root.classList.contains("rm-mobile-detail-sheet-expanded") && root.querySelector(".rm-mobile-sheet-toggle");
     if (mobileToggle) { mobileToggle.click(); requestAnimationFrame(function () { fitFlatSpaceFeature(feature, root, scene); }); return true; }
     try {
       var p = scene._flatP3(feature), x = Number(p && p[0]), y = -Number(p && p[1]);
@@ -5191,7 +5213,9 @@ window.rmOpenAstroDetail=function(space,id){
       var left = 18, top = 58, right = 18, bottom = 24;
       if (pr.width && pr.right >= cr.right - 8 && pr.left > cr.left + cr.width * .45) right += Math.min(cr.width * .55, cr.right - pr.left + 18);
       else if (pr.height && pr.bottom >= cr.bottom - 8 && pr.top > cr.top + cr.height * .35) bottom += Math.min(cr.height * .65, cr.bottom - pr.top + 18);
-      var usableW = Math.max(40, cr.width - left - right), usableH = Math.max(40, cr.height - top - bottom);
+      var mobileArea=window.rmMobileFitArea(container,root);
+      if(mobileArea){left=mobileArea.left;top=mobileArea.top;right=mobileArea.right;bottom=mobileArea.bottom;}
+      var usableW = mobileArea ? mobileArea.width : Math.max(40, cr.width - left - right), usableH = mobileArea ? mobileArea.height : Math.max(40, cr.height - top - bottom);
       if (key === "universe" && feature.properties && feature.properties.type === "cosmic-microwave-background") {
         var cmbDiameterAtZoom0 = 256 * (2 * 85.523117 / 382.67);
         var cmbTargetDiameter = Math.max(40, Math.min(usableW, usableH) * .84);
@@ -5209,7 +5233,7 @@ window.rmOpenAstroDetail=function(space,id){
       var minZoom = isFinite(scene._flatMinZoom) ? Number(scene._flatMinZoom) : (key === "laniakea" ? -3 : 1);
       var maxZoom = isFinite(scene._flatMaxZoom) ? Number(scene._flatMaxZoom) : 12;
       scene._flatZoom = Math.max(minZoom, Math.min(maxZoom, Math.round(zoom)));
-      var ppu = scene._ppu(), usableCx = left + usableW / 2, usableCy = top + usableH / 2;
+      var ppu = scene._ppu(), usableCx = mobileArea ? mobileArea.cx : left + usableW / 2, usableCy = mobileArea ? mobileArea.cy : top + usableH / 2;
       scene._flatCenter.x = x - (usableCx - cr.width / 2) / ppu;
       scene._flatCenter.z = y - (usableCy - cr.height / 2) / ppu;
       scene._dirty = true;
@@ -5249,6 +5273,8 @@ window.rmOpenAstroDetail=function(space,id){
         }
         var feature = featureForPopup(root, popup, type);
         if (!supportedFeature(feature, type)) return;
+        var expandedToggle=root.classList.contains('rm-mobile-detail-sheet-expanded')&&root.querySelector('.rm-mobile-sheet-toggle');
+        if(expandedToggle){expandedToggle.click();requestAnimationFrame(function(){if(root.isConnected)button.click();});return;}
         var globeLayer = type === "eez" ? window.layer_eez_globe : window.layer_countries_globe;
         if (globeLayer && globeLayer._popup === root && typeof globeLayer.zoomPolygonToFit === "function" && globeLayer.zoomPolygonToFit(feature)) return;
         if (!isPolygon && globeLayer && globeLayer._popup === root && typeof globeLayer.zoomPointToFit === "function" && pointOf(feature)) {
