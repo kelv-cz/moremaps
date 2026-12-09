@@ -199,6 +199,8 @@
   let globeOwner = null;
   let globeKey = '';
   let earthFacts = null;
+  // Reuse geographic samples across frames; rotation only changes projection.
+  const curveCache = new Map();
 
   function drawGlobe(layer) {
     const kind=bodyKind(),parallels=bodies[kind].parallels;
@@ -215,17 +217,19 @@
     const w = globeCanvas.clientWidth, h = globeCanvas.clientHeight;
     if (!w || !h) return;
     const camera = layer._camera, group = layer._group;
-    camera.updateMatrixWorld(true);
-    group.updateMatrixWorld(true);
+    // Matrices come from the just-rendered WebGL frame. Never advance them
+    // independently of the visible globe.
     const ratio = Math.min(window.devicePixelRatio || 1, 2);
     const key = [w,h,ratio,layer._baseKey,layer._emptyBaseVisible,
       ...group.matrixWorld.elements,...camera.matrixWorld.elements,...camera.projectionMatrix.elements].join('|');
     if (key === globeKey) return;
     globeKey = key;
-    globeCanvas.width = Math.round(w * ratio);
-    globeCanvas.height = Math.round(h * ratio);
+    const pw=Math.round(w*ratio),ph=Math.round(h*ratio);
+    if(globeCanvas.width!==pw)globeCanvas.width=pw;
+    if(globeCanvas.height!==ph)globeCanvas.height=ph;
     const ctx = globeCanvas.getContext('2d');
-    ctx.scale(ratio, ratio);
+    ctx.setTransform(ratio,0,0,ratio,0,0);
+    ctx.clearRect(0,0,w,h);
     const cam = group.worldToLocal(camera.getWorldPosition(new THREE.Vector3()));
     const distance = cam.length();
     // _emptyBaseVisible controls country overlays, not the basemap brightness.
@@ -251,9 +255,13 @@
         ? new THREE.Vector3(Math.cos(a)*c,Math.sin(b),-Math.sin(a)*c)
         : new THREE.Vector3(Math.sin(a)*c,Math.sin(b),Math.cos(a)*c);
     };
+    const m=new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).multiply(group.matrixWorld).elements;
     function project(point) {
-      const p = point.clone().applyMatrix4(group.matrixWorld).project(camera);
-      return {x:(p.x+1)*w/2,y:(1-p.y)*h/2,z:p.z};
+      const {x,y,z}=point;
+      const inv=1/(m[3]*x+m[7]*y+m[11]*z+m[15]);
+      return {x:((m[0]*x+m[4]*y+m[8]*z+m[12])*inv+1)*w/2,
+        y:(1-(m[1]*x+m[5]*y+m[9]*z+m[13])*inv)*h/2,
+        z:(m[2]*x+m[6]*y+m[10]*z+m[14])*inv};
     }
     function visible(point) {
       const ray = point.clone().sub(cam);
@@ -286,8 +294,18 @@
       ctx.strokeStyle=color;ctx.globalAlpha=alpha;ctx.lineWidth=width;ctx.stroke();
       ctx.restore();
     }
-    const parallel = lat => Array.from({length:361},(_,i)=>position(i-180,lat));
-    const longitude = lon => Array.from({length:181},(_,i)=>position(lon,i-90));
+    function samples(type,value){
+      const key=(layer._baseGlobeMaterial?'country':'planet')+'|'+type+'|'+value;
+      let points=curveCache.get(key);
+      if(!points){
+        points=type==='p'?Array.from({length:361},(_,i)=>position(i-180,value)):
+          Array.from({length:181},(_,i)=>position(value,i-90));
+        curveCache.set(key,points);
+      }
+      return points;
+    }
+    const parallel=lat=>samples('p',lat);
+    const longitude=lon=>samples('m',lon);
     const step = distance < 1.12 ? 2 : distance < 1.5 ? 5 : distance < 2.2 ? 10 : 15;
     // At very close zoom, avoid producing a dense global set of lines.
     const spacing = Math.max(5,step);
@@ -476,11 +494,20 @@
       globeCanvas=null;globeOwner=null;globeKey='';
       return;
     }
-    if (window.THREE) drawGlobe(layer);
+    // Only bootstrap an idle globe when enabling the grid. Subsequent frames
+    // are drawn synchronously by the actual WebGL renderers below.
+    if (window.THREE && globeOwner!==layer) drawGlobe(layer);
   }
 
-  // The overlay follows the current camera even when the globe renderer idles.
-  // Cache unchanged frames and do no geometry work when the layer is off.
+  function afterGlobeRender(layer){
+    if(!active()||!window.THREE||currentGlobe()!==layer)return;
+    try{drawGlobe(layer);}catch(error){
+      if(!afterGlobeRender.warned){afterGlobeRender.warned=true;console.warn('Globe graticule:',error);}
+    }
+  }
+
+  // RAF only manages visibility, the dimensions panel and flat planet grids.
+  // The 3D overlay is painted in the same frame as the globe itself.
   function globeFrame() {
     requestAnimationFrame(globeFrame);
     try { syncGlobe(); } catch (error) {
@@ -489,6 +516,6 @@
   }
   requestAnimationFrame(globeFrame);
 
-  window.rmEarthGraticule = {active, available, toggle, draw};
+  window.rmEarthGraticule = {active, available, toggle, draw, afterGlobeRender};
 })();
 

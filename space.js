@@ -1290,7 +1290,8 @@ function rmInit_moon_globe() {
             (this._group.rotation.x = this._rotX),
             (this._group.rotation.y = this._rotY),
             this._projectMarkers(),
-            this._renderer.render(this._scene, this._camera));
+            this._renderer.render(this._scene, this._camera),
+            window.rmEarthGraticule?.afterGlobeRender(this));
         } catch (r) {}
       },
     });
@@ -2210,7 +2211,8 @@ function rmInit_mars_globe() {
             (this._group.rotation.x = this._rotX),
             (this._group.rotation.y = this._rotY),
             this._projectMarkers(),
-            this._renderer.render(this._scene, this._camera));
+            this._renderer.render(this._scene, this._camera),
+            window.rmEarthGraticule?.afterGlobeRender(this));
         } catch (r) {}
       },
     });

@@ -5135,6 +5135,7 @@ function rmInit_countries_globe() {
           }
         } catch (_eOsmZoomStyle) {}
         this._renderer.render(this._scene, this._camera);
+        window.rmEarthGraticule?.afterGlobeRender(this);
         this._updateLabels();
         this._updateCapitalLabels();
         this._updateIconLabels();
@@ -7538,6 +7539,7 @@ function rmInit_earth_globe() {
           this._group.rotation.x = this._rotX;
           this._group.rotation.y = this._rotY;
           this._renderer.render(this._scene, this._camera);
+        window.rmEarthGraticule?.afterGlobeRender(this);
         } catch (_e) {}
       },
     });
