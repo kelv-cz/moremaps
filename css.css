@@ -5380,3 +5380,24 @@ body.earth #map .rm-countries-globe-capital:before{width:18px;height:18px;border
  }
  #map#map#map#map#map#map .rm-mobile-detail-sheet .pop-wrap:is([data-rm-type="flag"],[data-rm-type="coat"]) .rm-pop-col-text:empty{display:none!important;}
 }
+
+/* Mobile detail reading order: heading, description + Wikipedia, image, remaining facts. */
+@media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
+ #map#map#map#map#map#map .rm-mobile-detail-sheet .pop-wrap .rm-pop-main>.rm-pop-col-text,
+ #map#map#map#map#map#map .rm-mobile-detail-sheet .pop-wrap .rm-pop-main>.rm-pop-col-media{display:contents!important;}
+ #map#map#map#map#map#map .rm-mobile-detail-sheet .pop-wrap .rm-pop-main>:is(.rm-pop-col-text,.rm-pop-col-media)>*{
+  order:30!important;grid-area:auto!important;float:none!important;min-width:0!important;
+ }
+ #map#map#map#map#map#map .rm-mobile-detail-sheet .pop-wrap .rm-pop-main>:is(.rm-pop-col-text,.rm-pop-col-media)>.pop-desc{
+  order:0!important;width:100%!important;max-width:100%!important;margin:0!important;
+ }
+ #map#map#map#map#map#map .rm-mobile-detail-sheet .pop-wrap .rm-pop-main>:is(.rm-pop-col-text,.rm-pop-col-media)>:is(.pop-country-wiki-links,.pop-wiki-links,.pop-wiki,.pop-link-wiki,.pop-wikipedia,.pop-link-wikipedia){
+  order:1!important;align-self:stretch!important;margin:0!important;
+ }
+ #map#map#map#map#map#map .rm-mobile-detail-sheet .pop-wrap .rm-pop-main>:is(.rm-pop-col-text,.rm-pop-col-media)>:is(.rm-pop-inline-image,.rm-pop-photo,.rm-pop-img,img:not(.info-ico):not(.link-ico),a:has(>img.rm-pop-photo,>img.rm-pop-img)){
+  order:2!important;align-self:center!important;max-width:300px!important;
+ }
+ #map#map#map#map#map#map .rm-mobile-detail-sheet .pop-wrap .rm-pop-main>.rm-pop-col-media>img:not(.info-ico):not(.link-ico),
+ #map#map#map#map#map#map .rm-mobile-detail-sheet .pop-wrap .rm-pop-main>.rm-pop-col-media>a:has(>img){order:2!important;align-self:center!important;max-width:300px!important;}
+ #map#map#map#map#map#map .rm-mobile-detail-sheet .pop-wrap .rm-pop-main>.rm-pop-col-text>.rm-pop-ident-empty{display:none!important;}
+}
