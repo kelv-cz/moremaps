@@ -5329,8 +5329,8 @@ body.earth #map .rm-countries-globe-capital:before{width:18px;height:18px;border
 .rm-coords-popup .rm-coords-pop-text{caret-color:#222;touch-action:auto;user-select:text;-webkit-user-select:text;}
 
 @media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
- body > .rm-support, body > .rm-support .rm-support-link {width:44px!important;min-width:44px!important;max-width:44px!important;height:44px!important;overflow:hidden!important;border-radius:6px!important;}
+ body > .rm-support, body > .rm-support .rm-support-link {width:36px!important;min-width:36px!important;max-width:36px!important;height:36px!important;min-height:36px!important;max-height:36px!important;box-sizing:border-box!important;overflow:hidden!important;border-radius:6px!important;}
  body > .rm-support .rm-support-link {background:#ffdd00!important;position:relative!important;}
  body > .rm-support .rm-support-img {display:none!important;}
- body > .rm-support .rm-support-link::before {content:"";position:absolute;inset:9px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23222222' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M5 8h14l-2 13H7L5 8zM4 5h16v3H4zM7 5l1-3h8l1 3M7 12h10'/%3E%3C/svg%3E");}
+ body > .rm-support .rm-support-link::before {content:"";position:absolute;inset:8px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23222222' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M5 8h14l-2 13H7L5 8zM4 5h16v3H4zM7 5l1-3h8l1 3M7 12h10'/%3E%3C/svg%3E");}
 }
