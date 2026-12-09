@@ -13,6 +13,7 @@
    if(on)v.push(String(id));
    params.set('v',Array.from(new Set(v)).join('-'));
    history.replaceState(history.state,'',location.pathname+'?'+params.toString()+location.hash);
+   // Notify map controls after updating the URL without reloading the page.
    window.dispatchEvent(new Event('rm-earth-globe-options'));
   }
  };
