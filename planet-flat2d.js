@@ -26,7 +26,11 @@ project:function(){
 var scene=this,container=this._container;if(!container)return;
 var w=container.clientWidth||1,h=container.clientHeight||1,small=w<=700;
 var inputKey=[this._flatZoom,this._flatCenter.x,this._flatCenter.z,w,h,this._flatFilterRevision||0,window['rm'+cap+'IconMode']||'',this._activeFeature&&this._activeFeature.properties?.id,document.fonts?.status,this._markers?.length].join('|');
-if(this.__rmPlanetLabelInputKey===inputKey&&this.__rmPlanetLabelMarkerList===this._markers)return;
+if(this.__rmPlanetLabelInputKey===inputKey&&this.__rmPlanetLabelMarkerList===this._markers){
+  // The generic projector can restore display on a filtered marker. Reapply
+  // the cheap visibility mask without repeating expensive layout reads.
+  (this._markers||[]).forEach(function(marker){if(!markerVisible(marker.__rmFeature))marker.style.display='none';});return;
+}
 this.__rmPlanetLabelInputKey=inputKey;this.__rmPlanetLabelMarkerList=this._markers;
 var safe={left:8,right:w-8,top:46,bottom:h-72},occupied=[],items=[];
 (this._markers||[]).forEach(function(marker,index){
