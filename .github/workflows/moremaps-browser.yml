@@ -1,9 +1,12 @@
 name: Moremaps browser regression
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/moremaps-browser.yml'
 jobs:
   browser:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
