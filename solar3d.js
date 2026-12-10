@@ -9,6 +9,7 @@
   if (window.__rmSolar3DInstalled) return;
   window.__rmSolar3DInstalled = true;
 
+  var solarStyle=document.createElement('style');solarStyle.textContent=".rm-solar-au-grid{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}.rm-solar-au-grid[hidden],.rm-solar-orbit-controls [hidden]{display:none!important}.rm-solar-orbit-controls{position:absolute;left:10px;bottom:170px;z-index:1001;display:flex;flex-direction:column;align-items:flex-start;gap:4px;pointer-events:none;font:12px Arial,sans-serif}.rm-solar-orbit-row{display:flex;background:#f5f2e9;border:1px solid rgba(54,65,51,.34);border-radius:8px;padding:1px;box-shadow:0 2px 6px #0005;pointer-events:auto}.rm-solar-orbit-row button{display:flex;align-items:center;justify-content:center;width:26px;height:30px;padding:0;border:0;border-radius:6px;background:transparent;color:#374139;cursor:pointer}.rm-solar-orbit-row svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.rm-solar-orbit-row button.is-active{background:#a8e69a;color:#17612a}.rm-solar-orbit-row button:hover:not(.is-active){background:#e8e5dc}.rm-solar-orbit-speed{width:135px;box-sizing:border-box;padding:6px;background:#f5f2e9;border:1px solid #817969;border-radius:6px;pointer-events:auto;color:#202b34}.rm-solar-orbit-speed label{display:flex;justify-content:space-between;font-size:10px;font-weight:bold}.rm-solar-orbit-speed input{width:100%;margin:4px 0 0;accent-color:#159b2d}.rm-solar-grid-caption{color:#bad8e8;text-shadow:0 1px 3px #000;font-size:10px;pointer-events:none}body.rm-ui-right .rm-solar-orbit-controls{left:auto;right:10px;align-items:flex-end}body.rm-ui-hidden .rm-solar-orbit-controls,#map.rm-mobile-detail-sheet-open .rm-solar-orbit-controls{display:none!important}.rm-solar3d-orbit-controls{bottom:112px}.rm-solar3d-orbit-controls[hidden]{display:none!important}";document.head.appendChild(solarStyle);
   var THREE_URL = "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js";
   var BOOT = (function () {
     try {
@@ -245,9 +246,15 @@
       this._meshes = [];
       this._wallEpoch = Date.now();
       this._orbitEpoch = this._wallEpoch;
-      this._orbitRate = 2000;
+      this._orbitRate = 30;
+      this._solarRotation = false;
+      this._solarGridEnabled = false;
       this._lastOrbitUpdate=0;
+      this._solarLastTick=0;
+      this._solarElapsedDays=0;
+      this._solarGridKey=null;
       this._buildScene();
+      this._installSolarTools();
       this._applySizeT(getSizeT());
       this._readUrlState();
       this._drag = null;
@@ -273,6 +280,9 @@
       try {
         this._container && this._container.parentNode && this._container.parentNode.removeChild(this._container);
       } catch (e) {}
+      if(this._solarOrbitTools)this._solarOrbitTools.remove();
+      this._solarOrbitTools=this._solarGridCaption=null;
+      this._clearSolarGrid();
       window.rmReleaseAstroScene?.(this);
       this._container = null;
       try { document.body && document.body.classList && document.body.classList.remove("rm-solar3d-active"); } catch (e) {}
@@ -356,8 +366,7 @@
           rad = Math.max(0.2, Number(bp.r_au || 0));
         this._addOrbit(auDisp(rad), names[i] === "Neptune" ? 0.48 : 0.34, bp);
       }
-      var labelRings = [1, 5, 10, 20, 30];
-      for (i = 0; i < labelRings.length; i++) this._addRingLabel(labelRings[i]);
+
 
       var planetBodies = {};
       for (var key in data.planets) {
@@ -417,9 +426,53 @@
     _addRingLabel: function (r) {
       var lab = document.createElement("div");
       lab.className = "rm-stars3d-ringlab rm-solar3d-ringlab";
-      lab.textContent = r + " AU";
-      lab.__rmP3 = [auDisp(r), 0, 0];
+      lab.textContent = Number(r.toPrecision(10)).toLocaleString('en-US',{maximumFractionDigits:12}) + " AU";
+      var a=arguments[1]||0;
+      lab.__rmP3 = [auDisp(r)*Math.cos(a), auDisp(r)*Math.sin(a), 0];
+      lab.style.cssText='position:absolute;color:#bad8e8;font:11px Arial,sans-serif;pointer-events:none;text-shadow:0 0 3px #07121e,0 0 3px #07121e;white-space:nowrap';
       this._ringLabels.push(lab);
+      this._markerLayer.appendChild(lab);
+    },
+    _installSolarTools:function(){
+      var self=this,tools=document.createElement('div');
+      tools.className='rm-solar-orbit-controls rm-solar3d-orbit-controls';
+      tools.innerHTML='<div class="rm-solar-orbit-row"><button type="button" data-action="grid" title="Heliocentric distance grid (AU)" aria-label="Heliocentric distance grid" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M9 4.5v15m6-15v15M3.5 9.5h17m-17 5h17"/></svg></button><button type="button" data-action="rotation" title="Orbital motion" aria-label="Orbital motion" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M20 7v5h-5M20 12a8 8 0 0 0-14.5-4.7L4 8M4 17v-5h5M4 12a8 8 0 0 0 14.5 4.7L20 16"/></svg></button></div><div class="rm-solar-orbit-speed" hidden><label>Orbit speed <output>30 days/s</output></label><input type="range" min="0" max="4" step="0.05" value="1.47712125472" aria-label="Simulation days per second"></div><div class="rm-solar-grid-caption" hidden></div>';
+      var grid=tools.querySelector('[data-action="grid"]'),rotation=tools.querySelector('[data-action="rotation"]'),speed=tools.querySelector('.rm-solar-orbit-speed'),slider=speed.querySelector('input'),out=speed.querySelector('output'),caption=tools.querySelector('.rm-solar-grid-caption');
+      this._solarGridCaption=caption;
+      function pressed(b,on){b.classList.toggle('is-active',on);b.setAttribute('aria-pressed',String(on));}
+      grid.addEventListener('click',function(){self._solarGridEnabled=!self._solarGridEnabled;caption.hidden=!self._solarGridEnabled;pressed(grid,self._solarGridEnabled);if(!self._solarGridEnabled)self._clearSolarGrid();else self._updateSolarGrid();});
+      rotation.addEventListener('click',function(){self._solarRotation=!self._solarRotation;self._solarLastTick=0;speed.hidden=!self._solarRotation;pressed(rotation,self._solarRotation);});
+      slider.addEventListener('input',function(){self._orbitRate=Math.round(Math.pow(10,Number(slider.value)));out.textContent=self._orbitRate.toLocaleString('en-US')+' days/s';slider.setAttribute('aria-valuetext',out.textContent);});
+      ['pointerdown','pointerup','click','dblclick','wheel','keydown'].forEach(function(type){tools.addEventListener(type,function(e){e.stopPropagation();});});
+      this._map.getContainer().appendChild(tools);this._solarOrbitTools=tools;
+    },
+    _clearSolarGrid:function(){
+      if(this._solarGridGroup){this._group.remove(this._solarGridGroup);this._solarGridGroup.children.forEach(function(line){line.geometry.dispose();line.material.dispose();});this._solarGridGroup=null;}
+      (this._ringLabels||[]).forEach(function(el){el.remove();});this._ringLabels=[];this._solarGridKey=null;
+    },
+    _updateSolarGrid:function(){
+      if(!this._solarGridEnabled||!this._container)return;
+      var h=this._container.clientHeight||1,w=this._container.clientWidth||1,dist=this._dist,focus=this._focusBody?this._focusBody.v:null;
+      var pixelsPerAU=6*h/(2*Math.tan(this._camera.fov*Math.PI/360)*Math.max(1e-8,dist)),raw=85/pixelsPerAU,power=Math.pow(10,Math.floor(Math.log10(Math.max(1e-14,raw)))),ratio=raw/power,step=power*(ratio<=1?1:ratio<=2?2:ratio<=5?5:10);
+      var x=focus?focus.x/6:0,y=focus?-focus.z/6:0,rad=Math.hypot(x,y),span=Math.max(2*step,dist/6*2*Math.max(1,w/h)),angle=Math.atan2(y,x);
+      var middle=Math.round(rad/step),reach=Math.min(35,Math.ceil(span/step)+3),first=Math.max(1,middle-reach),last=Math.max(first,middle+reach);
+      var sector=rad>span*2?Math.min(Math.PI,Math.asin(Math.min(1,span/rad))*2):Math.PI;
+      var angleStep=sector<Math.PI?sector/4:Math.PI*2,angleCenter=Math.round(angle/angleStep)*angleStep;
+      var key=[step,first,last,angleCenter,Math.round(sector*1000),w,h].join('|');
+      if(key===this._solarGridKey)return;
+      this._clearSolarGrid();this._solarGridKey=key;
+      var group=this._solarGridGroup=new THREE.Group(),minor=[],major=[],spokes=[];
+      function point(r,a){return [6*r*Math.cos(a),0,-6*r*Math.sin(a)];}
+      for(var n=first;n<=last;n++){
+        var r=n*step,arr=n%5===0?major:minor,count=192;
+        for(var i=0;i<count;i++){arr.push.apply(arr,point(r,angleCenter-sector+2*sector*i/count));arr.push.apply(arr,point(r,angleCenter-sector+2*sector*(i+1)/count));}
+        this._addRingLabel(r,rad>span?angleCenter:Math.PI/4);
+      }
+      for(var i=0;i<12;i++){var a=i*Math.PI/6;spokes.push.apply(spokes,point(Math.max(0,(first-1)*step),a));spokes.push.apply(spokes,point(last*step,a));}
+      function add(points,color,opacity){if(!points.length)return;var geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(points,3));var line=new THREE.LineSegments(geometry,new THREE.LineBasicMaterial({color:color,transparent:true,opacity:opacity,depthWrite:false}));group.add(line);}
+      add(minor,0x6ea6c4,.34);add(major,0x82c0da,.65);add(spokes,0x72b4d3,.25);
+      this._group.add(group);
+      if(this._solarGridCaption)this._solarGridCaption.textContent='Heliocentric grid · '+Number(step.toPrecision(10)).toLocaleString('en-US',{maximumFractionDigits:12})+' AU / ring';
     },
     _bodyVector: function (p) {
       var x = Number(p.x_au || 0),
@@ -785,13 +838,21 @@
       if(document.hidden)return;
       try {
         var wallNow = Date.now();
-        if (!this._lastOrbitUpdate || wallNow - this._lastOrbitUpdate >= 100) {
+        var dt=this._solarLastTick?Math.min(.1,(wallNow-this._solarLastTick)/1000):0;
+        this._solarLastTick=wallNow;
+        if(this._solarRotation)this._solarElapsedDays+=dt*this._orbitRate;
+        if (!this._lastOrbitUpdate || this._solarRotation && wallNow - this._lastOrbitUpdate >= 33) {
           this._lastOrbitUpdate = wallNow;
-          var orbitTime = this._orbitEpoch + (wallNow - this._wallEpoch) * this._orbitRate;
+          var orbitTime = this._orbitEpoch + this._solarElapsedDays*86400000;
           for (var oi = 0; oi < this._bodies.length; oi++) {
             var ob = this._bodies[oi];
-            if (ob.kind !== "planet") continue;
-            var state = livePlanetState(ob.name, orbitTime);
+            if(ob.kind==="moon")continue;
+            var state=ob.kind==="planet"?livePlanetState(ob.name,orbitTime):null;
+            if(ob.kind==="dwarf"){
+              var p=ob.p,a=Number(p.semi_major_au||p.r_au),e=Math.min(.95,Math.max(0,Number(p.eccentricity)||0)),r=Math.hypot(p.x_au,p.y_au);
+              if(a>0&&r>0){if(!e)a=r;var nu=e?Math.acos(Math.max(-1,Math.min(1,(a*(1-e*e)/r-1)/e))):0,omega=Math.atan2(p.y_au,p.x_au)-nu,E0=2*Math.atan2(Math.sqrt(1-e)*Math.sin(nu/2),Math.sqrt(1+e)*Math.cos(nu/2)),M=E0-e*Math.sin(E0)+2*Math.PI*(this._solarElapsedDays/(365.256*Math.pow(a,1.5))%1),E=M;
+              for(var k=0;k<8;k++)E-=(E-e*Math.sin(E)-M)/(1-e*Math.cos(E));var xx=a*(Math.cos(E)-e),yy=a*Math.sqrt(1-e*e)*Math.sin(E);state={x_au:xx*Math.cos(omega)-yy*Math.sin(omega),y_au:xx*Math.sin(omega)+yy*Math.cos(omega),z_au:0};}
+            }
             if (!state) continue;
             ob.v.copy(this._bodyVector(state));
             ob.__mesh.holder.position.copy(ob.v);
@@ -813,14 +874,16 @@
         for (var i = 0; i < this._meshes.length; i++) {
           var mm = this._meshes[i];
           mm.holder.scale.setScalar(mm.cur * sc);
-          if (mm.spin) mm.mesh.rotation.y += mm.spin;
+          if (mm.spin&&this._solarRotation) mm.mesh.rotation.y += mm.spin*dt*60*this._orbitRate/30;
         }
         for (i = 0; i < this._bodies.length; i++) {
           var bd = this._bodies[i];
           if (!bd.moon) continue;
           var off = bd.moon.realOff,
             pv = bd.moon.parentV;
-          bd.v.set(pv.x + Math.cos(bd.moon.ang) * off, pv.y, pv.z - Math.sin(bd.moon.ang) * off);
+          var parentMass={Earth:1,Mars:.107,Jupiter:317.83,Saturn:95.16,Uranus:14.54,Neptune:17.15,Pluto:.00218,Eris:.00278,Haumea:.00067,Makemake:.0005,Gonggong:.0003}[bd.p.parent]||1;
+          var a=off/6,period=365.256*Math.sqrt(a*a*a/(parentMass*3.00349e-6)),theta=bd.moon.ang+(period>0?2*Math.PI*(this._solarElapsedDays%period)/period:0);
+          bd.v.set(pv.x + Math.cos(theta) * off, pv.y, pv.z - Math.sin(theta) * off);
           bd.moon.holder.position.copy(bd.v);
           var p3 = bd.feature.properties.p3;
           p3[0] = bd.v.x;
@@ -829,6 +892,7 @@
         }
         var near = Math.max(1e-10, Math.min(0.02,this._dist/1000));
         if (this._camera.near !== near) { this._camera.near=near; this._camera.updateProjectionMatrix(); }
+        this._updateSolarGrid();
         this._renderer.render(this._scene, this._camera);
         this.__rmProjectedAfterRender=true;try{this._projectMarkers();}finally{this.__rmProjectedAfterRender=false;}
       } catch (e) {}
