@@ -100,7 +100,7 @@
   if(!g||!g._group||!g._renderer)return;
   var previous=entries.get(g),wanted=active()&&g._iconMode==='flags';
   if(previous&&previous.group!==g._group){drop(g,previous);previous=null;}
-  if(!wanted){if(previous&&previous.mesh.visible){previous.mesh.visible=false;g.__rmGlobeTilesDirty=true;}return;}
+  if(!wanted){if(previous&&previous.mesh.visible){previous.mesh.visible=false;g.__rmGlobeTilesDirty=true;}if(selected()&&g._iconMode==='flags'&&window.THREE&&sourceKey){var cap=g._renderer.capabilities?.maxTextureSize||4096;prepareAtlas(atlas&&atlasWidth<=cap?atlasWidth:Math.min(cap,innerWidth<800?4096:8192));}return;}
   if(!window.THREE)return;
   // Reuse a single finished atlas; no rebuilding on pan, zoom or rotation.
   var max=g._renderer.capabilities?.maxTextureSize||4096,width=atlas&&atlasWidth<=max?atlasWidth:Math.min(max,innerWidth<800?4096:8192);
@@ -121,9 +121,11 @@
   document.querySelectorAll('.rm-flag-fill-row').forEach(w=>{if(!w.contains(row))w.remove();});
   var parent=row.parentNode;if(!parent.classList.contains('rm-flag-fill-row')){var wrap=document.createElement('div');wrap.className='rm-flag-fill-row';wrap.style.cssText='display:flex;align-items:center;gap:5px;width:max-content;max-width:100%;';parent.insertBefore(wrap,row);wrap.appendChild(row);parent=wrap;}
   if(button.parentNode!==parent)parent.appendChild(button);
-  parent.style.display=selected()?'flex':'contents';button.style.display=selected()?'inline-flex':'none';button.style.minHeight=Math.max(28,row.offsetHeight||0)+'px';button.style.background=active()?'#a8e69a':'#f4f1e8';button.setAttribute('aria-pressed',String(active()));button.setAttribute('aria-label','Fill countries with national flags');button.title=active()&&!ready?'Loading flag fills…':'Fill countries with national flags';
+  parent.style.display=selected()?'flex':'contents';button.style.display=selected()?'inline-flex':'none';button.style.minHeight=Math.max(28,row.offsetHeight||0)+'px';button.style.background=active()?'#a8e69a':'#f4f1e8';button.setAttribute('aria-pressed',String(active()));button.setAttribute('aria-label','Fill countries with national flags');button.title=active()&&!viewReady()?'Loading flag fills…':'Fill countries with national flags';
  }
  var lastActive=false;
+ // Initial URL is authoritative: do not show ordinary flags while Fill restores.
+ document.getElementById('map')?.classList.toggle('rm-flag-fill-active',active());
  function sync(){frame=0;installButton();var on=active();if(selected())ensure();document.getElementById('map')?.classList.toggle('rm-flag-fill-active',on);if(on!==lastActive){lastActive=on;var flat=window.layer_earth_2d;if(flat){flat._earthVectorRevision=(flat._earthVectorRevision||0)+1;flat._dirty=true;}entries.forEach((e,g)=>g.__rmGlobeTilesDirty=true);}
   var map=window.map,globes=[window.layer_countries_globe,window.layer_eez_globe,window.layer_earth_globe].filter((g,i,a)=>g&&a.indexOf(g)===i&&map?.hasLayer(g));
   entries.forEach((e,g)=>{if(!globes.includes(g))drop(g,e);});globes.forEach(syncGlobe);
