@@ -60,12 +60,12 @@ window.rmUpdateEarthCountryDetail=function(g,z){
  ' gl_Position=vec4(p*2./viewport,0.,1.);edgePoint=vec2(along,across);edgeLength=len;vColor=edgeColor;',
  '}'].join('\n');
  var fragment=[
- 'uniform float radius;uniform float centerOnly;uniform float opacity;uniform vec3 centerColor;',
+ 'uniform float radius;uniform float centerOnly;uniform float opacity;uniform vec3 centerColor;uniform float coveragePass;',
  'varying vec2 edgePoint;varying float edgeLength;varying float edgeSide;varying vec3 vColor;',
  'void main(){float dx=max(max(-edgePoint.x,edgePoint.x-edgeLength),0.);float dist=length(vec2(dx,edgePoint.y));',
  ' float alpha=clamp(radius+.5-dist,0.,1.);',
  ' if(centerOnly<.5)alpha*=clamp(edgePoint.y*edgeSide+.5,0.,1.);',
- ' if(alpha<=.001)discard;gl_FragColor=vec4(centerOnly>.5?centerColor:vColor,alpha*opacity);',
+ ' if(alpha<=.001||(coveragePass==1.&&alpha<.999)||(coveragePass==2.&&alpha>=.999))discard;gl_FragColor=vec4(centerOnly>.5?centerColor:vColor,alpha*opacity);',
  '}'].join('\n');
  function lonDelta(a,b){return ((b-a+540)%360)-180;}
  function vector(lon,lat){var a=(lon+180)*Math.PI/180,b=lat*Math.PI/180,cl=Math.cos(b);return [-Math.cos(a)*cl,Math.sin(b),Math.sin(a)*cl];}
@@ -104,7 +104,7 @@ window.rmUpdateEarthCountryDetail=function(g,z){
  // Triangulate the selected polygon (including holes) into a spherical stencil.
  // Boundary subdivision matches the stroke geometry; interior triangles are
  // further subdivided to follow the globe rather than cutting through it.
- function polygonMask(features){
+ function polygonMask(features,ref,order){
   var pos=[];
   function ringPoints(ring,anchor){
    var pts=[],prev=anchor;
@@ -149,31 +149,61 @@ window.rmUpdateEarthCountryDetail=function(g,z){
    vertexShader:'varying vec3 vPos;varying vec3 vCenter;void main(){vPos=(modelViewMatrix*vec4(position,1.)).xyz;vCenter=(modelViewMatrix*vec4(0.,0.,0.,1.)).xyz;gl_Position=projectionMatrix*vec4(vPos,1.);}',
    fragmentShader:'varying vec3 vPos;varying vec3 vCenter;void main(){if(dot(vPos-vCenter,-vPos)<=0.)discard;gl_FragColor=vec4(0.);}',
    colorWrite:false,depthTest:false,depthWrite:false,transparent:true,side:THREE.DoubleSide,
-   stencilWrite:true,stencilRef:1,stencilFunc:THREE.AlwaysStencilFunc,stencilZPass:THREE.ReplaceStencilOp
+   stencilWrite:true,stencilRef:ref,stencilFunc:THREE.AlwaysStencilFunc,stencilZPass:THREE.ReplaceStencilOp
   });
-  var obj=new THREE.Mesh(geo,material);obj.renderOrder=2.7;obj.frustumCulled=false;obj.raycast=function(){};return obj;
+  var obj=new THREE.Mesh(geo,material);obj.renderOrder=order;obj.frustumCulled=false;obj.raycast=function(){};return obj;
  }
  function mesh(geo,radius,center,opacity,order,color){
-  var m=new THREE.ShaderMaterial({vertexShader:vertex,fragmentShader:fragment,uniforms:{viewport:{value:new THREE.Vector2(1,1)},radius:{value:radius},centerOnly:{value:center?1:0},opacity:{value:opacity},centerColor:{value:new THREE.Color(color||'#808080')}},transparent:true,depthTest:false,depthWrite:false,side:THREE.DoubleSide});
+  var m=new THREE.ShaderMaterial({vertexShader:vertex,fragmentShader:fragment,uniforms:{viewport:{value:new THREE.Vector2(1,1)},radius:{value:radius},centerOnly:{value:center?1:0},opacity:{value:opacity},centerColor:{value:new THREE.Color(color||'#808080')},coveragePass:{value:0}},transparent:true,depthTest:false,depthWrite:false,side:THREE.DoubleSide});
   var obj=new THREE.Mesh(geo,m);obj.frustumCulled=false;obj.renderOrder=order;obj.raycast=function(){};return obj;
  }
  function release(group){if(!group)return;var seen=new Set();group.children.forEach(function(o){if(!seen.has(o.geometry)){seen.add(o.geometry);o.geometry.dispose();}o.material.dispose();});if(group.parent)group.parent.remove(group);}
+ // Each palette color has its own stencil ID, so no stroke may bleed
+ // into another color or into the sea. Draw the full-width round stroke,
+ // then clip it exactly as the flat Canvas renderer does.
+ function clippedStroke(obj,ref,core){
+  var m=obj.material;
+  m.stencilWrite=true;m.stencilRef=ref;m.stencilFunc=THREE.EqualStencilFunc;
+  m.stencilFuncMask=255;
+  m.stencilFail=m.stencilZFail=THREE.KeepStencilOp;
+  m.stencilZPass=core?THREE.InvertStencilOp:THREE.KeepStencilOp;
+  m.stencilWriteMask=core?128:0;
+  return obj;
+ }
  function make(data,eez,selected){
-  var group=new THREE.Group(),g=geometry(data.features,selected?'#ffff00':null);
-  // Match flat Canvas strokes: 8 CSS px normal / 10 active, clipped to
-  // the inside of the polygon, with a separate 1 CSS px grey center.
+  var group=new THREE.Group();
   if(selected){
-   var mask=polygonMask(data.features);
-   group.add(mask);
-   var active=mesh(g,5,true,1,2.72,'#ffff00');
-   active.material.stencilWrite=true;
-   active.material.stencilRef=1;
-   active.material.stencilFunc=THREE.EqualStencilFunc;
-   active.material.stencilFail=active.material.stencilZFail=active.material.stencilZPass=THREE.KeepStencilOp;
-   group.add(active);
-  }else group.add(mesh(g,4,false,.8,2.5));
-  // The grey center uses its own pass so shared borders are always crisp.
-  group.add(mesh(g,.5,true,1,selected?2.73:2.6));
+   var g=geometry(data.features,'#ffff00');
+   // Separate ID prevents a normal country mask from leaking yellow outside
+   // the selected feature. Replace all bits, including the coverage bit.
+   group.add(polygonMask(data.features,127,2.7));
+   group.add(clippedStroke(mesh(g,5,true,1,2.72,'#ffff00'),127,false));
+   group.add(mesh(g,.5,true,1,2.73));
+  }else{
+   var byColor=new Map();
+   data.features.forEach(function(f){
+    var color=rmSolidColorFromFeature(f,'color');
+    if(!byColor.has(color))byColor.set(color,[]);
+    byColor.get(color).push(f);
+   });
+   var ref=0;
+   byColor.forEach(function(features,color){
+    var id=++ref;
+    // All masks precede all colored strokes; overlaps use the last mask.
+    group.add(polygonMask(features,id,2.4));
+    var geo=geometry(features,color);
+    // Mark fully covered pixels once, preventing dark stripes from alpha
+    // stacking at the many overlapping segment ends.
+    var core=clippedStroke(mesh(geo,4,true,.8,2.5,color),id,true);
+    core.material.uniforms.coveragePass.value=1;
+    group.add(core);
+    // Antialias only the remaining outer fringe, never the filled core.
+    var fringe=clippedStroke(mesh(geo,4,true,.8,2.51,color),id,false);
+    fringe.material.uniforms.coveragePass.value=2;
+    group.add(fringe);
+    group.add(mesh(geo,.5,true,1,2.6));
+   });
+  }
   if(eez&&window.json_countries?.features?.length){
    group.add(mesh(geometry(window.json_countries.features,'#7a7a7a'),.5,true,1,2.8,'#7a7a7a'));
   }
