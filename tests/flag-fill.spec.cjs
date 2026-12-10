@@ -5,7 +5,7 @@ for(const globe of [false,true])for(const narrow of [false,true]){
   test.setTimeout(240000);
   await page.setViewportSize(narrow?{width:390,height:844}:{width:1440,height:900});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
-  await expect.poll(async()=>{try{return (await (await page.request.get(base+'/earth',{headers:{'Cache-Control':'no-cache'}})).text()).includes('20261210-flag-fast-1')}catch{return false}},{timeout:120000}).toBe(true);
+  await expect.poll(async()=>{try{return (await (await page.request.get(base+'/earth',{headers:{'Cache-Control':'no-cache'}})).text()).includes('20261210-flag-no-center-1')}catch{return false}},{timeout:120000}).toBe(true);
   await page.goto(base+'/earth?lat=48&lng=12&z=4&v='+(globe?'1-':'')+'33-5',{waitUntil:'domcontentloaded'});
   const fill=page.locator('.rm-flag-fill-toggle');
   if(narrow){const layers=page.getByRole('button',{name:'Map layers',exact:true});await expect(layers).toBeVisible({timeout:30000});await layers.click();}
@@ -40,7 +40,7 @@ for(const globe of [false,true])for(const narrow of [false,true]){
   await page.evaluate(globe=>{
     const f=window.json_flags.features.find(f=>/^Austria$/i.test(f.properties.name));
     if(!f)throw Error('Missing Austria flag');
-    if(globe)window.layer_countries_globe._openIconPopupForFeature(f,true);
+    if(globe){const g=window.layer_countries_globe,before=[g._rotX,g._rotY,g._zoom];g._openIconPopupForFeature(f,false,{x:300,y:300});if(before.some((v,i)=>v!==[g._rotX,g._rotY,g._zoom][i]))throw Error('Flag selection moved camera');}
     else window.layer_earth_2d.openFeature(f,'flags');
   },globe);
   await expect(page.locator('.rm-countries-globe-popup:visible').first()).toBeVisible();
