@@ -46,16 +46,29 @@
   dayButton.type = 'button';
   dayButton.className = 'rm-lighting-icon-button rm-lighting-icon-day';
   dayButton.dataset.control = 'day';
-  dayButton.setAttribute('aria-label', 'Play one day');
+  dayButton.setAttribute('aria-label', 'Day and year playback');
+  dayButton.setAttribute('aria-haspopup','true');
+  dayButton.setAttribute('aria-expanded','false');
   dayButton.setAttribute('aria-pressed', 'false');
-  dayButton.title = 'Play one day (24 seconds)';
+  dayButton.title = 'Day and year playback';
   dayButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + icons.day + '</svg>';
-  dayButton.addEventListener('click', function () {
-    var playback = window.rmEarthNightDayPlayback;
-    if (playback && !dayButton.disabled) playback.toggle();
+  var playbackMenu = document.createElement('div');
+  playbackMenu.hidden=true;
+  playbackMenu.setAttribute('role','group');
+  playbackMenu.setAttribute('aria-label','Earth playback period');
+  playbackMenu.style.cssText='position:absolute;top:0;left:100%;margin-left:6px;min-width:170px;padding:5px;background:#f5f2e9;color:#333;border:1px solid #99978c;border-radius:6px;box-shadow:0 2px 6px #0004;z-index:1002;font:12px Arial,sans-serif;pointer-events:auto;';
+  function showPlaybackMenu(open){playbackMenu.hidden=!open;dayButton.setAttribute('aria-expanded',String(open));if(open){var right=document.body.classList.contains('rm-ui-right')||dayButton.getBoundingClientRect().right+200>innerWidth;playbackMenu.style.left=right?'auto':'100%';playbackMenu.style.right=right?'100%':'auto';playbackMenu.style.marginLeft=right?'0':'6px';playbackMenu.style.marginRight=right?'6px':'0';}}
+  function menuLabels(){var year=new Date().getUTCFullYear();return [['day','24 hours · 24 s'],['rolling','Next 12 months · 36 s'],['current','Calendar year '+year+' · 36 s'],['next','Calendar year '+(year+1)+' · 36 s']];}
+  menuLabels().forEach(function(option){var b=document.createElement('button');b.type='button';b.dataset.period=option[0];b.textContent=option[1];b.style.cssText='display:block;width:100%;text-align:left;padding:7px 8px;background:transparent;color:inherit;border:0;border-radius:3px;white-space:nowrap;cursor:pointer;font:inherit;';b.addEventListener('mouseenter',function(){b.style.background='#dedfd0';});b.addEventListener('mouseleave',function(){b.style.background='transparent';});b.addEventListener('click',function(event){event.stopPropagation();var playback=window.rmEarthNightDayPlayback;showPlaybackMenu(false);if(playback){if(playback.start)playback.start(option[0]);else if(option[0]==='day')playback.toggle();}sync();});playbackMenu.appendChild(b);});
+  dayButton.addEventListener('click', function (event) {
+    event.stopPropagation();var playback = window.rmEarthNightDayPlayback;
+    if (!playback || dayButton.disabled) return;
+    if(playback.isPlaying()){playback.stop();showPlaybackMenu(false);}else{menuLabels().forEach(function(option,i){playbackMenu.children[i].textContent=option[1];});showPlaybackMenu(playbackMenu.hidden);}
     sync();
   });
-  group.querySelector('.rm-lighting-icon-night').parentNode.appendChild(dayButton);
+  document.addEventListener('pointerdown',function(event){if(!playbackMenu.hidden&&!playbackMenu.contains(event.target)&&!dayButton.contains(event.target))showPlaybackMenu(false);},true);
+  document.addEventListener('keydown',function(event){if(event.key==='Escape')showPlaybackMenu(false);});
+  group.querySelector('.rm-lighting-icon-night').parentNode.append(dayButton,playbackMenu);
   var mobileExpanded = false;
   var mobileToggle = document.createElement('button');
   mobileToggle.type = 'button';
@@ -186,7 +199,10 @@
     var clock = tray.querySelector('.rm-lighting-day-time-clock');
     clock.textContent = timeText;
     clock.dateTime = date.toISOString();
+    var season=playback.getSeason&&playback.getSeason();
     tray.querySelector('.rm-lighting-day-time-date').textContent = dateText;
+    var seasonNode=tray.querySelector('.rm-lighting-season');
+    if(season){if(!seasonNode){seasonNode=document.createElement('span');seasonNode.className='rm-lighting-season';seasonNode.style.cssText='display:block;font-weight:bold;white-space:nowrap;';tray.appendChild(seasonNode);}seasonNode.textContent=season;}else if(seasonNode)seasonNode.remove();
   }
   function sourceRotationTray(input) {
     var row = input && input.closest('.rm-rotation-row,.rm-planet-rotation');
@@ -414,7 +430,7 @@
     hideTextControls();
     group.hidden = !kind || document.body.classList.contains('rm-ui-hidden');
     group.style.visibility = 'hidden';
-    if (group.hidden || (kind === 'earth' && !compactMedia.matches && !earthControlsReady())) return;
+    if (group.hidden || (kind === 'earth' && !compactMedia.matches && !earthControlsReady())) {showPlaybackMenu(false);return;}
     Array.prototype.forEach.call(group.querySelectorAll('button[data-control]'), function (button) {
       var key = button.dataset.control;
       var input = key === 'day' ? null : findInput(key);
@@ -426,7 +442,8 @@
       button.classList.toggle('is-active', !!(available && active));
       button.setAttribute('aria-pressed', available && active ? 'true' : 'false');
       if (key === 'day') {
-        var dayTitle = active ? 'Stop one-day playback' : 'Play one full day (24 seconds)';
+        var dayTitle = active ? 'Stop playback · return to live time' : 'Play day or year';
+        if(!available)showPlaybackMenu(false);
         button.title = dayTitle;
         button.setAttribute('aria-label', dayTitle);
         button.querySelector('svg').innerHTML = active ? icons.dayPause : icons.day;
