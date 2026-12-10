@@ -5335,7 +5335,7 @@ function rmInit_countries_globe() {
           var w = Math.max(1, rect.width);
           var h = Math.max(1, rect.height);
           var z = this._equivalentFlatZoom(h);
-          if(!this._iconMode||(this._iconMode==='flags'&&window.rmEarthFlagFill?.active()&&window.rmEarthFlagFill?.ready())){
+          if(!this._iconMode||(this._iconMode==='flags'&&window.rmEarthFlagFill?.active())){
             if(this.__rmHiddenIconLabels!==this._iconLabels||this.__rmHiddenIconCount!==this._iconLabels.length){
               this._iconLabels.forEach(function(item){item.el.style.display="none";});
               this.__rmHiddenIconLabels=this._iconLabels;this.__rmHiddenIconCount=this._iconLabels.length;
