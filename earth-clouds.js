@@ -90,11 +90,13 @@
 (function(){
  'use strict';
  var map=window.map;if(!map)return;
- var enabled=false,raf=0,canvas=null,gl=null,program=null,buffer=null,texture=null,owner=null,loc=null,field=null,fieldTime=0,fieldSlot=0,loading=null,lastAttempt=0,status='Wind',attributed=false;
+ var windId='54',enabled=false,raf=0,canvas=null,gl=null,program=null,buffer=null,texture=null,owner=null,loc=null,field=null,fieldTime=0,fieldSlot=0,loading=null,lastAttempt=0,status='Wind',attributed=false;
  var particleMax=36000,particleCount=20000,frameAvg=16.7,lastFrame=0,lastAdapt=0,epoch=0,texVersion=0,uploadedVersion=-1,retryAfter=0,viewBounds=null;
  var hosts=['https://upwell.pfeg.noaa.gov/erddap/griddap/ncep_global.csv0','https://pae-paha.pacioos.hawaii.edu/erddap/griddap/ncep_global.csv0'];
  var attribution='Wind: <a href="https://www.nco.ncep.noaa.gov/pmb/products/gfs/" target="_blank" rel="noopener">NOAA GFS</a> / <a href="https://www.pacioos.hawaii.edu/" target="_blank" rel="noopener">PacIOOS</a> · 10 m';
  function earth(){return /^\/(earth|countries|eez|flags|coats)(\/|$)/.test(location.pathname.replace(/^\/cz(?=\/|$)/,''))||location.pathname==='/'||location.pathname==='/cz/';}
+ function urlWindState(){return earth()&&(new URLSearchParams(location.search).get('v')||'').split('-').includes(windId);}
+ function writeWindState(on){var q=new URLSearchParams(location.search),ids=(q.get('v')||'').split('-').filter(function(id){return id&&id!==windId;});if(on)ids.push(windId);if(ids.length)q.set('v',ids.join('-'));else q.delete('v');history.replaceState(history.state,'',location.pathname+(q.toString()?'?'+q.toString():'')+location.hash);}
  function layer(){if(!earth())return null;var globe=window.rmEarthGlobeOptions?.isGlobe();if(globe)return [window.layer_countries_globe,window.layer_eez_globe,window.layer_earth_globe].find(function(g){return g&&g._container&&g._camera&&g._group&&map.hasLayer(g);})||null;var f=window.layer_earth_2d;return f&&f._container&&f._flatCenter&&typeof f._ppu==='function'&&map.hasLayer(f)?f:null;}
  function announce(){window.dispatchEvent(new CustomEvent('rm-earth-wind',{detail:{enabled:enabled,status:status}}));}
  function setStatus(s){if(status!==s){status=s;announce();}}
@@ -296,15 +298,15 @@
   raf=0;if(!enabled||document.hidden||!earth())return;
   var g=layer();if(!g){if(canvas)destroy();}else if(field&&now>=0){
    if(Date.now()-fieldTime>15*3600000){field=null;fieldSlot=0;destroy();attribute(false);setStatus('Wind · refreshing expired data');}
-   else try{render(g,now);}catch(e){destroy();enabled=false;attribute(false);setStatus('Wind · GPU unavailable');announce();return;}
+   else try{render(g,now);}catch(e){destroy();writeWindState(false);enabled=false;attribute(false);setStatus('Wind · GPU unavailable');announce();return;}
   }
   if(Date.now()-lastAttempt>=60000)load();
   schedule();
  }
  function schedule(){if(enabled&&!document.hidden&&earth()&&!raf)raf=requestAnimationFrame(tick);}
  function stopFrame(){if(raf)cancelAnimationFrame(raf);raf=0;if(canvas)destroy();lastFrame=0;}
- function sync(){if(!enabled||!earth()||document.hidden){stopFrame();attribute(false);if(loading)loading.abort();return;}if(field)attribute(true);load();schedule();}
- function toggle(){enabled=!enabled;if(!enabled){setStatus('Wind');}else{setStatus(field?'Wind · GFS '+new Date(fieldTime).toISOString().slice(0,16).replace('T',' ')+' UTC':'Wind · loading GFS data');}sync();announce();return enabled;}
+ function sync(){var next=urlWindState();if(enabled!==next){enabled=next;if(!enabled)setStatus('Wind');else setStatus(field?'Wind · GFS '+new Date(fieldTime).toISOString().slice(0,16).replace('T',' ')+' UTC':'Wind · loading GFS data');announce();}if(!enabled||!earth()||document.hidden){stopFrame();attribute(false);if(loading)loading.abort();return;}if(field)attribute(true);load();schedule();}
+ function toggle(){if(!earth())return false;writeWindState(!urlWindState());sync();return enabled;}
  window.rmEarthWind={available:function(){return earth();},active:function(){return enabled&&earth();},toggle:toggle,status:function(){return status;},particleCount:function(){return particleCount;}};
- map.on('layeradd layerremove baselayerchange rmroute',sync);window.addEventListener('rm-earth-globe-options',sync);document.addEventListener('visibilitychange',sync);
+ map.on('layeradd layerremove baselayerchange rmroute',sync);window.addEventListener('rm-earth-globe-options',sync);window.addEventListener('popstate',sync);document.addEventListener('visibilitychange',sync);sync();
 })();
