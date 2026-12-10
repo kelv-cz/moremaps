@@ -1162,12 +1162,23 @@
       if (sizeControl && sizeControl._container) sizeControl._container.style.display = on ? "" : "none";
     } catch (e) {}
   }
+  // Only the current projection request may attach a scene after async loading.
+  var rmEnterEpoch = 0, rmEnterUntil = 0;
+  function rmCancel3DEnter() {
+    rmEnterEpoch++;
+    rmEnterUntil = 0;
+  }
   function enter3D() {
     try {
-      if (is3DActive()) return;
+      if (is3DActive() || rmEnterUntil > Date.now()) return;
+      var epoch = ++rmEnterEpoch;
+      rmEnterUntil = Date.now() + 20000;
       var boot = function () {
         try {
+          if (epoch !== rmEnterEpoch) return;
+          if (is3DActive() || !solarGroupOnMap() || Date.now() >= rmEnterUntil) { rmCancel3DEnter(); return; }
           if (typeof THREE === "undefined") return;
+          rmEnterUntil = 0;
           if (!window.layer_solar_3d) window.layer_solar_3d = new Solar3D();
           if(window.rmIndependentSpaceViews)rmIndependentSpaceViews.enter('solar',BOOT);
           window.map.addLayer(window.layer_solar_3d);
@@ -1187,6 +1198,7 @@
     } catch (e) {}
   }
   function exit3D(skipUrl) {
+    rmCancel3DEnter();
     try {
       BOOT && (BOOT.v = null);
       showSizeControl(false);
@@ -1308,6 +1320,7 @@
   function syncControl() {
     try {
       if (!solarGroupOnMap()) {
+        rmCancel3DEnter();
         if (is3DActive()) exit3D(true);
         hideSolarDock();
         return;
