@@ -206,9 +206,9 @@
       putInDrawer(layers,'layers');putInDrawer(bases,'basemaps');
       dock.hidden=false;if(!map.classList.contains('rm-mobile-earth-dock-active')){map.classList.add('rm-mobile-earth-dock-active');map.dispatchEvent(new Event('rm-earth-dock-change'));}
     }else{
-      dock.hidden=true;setDrawer(null);if(map.classList.contains('rm-mobile-earth-dock-active')){map.classList.remove('rm-mobile-earth-dock-active');map.dispatchEvent(new Event('rm-earth-dock-change'));}
       basemapDisplayObserver.disconnect();observedBasemapList=null;
       Array.from(dock.querySelectorAll('.rm-mobile-earth-docked-control')).forEach(function(control){restoreControl(control,bottom,anchor);});
+      dock.hidden=true;setDrawer(null);if(map.classList.contains('rm-mobile-earth-dock-active')){map.classList.remove('rm-mobile-earth-dock-active');map.dispatchEvent(new Event('rm-earth-dock-change'));}
     }
     // Preserve the existing narrow-screen behavior for any other bottom controls.
     var legacy=legacyBreakpoint.matches&&earth;
