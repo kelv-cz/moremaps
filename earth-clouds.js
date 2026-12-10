@@ -91,7 +91,7 @@
  'use strict';
  var map=window.map;if(!map)return;
  var windId='54',enabled=false,raf=0,canvas=null,gl=null,program=null,buffer=null,texture=null,owner=null,loc=null,field=null,fieldTime=0,fieldSlot=0,loading=null,lastAttempt=0,status='Wind',attributed=false;
- var particleMax=36000,particleCount=20000,frameAvg=16.7,lastFrame=0,lastAdapt=0,epoch=0,texVersion=0,uploadedVersion=-1,retryAfter=0,viewBounds=null;
+ var particleMax=72000,particleCount=20000,particleBudget=36000,frameAvg=16.7,lastFrame=0,lastAdapt=0,epoch=0,texVersion=0,uploadedVersion=-1,retryAfter=0,viewBounds=null;
  var hosts=['https://upwell.pfeg.noaa.gov/erddap/griddap/ncep_global.csv0','https://pae-paha.pacioos.hawaii.edu/erddap/griddap/ncep_global.csv0'];
  var attribution='Wind: <a href="https://www.nco.ncep.noaa.gov/pmb/products/gfs/" target="_blank" rel="noopener">NOAA GFS</a> / <a href="https://www.pacioos.hawaii.edu/" target="_blank" rel="noopener">PacIOOS</a> · 10 m';
  function earth(){return /^\/(earth|countries|eez|flags|coats)(\/|$)/.test(location.pathname.replace(/^\/cz(?=\/|$)/,''))||location.pathname==='/'||location.pathname==='/cz/';}
@@ -210,7 +210,7 @@
      float a=p.x*R,b=p.y*R,c=cos(b);
      vec3 q=vec3(cos(a)*c,sin(b),-sin(a)*c);
      float front=dot(cam,q)-1.;
-     alpha*=smoothstep(.003,.04,front);
+     alpha*=smoothstep(0.,.012,front);
      gl_Position=mvp*vec4(q,1.);
      if(front<0.)alpha=0.;
    }else{
@@ -239,22 +239,24 @@
   program=gl.createProgram();gl.attachShader(program,vs);gl.attachShader(program,fs);gl.linkProgram(program);gl.deleteShader(vs);gl.deleteShader(fs);
   if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
   loc={seed:gl.getAttribLocation(program,'seed')};['wind','bounds','time','scale','globe','ppu','size','center','mvp','cam','ink'].forEach(function(n){loc[n]=gl.getUniformLocation(program,n);});
-  var data=new Float32Array(particleMax*6*4),k=0,randomSeed=1234567;
+  particleBudget=window.rmEarthGlobeOptions?.isGlobe()?particleMax:36000;
+  var data=new Float32Array(particleBudget*6*4),k=0,randomSeed=1234567;
   function rnd(){randomSeed=(Math.imul(randomSeed,1664525)+1013904223)|0;return (randomSeed>>>0)/4294967296;}
-  for(var i=0;i<particleMax;i++){var x=(.5+(i+1)*.7548776662466927)%1,y=(.5+(i+1)*.5698402909980532)%1,r=rnd();for(var j=0;j<3;j++)for(var t=0;t<2;t++){data[k++]=x;data[k++]=y;data[k++]=r;data[k++]=(j+t)/3;}}
+  for(var i=0;i<particleBudget;i++){var x=(.5+(i+1)*.7548776662466927)%1,y=(.5+(i+1)*.5698402909980532)%1,r=rnd();for(var j=0;j<3;j++)for(var t=0;t<2;t++){data[k++]=x;data[k++]=y;data[k++]=r;data[k++]=(j+t)/3;}}
   buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);
   texture=gl.createTexture();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texture);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
   gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
   gl.disable(gl.DEPTH_TEST);gl.clearColor(0,0,0,0);epoch=performance.now();lastFrame=0;frameAvg=16.7;lastAdapt=epoch;
-  particleCount=Math.min(particleMax,Math.max(4500,Math.round(g._container.clientWidth*g._container.clientHeight/40)));
+  particleCount=Math.min(particleBudget,Math.max(4500,Math.round(g._container.clientWidth*g._container.clientHeight/(particleBudget>36000?19:40))));
  }
  function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
  function updateBounds(cx,cy,dx,dy,isGlobe){
   // Stable geographic seeds across small pan/zoom changes.
   if(viewBounds&&viewBounds.globe===isGlobe&&Math.abs(cx-viewBounds.cx)<dx*.14&&Math.abs(cy-viewBounds.cy)<dy*.14&&dx/viewBounds.dx>.75&&dx/viewBounds.dx<1.33&&dy/viewBounds.dy>.75&&dy/viewBounds.dy<1.33)return viewBounds.rect;
-  var x0=cx-dx*1.22,x1=cx+dx*1.22,y0=clamp(cy-dy*1.22,-89.5,89.5),y1=clamp(cy+dy*1.22,-89.5,89.5);
+  var pad=isGlobe?1.12:1.22;
+  var x0=cx-dx*pad,x1=cx+dx*pad,y0=clamp(cy-dy*pad,-89.5,89.5),y1=clamp(cy+dy*pad,-89.5,89.5);
   if(!isGlobe){x0=clamp(x0,-180,180);x1=clamp(x1,-180,180);y0=clamp(y0,-85,85);y1=clamp(y1,-85,85);}
   else if(x1-x0>360){x0=-180;x1=180;}
   viewBounds={globe:isGlobe,cx:cx,cy:cy,dx:dx,dy:dy,rect:[x0,y0,Math.max(.001,x1-x0),Math.max(.001,y1-y0)]};return viewBounds.rect;
@@ -270,11 +272,12 @@
   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texture);
   if(uploadedVersion!==texVersion){gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,361,181,0,gl.RGBA,gl.UNSIGNED_BYTE,field);uploadedVersion=texVersion;}
   gl.uniform1i(loc.wind,0);gl.uniform2f(loc.size,w,h);gl.uniform1f(loc.time,(now-epoch)/2000);
-  var globe=!!window.rmEarthGlobeOptions?.isGlobe(),p,rect;
+  var globe=!!window.rmEarthGlobeOptions?.isGlobe(),p,rect,zoomDensity=1;
   if(globe){
    var T=window.THREE,cam=g._group.worldToLocal(g._camera.getWorldPosition(new T.Vector3())),d=cam.length();
    var reach=Math.acos(clamp(1/d,0,1))*180/Math.PI,cy=Math.asin(clamp(cam.y/d,-1,1))*180/Math.PI,cx=Math.atan2(-cam.z,cam.x)*180/Math.PI;
    var dx=Math.min(180,reach/Math.max(.2,Math.cos(cy*Math.PI/180))),dy=Math.max(.1,reach);if(Math.abs(cy)+reach>=89)dx=180;
+   zoomDensity=clamp(1+(65-reach)/65*.65,1,1.65);
    rect=updateBounds(cx,cy,dx,dy,true);p=Math.max(1,Math.min(w,h)/(2*Math.max(1,reach)),h*Math.abs(g._camera.projectionMatrix.elements[5])*Math.PI/(360*Math.max(.00001,d-1)));
    var matrix=new T.Matrix4().multiplyMatrices(g._camera.projectionMatrix,g._camera.matrixWorldInverse).multiply(g._group.matrixWorld);
    gl.uniformMatrix4fv(loc.mvp,false,matrix.elements);gl.uniform3f(loc.cam,cam.x,cam.y,cam.z);gl.uniform2f(loc.center,0,0);
@@ -291,8 +294,10 @@
   gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.enableVertexAttribArray(loc.seed);gl.vertexAttribPointer(loc.seed,4,gl.FLOAT,false,0,0);
   // Dynamic density: protect the host map's frame rate, recover slowly.
   if(lastFrame){var dt=now-lastFrame;if(dt<200)frameAvg=frameAvg*.94+dt*.06;}
-  lastFrame=now;if(now-lastAdapt>1500){if(frameAvg>23)particleCount=Math.max(3500,Math.floor(particleCount*.82));else if(frameAvg<18)particleCount=Math.min(particleMax,Math.round(particleCount*1.08));lastAdapt=now;}
-  gl.drawArrays(gl.LINES,0,particleCount*6);
+  lastFrame=now;if(now-lastAdapt>1500){if(frameAvg>23)particleCount=Math.max(globe?5000:3500,Math.floor(particleCount*.82));else if(frameAvg<18)particleCount=Math.min(particleBudget,Math.round(particleCount*1.08));lastAdapt=now;}
+  // Increase visible globe density at closer zoom, without exceeding the GPU budget.
+  var drawCount=Math.min(particleBudget,Math.round(particleCount*(globe?zoomDensity:1)));
+  gl.drawArrays(gl.LINES,0,drawCount*6);
  }
  function tick(now){
   raf=0;if(!enabled||document.hidden||!earth())return;
