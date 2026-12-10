@@ -1,9 +1,9 @@
 const { test, expect } = require('@playwright/test');
 const base = process.env.BASE_URL || 'https://www.moremaps.org';
-const version = '20261210-shared-time-1';
+const version = '20261210-cloud-cache-1';
 const H = 3600000;
 test('live GFS weather: 2D and 3D, desktop and narrow, history and forecast', async ({page},info) => {
-  test.setTimeout(480000);
+  test.setTimeout(900000);
   const logs=[],errors=[];
   page.on('console',m=>{if(/Moremaps (GFS|weather)/.test(m.text()))logs.push(m.text())});
   page.on('pageerror',e=>errors.push(e.message));
@@ -22,6 +22,7 @@ test('live GFS weather: 2D and 3D, desktop and narrow, history and forecast', as
   try{
     await expect.poll(async()=>{try{return (await (await page.request.get(base+'/earth',{headers:{'Cache-Control':'no-cache'}})).text()).includes(version)}catch{return false}},{timeout:120000,intervals:[3000]}).toBe(true);
     await page.setViewportSize({width:1440,height:900});
+    await expect.poll(async()=>{try{const r=await page.request.get('https://raw.githubusercontent.com/kelv-cz/moremaps/moremaps-weather-cloud-cache/manifest.json',{headers:{'Cache-Control':'no-cache'}});if(!r.ok())return false;const m=await r.json();return m.frames.length>=65&&Date.now()-Date.parse(m.anchor)<12*H;}catch{return false;}},{timeout:420000,intervals:[5000]}).toBe(true);
     await page.goto(base+'/earth?z=4&lat=48&lng=14&v=33-37-38-40-52-54',{waitUntil:'domcontentloaded'});
     await ready();await expect(page.locator('.rm-lighting-icon-weather')).toHaveCount(0);await expect(button).toBeVisible();await button.click();await verifyPanel();
     const now=await loaded();expect(now.clock).toBe(now.time);await info.attach('weather-2d-desktop',{body:await page.screenshot(),contentType:'image/png'});
@@ -42,7 +43,7 @@ test('live GFS weather: 2D and 3D, desktop and narrow, history and forecast', as
     await verifyPanel();expect((await frame()).time).toBe(now.time+3*H);
     await info.attach('weather-2d-mobile',{body:await page.screenshot(),contentType:'image/png'});await panel.locator('[data-close]').click();await expect(panel).toBeHidden();expect(await frame()).toBeNull();
     expect(errors).toEqual([]);
-  } finally {await info.attach('weather-errors',{body:JSON.stringify({errors,logs},null,2),contentType:'application/json'});}
+  } finally {console.log('Weather diagnostics',JSON.stringify({errors,logs}));await info.attach('weather-errors',{body:JSON.stringify({errors,logs},null,2),contentType:'application/json'});}
 });
 
 test('shared time button preserves Night-only playback',async({page})=>{
