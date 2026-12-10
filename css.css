@@ -4797,16 +4797,16 @@ body.rm-ui-right #map .rm-lighting-icon-group .rm-lighting-icon-item .rm-lightin
  #map#map#map :is(.mm-popup,.rm-countries-globe-popup) .pop-wrap:is([data-rm-type="country"],[data-rm-type="eez"]) .rm-pop-main:has(>.rm-pop-col-media){gap:18px!important;}
 }
 
-/* Wide detail panels: give the title, image, copy, and facts more vertical room. */
-@media (min-width:791px){
- #map#map#map .rm-popup-docked .rm-pop{padding:20px!important;padding-top:56px!important;padding-bottom:24px!important;}
- #map#map#map .rm-popup-docked .rm-pop-head{margin-bottom:18px!important;}
- #map#map#map .rm-popup-docked .rm-pop-main{gap:18px!important;}
- #map#map#map .rm-popup-docked .rm-pop-col-text{gap:12px!important;}
- #map#map#map .rm-popup-docked .rm-pop-col-media{gap:14px!important;}
- #map#map#map .rm-popup-docked .rm-pop-inline-image{margin:16px 0 18px!important;}
- #map#map#map .rm-popup-docked .pop-desc{margin-top:14px!important;line-height:1.65!important;}
- #map#map#map .rm-popup-docked .pop-desc p{margin-bottom:14px!important;}
+/* Desktop detail panels: compact, consistent typographic rhythm. */
+@media(min-width:791px) and (min-height:521px), (min-width:1101px){
+ #map#map#map .rm-popup-docked .rm-pop{padding:18px!important;padding-top:50px!important;padding-bottom:18px!important;}
+ #map#map#map .rm-popup-docked .rm-pop-head{margin-bottom:10px!important;}
+ #map#map#map .rm-popup-docked .rm-pop-main{gap:10px!important;}
+ #map#map#map .rm-popup-docked .rm-pop-col-text{gap:4px!important;}
+ #map#map#map .rm-popup-docked .rm-pop-col-media{gap:8px!important;}
+ #map#map#map .rm-popup-docked .rm-pop-inline-image{margin:0!important;}
+ #map#map#map .rm-popup-docked .pop-desc{margin:0!important;line-height:1.5!important;}
+ #map#map#map .rm-popup-docked .pop-desc p{margin:0 0 7px!important;}
  #map#map#map .rm-popup-docked .pop-desc p:last-child{margin-bottom:0!important;}
 }
 
@@ -5398,3 +5398,19 @@ body:is(.earth,.countries,.eez,.flags,.coats) #map#map#map#map#map#map#map#map :
 /* Shared active astronomy labels: same casing as Moon and Solar. */
 #map#map#map#map#map#map .rm-stars3d-marker.rm-space3d-selected:not(.rm-planet-flat-marker) .rm-stars3d-tip{background:transparent!important;color:#202b34!important;-webkit-text-fill-color:#202b34!important;-webkit-text-stroke:4px #ffff00!important;paint-order:stroke fill!important;text-shadow:none!important;font:700 12px/1.2 Arial,Helvetica,sans-serif!important;border:0!important;padding:0!important;box-shadow:none!important;opacity:1!important;visibility:visible!important;}
 #map#map .rm-universe2d-cmb-ring.rm-space3d-selected .rm-stars3d-tip{display:block!important;}
+
+/* Compact facts across every desktop docked map detail, without affecting mobile sheets. */
+@media(min-width:791px) and (min-height:521px), (min-width:1101px){
+ #map#map#map#map#map#map#map#map#map#map .rm-popup-docked .pop-wrap .rm-pop-unified{gap:10px!important;}
+ #map#map#map#map#map#map#map#map#map#map .rm-popup-docked .pop-wrap .rm-pop-unified>.rm-pop-col-text{gap:4px!important;justify-content:flex-start!important;margin:0!important;padding:0!important;font-size:13.5px!important;line-height:1.45!important;color:#333!important;}
+ #map#map#map#map#map#map#map#map#map#map .rm-popup-docked .pop-wrap .rm-pop-unified>.rm-pop-col-text :is(p,.pop-row,.pop-link,.pop-links,.official){margin:0!important;padding:0!important;min-height:0!important;font-size:inherit!important;line-height:inherit!important;}
+ #map#map#map#map#map#map#map#map#map#map .rm-popup-docked .pop-wrap .rm-pop-unified>.rm-pop-col-text .pop-links{gap:4px!important;}
+ #map#map#map#map#map#map#map#map#map#map .rm-popup-docked .pop-wrap .rm-pop-unified>.rm-pop-col-text .official{margin:6px 0 2px!important;font-size:11px!important;line-height:1.35!important;}
+ #map#map#map#map#map#map#map#map#map#map .rm-popup-docked .pop-wrap .rm-pop-unified>.rm-pop-col-text .pop-row-icon{gap:7px!important;}
+ #map#map#map#map#map#map#map#map#map#map .rm-popup-docked .pop-wrap .rm-pop-unified>.rm-pop-col-text .pop-row-icon span{min-height:0!important;}
+ #map#map#map#map#map#map#map#map#map#map .rm-popup-docked .pop-wrap .rm-pop-unified>.rm-pop-description-block{font-size:13.5px!important;line-height:1.5!important;}
+ #map#map#map#map#map#map#map#map#map#map .rm-popup-docked .pop-wrap .rm-pop-unified>.rm-pop-description-block :is(.pop-desc,.rm-pop-desc){margin:0!important;font-size:inherit!important;line-height:inherit!important;}
+ #map#map#map#map#map#map#map#map#map#map .rm-popup-docked .pop-wrap .rm-pop-unified>.rm-pop-description-block p{margin:0 0 7px!important;line-height:inherit!important;}
+ #map#map#map#map#map#map#map#map#map#map .rm-popup-docked .pop-wrap .rm-pop-unified>.rm-pop-description-block p:last-child{margin-bottom:0!important;}
+ #map#map#map#map#map#map#map#map#map#map .rm-popup-docked .pop-wrap .rm-pop-unified>.rm-pop-col-media{gap:8px!important;}
+}
