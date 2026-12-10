@@ -5370,3 +5370,6 @@ body.earth #map .rm-mobile-earth-drawer .rm-flag-fill-row{width:100%!important;m
 body.earth #map .rm-mobile-earth-drawer .rm-flag-fill-row .rm-countries-flags-row{flex:1 1 auto!important;min-width:0!important;max-width:none!important;box-shadow:none!important;}
 body.earth #map .rm-flag-fill-toggle{flex:0 0 auto!important;line-height:1.2!important;min-height:20px!important;}
 body.earth #map .rm-flag-fill-toggle:focus-visible{outline:2px solid #527f50;outline-offset:2px;}
+
+/* Filled flags have no overlaid flag pins. Do not hide popup images. */
+body.earth #map.rm-flag-fill-active .rm-countries-globe-flag,body.earth #map.rm-flag-fill-active .rm-earth-flat-marker:not(.rm-city-marker):not(.rm-countries-base-label):not(.rm-eez-base-label){display:none!important;pointer-events:none!important;}
