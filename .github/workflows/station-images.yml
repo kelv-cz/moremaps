@@ -1,0 +1,60 @@
+name: Moremaps station images
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/station-images.yml'
+permissions:
+  contents: write
+concurrency:
+  group: moremaps-station-images
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -euo pipefail
+          branch=moremaps-station-images
+          old=$(git ls-remote origin "refs/heads/$branch" | cut -f1)
+          out="$(mktemp -d)"
+          if [[ -n "$old" ]]; then
+            git fetch --depth=1 origin "$branch"
+            git show FETCH_HEAD:README.md | grep -Fxq 'Moremaps station image assets.'
+            git archive FETCH_HEAD | tar -x -C "$out"
+          fi
+          mkdir -p "$out/images/satellites"
+          curl --fail --location --max-time 40 --user-agent 'Moremaps.org station image asset publisher' 'https://upload.wikimedia.org/wikipedia/commons/c/c9/STS-134_International_Space_Station_after_undocking.jpg' -o "$out/iss-original.jpg"
+          curl --fail --location --max-time 40 --user-agent 'Moremaps.org station image asset publisher' 'https://upload.wikimedia.org/wikipedia/commons/5/5e/Chinese_Tiangong_Space_Station_%28cropped%29.jpg' -o "$out/tiangong-original.jpg"
+          python -m pip install --quiet Pillow
+          python - "$out" <<'PY'
+          from PIL import Image,ImageOps
+          from pathlib import Path
+          import sys
+          root=Path(sys.argv[1])
+          for name in ['iss','tiangong']:
+              with Image.open(root/f'{name}-original.jpg') as img:
+                  assert img.format=='JPEG'
+                  img=ImageOps.fit(img.convert('RGB'),(1536,1024),method=Image.Resampling.LANCZOS)
+                  img.save(root/'images'/'satellites'/f'{name}.jpg',quality=86,optimize=True)
+              (root/f'{name}-original.jpg').unlink()
+              print(name, '1536x1024 JPEG verified')
+          PY
+          cat > "$out/README.md" <<'EOF'
+          Moremaps station image assets.
+          ISS: NASA, STS-134, public domain (US). Source: https://commons.wikimedia.org/wiki/File:STS-134_International_Space_Station_after_undocking.jpg
+          Tiangong: Shujianyang; crop by The Unsinkable Molly Brown. Illustration, CC BY-SA 4.0: https://creativecommons.org/licenses/by-sa/4.0/
+          Source: https://commons.wikimedia.org/wiki/File:Chinese_Tiangong_Space_Station_(cropped).jpg
+          Both images resized and minimally cropped to 1536 × 1024. Tiangong derivative retains CC BY-SA 4.0.
+          EOF
+          cd "$out"
+          git init -q
+          git config user.name "Moremaps assets"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add README.md images/satellites/iss.jpg images/satellites/tiangong.jpg
+          git commit -qm "Publish station JPGs"
+          cd "$GITHUB_WORKSPACE"
+          git fetch --quiet "$out" HEAD
+          git push --force-with-lease="refs/heads/$branch:$old" origin "FETCH_HEAD:refs/heads/$branch"
