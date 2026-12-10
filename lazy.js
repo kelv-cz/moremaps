@@ -163,7 +163,7 @@ function rmEnsureBasemapData(a, r) {
 var rmFeatureCodeForBasemap = (function() {
   var version = '?v=20261129-earth-horizontal-wrap-1';
   var tileVersion = '?v=20261209-switch-cache-2';
-  var flat = ['universe3d.js?v=20261210-flat-zoom-isolation-31', 'universe2d.js?v=20261210-flat-zoom-isolation-31'];
+  var flat = ['universe3d.js?v=20261210-distance-grid-35', 'universe2d.js?v=20261210-distance-grid-35'];
   var planet = flat.concat(['native-tiles.js' + tileVersion, 'planet-flat2d.js?v=20261210-fixed-planet-labels-28']);
   var earth = flat.concat(['native-tiles.js' + tileVersion, 'earth-flat2d.js?v=20261210-area-route-13']);
   var plans = {
@@ -172,11 +172,11 @@ var rmFeatureCodeForBasemap = (function() {
     'Moon': planet.concat(['moon-flat2d.js' + version]),
     'Mars': planet.concat(['mars-flat2d.js' + version]),
     'Solar System': ['solar3d.js?v=20261210-solar-active-moon-style-29'].concat(flat, ['solar-flat2d.js?v=20261210-solar-active-moon-style-29']),
-    'Nearest Stars': ['stars3d.js?v=20261210-stellar-photospheres-32'].concat(flat, ['stars-flat2d.js?v=20261209-space-fast-1']),
+    'Nearest Stars': ['stars3d.js?v=20261210-distance-grid-35'].concat(flat, ['stars-flat2d.js?v=20261210-distance-grid-35']),
     'Milky Way': ['milkyway3d.js?v=20261210-milkyway-grid-rotation-33'].concat(flat, ['milkyway2d.js?v=20261210-milkyway-grid-rotation-33']),
     'Local Galaxies': ['localgroup3d.js?v=20261210-local-galaxies-grid-34'].concat(flat, ['localgroup2d.js?v=20261210-local-galaxies-grid-34']),
-    'Laniakea Supercluster': ['laniakea3d.js?v=20261210-space-active-labels-30'].concat(flat, ['laniakea2d.js?v=20261209-space-fast-1']),
-    'Universe': ['universe3d.js?v=20261210-flat-zoom-isolation-31', 'universe2d.js?v=20261210-flat-zoom-isolation-31', 'hyperion-explorer.js?v=20261207-hst-1', 'saraswati-explorer.js?v=20261207-whl-1', 'shapley-explorer.js?v=20261207-cds-1', 'sloan-explorer.js?v=20261207-sdss-1', 'coma-explorer.js?v=20261207-coma-explorer-1', 'perseus-pisces-explorer.js?v=20261207-perseus-pisces-explorer-1', 'universe-catalog-explorer.js?v=20261207-laniakea-named-objects-2']
+    'Laniakea Supercluster': ['laniakea3d.js?v=20261210-distance-grid-35'].concat(flat, ['laniakea2d.js?v=20261209-space-fast-1']),
+    'Universe': ['universe3d.js?v=20261210-distance-grid-35', 'universe2d.js?v=20261210-distance-grid-35', 'hyperion-explorer.js?v=20261207-hst-1', 'saraswati-explorer.js?v=20261207-whl-1', 'shapley-explorer.js?v=20261207-cds-1', 'sloan-explorer.js?v=20261207-sdss-1', 'coma-explorer.js?v=20261207-coma-explorer-1', 'perseus-pisces-explorer.js?v=20261207-perseus-pisces-explorer-1', 'universe-catalog-explorer.js?v=20261207-laniakea-named-objects-2']
   };
   return function(name) {
     var urls = Object.prototype.hasOwnProperty.call(plans, name) ? plans[name] : null;
