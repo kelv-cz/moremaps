@@ -110,5 +110,5 @@ body:is(.earth,.countries,.eez,.flags,.coats) #map#map#map#map :is(
  .rm-country-label-clickable.rm-earth-selected-label
 ){
  color:#202b34!important;font-weight:400!important;
- -webkit-text-stroke:4px #ffff00!important;
+ -webkit-text-stroke:6px #ffff00!important;
 }
