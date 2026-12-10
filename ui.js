@@ -310,7 +310,12 @@ function rmNavigationPolygonAnchor(layer){
       i && i.__rmLbOnKey && (document.removeEventListener("keydown", i.__rmLbOnKey, !0), (i.__rmLbOnKey = null));
     } catch (e) {}
     if (n && window.__rmLbSelectedPolygon) { var selectedPolygon = window.__rmLbSelectedPolygon; window.__rmLbSelectedPolygon = null; setTimeout(function(){ try { if(window.rmSelectLayer) window.rmSelectLayer(selectedPolygon); } catch(e){} },0); }
-    if(n){if(n.__rmLbEnsureDetail)n.__rmLbEnsureDetail();n.__rmLbClosed=true;if(n.__rmLbWatch)clearInterval(n.__rmLbWatch);n.remove();}
+    if(n){
+      if(n.__rmLbEnsureDetail)n.__rmLbEnsureDetail();
+      n.__rmLbClosed=true;
+      if(n.__rmLbWatch)clearInterval(n.__rmLbWatch);
+      n.remove();
+    }
     try {
       document && document.body && document.body.classList.remove("rm-lightbox-open");
     } catch (e) {}
@@ -355,7 +360,7 @@ function rmNavigationPolygonAnchor(layer){
     a(!0);
     var l = document.createElement("div");
     l.className = "rm-lightbox";
-    var lightboxRoot=l,initialMode=new URLSearchParams(location.search||"");
+    var lightboxRoot=l,initialMode=new URLSearchParams(location.search||""),lbMapKey=location.pathname.split("/").filter(Boolean)[0];
     var lbMode=initialMode.has("lbf")?"lbf":initialMode.has("lbc")?"lbc":initialMode.has("lb")?"lb":"";
     document.body.classList.add("rm-lightbox-open");
     var s = document.createElement("div");
@@ -1222,7 +1227,7 @@ function rmNavigationPolygonAnchor(layer){
             }
             // The currently displayed item is the only one the repair loop may restore.
             lightboxRoot.__rmLbEnsureDetail=function(){
-              if(lightboxRoot.__rmLbClosed)return;
+              if(lightboxRoot.__rmLbClosed||location.pathname.split("/").filter(Boolean)[0]!==lbMapKey)return;
               var item=u[d];if(!item)return;
               if(!lbDetailPanel(item,c,a)){
                 try {
@@ -1346,7 +1351,7 @@ function rmNavigationPolygonAnchor(layer){
         var params = new URLSearchParams(location.search || "");
         var mode = params.has("lb") ? "lb" : params.has("lbf") ? "lbf" : params.has("lbc") ? "lbc" : "";
         if (document.querySelector(".rm-lightbox")) return stop();
-        if (!mode) return stop();
+        if (!mode) return;
         var selector = mode === "lb" ? ".rm-pop .rm-pop-photo" : mode === "lbf" ? ".rm-pop .rm-pop-flag" : ".rm-pop .rm-pop-coat";
         var photo = document.querySelector(selector);
         if (!photo && mode === "lb" && isEarthPopup) {
