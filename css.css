@@ -5384,3 +5384,7 @@ body:is(.earth,.countries,.eez,.flags,.coats) #map#map#map#map#map#map#map#map :
 #map#map#map#map#map#map :is(.rm-planet-flat-marker,.rm-moon-globe-marker,.rm-mars-globe-marker):is(.rm-space3d-selected,.rm-globe-selected) :is(.rm-moon-marker,.rm-mars-marker,.rm-moon-flag-marker,.rm-mars-flag-marker)::after{content:none!important;display:none!important;}
 #map#map#map#map#map#map :is(.rm-planet-flat-marker,.rm-moon-globe-marker,.rm-mars-globe-marker):is(.rm-space3d-selected,.rm-globe-selected) :is(.rm-moon-marker,.rm-mars-marker,.rm-moon-flag-marker,.rm-mars-flag-marker) img,#map#map#map#map#map#map .rm-planet-flat-marker.rm-space3d-selected .rm-planet-flat-symbol>img{background:transparent!important;filter:none!important;outline:none!important;box-shadow:var(--rm-point-casing)!important;border-radius:50%!important;}
 #map#map#map#map#map#map :is(.rm-planet-flat-marker,.rm-moon-globe-marker,.rm-mars-globe-marker):is(.rm-space3d-selected,.rm-globe-selected) :is(.rm-moon-flag-marker,.rm-mars-flag-marker) img{border-radius:1px!important;}
+
+/* Moon landing names default below their marker, including hover before layout. */
+body.moon #map#map#map#map#map#map :is(.rm-moon-flat-marker,.rm-moon-globe-marker) :is(.rm-stars3d-tip,.rm-moon-globe-tip){top:calc(100% + 5px)!important;bottom:auto!important;}
+body.moon #map#map#map#map#map#map :is(.rm-moon-flat-marker,.rm-moon-globe-marker):is(.rm-space3d-selected,.rm-globe-selected) :is(.rm-stars3d-tip,.rm-moon-globe-tip){top:calc(100% + 14px)!important;bottom:auto!important;}
