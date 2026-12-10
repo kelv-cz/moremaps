@@ -4433,12 +4433,12 @@ body.rm-ui-right #map .rm-lighting-icon-group .rm-lighting-icon-item .rm-lightin
 & .rm-tools-panel>.rm-search-control::after{content:none!important;display:none!important;}
 }
 
-/* Desktop detail cards fill the map height and scroll within the white panel. */
-@media(min-width:791px){
+/* Desktop detail cards start below the top toolbar: 10px + 36px + 10px. */
+@media(min-width:791px) and (min-height:521px), (min-width:1101px){
   #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map {
  &>.rm-popup-docked{
-    top:0!important;right:0!important;bottom:0!important;left:auto!important;width:400px!important;max-width:400px!important;
-    height:auto!important;min-height:100dvh!important;max-height:100dvh!important;margin:0!important;transform:none!important;
+    top:56px!important;right:0!important;bottom:0!important;left:auto!important;width:400px!important;max-width:400px!important;
+    height:auto!important;min-height:0!important;max-height:calc(100% - 56px)!important;margin:0!important;transform:none!important;
     overflow:hidden!important;border-radius:0!important;box-sizing:border-box!important;
   }
   &>.rm-popup-docked .mm-popup-content-wrapper,&>.rm-popup-docked .mm-popup-content{
