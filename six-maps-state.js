@@ -5,7 +5,7 @@
  function wantsScene(){var identity=window.RMRouteIdentity&&window.RMRouteIdentity.resolve(location.href);return !!(identity&&specs[identity.key]&&identity.projection==='3d');}
  var openOn=RMCore.Popup.prototype.openOn;RMCore.Popup.prototype.openOn=function(){if(wantsScene())return this;return openOn.apply(this,arguments);};
  var openMapPopup=map.openPopup;map.openPopup=function(){if(wantsScene())return this;return openMapPopup.apply(this,arguments);};
- function active(){var key=location.pathname.split('/')[1],spec=specs[key];if(!spec)return null;var layer=window['layer_'+spec.name+'_3d'];return layer&&map.hasLayer(layer)?{key:key,spec:spec,layer:layer}:null;}
+ function active(){var identity=window.RMRouteIdentity&&window.RMRouteIdentity.resolve(location.href),key=identity&&identity.key||location.pathname.split('/')[1],spec=specs[key];if(!spec)return null;var layer=window['layer_'+spec.name+'_3d'];return layer&&map.hasLayer(layer)?{key:key,spec:spec,layer:layer}:null;}
  var writingScene=false;
  ['replaceState','pushState'].forEach(function(method){var original=history[method];history[method]=function(){
   var requested=window.__rmRequestedMapRoot;
@@ -44,7 +44,13 @@
    markers.forEach(function(el){el.style.visibility='';if(getComputedStyle(el).display==='none')return;var rect=el.getBoundingClientRect();if(!el.classList.contains('rm-globe-selected')&&boxes.some(function(b){return rect.left<b.right&&rect.right>b.left&&rect.top<b.bottom&&rect.bottom>b.top;}))el.style.visibility='hidden';else boxes.push(rect);});return result;};
   if(layer._renderer){var render=layer._renderer.render.bind(layer._renderer),lastFrame=0;layer._renderer.render=function(){var now=performance.now();if(now-lastFrame<33)return;lastFrame=now;return render.apply(null,arguments);};}
   var baseFov=layer._camera&&layer._camera.fov||45;
-  if(resize)layer._resize=function(){var result=resize.apply(this,arguments);var w=this._container.clientWidth,h=this._container.clientHeight;if(this._camera){this._camera.fov=2*Math.atan(Math.tan(baseFov*Math.PI/360)*Math.max(1,h/w))*180/Math.PI;this._camera.updateProjectionMatrix();}return result;};
+  function applyAspect(scene){var container=scene._container,w=container&&container.clientWidth,h=container&&container.clientHeight;if(scene._camera&&w&&h){scene._camera.fov=2*Math.atan(Math.tan(baseFov*Math.PI/360)*Math.max(1,h/w))*180/Math.PI;scene._camera.updateProjectionMatrix();}}
+  if(resize){
+   // onAdd registered the original resize before this patch. The shared
+   // handler below is now the sole owner, also when the scene is reattached.
+   map.off('resize',resize,layer);
+   layer._resize=function(){var result=resize.apply(this,arguments);applyAspect(this);return result;};
+  }
   if(position)layer._positionPopup=function(pop,x,y){
    if((spec.name==='universe'||spec.name==='laniakea'||spec.name==='milkyway'||spec.name==='stars'||spec.name==='solar'||spec.name==='localgroup') && window.rmUniversePopupLayout && window.rmUniversePopupLayout(this,pop))return;
    var result=position.apply(this,arguments),w=this._container.clientWidth,h=this._container.clientHeight;
@@ -64,13 +70,12 @@
    return result;
   };
   if(close)layer._closePopup=function(){if(this._camera&&this._camera.clearViewOffset)this._camera.clearViewOffset();return close.apply(this,arguments);};
-  layer._resize&&layer._resize();
+  applyAspect(layer);
  }
- map.on('layeradd',function(event){Object.keys(specs).some(function(key){var spec=specs[key],layer=window['layer_'+spec.name+'_3d'];if(layer===event.layer){patch(layer,spec);return true;}return false;});});
+ map.on('layeradd',function(event){Object.keys(specs).some(function(key){var spec=specs[key],layer=window['layer_'+spec.name+'_3d'];if(layer===event.layer){patch(layer,spec);if(layer._resize)map.off('resize',layer._resize,layer);return true;}return false;});});
  map.on('popupopen',function(event){if(wantsScene()){var el=event.popup&&event.popup.getElement();map.closePopup();if(el)el.remove();}});
  function sceneVisibility(){var a=active();document.documentElement.setAttribute('data-rm-scene3d',a?a.key:'');}map.on('layeradd layerremove baselayerchange',sceneVisibility);
- // Leaflet binds the original resize method before the shared scene wrapper is installed.
- // Reapply the shared layout after every resize, including a stationary selected object.
+ // One renderer resize per host resize, including a stationary selected object.
  map.on('resize',function(){var a=active();if(!a)return;
   patch(a.layer,a.spec);var layer=a.layer;layer.__rmProjectState=null;
   if(layer._resize)layer._resize();
