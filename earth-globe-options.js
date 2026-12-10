@@ -31,7 +31,38 @@
  function code(value){var v=String(value||'').trim().toLowerCase();return /^[a-z0-9][a-z0-9_-]{0,40}$/.test(v)&&v!=='-99'&&v!=='null'?v:'';}
  function keys(p){return [p.id,p.s_id,p.code2,p.iso2,p.iso_a2,p.code,p.name].filter(x=>x!=null&&String(x).trim()).map(x=>String(x).trim().toLowerCase().replace(/^(country|flag)-/,''));}
  function invalidate(){revision++;var flat=window.layer_earth_2d;if(flat){flat._earthVectorRevision=(flat._earthVectorRevision||0)+1;flat._dirty=true;}entries.forEach(function(e,g){g.__rmGlobeTilesDirty=true;});schedule();}
- function loadImage(c){return new Promise(function(resolve){var img=new Image(),finished=false,timer;function done(value){if(finished)return;finished=true;clearTimeout(timer);img.onload=img.onerror=null;resolve(value);}function fail(){if(img.dataset.fallback){done(null);return;}img.dataset.fallback='1';img.src='/markers/flags/'+c+'.png';}img.onload=function(){if(img.naturalWidth&&img.naturalHeight)done(img);else fail();};img.onerror=fail;timer=setTimeout(()=>done(null),7000);img.src='/markers/flags/'+c+'.svg';});}
+ // Flag artwork is immutable for a given asset version. Bump this version
+ // whenever the SVG/PNG flag collection is changed. No expiry or revalidation.
+ var flagAssetVersion='20261210-1',flagAssetCache=null,assetHits=0,assetMisses=0;
+ function openFlagCache(){
+  if(!flagAssetCache)flagAssetCache=(window.caches?caches.open('moremaps-flags-'+flagAssetVersion):Promise.resolve(null)).catch(()=>null);
+  return flagAssetCache;
+ }
+ function decodeFlag(url,blob){
+  return new Promise(resolve=>{var img=new Image(),finished=false,objectUrl=blob?URL.createObjectURL(blob):null,timer;
+   function done(value){if(finished)return;finished=true;clearTimeout(timer);img.onload=img.onerror=null;if(objectUrl)URL.revokeObjectURL(objectUrl);resolve(value);}
+   img.onload=()=>done(img.naturalWidth&&img.naturalHeight?img:null);img.onerror=()=>done(null);timer=setTimeout(()=>done(null),7000);img.src=objectUrl||url;
+  });
+ }
+ async function loadImage(c){
+  var cache=await openFlagCache();
+  for(var ext of ['svg','png']){
+   var url='/markers/flags/'+c+'.'+ext+'?flagv='+flagAssetVersion;
+   if(cache)try{
+    var cached=await cache.match(url);
+    if(cached){var fromCache=await decodeFlag(url,await cached.blob());if(fromCache){assetHits++;return fromCache;}await cache.delete(url);}
+   }catch(e){}
+   var response=null,controller=new AbortController(),timer=setTimeout(()=>controller.abort(),7000);
+   try{response=await fetch(url,{cache:'force-cache',signal:controller.signal});if(response.ok){
+    var blob=await response.blob(),img=await decodeFlag(url,blob);
+    if(img){assetMisses++;if(cache)cache.put(url,new Response(blob,{headers:{'Content-Type':blob.type||('image/'+(ext==='svg'?'svg+xml':'png'))}})).catch(()=>{});return img;}
+   }}catch(e){}finally{clearTimeout(timer);}
+   // Browsers without Cache Storage, or a temporarily blocked fetch, can
+   // still use the ordinary image loader. Never cache missing/error images.
+   if(!response){var fallback=await decodeFlag(url,null);if(fallback){assetMisses++;return fallback;}}
+  }
+  return null;
+ }
  function ensure(){
   var fs=window.json_countries?.features,flags=window.json_flags?.features;
   if(!fs?.length||!flags?.length)return;
@@ -41,7 +72,7 @@
   flags.forEach(f=>{var p=f.properties||{},c=code(p.s_flags||p.flag||p.code2);if(c){known.add(c);keys(p).forEach(k=>{if(!lookup.has(k))lookup.set(k,c);});}});
   var needed=new Set();
   fs.forEach(f=>{var p=f.properties||{},direct=code(p.s_flags||p.flag),c=direct&&known.has(direct)?direct:keys(p).map(k=>lookup.get(k)).find(Boolean)||direct||code(p.code2||p.iso2||p.iso_a2);if(c){featureCodes.set(f,c);needed.add(c);}});
-  var hash=2166136261;function mix(v){hash=Math.imul(hash^v,16777619)>>>0;}fs.forEach(f=>{var c=featureCodes.get(f)||'';for(var j=0;j<c.length;j++)mix(c.charCodeAt(j));var g=f.geometry;if(!g)return;var polys=g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[];polys.forEach(poly=>poly.forEach(ring=>{mix(ring.length);ring.forEach(p=>{mix(Math.round(p[0]*1e5));mix(Math.round(p[1]*1e5));});}));});sourceKey='flag-proportions-v2-'+hash.toString(16);
+  var hash=2166136261;function mix(v){hash=Math.imul(hash^v,16777619)>>>0;}fs.forEach(f=>{var c=featureCodes.get(f)||'';for(var j=0;j<c.length;j++)mix(c.charCodeAt(j));var g=f.geometry;if(!g)return;var polys=g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[];polys.forEach(poly=>poly.forEach(ring=>{mix(ring.length);ring.forEach(p=>{mix(Math.round(p[0]*1e5));mix(Math.round(p[1]*1e5));});}));});sourceKey='flag-proportions-v3-'+flagAssetVersion+'-'+hash.toString(16);
   var queue=Array.from(needed).filter(c=>!records.get(c)),cursor=0,current=fs,currentFlags=flags;
   async function worker(){while(cursor<queue.length){var c=queue[cursor++];records.set(c,await loadImage(c));}}
   loading=Promise.all(Array.from({length:Math.min(28,Math.max(1,queue.length))},worker)).then(function(){if(source!==current||flagSource!==currentFlags)return;loading=null;ready=true;invalidate();});
@@ -97,7 +128,7 @@
  function viewReady(){return ready||!!(atlas&&window.rmEarthGlobeOptions?.isGlobe());}
  function db(){return new Promise(resolve=>{try{var r=indexedDB.open('moremaps-flag-atlas',1);r.onupgradeneeded=()=>r.result.createObjectStore('atlas');r.onsuccess=()=>resolve(r.result);r.onerror=()=>resolve(null);r.onblocked=()=>resolve(null);}catch(e){resolve(null);}});}
  async function readAtlas(key,width){var d=await db();if(!d)return null;var blob=await new Promise(resolve=>{try{var r=d.transaction('atlas','readonly').objectStore('atlas').get(key);r.onsuccess=()=>resolve(r.result||null);r.onerror=()=>resolve(null);}catch(e){resolve(null);}});d.close();if(!(blob instanceof Blob))return null;return await new Promise(resolve=>{var img=new Image(),url=URL.createObjectURL(blob);img.onload=()=>{URL.revokeObjectURL(url);resolve(img.naturalWidth===width&&img.naturalHeight===width/2?img:null);};img.onerror=()=>{URL.revokeObjectURL(url);resolve(null);};img.src=url;});}
- function saveAtlas(key,canvas){try{canvas.toBlob(async blob=>{if(!blob)return;var d=await db();if(!d)return;try{var tx=d.transaction('atlas','readwrite'),st=tx.objectStore('atlas');st.clear();st.put(blob,key);tx.oncomplete=tx.onerror=tx.onabort=()=>d.close();}catch(e){d.close();}},'image/png');}catch(e){}}
+ function saveAtlas(key,canvas){try{canvas.toBlob(async blob=>{if(!blob)return;var d=await db();if(!d)return;try{var tx=d.transaction('atlas','readwrite'),st=tx.objectStore('atlas');st.put(blob,key);var keys=st.getAllKeys();keys.onsuccess=()=>{for(var old of keys.result){if(typeof old==='string'&&!old.startsWith(sourceKey+'-'))st.delete(old);}};tx.oncomplete=tx.onerror=tx.onabort=()=>d.close();}catch(e){d.close();}},'image/png');}catch(e){}}
  function prepareAtlas(width){
   if(!sourceKey)return false;var key=sourceKey+'-'+width;
   if(atlas&&atlasKey===key)return true;
@@ -146,7 +177,7 @@
   entries.forEach((e,g)=>{if(!globes.includes(g))drop(g,e);});globes.forEach(syncGlobe);
  }
  function schedule(){if(!frame)frame=requestAnimationFrame(sync);}
- window.rmEarthFlagFill={active:active,ready:viewReady,revision:()=>revision,image:image,flagFeature:flagFeature,countryFeature:countryFeature,coverRect:coverRect,fillPath:fillPath,syncGlobe:syncGlobe,stats:()=>({ready:viewReady(),assetsReady:ready,loaded:Array.from(records.values()).filter(Boolean).length,missing:Array.from(records.values()).filter(x=>!x).length,atlasWidth:atlasWidth,rasterizations:paintStats.rasterizations,draws:paintStats.draws})};
+ window.rmEarthFlagFill={active:active,ready:viewReady,revision:()=>revision,image:image,flagFeature:flagFeature,countryFeature:countryFeature,coverRect:coverRect,fillPath:fillPath,syncGlobe:syncGlobe,stats:()=>({ready:viewReady(),assetsReady:ready,loaded:Array.from(records.values()).filter(Boolean).length,missing:Array.from(records.values()).filter(x=>!x).length,atlasWidth:atlasWidth,rasterizations:paintStats.rasterizations,draws:paintStats.draws,assetHits:assetHits,assetMisses:assetMisses})};
  window.addEventListener('popstate',schedule);window.addEventListener('rm-earth-globe-options',schedule);document.addEventListener('change',schedule);window.addEventListener('resize',schedule);setInterval(schedule,500);schedule();
 })();
 
