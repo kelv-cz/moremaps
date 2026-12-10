@@ -4189,7 +4189,17 @@ function rmInit_countries_globe() {
             var lat = Number(coords[1]);
             var name = String(p.name || "").trim();
             if (!name || !isFinite(lon) || !isFinite(lat)) continue;
-            var el = RMCore.DomUtil.create("div", "rm-countries-globe-capital", this._labelLayer);
+            var el = RMCore.DomUtil.create("div", "rm-countries-globe-capital rm-capital-vector", this._labelLayer);
+            // Same vector artwork and viewBox as the native flat Earth marker.
+            var symbol = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+            symbol.setAttribute("class", "rm-capital-vector-symbol");
+            symbol.setAttribute("viewBox", "0 0 64 64");
+            symbol.setAttribute("width", "32");
+            symbol.setAttribute("height", "32");
+            symbol.setAttribute("aria-hidden", "true");
+            symbol.innerHTML = '<circle cx="32" cy="32" r="15" fill="none" stroke="#000" stroke-opacity=".58" stroke-width="6"/><circle cx="32" cy="32" r="15" fill="none" stroke="#fff" stroke-width="2.5"/>';
+            symbol.style.cssText = "display:block;position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none";
+            el.appendChild(symbol);
             var nameEl = RMCore.DomUtil.create("span", "rm-countries-globe-capital-name", el);
             nameEl.textContent = name;
             el.style.display = "none";
@@ -4886,7 +4896,6 @@ function rmInit_countries_globe() {
           var cityZoom = cameraToUrlZoom(this._zoom);
           var cityIconSize = cityZoom >= 8 ? 64 : cityZoom >= 6 ? 48 : 32;
           var cityScale = cityIconSize / 64;
-          var cityRingSize = 30 * cityScale;
           var cityRingRadius = 18 * cityScale;
           var cityGap = 4;
           var safe = {left:4,right:w-4,top:4,bottom:h-4};
@@ -4913,13 +4922,10 @@ function rmInit_countries_globe() {
             if (item._cityIconSize !== cityIconSize) {
               item._cityIconSize = cityIconSize;
               item.el.style.setProperty("--rm-city-icon-size", cityIconSize + "px");
-              item.el.style.setProperty("--rm-city-ring-size", cityRingSize + "px");
-              item.el.style.setProperty("--rm-city-ring-left", (cityIconSize - cityRingSize) / 2 + "px");
-              item.el.style.setProperty("--rm-city-label-offset", (cityIconSize + cityRingSize) / 2 + 3 * cityScale + 4 + "px");
+              item.el.style.setProperty("--rm-city-label-offset", cityIconSize / 2 + cityRingRadius + 4 + "px");
               item.el.style.setProperty("--rm-city-anchor-offset", -cityIconSize / 2 + "px");
-              item.el.style.setProperty("--rm-city-ring-center-offset", -15 * cityScale + "px");
-              item.el.style.setProperty("--rm-city-ring-border", 1.25 * cityScale + "px");
-              item.el.style.setProperty("--rm-city-ring-overhang", 3 * cityScale + "px");
+              var symbol = item.el.querySelector(".rm-capital-vector-symbol");
+              if(symbol){symbol.setAttribute("width",cityIconSize);symbol.setAttribute("height",cityIconSize);}
             }
             var v = this._labelVector(item.lon, item.lat);
             v.applyMatrix4(this._group.matrixWorld);
