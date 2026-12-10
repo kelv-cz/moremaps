@@ -2,7 +2,7 @@
 (function(){
  'use strict';
  var map=window.map;if(!map||!window.RMCore)return;
- var enabled=false,entries=[],dayTexture=null,solarLightingFrame=0;
+ var enabled=false,entries=[],dayTexture=null,solarLightingFrame=0,lastFlatEnabled=null;
  var dayPlayback={playing:false,startAt:0,startDate:null,frozenDate:null,frame:0,durationMs:24000};
  var dayMs=86400000,dayStepMs=3*60*60*1000;
  function earthPageActive(){return /^\/(earth|countries|eez|flags|coats)(\/|$)/.test(location.pathname)||location.pathname==='/';}
@@ -72,6 +72,7 @@
  function sync(){
   if(document.hidden){stopSolarLightingLoop();return;}
   if(window.rmEarthGlobeOptions)enabled=window.rmEarthGlobeOptions.get(40);
+  if(lastFlatEnabled!==enabled){lastFlatEnabled=enabled;markEarthFlatDirty();}
   if(!enabled||!earthPageActive())stopDayPlayback(true);
   var active=globes(),T=window.THREE;
   var earthPath=/^\/(earth|countries|eez|flags|coats)(\/|$)/.test(location.pathname)||location.pathname==='/';
@@ -99,7 +100,7 @@
   document.querySelectorAll('.rm-day-night-row').forEach(function(row){var input=row.querySelector('input');row.hidden=!earthPath;if(input)input.checked=enabled;});
   entries=entries.filter(function(e){
    if((enabled||e.g._baseKey==="night")&&active.indexOf(e.g)!==-1&&e.group===e.g._group)return true;
-   e.group.remove(e.mesh);e.group.remove(e.baseMesh);e.mesh.geometry.dispose();e.mesh.material.dispose();e.baseMesh.material.dispose();return false;
+   e.group.remove(e.mesh);e.group.remove(e.baseMesh);e.g.__rmGlobeTilesDirty=true;e.mesh.geometry.dispose();e.mesh.material.dispose();e.baseMesh.material.dispose();return false;
   });
   if(!T){stopSolarLightingLoop();return;}
   var simulated=earthLightingViewActive()&&enabled?playbackDate(performance.now()):null;
@@ -109,7 +110,7 @@
    if(!enabled&&g._baseKey!=="night")return;
    var detail=window.rmEarthNightDetail?window.rmEarthNightDetail(g,T):null;
    var existing=entries.find(function(e){return e.g===g;});
-   if(existing){existing.mesh.visible=enabled;existing.baseMesh.visible=g._baseKey==="night";var u=existing.mesh.material.uniforms;u.sunDirection.value.copy(localSolarDirection(g,sun));u.dayNightEnabled.value=enabled?1:0;if(detail&&detail.texture){u.detailMap.value=detail.texture;u.detailBounds.value.copy(detail.bounds);u.detailReady.value=1;}return;}
+   if(existing){if(existing.mesh.visible!==enabled||existing.baseMesh.visible!==(g._baseKey==="night"))g.__rmGlobeTilesDirty=true;existing.mesh.visible=enabled;existing.baseMesh.visible=g._baseKey==="night";var u=existing.mesh.material.uniforms;u.sunDirection.value.copy(localSolarDirection(g,sun));u.dayNightEnabled.value=enabled?1:0;if(detail&&detail.texture){u.detailMap.value=detail.texture;u.detailBounds.value.copy(detail.bounds);u.detailReady.value=1;}return;}
    var material=new T.ShaderMaterial({
     transparent:true,depthWrite:false,depthTest:false,side:T.FrontSide,
     uniforms:{dayMap:{value:dayTexture},dayNightEnabled:{value:enabled?1:0},basePass:{value:0},sunDirection:{value:localSolarDirection(g,sun)},auroraTime:{value:performance.now()*0.001},detailMap:{value:detail&&detail.texture?detail.texture:null},detailBounds:{value:detail?detail.bounds.clone():new T.Vector4(0,0,1,1)},detailReady:{value:detail&&detail.texture?1:0}},
@@ -119,7 +120,7 @@
    var mesh=new T.Mesh(new T.SphereGeometry(1.008,256,192),material);mesh.renderOrder=7;mesh.raycast=function(){};
    var baseMaterial=new T.ShaderMaterial({transparent:true,depthWrite:false,depthTest:false,side:T.FrontSide,vertexShader:material.vertexShader,fragmentShader:material.fragmentShader,uniforms:Object.assign({},material.uniforms,{basePass:{value:1}})});
    var baseMesh=new T.Mesh(mesh.geometry,baseMaterial);baseMesh.renderOrder=0.5;baseMesh.raycast=function(){};baseMesh.visible=g._baseKey==="night";mesh.visible=enabled;
-   g._group.add(baseMesh);g._group.add(mesh);entries.push({g:g,group:g._group,mesh:mesh,baseMesh:baseMesh});
+   g._group.add(baseMesh);g._group.add(mesh);g.__rmGlobeTilesDirty=true;entries.push({g:g,group:g._group,mesh:mesh,baseMesh:baseMesh});
   });
   if(hasVisibleNightMesh())scheduleSolarLightingLoop();else stopSolarLightingLoop();
  }
