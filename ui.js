@@ -3287,15 +3287,10 @@ function createCustomIcon(e, t) {
             (n ? ' data-rm-desc="' + e(((r = n), String(null == r ? "" : r).replace(/'/g, "&#39;"))) + '"' : "") +
             '><div class="rm-pop">' +
             t +
-            (l &&
-            ((l.__rm_space && String(l.__rm_space).toLowerCase()) ||
-              "countries" === String(l.__rm_nav || "").toLowerCase())
-              ? '<div class="arrows rm-pop-arrows" aria-hidden="false">' +
-                (l.__rm_skip_nav_arrows
-                  ? ""
-                  : '<button type="button" class="rm-pop-arrow rm-pop-prev" data-rm-dir="-1" aria-label="Previous">‹</button><button type="button" class="rm-pop-arrow rm-pop-next" data-rm-dir="1" aria-label="Next">›</button>') +
-                "</div>"
-              : "") +
+            '<div class="arrows rm-pop-arrows'+((l.__rm_space||String(l.__rm_nav||"").toLowerCase()==="countries")?"":" rm-pop-share-only")+'" aria-hidden="false">'+
+            ((l.__rm_space||String(l.__rm_nav||"").toLowerCase()==="countries")&&!l.__rm_skip_nav_arrows?
+                '<button type="button" class="rm-pop-arrow rm-pop-prev" data-rm-dir="-1" aria-label="Previous">‹</button><button type="button" class="rm-pop-arrow rm-pop-next" data-rm-dir="1" aria-label="Next">›</button>':"")+
+            '<button type="button" class="rm-pop-arrow rm-pop-share" aria-label="Share" title="Share"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4m-6.8 7 6.8 4"/></svg></button></div>'+
             "</div></div>"
         );
       }
@@ -5307,3 +5302,6 @@ window.rmOpenAstroDetail=function(space,id){
     } catch (_ePopupZoom) {}
   };
 })();
+
+/* Use the existing share implementation, including its current object URL. */
+(function(){document.addEventListener('click',function(event){var b=event.target.closest&&event.target.closest('.rm-pop-share');if(!b)return;event.preventDefault();event.stopPropagation();if(typeof window.rmShareUrl==='function')window.rmShareUrl(location.href);},true);})();
