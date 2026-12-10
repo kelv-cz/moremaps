@@ -48,7 +48,7 @@ window.rmCompactPopupCardLayout=function(container,pop,options){
 };
 // Escape belongs to the open lightbox before it belongs to the map detail.
 document.addEventListener('keydown',function(event){
- var lightbox=document.querySelector('.rm-lightbox.show');
+ var lightbox=document.querySelector('.rm-lightbox');
  if(event.key==='Escape'&&lightbox){
   event.preventDefault();event.stopImmediatePropagation();lightbox.click();
  }
@@ -1263,7 +1263,7 @@ function rmNavigationPolygonAnchor(layer){
             };
             lightboxRoot.__rmLbEnsureDetail();
             if(!lightboxRoot.__rmLbWatch)lightboxRoot.__rmLbWatch=setInterval(function(){
-              if(lightboxRoot.__rmLbClosed){clearInterval(lightboxRoot.__rmLbWatch);return;}
+              if(lightboxRoot.__rmLbClosed||!lightboxRoot.isConnected){clearInterval(lightboxRoot.__rmLbWatch);return;}
               if(lightboxRoot.isConnected&&lightboxRoot.__rmLbEnsureDetail)lightboxRoot.__rmLbEnsureDetail();
             },300);
             try {
