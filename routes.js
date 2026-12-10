@@ -4686,7 +4686,8 @@ function rmMergeEarthLayerIds(current, owned, selected) {
             var baseSynced = false;
             function syncProjectionBase() {
               try {
-                if (token !== rmProjectionBaseSyncToken || !t()) return;
+                var identity = window.RMRouteIdentity && window.RMRouteIdentity.resolve(location.href);
+                if (token !== rmProjectionBaseSyncToken || identity && identity.key !== "earth") return;
                 var params = new URLSearchParams(location.search || "");
                 var keep = oldIds.filter(function (id) { return id && id !== "1" && id !== "2" && id !== "8" && choiceIds.indexOf(id) === -1 && !/^(31|32|33|34|35|36|39|41|42|43|44|45|46|47|48|49|50|51)$/.test(id); });
                 var next = (globe ? ["1"] : []).concat([baseId], selectedChoice ? [selectedChoice] : [], keep);
