@@ -1979,7 +1979,7 @@ function rmInit_countries_globe() {
         if (this._rmSuspended && this._container && this._renderer && this._scene) {
           this._map = map;
           this._rmSuspended = false;
-          this._readUrlState();
+          this._readIncomingGlobeView();
           this._lastRenderAt = 0;
           this.__rmLabelFrameState=null;
           this.__rmGlobeTilesDirty=true;
@@ -2267,7 +2267,7 @@ function rmInit_countries_globe() {
         this._popup = null;
         this._lastUrlSync = 0;
         this._hitIndex = null;this._hitIndexSourceData=null;
-        this._readUrlState();
+        this._readIncomingGlobeView();
         this._drag = null;
         this._dragMoved = false;
         this._bindEvents();
@@ -2738,6 +2738,14 @@ function rmInit_countries_globe() {
             }
           } catch (_e2) {}
         } catch (_e) {}
+      },
+      _readIncomingGlobeView: function () {
+        var incoming=this.__rmIncomingGlobeView;
+        delete this.__rmIncomingGlobeView;
+        if(!incoming){this._readUrlState();return;}
+        this._rotX=incoming.rotX;
+        this._rotY=incoming.rotY;
+        this._zoom=incoming.zoom;
       },
       _readUrlState: function () {
         try {

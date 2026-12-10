@@ -1378,12 +1378,16 @@ function rmMergeEarthLayerIds(current, owned, selected) {
                 E(function (e) {
                   try {
                     if (e && t && t.addLayer && v() && i && i.checked && "globe" === w) {
-                      rmApplyGlobeView(e, globeView);
-                      (t.hasLayer && t.hasLayer(e)) || t.addLayer(e);
+                      if (!(t.hasLayer && t.hasLayer(e))) {
+                        var incomingView=rmCaptureGlobeView()||globeView;
+                        if(incomingView)e.__rmIncomingGlobeView=incomingView;
+                        t.addLayer(e);
+                      }
+                      var previous=window.layer_countries_globe;
+                      if(previous&&previous!==e&&t.hasLayer(previous))t.removeLayer(previous);
                     } else if (e && t && t.hasLayer && t.hasLayer(e)) t.removeLayer(e);
                   } catch (e) {}
                   if (!(v() && i && i.checked && "globe" === w)) return;
-                  rmApplyGlobeView(e, globeView);
                   try {
                     e && e.setIconMode && e.setIconMode(h && h.checked ? "flags" : m && m.checked ? "coats" : "");
                   } catch (e) {}
@@ -1395,7 +1399,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
             }
             function z(globeView) {
               try {
-                if (!(i && i.checked && v())) return (C(!1), x(!1), void T(!1));
+                if (!(i && i.checked && v())) return (C(!1), x(!1), void ("globe" === w && v() ? null : T(!1)));
                 "globe" === w
                   ? (C(!1), x(!1), T(!0, globeView))
                   : "spheres" === w
@@ -2009,12 +2013,16 @@ function rmMergeEarthLayerIds(current, owned, selected) {
                   var showCountriesGlobe = v() && !(i && i.checked) && "globe" === w;
                   try {
                     if (e && t && t.addLayer && showCountriesGlobe) {
-                      rmApplyGlobeView(e, globeView);
-                      (t.hasLayer && t.hasLayer(e)) || t.addLayer(e);
+                      if (!(t.hasLayer && t.hasLayer(e))) {
+                        var incomingView=rmCaptureGlobeView()||globeView;
+                        if(incomingView)e.__rmIncomingGlobeView=incomingView;
+                        t.addLayer(e);
+                      }
+                      var previous=window.layer_eez_globe;
+                      if(previous&&previous!==e&&t.hasLayer(previous))t.removeLayer(previous);
                     } else if (e && t && t.hasLayer && t.hasLayer(e)) t.removeLayer(e);
                   } catch (e) {}
                   if (!showCountriesGlobe) return;
-                  rmApplyGlobeView(e, globeView);
                   try {
                     e && e.setIconMode && e.setIconMode(h && h.checked ? "flags" : m && m.checked ? "coats" : "");
                   } catch (e) {}
@@ -2120,7 +2128,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
                 b(!(!i || !i.checked)),
                 U(),
                 i && i.checked
-                  ? (q(!1), A(!1), V(!1))
+                  ? (q(!1), A(!1), "globe" === w ? null : V(!1))
                   : "globe" === w
                     ? (q(!1), A(!1), V(!0, globeView))
                     : "spheres" === w
@@ -2128,7 +2136,6 @@ function rmMergeEarthLayerIds(current, owned, selected) {
                       : (A(!1), V(!1), q(!0)),
                 z(globeView),
                 B(),
-                z(globeView),
                 y && l("countries:" + w),
                 t.skipUrl || R());
             }
