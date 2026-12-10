@@ -2927,6 +2927,8 @@ function rmInit_countries_globe() {
                 setTimeout(run, 120);
                 return;
               }
+              // Area routes are restored by router.js after the thematic layer settles.
+              if (!wantsIcon) return;
               var routeKey = self._isEez ? "eez" : "countries";
               var feature = self.findFeatureBySlug(slug, routeKey);
               if (!feature && tries-- > 0) {
@@ -7793,7 +7795,8 @@ try {
       var popup = document.querySelector(
         ".rm-countries-globe-popup:not(.rm-moon-globe-popup):not(.rm-mars-globe-popup)",
       );
-      var layer = window.layer_countries_globe;
+      var ids = String(new URLSearchParams(location.search || "").get("v") || "").split("-");
+      var layer = ids.includes("3") ? window.layer_eez_globe : window.layer_countries_globe;
       // Capital navigation (city-* IDs) — _openCapitalPopupForFeature uses wrong rotation formula, fix after
       if (
         popup &&
