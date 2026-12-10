@@ -46,6 +46,7 @@
   loading=Promise.all(Array.from({length:Math.min(12,Math.max(1,queue.length))},worker)).then(function(){if(source!==current||flagSource!==currentFlags)return;loading=null;ready=true;invalidate();});
  }
  function image(feature){return records.get(featureCodes.get(feature))||null;}
+ function flagFeature(feature){if(!feature)return null;var p=feature.properties||{},c=featureCodes.get(feature)||code(p.s_flags||p.flag||p.code2),k=keys(p),fs=window.json_flags?.features||[];return fs.find(f=>{var q=f.properties||{};return keys(q).some(x=>k.includes(x));})||fs.find(f=>{var q=f.properties||{};return c&&code(q.s_flags||q.flag||q.code2)===c;})||null;}
  function fillPath(ctx,feature,path,x0,y0,x1,y1){var img=image(feature),w=x1-x0,h=y1-y0;if(!(w>0&&h>0))return false;
   ctx.save();ctx.clip(path,'evenodd');ctx.globalAlpha=1;
   if(img)ctx.drawImage(img,x0,y0,w,h);else{ctx.fillStyle='#b9b8ad';ctx.fillRect(x0,y0,w,h);}
@@ -100,6 +101,6 @@
   entries.forEach((e,g)=>{if(!globes.includes(g))drop(g,e);});globes.forEach(syncGlobe);
  }
  function schedule(){if(!frame)frame=requestAnimationFrame(sync);}
- window.rmEarthFlagFill={active:active,ready:()=>ready,revision:()=>revision,image:image,fillPath:fillPath,syncGlobe:syncGlobe,stats:()=>({ready:ready,loaded:Array.from(records.values()).filter(Boolean).length,missing:Array.from(records.values()).filter(x=>!x).length,atlasWidth:atlasWidth})};
+ window.rmEarthFlagFill={active:active,ready:()=>ready,revision:()=>revision,image:image,flagFeature:flagFeature,fillPath:fillPath,syncGlobe:syncGlobe,stats:()=>({ready:ready,loaded:Array.from(records.values()).filter(Boolean).length,missing:Array.from(records.values()).filter(x=>!x).length,atlasWidth:atlasWidth})};
  window.addEventListener('popstate',schedule);window.addEventListener('rm-earth-globe-options',schedule);document.addEventListener('change',schedule);window.addEventListener('resize',schedule);setInterval(schedule,500);schedule();
 })();
