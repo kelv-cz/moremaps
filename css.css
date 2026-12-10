@@ -5525,3 +5525,11 @@ body:is(.earth,.countries,.eez,.flags,.coats) #map#map#map#map#map#map#map#map :
 
 /* Arrow taps are controls, not map pan or detail-sheet scrolling gestures. */
 #map .rm-pop-arrow[data-rm-dir],.rm-lightbox .rm-lb-arrow{touch-action:manipulation!important;pointer-events:auto!important;-webkit-tap-highlight-color:transparent;}
+
+/* Keep lightbox controls inside the viewport, including short landscape and SVG artwork. */
+.rm-lightbox img[src*="markers/flags/"],.rm-lightbox img[src*="markers/coats/"]{min-height:0!important;}
+@media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
+ .rm-lightbox .lb-frame{box-sizing:border-box;margin-left:0;min-width:0;max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);}
+ .rm-lightbox .lb-frame>img{min-height:0!important;max-height:calc(100dvh - 90px);max-width:100%;object-fit:contain;}
+ .rm-lightbox.show .lb-frame::after{top:0!important;right:0!important;}
+}
