@@ -1,0 +1,30 @@
+name: Earth performance comparison
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/earth-performance.yml'
+      - 'tests/earth-performance.cjs'
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tests
+      - run: git fetch --depth=1 origin 3d363916a4adced1a6bec145c5ee3f672a1a30cf
+      - run: npm install --no-save playwright-core@1.56.1
+      - run: |
+          export CHROME_BIN="$(command -v google-chrome || command -v chromium || true)"
+          if [ -z "$CHROME_BIN" ]; then
+            npx playwright-core install --with-deps chromium
+            export CHROME_BIN="$(find "$HOME/.cache/ms-playwright" -name chrome -type f | head -1)"
+          fi
+          node tests/earth-performance.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: earth-performance-comparison
+          path: earth-performance.json
+          retention-days: 7
