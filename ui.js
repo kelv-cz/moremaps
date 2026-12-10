@@ -129,6 +129,62 @@ function rmNavigationPolygonAnchor(layer){
     return node && node.closest ? node.closest(".mm-control") : null;
   }
 
+  // A website cannot invoke the browser's privileged Ctrl+F5 action.
+  // Refresh the HTTP cache for loaded application code, then navigate to
+  // a unique document URL. Keep the map state, storage and user preferences.
+  async function hardReload(button) {
+    if (button.disabled) return;
+    button.disabled = true;
+    button.setAttribute("aria-busy","true");
+    button.querySelector("span").textContent = document.documentElement.lang === "cs" ? "Načítání…" : "Reloading…";
+    var urls = new Set();
+    function add(value) {
+      try {
+        var url = new URL(value,location.href);
+        if (url.origin === location.origin && /\.(?:js|css|mjs)$/i.test(url.pathname)) {url.hash="";urls.add(url.href);}
+      } catch (_) {}
+    }
+    document.querySelectorAll('script[src],link[rel="stylesheet"],link[as="script"],link[as="style"]').forEach(function(n){add(n.src||n.href);});
+    try {performance.getEntriesByType("resource").forEach(function(r){add(r.name);});} catch (_) {}
+    var controller = new AbortController();
+    var timeout = setTimeout(function(){controller.abort();},4000);
+    var queue=Array.from(urls),cursor=0;
+    async function worker(){
+      while(cursor<queue.length&&!controller.signal.aborted){
+        var url=queue[cursor++];
+        try{
+          var r=await fetch(url,{cache:"reload",credentials:"same-origin",signal:controller.signal});
+          if(r.ok)await r.arrayBuffer();
+        }catch(_){}
+      }
+    }
+    try{await Promise.all(Array.from({length:Math.min(8,queue.length)},worker));}
+    finally{
+      clearTimeout(timeout);
+      var next=new URL(location.href);
+      next.searchParams.set("__rm_reload",Date.now().toString(36));
+      location.replace(next.href);
+    }
+  }
+
+  function ensureHardReload(hideControl) {
+    var button=menu.querySelector(".rm-hard-reload");
+    if(!button){
+      var cs=document.documentElement.lang==="cs";
+      button=document.createElement("button");
+      button.type="button";button.className="rm-hard-reload";
+      button.title=cs?"Znovu načíst stránku a obnovit cache aplikace":"Reload the page and refresh cached app files";
+      button.setAttribute("aria-label",cs?"Tvrdé obnovení":"Hard Reload");
+      button.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 5v6h-6M20 11a8 8 0 1 0-2 7"/></svg><span>'+(cs?"Tvrdé obnovení":"Hard Reload")+'</span>';
+      button.addEventListener("click",function(event){event.preventDefault();event.stopPropagation();hardReload(button);});
+      button.style.cssText="display:flex!important;position:relative!important;align-items:center!important;justify-content:flex-start!important;gap:11px!important;flex:0 0 36px!important;box-sizing:border-box!important;width:100%!important;min-width:0!important;max-width:100%!important;height:36px!important;padding:0 10px!important;margin:0!important;border:0!important;border-radius:4px!important;box-shadow:none!important;background:transparent;color:#202020!important;font:400 13px Arial,sans-serif!important;white-space:nowrap;cursor:pointer;";
+      button.querySelector("svg").style.cssText="width:18px;height:18px;flex:0 0 18px;pointer-events:none;";
+      button.addEventListener("pointerenter",function(){button.style.background="#e6e3d9";});
+      button.addEventListener("pointerleave",function(){button.style.background="transparent";});
+    }
+    if(hideControl.nextElementSibling!==button)hideControl.insertAdjacentElement("afterend",button);
+  }
+
   function install() {
     var top = document.querySelector(".mm-top.mm-left");
     if (!top) return false;
@@ -235,6 +291,7 @@ function rmNavigationPolygonAnchor(layer){
         });
         quickbar.hidden = true;
       }
+      ensureHardReload(hideUiControl);
       menu.hidden = true;
       toggle.setAttribute("aria-expanded", "false");
     }
