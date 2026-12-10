@@ -1363,7 +1363,7 @@
       var __rmRestorePath = location.pathname;
       var __rmRestoreStarted = false;
       var __rmRestoreGuard={generation:applyGeneration,path:__rmRestorePath,deadline:__rmRestoreDeadline,cancelled:false};
-      rmRouteRestoreGuard=__rmRestoreGuard;
+      if(!q.lb_key)rmRouteRestoreGuard=__rmRestoreGuard;
       function __rmRouteStillWanted() {
         return !__rmRestoreGuard.cancelled && applyGeneration === rmApplyGeneration && location.pathname === __rmRestorePath && Date.now()<__rmRestoreDeadline;
       }
@@ -1405,7 +1405,9 @@
             rmNormalizeSlug(title&&title.textContent)];
           if(!candidates.some(function(v){return v&&ids.indexOf(v)!==-1;}))continue;
           var rect=panel.getBoundingClientRect(), style=getComputedStyle(panel);
-          if(style.display!=="none" && style.visibility!=="hidden" && rect.width>0 && rect.height>0 &&
+          var narrow=root.clientWidth<=790||window.matchMedia('(orientation:landscape) and (max-height:520px) and (max-width:1100px)').matches;
+          var placed=narrow?panel.classList.contains("rm-mobile-detail-sheet"):panel.classList.contains("rm-popup-docked");
+          if(placed && style.display!=="none" && style.visibility!=="hidden" && Number(style.opacity||1)>0 && rect.width>0 && rect.height>0 &&
             rect.right>0 && rect.bottom>0 && rect.left<window.innerWidth && rect.top<window.innerHeight) return true;
         }
         return false;
