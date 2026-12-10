@@ -21,7 +21,7 @@
   if(/^(|earth|countries|eez|flags|coats)$/.test(key||'')){
     var globe=ids.includes('1')||ids.includes('8');
     var urls=['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js','data/countries.js?v=20261208-countries-en-1'];
-    if(!globe)urls=urls.concat(['space3d-measure.js?v=20261018-native-host-1','universe3d.js?v=20261210-flat-zoom-isolation-31','universe2d.js?v=20261210-flat-zoom-isolation-31','native-tiles.js?v=20261209-switch-cache-2','earth-flat2d.js?v=20261210-area-route-13']);
+    if(!globe)urls=urls.concat(['space3d-measure.js?v=20261018-native-host-1','universe3d.js?v=20261210-distance-grid-35','universe2d.js?v=20261210-distance-grid-35','native-tiles.js?v=20261209-switch-cache-2','earth-flat2d.js?v=20261210-area-route-13']);
     window.rmPreloadPlanetScripts(urls);
     // Only preconnect to the selected external raster provider. The clean
     // homepage uses local low-zoom OSM tiles and needs no external tile host.
@@ -31,16 +31,16 @@
   }
   var space={
     solar:['solar3d.js?v=20261210-solar-active-moon-style-29','solar-flat2d.js?v=20261210-solar-active-moon-style-29','data/solar-js.js?v=20261018-native-host-1'],
-    stars:['stars3d.js?v=20261210-stellar-photospheres-32','stars-flat2d.js?v=20261209-space-fast-1','data/stars.js?v=20261129-space-wiki-3'],
+    stars:['stars3d.js?v=20261210-distance-grid-35','stars-flat2d.js?v=20261210-distance-grid-35','data/stars.js?v=20261129-space-wiki-3'],
     milkyway:['milkyway3d.js?v=20261210-milkyway-grid-rotation-33','milkyway2d.js?v=20261210-milkyway-grid-rotation-33','data/milkyway.js?v=20261129-space-wiki-3'],
-    'local-group':['localgroup3d.js?v=20261210-space-active-labels-30','localgroup2d.js?v=20261209-space-fast-1','data/localgroup.js?v=20261129-space-wiki-3'],
-    laniakea:['laniakea3d.js?v=20261210-space-active-labels-30','laniakea2d.js?v=20261209-space-fast-1','data/laniakea.js?v=20261129-space-wiki-3','data/laniakea2d-snapshot.js?v=20261116-clean-catalog-restore-1'],
+    'local-group':['localgroup3d.js?v=20261210-local-galaxies-grid-34','localgroup2d.js?v=20261210-local-galaxies-grid-34','data/localgroup.js?v=20261129-space-wiki-3'],
+    laniakea:['laniakea3d.js?v=20261210-distance-grid-35','laniakea2d.js?v=20261209-space-fast-1','data/laniakea.js?v=20261129-space-wiki-3','data/laniakea2d-snapshot.js?v=20261116-clean-catalog-restore-1'],
     universe:['data/universe.js?v=20261207-universe-structure-images-3']
   };
   if(Object.prototype.hasOwnProperty.call(space,key)){
     var is3d=q.get('v')==='2';
     if(is3d&&key==='laniakea')space[key]=space[key].filter(function(url){return !url.includes('laniakea2d-snapshot');}).concat('data/laniakea3d-cf4-basin.js?v=20261116-cf4-neighbor-basins-3');
-    window.rmPreloadPlanetScripts(['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js','space3d-measure.js?v=20261018-native-host-1','universe3d.js?v=20261210-flat-zoom-isolation-31','universe2d.js?v=20261210-flat-zoom-isolation-31'].concat(space[key]));
+    window.rmPreloadPlanetScripts(['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js','space3d-measure.js?v=20261018-native-host-1','universe3d.js?v=20261210-distance-grid-35','universe2d.js?v=20261210-distance-grid-35'].concat(space[key]));
     var backgrounds={solar:'/images/solar_background.jpg',stars:'/images/nearest-stars_backround.jpg',milkyway:'/images/milkyway.webp',universe:'/images/universe.svg?v=20261015-laniakea-size-1'};
     if(!is3d&&backgrounds[key]){var image=document.createElement('link');image.rel='preload';image.as='image';image.href=backgrounds[key];image.crossOrigin='anonymous';document.head.appendChild(image);}
     return;
@@ -51,8 +51,8 @@
   window.rmPreloadPlanetScripts([
     'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',
     'space3d-measure.js?v=20261018-native-host-1',
-    'universe3d.js?v=20261210-flat-zoom-isolation-31',
-    'universe2d.js?v=20261210-flat-zoom-isolation-31',
+    'universe3d.js?v=20261210-distance-grid-35',
+    'universe2d.js?v=20261210-distance-grid-35',
     'native-tiles.js?v=20261209-switch-cache-2',
     'planet-flat2d.js?v=20261210-fixed-planet-labels-28',
     key+'-flat2d.js?v=20261129-earth-horizontal-wrap-1',
@@ -178,7 +178,7 @@ if(typeof json_coats==='undefined'){var json_coats={type:'FeatureCollection',nam
 <script defer src="globe.js?v=20261210-earth-globe-fast-18"></script>
 <script defer src="measure.js?v=20261118-visible-universe-domain-1"></script>
 <script defer src="independent-space-views.js?v=20261118-visible-universe-domain-1"></script>
-<script defer src="lazy.js?v=20261210-milkyway-grid-rotation-33"></script>
+<script defer src="lazy.js?v=20261210-distance-grid-35"></script>
 <script defer src="routes.js?v=20261210-basemap-collapsed-15"></script>
 
 <script defer src="titles.js?v=20261118-visible-universe-domain-1"></script>
