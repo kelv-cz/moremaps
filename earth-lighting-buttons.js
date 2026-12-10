@@ -310,8 +310,18 @@
         desktopRows.push(row);
       });
     }
-    desktopRows.forEach(function(row){
-      row.hidden=!Array.from(row.children).some(function(item){return !item.hidden;});
+    var visibleRows=desktopRows.filter(function(row){
+      var count=Array.from(row.children).filter(function(item){return !item.hidden;}).length;
+      row.hidden=!count;
+      row.dataset.cells=String(count);
+      return count>0;
+    });
+    visibleRows.forEach(function(row,i){
+      var count=Number(row.dataset.cells),prev=visibleRows[i-1],next=visibleRows[i+1];
+      row.classList.toggle('rm-lighting-first',!prev);
+      row.classList.toggle('rm-lighting-last',!next);
+      row.classList.toggle('rm-lighting-upper-step',!prev||Number(prev.dataset.cells)<count);
+      row.classList.toggle('rm-lighting-lower-step',!next||Number(next.dataset.cells)<count);
     });
   }
   function positionGroup() {
