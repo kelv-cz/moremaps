@@ -3586,7 +3586,7 @@ function rmInit_countries_globe() {
       getFeatureCenter: function (feature) {
         return this._featureCenter(feature);
       },
-      zoomPolygonToFit: function (feature) {
+      zoomPolygonToFit: function (feature, minimumNavigationDistance) {
         try {
           var geometry = feature && feature.geometry;
           if (!geometry || (geometry.type !== "Polygon" && geometry.type !== "MultiPolygon")) return false;
@@ -3622,7 +3622,8 @@ function rmInit_countries_globe() {
           });
           var width = this._container ? this._container.clientWidth : 800;
           var height = this._container ? this._container.clientHeight : 600;
-          var focal = height / (2 * Math.tan(38 * Math.PI / 360));
+          var fov = this._camera && Number(this._camera.fov) || 38;
+          var focal = height / (2 * Math.tan(fov * Math.PI / 360));
           var rect = this._container && this._container.getBoundingClientRect ? this._container.getBoundingClientRect() : { left: 0, top: 0, right: width, bottom: height };
           var popupRect = this._popup && this._popup.getBoundingClientRect ? this._popup.getBoundingClientRect() : null;
           var usableWidth = width, usableHeight = height, targetX = width / 2, targetY = height / 2;
@@ -3660,8 +3661,16 @@ function rmInit_countries_globe() {
             var fullGlobeDistance = Math.sqrt(1 + Math.pow(focal / overviewRadius, 2));
             distance = Math.max(urlZoomToCamera(5), fullGlobeDistance);
           }
+          if(Number.isFinite(minimumNavigationDistance)) {
+            // An arrow may zoom out but never zoom in. Round outwards to an
+            // actual URL zoom step so reload cannot crop a newly fitted area.
+            distance=Math.max(distance,minimumNavigationDistance);
+            var fitZ=cameraToUrlZoom(distance);
+            while(fitZ>GLOBE_ZOOM_MIN && urlZoomToCamera(fitZ)<distance-1e-8)fitZ--;
+            distance=Math.max(minimumNavigationDistance,urlZoomToCamera(fitZ));
+          }
           distance = Math.max(GLOBE_CAMERA_NEAR, Math.min(GLOBE_CAMERA_FAR, distance));
-          this._zoom = Math.max(GLOBE_CAMERA_NEAR, Math.min(GLOBE_CAMERA_FAR, distance));
+          this._zoom = distance;
           function offsetAngle(pixels, vertical) {
             if (Math.abs(pixels) < 1) return 0;
             var lo = -Math.PI / 2 + .001, hi = Math.PI / 2 - .001;
@@ -8114,7 +8123,10 @@ try {
               }
             }
             if (layer._iconMode && layer._openIconPopupForFeature) layer._openIconPopupForFeature(feature,true);
-            else if (layer._openFeaturePopup) layer._openFeaturePopup(feature, {});
+            else if (layer._openFeaturePopup) {
+              var previousDistance=layer._zoom;
+              if(layer._openFeaturePopup(feature, {}) && window.rmFitEarthArrowPolygon)window.rmFitEarthArrowPolygon(layer,feature,previousDistance);
+            }
             layer._syncUrl(true);layer.__rmGlobeTilesDirty=true;
             return;
           }
