@@ -2975,32 +2975,6 @@ img.mm-marker-icon.rm-space-2d-selected{border-radius:50%!important;outline:4px 
 .rm-space-layers .rm-moon-tl{width:calc(100% - 24px)!important;max-width:calc(100% - 24px)!important;min-width:0!important;margin-left:12px!important;margin-right:12px!important;box-sizing:border-box!important;}
 .rm-space-layers .mm-control-layers-list{overflow-x:hidden!important;}
 
-/* Selected Moon/Mars flags follow the rectangular Earth flag highlight. */
-.mm-marker-icon.rm-space-2d-selected:has(.rm-moon-flag-marker,.rm-mars-flag-marker):after,
-.rm-moon-globe-marker.rm-globe-selected .rm-moon-flag-marker:after,
-.rm-mars-globe-marker.rm-globe-selected .rm-mars-flag-marker:after{display:none!important;}
-.mm-marker-icon.rm-space-2d-selected .rm-moon-flag-marker img,
-.mm-marker-icon.rm-space-2d-selected .rm-mars-flag-marker img,
-.rm-moon-globe-marker.rm-globe-selected .rm-moon-flag-marker img,
-.rm-mars-globe-marker.rm-globe-selected .rm-mars-flag-marker img{
- background:#ffff00!important;border-radius:2px!important;
- box-shadow:0 0 0 5px #ffff00,0 2px 8px 7px rgba(255,215,0,.58)!important;filter:none!important;
-}
-
-/* Moon/Mars 3D labels match their Leaflet 2D tooltip boxes and tips. */
-.rm-moon-globe-marker .rm-moon-globe-tip,
-.rm-mars-globe-marker .rm-mars-globe-tip{
- bottom:calc(100% + 6px)!important;border-radius:3px!important;
- font-family:"Helvetica Neue",Arial,Helvetica,sans-serif!important;
-}
-.rm-moon-globe-marker .rm-moon-globe-tip:before,
-.rm-mars-globe-marker .rm-mars-globe-tip:before{
- content:"";position:absolute;left:50%;bottom:-12px;margin-left:-6px;
- width:0;height:0;border:6px solid transparent;border-top-color:#fff;pointer-events:none;
-}
-.rm-anim-active .rm-moon-globe-tip:before,.rm-anim-active.rm-moon-globe-tip:before,
-.rm-anim-active .rm-mars-globe-tip:before,.rm-anim-active.rm-mars-globe-tip:before{border-top-color:#000;}
-
 /* Narrow Earth country cards: reduce the square photo by 25 percent. */
 @media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
  body.earth .pop-wrap[data-rm-type="country"] .rm-pop-col-media,
@@ -3198,8 +3172,7 @@ img.mm-marker-icon.rm-space-2d-selected{border-radius:50%!important;outline:4px 
 /* Shared active-object ring: the same yellow and glow as selected flags. */
 :root{--rm-active-ring:#ffff00;--rm-active-glow:0 2px 8px 7px rgba(255,215,0,.58);}
 #map .mm-marker-icon.rm-space-2d-selected:not(:has(.rm-moon-flag-marker,.rm-mars-flag-marker))::after,
-#map .rm-moon-globe-marker.rm-globe-selected .rm-moon-marker::after,
-#map .rm-mars-globe-marker.rm-globe-selected .rm-mars-marker::after{
+#map .rm-legacy-planet-ring-unused{
  border:5px solid var(--rm-active-ring)!important;box-shadow:var(--rm-active-glow)!important;
 }
 #map img.mm-marker-icon.rm-space-2d-selected{outline:5px solid var(--rm-active-ring)!important;outline-offset:0!important;box-shadow:var(--rm-active-glow)!important;}
@@ -5400,3 +5373,14 @@ body:is(.earth,.countries,.eez,.flags,.coats) #map#map#map#map#map#map#map#map :
 #map#map .rm-lighting-real-row>.rm-lighting-icon-item:not([hidden]){display:block!important;position:relative!important;inset:auto!important;transform:none!important;translate:none!important;flex:0 0 26px!important;width:26px!important;height:30px!important;margin:0!important;padding:0!important;}
 #map#map .rm-lighting-real-row>.rm-lighting-icon-item>.rm-lighting-icon-button:not(.rm-lighting-icon-day){position:relative!important;inset:auto!important;transform:none!important;translate:none!important;margin:0!important;justify-content:center!important;align-items:center!important;}
 #map#map .rm-lighting-real-row>.rm-lighting-icon-item>.rm-lighting-icon-button:not(.rm-lighting-icon-day)::after{content:none!important;}
+
+/* Shared Earth/planet point selection: fixed CSS-pixel casing and floating capital labels. */
+:root{--rm-point-casing:0 0 0 1px #65634d,0 0 0 8px #ffff00,0 0 0 9px #65634d;}
+#map#map#map#map#map#map :is(.rm-planet-flat-marker,.rm-moon-globe-marker,.rm-mars-globe-marker) :is(.rm-stars3d-tip,.rm-moon-globe-tip,.rm-mars-globe-tip){background:transparent!important;color:#202b34!important;-webkit-text-fill-color:#202b34!important;border:0!important;border-radius:0!important;box-shadow:none!important;font:400 12px/1.2 Arial,Helvetica,sans-serif!important;letter-spacing:normal!important;padding:0!important;text-shadow:-1px 0 #fff,1px 0 #fff,0 -1px #fff,0 1px #fff!important;-webkit-text-stroke:0 transparent!important;paint-order:stroke fill!important;opacity:1!important;}
+#map#map#map#map#map#map :is(.rm-planet-flat-marker,.rm-moon-globe-marker,.rm-mars-globe-marker) :is(.rm-stars3d-tip,.rm-moon-globe-tip,.rm-mars-globe-tip)::before,#map#map#map#map#map#map :is(.rm-planet-flat-marker,.rm-moon-globe-marker,.rm-mars-globe-marker) :is(.rm-stars3d-tip,.rm-moon-globe-tip,.rm-mars-globe-tip)::after{content:none!important;display:none!important;}
+#map#map#map#map#map#map :is(.rm-planet-flat-marker,.rm-moon-globe-marker,.rm-mars-globe-marker):is(.rm-space3d-selected,.rm-globe-selected) :is(.rm-stars3d-tip,.rm-moon-globe-tip,.rm-mars-globe-tip){font-weight:700!important;-webkit-text-stroke:4px #ffff00!important;text-shadow:none!important;visibility:visible!important;z-index:100001!important;}
+#map#map#map#map#map#map :is(.rm-planet-flat-marker,.rm-moon-globe-marker,.rm-mars-globe-marker):is(.rm-space3d-selected,.rm-globe-selected){z-index:100000!important;filter:none!important;box-shadow:none!important;background:transparent!important;overflow:visible!important;}
+#map#map#map#map#map#map :is(.rm-planet-flat-marker,.rm-moon-globe-marker,.rm-mars-globe-marker):is(.rm-space3d-selected,.rm-globe-selected) :is(.rm-planet-flat-symbol,.rm-moon-marker,.rm-mars-marker,.rm-moon-flag-marker,.rm-mars-flag-marker){filter:none!important;box-shadow:none!important;background:transparent!important;overflow:visible!important;}
+#map#map#map#map#map#map :is(.rm-planet-flat-marker,.rm-moon-globe-marker,.rm-mars-globe-marker):is(.rm-space3d-selected,.rm-globe-selected) :is(.rm-moon-marker,.rm-mars-marker,.rm-moon-flag-marker,.rm-mars-flag-marker)::after{content:none!important;display:none!important;}
+#map#map#map#map#map#map :is(.rm-planet-flat-marker,.rm-moon-globe-marker,.rm-mars-globe-marker):is(.rm-space3d-selected,.rm-globe-selected) :is(.rm-moon-marker,.rm-mars-marker,.rm-moon-flag-marker,.rm-mars-flag-marker) img,#map#map#map#map#map#map .rm-planet-flat-marker.rm-space3d-selected .rm-planet-flat-symbol>img{background:transparent!important;filter:none!important;outline:none!important;box-shadow:var(--rm-point-casing)!important;border-radius:50%!important;}
+#map#map#map#map#map#map :is(.rm-planet-flat-marker,.rm-moon-globe-marker,.rm-mars-globe-marker):is(.rm-space3d-selected,.rm-globe-selected) :is(.rm-moon-flag-marker,.rm-mars-flag-marker) img{border-radius:1px!important;}
