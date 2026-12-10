@@ -438,7 +438,7 @@
             ap = af && af.properties ? af.properties : null,
             ep = ef && ef.properties ? ef.properties : null,
             selected = !!(af && ef && (af === ef || (ap && ep && ap.id != null && String(ap.id) === String(ep.id))));
-          el.style.opacity = selected ? "1" : String(Math.max(0.4, Math.min(1, 1.05 - 0.65 * Math.max(0, Math.min(1, t)))));
+          var opacity=selected ? "1" : String(Math.max(0.4, Math.min(1, 1.05 - 0.65 * Math.max(0, Math.min(1, t)))));if(el.style.opacity!==opacity)el.style.opacity=opacity;
         }
       }
     },
@@ -582,7 +582,7 @@
         // Mild zoom compensation keeps tiny dwarfs legible without making
         // the stars constant-size sprites. Positions and distances are unchanged.
         var sc = Math.max(.8, Math.sqrt(this._dist / 82));
-        if (this._starModels)
+        if (this._starModels && (!window.rmAstroScaleChanged || window.rmAstroScaleChanged(this,'stars',this._starModels)))
           for (var i = 0; i < this._starModels.length; i++) {
             var model = this._starModels[i], radius = model.radius * sc;
             model.body.scale.setScalar(radius);
