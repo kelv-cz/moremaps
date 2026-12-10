@@ -58,7 +58,7 @@
   playbackMenu.setAttribute('aria-label','Earth playback period');
   playbackMenu.style.cssText='position:absolute;top:0;left:100%;margin-left:6px;min-width:170px;padding:5px;background:#f5f2e9;color:#333;border:1px solid #99978c;border-radius:6px;box-shadow:0 2px 6px #0004;z-index:1002;font:12px Arial,sans-serif;pointer-events:auto;';
   function showPlaybackMenu(open){playbackMenu.hidden=!open;dayButton.setAttribute('aria-expanded',String(open));if(open){playbackMenu.style.top='0';var right=document.body.classList.contains('rm-ui-right')||dayButton.getBoundingClientRect().right+210>innerWidth;playbackMenu.style.left=right?'auto':'100%';playbackMenu.style.right=right?'100%':'auto';playbackMenu.style.marginLeft=right?'0':'42px';playbackMenu.style.marginRight=right?'42px':'0';var rect=playbackMenu.getBoundingClientRect();if(rect.bottom>innerHeight-8)playbackMenu.style.top=Math.min(0,innerHeight-8-rect.bottom)+'px';else playbackMenu.style.top='0';}}
-  function menuLabels(){var year=new Date().getUTCFullYear();return [['day','24 hours · 24 s'],['rolling','Next 12 months · 36 s'],['current','Calendar year '+year+' · 36 s'],['next','Calendar year '+(year+1)+' · 36 s']];}
+  function menuLabels(){var year=new Date().getUTCFullYear();return [['day','24 hours · 24 s'],['rolling','Next 12 months · 120 s'],['current','Calendar year '+year+' · 120 s'],['next','Calendar year '+(year+1)+' · 120 s']];}
   menuLabels().forEach(function(option){var b=document.createElement('button');b.type='button';b.dataset.period=option[0];b.textContent=option[1];b.style.cssText='display:block;width:100%;text-align:left;padding:7px 8px;background:transparent;color:inherit;border:0;border-radius:3px;white-space:nowrap;cursor:pointer;font:inherit;';b.addEventListener('mouseenter',function(){b.style.background='#dedfd0';});b.addEventListener('mouseleave',function(){b.style.background='transparent';});b.addEventListener('click',function(event){event.stopPropagation();var playback=window.rmEarthNightDayPlayback;showPlaybackMenu(false);if(playback){if(playback.start)playback.start(option[0]);else if(option[0]==='day')playback.toggle();}sync();});playbackMenu.appendChild(b);});
   dayButton.addEventListener('click', function (event) {
     event.stopPropagation();var playback = window.rmEarthNightDayPlayback;
@@ -466,5 +466,7 @@
   window.addEventListener('rm-earth-night-day-playback', sync);
   if (window.map && typeof window.map.on === 'function') window.map.on('rmroute', sync);
   setInterval(sync, 400);
+  // Refresh only the clock during accelerated playback, not the controls/layout.
+  setInterval(function(){var p=window.rmEarthNightDayPlayback;if(!document.hidden&&!group.hidden&&p&&p.isPlaying())syncDayTime(dayButton);},100);
   sync();
 })();
