@@ -375,15 +375,17 @@
           var requestedEarthBase = requestedEarthV.filter(function (id) { return /^(31|32|33|34|35|36|39|41|42|43|44|45|46|47|48|49|50|51)$/.test(id); })[0] || "";
           var requestedOverlays = requestedEarthV.filter(function (id) { return id === "3" || id === "4" || id === "5" || id === "6" || id === "37" || id === "52"; });
           var graticule = requestedEarthV.indexOf("53") !== -1;
-          if (requestedEarthBase || requestedOverlays.length || graticule) {
+          var wind = String(new URLSearchParams(location.search).get("v") || "").split("-").includes("54");
+          if (requestedEarthBase || requestedOverlays.length || graticule || wind || String(new URLSearchParams(url.search).get("v") || "").split("-").includes("54")) {
             var targetEarthQuery = new URLSearchParams(url.search), targetEarthV = String(targetEarthQuery.get("v") || "").split("-").filter(Boolean);
             targetEarthV = targetEarthV.filter(function (id) {
-              return id !== "53" && !(requestedEarthBase && /^(31|32|33|34|35|36|39|41|42|43|44|45|46|47|48|49|50|51)$/.test(id)) &&
+              return id !== "53" && id !== "54" && !(requestedEarthBase && /^(31|32|33|34|35|36|39|41|42|43|44|45|46|47|48|49|50|51)$/.test(id)) &&
                 !(requestedOverlays.length && /^(3|4|5|6|37)$/.test(id)) && requestedOverlays.indexOf(id) === -1;
             });
             if (requestedEarthBase) targetEarthV.unshift(requestedEarthBase);
             targetEarthV = targetEarthV.concat(requestedOverlays.filter(function (id, index, all) { return all.indexOf(id) === index; }));
             if (graticule) targetEarthV.push("53");
+            if (wind) targetEarthV.push("54");
             targetEarthQuery.set("v", targetEarthV.join("-"));
             url.search = targetEarthQuery.toString();
             target.search = url.search;
