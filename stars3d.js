@@ -166,6 +166,34 @@
     return Math.max(15, Math.min(200, 600 / Math.pow(2, z)));
   }
 
+  // Shared optional distance overlay, independent of catalogue geometry.
+  if(!window.rmDistanceGrid)window.rmDistanceGrid=(function(){
+    function build(scene,step,max,unit,flat){
+      var group=new THREE.Group(),lines=[],labels=[];
+      for(var j=1;j<=max;j++){
+        var r=j*step;
+        for(var i=0;i<180;i++){var a=i*Math.PI/90,b=(i+1)*Math.PI/90;lines.push(r*Math.cos(a),0,r*Math.sin(a),r*Math.cos(b),0,r*Math.sin(b));}
+        var canvas=document.createElement('canvas');canvas.width=256;canvas.height=64;var ctx=canvas.getContext('2d');ctx.font='bold 34px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=5;ctx.strokeStyle='#000';ctx.strokeText(j*unit.value+' '+unit.suffix,128,32);ctx.fillStyle='#bad8e8';ctx.fillText(j*unit.value+' '+unit.suffix,128,32);
+        var tex=new THREE.CanvasTexture(canvas);tex.minFilter=THREE.LinearFilter;tex.generateMipmaps=false;
+        var label=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false,depthWrite:false,sizeAttenuation:flat}));label.position.set(r,0,0);label.renderOrder=11;group.add(label);labels.push(label);
+      }
+      var geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(lines,3));
+      var line=new THREE.LineSegments(geo,new THREE.LineBasicMaterial({color:0x9ac4d9,transparent:true,opacity:.36,depthTest:false,depthWrite:false}));line.renderOrder=10;group.add(line);
+      group.visible=!!scene._distanceGridEnabled;group.userData.labels=labels;scene._group.add(group);scene._distanceGrid=group;
+    }
+    function controls(scene,caption,flat){
+      if(!document.getElementById('rm-distance-grid-style')){
+        var st=document.createElement('style');st.id='rm-distance-grid-style';st.textContent='.rm-dg-tools{position:absolute;left:10px;bottom:112px;z-index:1001;display:flex;flex-direction:column;align-items:flex-start;gap:4px;pointer-events:none;font:12px Arial,sans-serif}.rm-dg-tools [hidden]{display:none!important}.rm-dg-row{display:flex;background:#f5f2e9;border:1px solid rgba(54,65,51,.34);border-radius:8px;padding:1px;box-shadow:0 2px 6px #0005;pointer-events:auto}.rm-dg-row button{display:flex;align-items:center;justify-content:center;width:26px;height:30px;padding:0;border:0;border-radius:6px;background:transparent;color:#374139;cursor:pointer}.rm-dg-row svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.rm-dg-row button.is-active{background:#a8e69a;color:#17612a}.rm-dg-row button:hover:not(.is-active){background:#e8e5dc}.rm-dg-caption{color:#bad8e8;text-shadow:0 1px 3px #000;font-size:10px}body.rm-ui-right .rm-dg-tools{left:auto;right:10px;align-items:flex-end}body.rm-ui-hidden .rm-dg-tools,#map.rm-mobile-detail-sheet-open .rm-dg-tools{display:none!important}';document.head.appendChild(st);
+      }
+      var tools=document.createElement('div');tools.className='rm-dg-tools';tools.innerHTML='<div class="rm-dg-row"><button type="button" title="Distance grid" aria-label="Distance grid" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M9 4.5v15m6-15v15M3.5 9.5h17m-17 5h17"/></svg></button></div><div class="rm-dg-caption" hidden></div>';
+      var b=tools.querySelector('button'),c=tools.querySelector('.rm-dg-caption');c.textContent=caption;
+      b.addEventListener('click',function(){var on=scene._distanceGridEnabled=!scene._distanceGridEnabled;scene._distanceGrid.visible=on;b.classList.toggle('is-active',on);b.setAttribute('aria-pressed',String(on));c.hidden=!on;if(flat)scene._dirty=true;else scene._distanceGridForceRender=true;});
+      ['pointerdown','pointermove','pointerup','pointercancel','click','dblclick','wheel','keydown'].forEach(function(type){tools.addEventListener(type,function(e){e.stopPropagation();});});
+      scene._container.appendChild(tools);
+    }
+    function update(scene,flat){var group=scene._distanceGrid;if(!group||!group.visible)return;var h=Math.max(1,scene._container.clientHeight),size=flat?25/scene._ppu():25*2*Math.tan(scene._camera.fov*Math.PI/360)/h;group.userData.labels.forEach(function(s){s.scale.set(size*4,size,1);});}
+    return {build:build,controls:controls,update:update};
+  })();
   var Stars3D = RMCore.Layer.extend({
     onAdd: function (map) {
       this._map = map;
@@ -194,7 +222,10 @@
       this._rotY = 0;
       this._dist = 82;
       this._lastUrlSync = 0;
+      this._distanceGridEnabled=false;
+      this._distanceGridForceRender=false;
       this._buildScene();
+      window.rmDistanceGrid.controls(this,"Distance grid · 10 ly / ring",false);
       this._readUrlState();
       this._drag = null;
       this._dragMoved = false;
@@ -289,22 +320,7 @@
           }),
         ),
       );
-      // plane rings 10/20/30 ly
-      for (var r = 10; r <= 30; r += 10) {
-        var seg = [];
-        for (var a = 0; a <= 128; a++) {
-          var t = (a / 128) * 2 * Math.PI;
-          seg.push(r * Math.cos(t), 0, r * Math.sin(t));
-        }
-        var rg = new THREE.BufferGeometry();
-        rg.setAttribute("position", new THREE.Float32BufferAttribute(seg, 3));
-        g.add(
-          new THREE.Line(
-            rg,
-            new THREE.LineBasicMaterial({ color: 0x44547a, transparent: true, opacity: r === 30 ? 0.55 : 0.4 }),
-          ),
-        );
-      }
+      window.rmDistanceGrid.build(this,10,3,{value:10,suffix:"ly"},false);
       // Catalog stars: genuine meshes with a separate soft optical halo.
       var stems = [];
       var starTex = makeGlowTexture("rgba(255,255,255,0.72)", "rgba(255,255,255,0.22)");
@@ -339,7 +355,7 @@
       if (!hasSun) addStar(this,{name:"Sun",type:"Yellow dwarf",size:1392700},0,0,0);
       var sg = new THREE.BufferGeometry();
       sg.setAttribute("position", new THREE.Float32BufferAttribute(stems, 3));
-      g.add(
+      this._distanceGrid.add(
         new THREE.LineSegments(
           sg,
           new THREE.LineBasicMaterial({ color: 0x5a6a8c, transparent: true, opacity: 0.35 }),
@@ -398,14 +414,6 @@
           this._markerLayer.appendChild(b);
           this._markers.push(b);
           var af=self._activeFeature,ap=af&&(af.feature?.properties||af.properties);var selected=!!af&&(af===f||(ap?.id!=null&&String(p.id)===String(ap.id)));b.classList.toggle('rm-space3d-selected',selected);syncSpaceActiveTip(b,selected);
-        }
-        for (var r = 10; r <= 30; r += 10) {
-          var lab = document.createElement("div");
-          lab.className = "rm-stars3d-ringlab";
-          lab.textContent = r + " ly";
-          lab.__rmP3 = [r, 0, 0];
-          this._markerLayer.appendChild(lab);
-          this._ringLabels.push(lab);
         }
         this._projectMarkers();
       } catch (e) {}
@@ -564,7 +572,8 @@
       this._raf = requestAnimationFrame(function () {
         self._animate();
       });
-      if (window.rmAstronomyNeedsRender && !window.rmAstronomyNeedsRender(this)) return;
+      if (!this._distanceGridForceRender && window.rmAstronomyNeedsRender && !window.rmAstronomyNeedsRender(this)) return;
+      this._distanceGridForceRender=false;
       try {
         this._group.rotation.x = this._rotX;
         this._group.rotation.y = this._rotY;
@@ -579,6 +588,7 @@
             model.body.scale.setScalar(radius);
             model.halo.scale.set(radius*6,radius*6,1);
           }
+        window.rmDistanceGrid.update(this,false);
         this._renderer.render(this._scene, this._camera);
         this.__rmProjectedAfterRender=true;try{this._projectMarkers();}finally{this.__rmProjectedAfterRender=false;}
       } catch (e) {}
