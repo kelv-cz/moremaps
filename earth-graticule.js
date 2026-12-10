@@ -77,6 +77,7 @@
   }
 
   function draw(scene) {
+    drawSeasonGuides(scene,false);
     const kind=bodyKind(),body=bodies[kind],parallels=body?.parallels||earthParallels;
     let canvas = scene._graticuleCanvas;
     if (!active() || !body || globeMode(kind)) {
@@ -697,6 +698,7 @@
   let lastPlanetFlat=null;
   function syncGlobe(){
     const kind=bodyKind(),on=active();
+    if(solarCanvas&&(kind!=='earth'||!window.rmEarthNightDayPlayback?.getGuides?.()))clearSeasonGuides();
     const layer=on?currentGlobe():null;
     const flat=on&&(kind==='moon'||kind==='mars')?currentFlat():null;
     if(lastPlanetFlat&&lastPlanetFlat!==flat){
@@ -717,7 +719,62 @@
     if (window.THREE && globeOwner!==layer) drawGlobe(layer);
   }
 
+  // Independent solar overlay: existing equator/tropics/grid are untouched.
+  let solarCanvas=null,solarOwner=null,solarKey='';
+  function clearSeasonGuides(){if(solarCanvas)solarCanvas.remove();solarCanvas=null;solarOwner=null;solarKey='';}
+  function drawSeasonGuides(layer,globe){
+    const data=bodyKind()==='earth'&&window.rmEarthNightDayPlayback?.getGuides?.();
+    if(!data){clearSeasonGuides();return;}
+    if(!layer?._container)return;
+    if(solarOwner!==layer||!solarCanvas?.isConnected){
+      clearSeasonGuides();solarOwner=layer;solarCanvas=document.createElement('canvas');
+      solarCanvas.className='rm-earth-season-guides';solarCanvas.setAttribute('aria-hidden','true');
+      solarCanvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none';
+      layer._container.appendChild(solarCanvas);
+    }
+    const w=solarCanvas.clientWidth,h=solarCanvas.clientHeight,ratio=Math.min(window.devicePixelRatio||1,2);
+    if(!w||!h)return;
+    let project;
+    let key=[w,h,ratio,data.declination.toFixed(5),data.longitude.toFixed(4)];
+    if(globe){
+      const camera=layer._camera,group=layer._group;
+      if(!camera||!group)return;
+      key.push(...group.matrixWorld.elements,...camera.matrixWorld.elements,...camera.projectionMatrix.elements);
+      const cam=group.worldToLocal(camera.getWorldPosition(new THREE.Vector3()));
+      const m=new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).multiply(group.matrixWorld).elements;
+      project=(lon,lat)=>{const a=lon*radians,b=lat*radians,c=Math.cos(b),x=Math.cos(a)*c,y=Math.sin(b),z=-Math.sin(a)*c;if(cam.x*x+cam.y*y+cam.z*z<1.00001)return null;const t=m[3]*x+m[7]*y+m[11]*z+m[15];if(t<=0)return null;const zz=(m[2]*x+m[6]*y+m[10]*z+m[14])/t;if(zz< -1||zz>1)return null;return {x:((m[0]*x+m[4]*y+m[8]*z+m[12])/t+1)*w/2,y:(1-(m[1]*x+m[5]*y+m[9]*z+m[13])/t)*h/2};};
+    }else{
+      const p=layer._ppu?.(),c=layer._flatCenter;if(!p||!c)return;key.push(p,c.x,c.z);
+      project=(lon,lat)=>Math.abs(lat)>85.05112878?null:{x:w/2+(lon-c.x)*p,y:h/2+(-mercator(lat)-c.z)*p};
+    }
+    key=key.join('|');if(solarKey===key)return;solarKey=key;
+    const pw=Math.round(w*ratio),ph=Math.round(h*ratio);if(solarCanvas.width!==pw)solarCanvas.width=pw;if(solarCanvas.height!==ph)solarCanvas.height=ph;
+    const ctx=solarCanvas.getContext('2d');ctx.setTransform(ratio,0,0,ratio,0,0);ctx.clearRect(0,0,w,h);
+    const gold='#ffd05a',blue='#6ddcff',halo='#10212b';
+    function parallel(lat,color,dashed){
+      if(Math.abs(lat)>89.999)return;
+      ctx.beginPath();let pen=false;
+      for(let lon=-180;lon<=180;lon+=globe?1:180){const p=project(lon,lat);if(!p){pen=false;continue;}if(pen)ctx.lineTo(p.x,p.y);else ctx.moveTo(p.x,p.y);pen=true;}
+      ctx.save();ctx.lineJoin='round';ctx.setLineDash(dashed?[5,5]:[]);ctx.strokeStyle=halo;ctx.lineWidth=3.1;ctx.globalAlpha=.88;ctx.stroke();ctx.strokeStyle=color;ctx.lineWidth=1.6;ctx.globalAlpha=.95;ctx.stroke();ctx.restore();
+    }
+    function marker(lon,lat,color,label){
+      const p=project(lon,lat);if(!p||p.x<0||p.x>w||p.y<0||p.y>h)return;
+      ctx.save();ctx.translate(p.x,p.y);ctx.strokeStyle=halo;ctx.lineWidth=4;ctx.beginPath();ctx.arc(0,0,7,0,Math.PI*2);ctx.stroke();ctx.strokeStyle=color;ctx.lineWidth=2;ctx.stroke();ctx.fillStyle=color;ctx.beginPath();ctx.arc(0,0,2.4,0,Math.PI*2);ctx.fill();
+      ctx.font='600 11px system-ui,sans-serif';ctx.textBaseline='middle';ctx.textAlign=p.x>w-95?'right':'left';const x=p.x>w-95?-12:12;ctx.lineJoin='round';ctx.strokeStyle=halo;ctx.lineWidth=3;ctx.strokeText(label,x,-12);ctx.fillText(label,x,-12);ctx.restore();
+    }
+    parallel(data.declination,gold,false);
+    if(Math.abs(data.declination)>.05){
+      const sign=Math.sign(data.declination);
+      parallel(sign*data.polarLimit,gold,true);parallel(-sign*data.polarLimit,blue,true);
+    }
+    marker(data.longitude,data.declination,gold,czech?'Slunce v zenitu':'Sun overhead');
+    const anti=((data.longitude+360)%360)-180;
+    marker(anti,-data.declination,blue,czech?'Nadir Slunce':'Sun opposite');
+  }
+  window.addEventListener('rm-earth-night-day-playback',()=>{if(!window.rmEarthNightDayPlayback?.getGuides?.())clearSeasonGuides();else{const g=currentGlobe(),f=currentFlat();if(g)drawSeasonGuides(g,true);else if(f)drawSeasonGuides(f,false);}});
+
   function afterGlobeRender(layer){
+    if(window.THREE&&currentGlobe()===layer)drawSeasonGuides(layer,true);
     if(!active()||!window.THREE||currentGlobe()!==layer)return;
     try{drawGlobe(layer);}catch(error){
       if(!afterGlobeRender.warned){afterGlobeRender.warned=true;console.warn('Globe graticule:',error);}
