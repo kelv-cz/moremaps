@@ -16,13 +16,22 @@ window.rmUpdateEarthCountryDetail=function(g,z){
  if(outlineOnly){try{var vh=Number(g._renderer&&g._renderer.domElement&&g._renderer.domElement.clientHeight)||window.innerHeight||720,distance=Number(g._camera&&g._camera.position&&g._camera.position.length())||3.1,fov=(Number(g._camera&&g._camera.fov)||38)*Math.PI/180,diameter=vh*Math.tan(Math.asin(1/Math.max(1.001,distance)))/Math.tan(fov/2),perPixel=canvas.width/(Math.PI*diameter)*(360/span);outlineWidth=Math.max(.01,Math.min(512,8*perPixel));centerWidth=Math.max(.01,Math.min(64,perPixel));}catch(_eWidth){}}
  function draw(poly,mode,featureColor){
   if(!poly||!poly.length)return;
+  // Preserve the exact canonical rings used by the full-globe texture.
+  // Sequential longitude unwrapping breaks polar rings: their closing edge
+  // can jump a full revolution and paint a false fan outside Antarctica.
   var rings=[],xmin=Infinity,xmax=-Infinity,ymin=Infinity,ymax=-Infinity;
-  poly.forEach(function(ring){var points=[],prev=lon;ring.forEach(function(p){var x=prev+delta(Number(p[0]),prev),y=Number(p[1]);prev=x;points.push([x,y]);xmin=Math.min(xmin,x);xmax=Math.max(xmax,x);ymin=Math.min(ymin,y);ymax=Math.max(ymax,y);});rings.push(points);});
-  if(xmax<west||xmin>east||ymax<south||ymin>north)return;
-  c.beginPath();rings.forEach(function(points){points.forEach(function(p,i){var x=(p[0]-west)/(east-west)*4096,y=(north-p[1])/(north-south)*4096;if(i)c.lineTo(x,y);else c.moveTo(x,y);});c.closePath();});
-  if(mode==='band'&&outlineOnly){c.save();try{c.clip('evenodd');}catch(_eClip){c.clip();}c.strokeStyle=featureColor||'#808080';c.globalAlpha=.8;c.lineWidth=outlineWidth;c.stroke();c.globalAlpha=1;c.strokeStyle='#808080';c.lineWidth=centerWidth;c.stroke();c.restore();}
-  else if(mode==='center'){c.strokeStyle='#808080';c.globalAlpha=1;c.lineWidth=centerWidth;c.stroke();}
-  else{c.globalAlpha=1;c.fill();c.stroke();}
+  poly.forEach(function(ring){var points=[];ring.forEach(function(p){var x=Number(p[0]),y=Number(p[1]);if(!isFinite(x)||!isFinite(y))return;points.push([x,y]);xmin=Math.min(xmin,x);xmax=Math.max(xmax,x);ymin=Math.min(ymin,y);ymax=Math.max(ymax,y);});rings.push(points);});
+  if(ymax<south||ymin>north||!isFinite(xmin))return;
+  // Repeat the canonical polygon on either side of the antimeridian as needed,
+  // rather than altering its topology. Holes get the same longitude shift.
+  var first=Math.ceil((west-xmax)/360),last=Math.floor((east-xmin)/360);
+  for(var copy=first;copy<=last;copy++){
+   var shift=copy*360;
+   c.beginPath();rings.forEach(function(points){points.forEach(function(p,i){var x=(p[0]+shift-west)/(east-west)*4096,y=(north-p[1])/(north-south)*4096;if(i)c.lineTo(x,y);else c.moveTo(x,y);});c.closePath();});
+   if(mode==='band'&&outlineOnly){c.save();try{c.clip('evenodd');}catch(_eClip){c.clip();}c.strokeStyle=featureColor||'#808080';c.globalAlpha=.8;c.lineWidth=outlineWidth;c.stroke();c.globalAlpha=1;c.strokeStyle='#808080';c.lineWidth=centerWidth;c.stroke();c.restore();}
+   else if(mode==='center'){c.strokeStyle='#808080';c.globalAlpha=1;c.lineWidth=centerWidth;c.stroke();}
+   else{c.globalAlpha=1;try{c.fill('evenodd');}catch(_eFill){c.fill();}c.stroke();}
+  }
  }
  data.features.forEach(function(f){c.fillStyle=rmSolidColorFromFeature(f,'color');var geo=f.geometry||{};if(geo.type==='Polygon')draw(geo.coordinates,outlineOnly?'band':'fill',c.fillStyle);if(geo.type==='MultiPolygon')geo.coordinates.forEach(function(p){draw(p,outlineOnly?'band':'fill',c.fillStyle);});});
  if(g._isEez&&window.json_countries&&(outlineOnly||!g.__rmBlankEezBorderActive)){json_countries.features.forEach(function(f){var geo=f.geometry||{};if(geo.type==='Polygon')draw(geo.coordinates,'center');if(geo.type==='MultiPolygon')geo.coordinates.forEach(function(p){draw(p,'center');});});}
