@@ -1,3 +1,10 @@
+/* Shared area-selection casing: 1px / 7px / 1px, entirely inside polygon. */
+window.rmEarthActiveAreaStyle=Object.freeze({band:7,edge:1,dark:'#65634d',yellow:'#ffff00'});
+window.rmEarthStrokeActiveArea=function(ctx,stroke,scale){
+ var s=window.rmEarthActiveAreaStyle;
+ ctx.globalAlpha=1;ctx.lineJoin='round';ctx.lineCap='round';
+ [[s.dark,s.band+2*s.edge],[s.yellow,s.band+s.edge],[s.dark,s.edge]].forEach(function(pass){ctx.strokeStyle=pass[0];ctx.lineWidth=2*pass[1]*scale;stroke();});
+};
 /* Earth marker sizing: one artwork and one CSS-pixel size table for both views. */
 window.rmEarthMarkerSize=function(kind,z){
  z=Math.max(0,Math.floor(Number(z)||0));
@@ -1841,15 +1848,17 @@ function rmInit_countries_globe() {
         } else {
           // The selected band's full stroke is clipped to its interior.
           // Leave the non-selection highlight behavior unchanged.
+          function strokeGeometry(){
+            if (geom.type === "Polygon") drawPoly(geom.coordinates);
+            else if (geom.type === "MultiPolygon") {
+              var polys = geom.coordinates || [];
+              for (var p0 = 0; p0 < polys.length; p0++) drawPoly(polys[p0]);
+            }
+          }
           if (String(color).toUpperCase() === "#FFFF00") {
-            traceGeometry(geom);
-            ctx.clip("evenodd");
-          }
-          if (geom.type === "Polygon") drawPoly(geom.coordinates);
-          else if (geom.type === "MultiPolygon") {
-            var polys = geom.coordinates || [];
-            for (var p0 = 0; p0 < polys.length; p0++) drawPoly(polys[p0]);
-          }
+            traceGeometry(geom);ctx.clip("evenodd");
+            window.rmEarthStrokeActiveArea(ctx,strokeGeometry,ctx.lineWidth/(2*window.rmEarthActiveAreaStyle.band));
+          } else strokeGeometry();
         }
         ctx.restore();
       } catch (_e) {}
