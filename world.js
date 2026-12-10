@@ -2946,7 +2946,7 @@ function rmInit_countries_globe() {
               if (
                 !popupOpened ||
                 !popupOwner._popup ||
-                popupOwner._popup.parentNode !== popupOwner._container
+                !popupOwner._popup.isConnected
               ) {
                 if (tries-- > 0) setTimeout(run, 120);
                 return;
@@ -2954,8 +2954,10 @@ function rmInit_countries_globe() {
               var lbKey = self._lightboxKeyFromUrl();
               if (lbKey)
                 setTimeout(function () {
-                  if (popupOwner._popup && popupOwner._popup.parentNode === popupOwner._container)
-                    self._openLightboxForFeature(popupFeature, lbKey);
+                  if (popupOwner._popup && popupOwner._popup.isConnected && !document.querySelector(".rm-lightbox")) {
+                    if(window.rmRestoreLightboxFromPopup)window.rmRestoreLightboxFromPopup();
+                    else self._openLightboxForFeature(popupFeature, lbKey);
+                  }
                 }, 80);
             } catch (_eRun) {}
           };
@@ -7936,19 +7938,19 @@ window.rmOpenEarthGlobeDetail = function (requested) {
   try {
     if (!window.map || !map.hasLayer) return false;
     var popup = document.querySelector(".rm-countries-globe-popup:not(.rm-moon-globe-popup):not(.rm-mars-globe-popup)");
-    if (!popup) return false;
-    var eez = popup.classList.contains("rm-countries-globe-eez-popup");
-    var activeLayer = null;
-    [window.layer_countries_globe, window.layer_eez_globe].forEach(function (layer) {
-      if (!activeLayer && layer && layer._container && map.hasLayer(layer) && layer._container.contains(popup))
-        activeLayer = layer;
-    });
+    var ids = String(new URLSearchParams(location.search||"").get("v")||"").split("-");
+    if(ids.indexOf("1")===-1)return false;
+    var eez = ids.indexOf("3")!==-1;
+    var activeLayer = eez ? window.layer_eez_globe : window.layer_countries_globe;
+    if(!activeLayer||!activeLayer._container||!map.hasLayer(activeLayer))return false;
+    // The popup is docked under #map, not necessarily a descendant of the scene.
+    popup=activeLayer._popup||popup;
     if (!activeLayer) return false;
     eez = !!activeLayer._isEez;
     var raw = String(requested == null ? "" : requested).trim();
     if (!raw) return false;
     var key = raw.replace(/^(?:country|eez|city)-/i, "");
-    if (/^(?:city-)/i.test(raw) || popup.classList.contains("rm-countries-globe-capital-popup")) {
+    if (/^(?:city-)/i.test(raw) || (popup && popup.classList.contains("rm-countries-globe-capital-popup"))) {
       var cityKey = raw.replace(/^city-/i, "");
       var cities = typeof json_cities !== "undefined" && json_cities && json_cities.features ? json_cities.features : [];
       var city = null;
