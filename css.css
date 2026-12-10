@@ -4867,7 +4867,7 @@ img.mm-marker-icon.rm-earth-point-icon.rm-selected[src*="markers/coats/"],
 .rm-earth-flat-marker.rm-earth-selected-label:has(img[src*="markers/coats/"]) img{
   background:#ffff00!important;
   border-radius:2px!important;
-  box-shadow:0 0 0 5px #ffff00,0 0 13px 7px rgba(255,230,0,.98),0 0 24px 12px rgba(255,190,0,.72)!important;
+  box-shadow:0 0 0 1px #65634d,0 0 0 8px #ffff00,0 0 0 9px #65634d!important;
   filter:none!important;
 }
 img.mm-marker-icon.rm-earth-point-icon.rm-selected[src*="markers/gold.svg"]{
@@ -5382,3 +5382,10 @@ body:is(.earth,.countries,.eez,.flags,.coats) #map#map#map#map#map#map#map#map :
 }
 #map .rm-lighting-icon-group.rm-lighting-tetris::before{content:"";position:absolute;inset:0;background:var(--rm-lighting-silhouette) no-repeat left top / 100% 100%;filter:drop-shadow(0 2px 4px rgba(0,0,0,.28));pointer-events:none;}
 #map .rm-lighting-icon-group.rm-lighting-tetris>.rm-lighting-icon-item:not([hidden]){pointer-events:auto!important;}
+
+/* Active flags and coats: the same crisp 1 / 7 / 1 px casing as capitals. */
+#map#map :is(.rm-countries-globe-flag,.rm-countries-globe-coat).rm-selected,
+#map#map .rm-earth-flat-marker.rm-earth-selected-label:has(> img[src*="markers/flags/"],> img[src*="markers/coats/"]){filter:none!important;box-shadow:none!important;background:transparent!important;overflow:visible!important;animation:none!important;z-index:100000!important;}
+#map#map :is(.rm-countries-globe-flag,.rm-countries-globe-coat).rm-selected img,
+#map#map .rm-earth-flat-marker.rm-earth-selected-label > :is(img[src*="markers/flags/"],img[src*="markers/coats/"]),
+#map#map img.mm-marker-icon.rm-earth-point-icon.rm-selected:is([src*="markers/flags/"],[src*="markers/coats/"]){background:transparent!important;filter:none!important;outline:none!important;animation:none!important;transition:none!important;border-radius:1px!important;box-shadow:0 0 0 1px #65634d,0 0 0 8px #ffff00,0 0 0 9px #65634d!important;}
