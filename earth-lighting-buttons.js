@@ -289,40 +289,30 @@
       });
     });
   }
-  // Keep the desktop icon panel shaped around its actual visible cells.
+  // Lay out controls in real rows, with their own backgrounds. No absolute
+  // icon coordinates or separate SVG silhouette that can drift from the icons.
+  var desktopRows=[];
   function layoutDesktopIcons(compact) {
-    group.classList.toggle('rm-lighting-tetris', !compact);
-    var items = Array.from(group.querySelectorAll('.rm-lighting-icon-item'));
-    items.forEach(function(item){['grid-row','grid-column','left','top','right','bottom','transform','translate'].forEach(function(prop){item.style.removeProperty(prop);});});
-    if (compact) {group.style.removeProperty('height');return;}
-    var rows = [['night'], ['clouds','precipitation'], ['graticule','rotation']].map(function(keys){
-      return keys.map(function(key){return group.querySelector('.rm-lighting-icon-'+key)?.parentNode;}).filter(function(item){return item&&!item.hidden;});
-    }).filter(function(row){return row.length;});
-    if(!rows.length)return;
-    var widths=rows.map(function(row){return row.length===2?56:30;});
-    var width=Math.max.apply(null,widths),height=rows.length*30+4;
-    group.style.setProperty('display','block','important');
-    group.style.setProperty('height',height+'px','important');
-    group.style.setProperty('--rm-lighting-tetris-width',width+'px');
-    rows.forEach(function(row,y){row.forEach(function(item,x){
-      item.style.setProperty('position','absolute','important');
-      item.style.setProperty('left',(2+x*26)+'px','important');
-      item.style.setProperty('top',(2+y*30)+'px','important');
-      item.style.setProperty('right','auto','important');
-      item.style.setProperty('bottom','auto','important');
-      item.style.setProperty('transform','none','important');
-      item.style.setProperty('translate','none','important');
-    });});
-    var pts=[[.5,.5],[widths[0]-.5,.5]];
-    for(var i=1;i<widths.length;i++){
-      if(widths[i]!==widths[i-1]){var y=2+i*30;pts.push([widths[i-1]-.5,y],[widths[i]-.5,y]);}
+    var items=Array.from(group.querySelectorAll('.rm-lighting-icon-item'));
+    if(compact){
+      if(desktopRows.length){items.forEach(function(item){group.insertBefore(item,mobileToggle);});desktopRows.forEach(function(row){row.remove();});desktopRows=[];}
+      group.classList.remove('rm-lighting-tetris','rm-lighting-real-rows');
+      group.style.removeProperty('height');
+      return;
     }
-    pts.push([widths[widths.length-1]-.5,height-.5],[.5,height-.5]);
-    function toward(p,q,d){var len=Math.hypot(q[0]-p[0],q[1]-p[1]);var r=Math.min(d,len/2)/len;return [p[0]+(q[0]-p[0])*r,p[1]+(q[1]-p[1])*r];}
-    var d='';
-    pts.forEach(function(p,i){var a=toward(p,pts[(i+pts.length-1)%pts.length],5),b=toward(p,pts[(i+1)%pts.length],5);d+=(i?' L':'M')+a.join(' ')+' Q'+p.join(' ')+' '+b.join(' ');});
-    var svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+width+'" height="'+height+'" viewBox="0 0 '+width+' '+height+'"><path d="'+d+' Z" fill="#f5f2e9" stroke="#92938a" stroke-width="1"/></svg>';
-    group.style.setProperty('--rm-lighting-silhouette','url("data:image/svg+xml,'+encodeURIComponent(svg)+'")');
+    group.classList.remove('rm-lighting-tetris');
+    group.classList.add('rm-lighting-real-rows');
+    group.style.removeProperty('height');
+    if(!desktopRows.length){
+      [['night'],['clouds','precipitation'],['graticule','rotation']].forEach(function(keys){
+        var row=document.createElement('div');row.className='rm-lighting-real-row';group.insertBefore(row,mobileToggle);
+        keys.forEach(function(key){var item=group.querySelector('.rm-lighting-icon-'+key).parentNode;row.appendChild(item);});
+        desktopRows.push(row);
+      });
+    }
+    desktopRows.forEach(function(row){
+      row.hidden=!Array.from(row.children).some(function(item){return !item.hidden;});
+    });
   }
   function positionGroup() {
     if (group.hidden) return false;
@@ -335,8 +325,8 @@
       if (compact) group.style.setProperty(key, mobileStyles[key], 'important');
       else group.style.removeProperty(key);
     });
-    Array.prototype.forEach.call(group.children, function (item) {
-      if (item === mobileToggle) return;
+    layoutDesktopIcons(compact);
+    Array.prototype.forEach.call(group.querySelectorAll('.rm-lighting-icon-item'), function (item) {
       if (compact && !mobileExpanded) item.style.setProperty('display', 'none', 'important');
       else item.style.removeProperty('display');
       if (compact) {
@@ -348,8 +338,8 @@
         item.style.removeProperty('flex');
         item.style.removeProperty('position');
       }
+      ['grid-row','grid-column','left','top','right','bottom','transform','translate'].forEach(function(prop){item.style.removeProperty(prop);});
     });
-    layoutDesktopIcons(compact);
     mobileToggle.style.display = compact && !mobileExpanded ? 'block' : 'none';
     mobileToggle.setAttribute('aria-expanded', String(compact && mobileExpanded));
     if (compact) {
