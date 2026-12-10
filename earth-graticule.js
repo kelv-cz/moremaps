@@ -450,12 +450,13 @@
 
   // Beck et al. (2023), official GloH2O legend.txt, CC BY 4.0.
   const climateClasses=[["Af","Tropical, rainforest",[0,0,255]],["Am","Tropical, monsoon",[0,120,255]],["Aw","Tropical, savannah",[70,170,250]],["BWh","Arid, desert, hot",[255,0,0]],["BWk","Arid, desert, cold",[255,150,150]],["BSh","Arid, steppe, hot",[245,165,0]],["BSk","Arid, steppe, cold",[255,220,100]],["Csa","Temperate, dry summer, hot summer",[255,255,0]],["Csb","Temperate, dry summer, warm summer",[200,200,0]],["Csc","Temperate, dry summer, cold summer",[150,150,0]],["Cwa","Temperate, dry winter, hot summer",[150,255,150]],["Cwb","Temperate, dry winter, warm summer",[100,200,100]],["Cwc","Temperate, dry winter, cold summer",[50,150,50]],["Cfa","Temperate, no dry season, hot summer",[200,255,80]],["Cfb","Temperate, no dry season, warm summer",[100,255,80]],["Cfc","Temperate, no dry season, cold summer",[50,200,0]],["Dsa","Cold, dry summer, hot summer",[255,0,255]],["Dsb","Cold, dry summer, warm summer",[200,0,200]],["Dsc","Cold, dry summer, cold summer",[150,50,150]],["Dsd","Cold, dry summer, very cold winter",[150,100,150]],["Dwa","Cold, dry winter, hot summer",[170,175,255]],["Dwb","Cold, dry winter, warm summer",[90,120,220]],["Dwc","Cold, dry winter, cold summer",[75,80,180]],["Dwd","Cold, dry winter, very cold winter",[50,0,135]],["Dfa","Cold, no dry season, hot summer",[0,255,255]],["Dfb","Cold, no dry season, warm summer",[55,200,255]],["Dfc","Cold, no dry season, cold summer",[0,125,125]],["Dfd","Cold, no dry season, very cold winter",[0,70,95]],["ET","Polar, tundra",[178,178,178]],["EF","Polar, frost",[102,102,102]]];
-  let earthInfo=null,infoOpen=false,climateQuery=null,climateEnabled=false;
+  let earthInfo=null,infoOpen=false,climateQuery=null,climateEnabled=false,soilEnabled=false;
   const infoCompact=window.matchMedia('(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px)');
   function climateActive(){
-    if(climateQuery!==location.search){climateQuery=location.search;climateEnabled=(new URLSearchParams(climateQuery).get('v')||'').split('-').includes('49');}
+    if(climateQuery!==location.search){climateQuery=location.search;const ids=(new URLSearchParams(climateQuery).get('v')||'').split('-');climateEnabled=ids.includes('49')&&!ids.includes('50');soilEnabled=ids.includes('48')&&!ids.includes('49')&&!ids.includes('50');}
     return climateEnabled;
   }
+  function soilActive(){climateActive();return soilEnabled;}
   function makeEarthInfo(root){
     const wrapper=document.createElement('div');wrapper.className='rm-earth-map-info';
     const panel=document.createElement('section');panel.className='rm-earth-map-info-panel';panel.id='rm-earth-map-info-panel';panel.hidden=true;
@@ -477,7 +478,18 @@
     const title=document.createElement('h3');title.textContent=bodies.earth.title;facts.appendChild(title);
     const r=bodies.earth.radius,labels=czech?['r · Poloměr','⌀ · Průměr','C · Obvod']:['r · Radius','⌀ · Diameter','C · Equator'];
     labels.forEach((name,i)=>{const row=document.createElement('div'),k=document.createElement('span'),v=document.createElement('b');row.className='rm-earth-info-fact';k.textContent=name;v.textContent=Math.round([r,2*r,2*Math.PI*r][i]).toLocaleString(czech?'cs-CZ':'en-US')+' km';row.append(k,v);facts.appendChild(row);});
-    panel.append(legend,facts);
+    const soil=document.createElement('section');soil.className='rm-earth-soil-legend';soil.hidden=true;
+    const soilTitle=document.createElement('h3');soilTitle.textContent=czech?'Půdní typy':'Soil Types';soil.appendChild(soilTitle);
+    const soilGraphic=document.createElement('img');soilGraphic.alt='WRB soil group colors – ISRIC SoilGrids';soilGraphic.decoding='async';soilGraphic.hidden=true;
+    const soilStatus=document.createElement('div');soilStatus.className='rm-earth-soil-status';soilStatus.textContent=czech?'Načítání legendy…':'Loading legend…';
+    const soilCredit=document.createElement('a');soilCredit.href='https://maps.isric.org/generated/soilgrids/wrb.html';soilCredit.target='_blank';soilCredit.rel='noopener';soilCredit.textContent='ISRIC SoilGrids · CC BY 4.0';soilCredit.className='rm-earth-climate-credit';
+    const urls=['https://maps.isric.org/mapserv?map=/map/wrb.map&SERVICE=WMS&VERSION=1.1.1&REQUEST=GetLegendGraphic&LAYER=MostProbable&FORMAT=image/png','https://maps.isric.org/mapserv/wrb?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetLegendGraphic&LAYER=MostProbable&FORMAT=image/png'];
+    let attempt=0,requested=false;
+    soilGraphic.addEventListener('load',()=>{soilGraphic.hidden=false;soilStatus.hidden=true;});
+    soilGraphic.addEventListener('error',()=>{if(++attempt<urls.length){soilGraphic.src=urls[attempt];return;}soilStatus.textContent=czech?'Barevná legenda není dostupná.':'Color legend unavailable.';const list=document.createElement('div');list.className='rm-earth-soil-fallback';'Acrisols Albeluvisols Alisols Andosols Arenosols Calcisols Cambisols Chernozems Cryosols Durisols Ferralsols Fluvisols Gleysols Gypsisols Histosols Kastanozems Leptosols Lixisols Luvisols Nitisols Phaeozems Planosols Plinthosols Podzols Regosols Solonchaks Solonetz Stagnosols Umbrisols Vertisols'.split(' ').forEach(name=>{const row=document.createElement('span');row.textContent=name;list.appendChild(row);});soilStatus.appendChild(list);});
+    function loadSoil(){if(!requested){requested=true;soilGraphic.src=urls[0];}}
+    soil.append(soilGraphic,soilStatus,soilCredit);
+    panel.append(legend,soil,facts);
     const button=document.createElement('button');button.type='button';button.className='rm-earth-map-info-toggle';button.title=czech?'Legenda a rozměry Země':'Map legend and Earth dimensions';button.setAttribute('aria-label',button.title);button.setAttribute('aria-controls',panel.id);button.setAttribute('aria-expanded','false');
     button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="4" height="4" rx=".7" fill="#418bc2"/><rect x="3" y="10" width="4" height="4" rx=".7" fill="#df9e42"/><rect x="3" y="16" width="4" height="4" rx=".7" fill="#6ba66a"/><path d="M11 6h10M11 12h10M11 18h10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" fill="none"/></svg>';
     function show(open){infoOpen=infoCompact.matches&&!!open;panel.hidden=infoCompact.matches&&!infoOpen;button.hidden=!infoCompact.matches;button.setAttribute('aria-expanded',String(!panel.hidden));button.classList.toggle('is-active',infoOpen);}
@@ -485,15 +497,17 @@
     wrapper.addEventListener('keydown',e=>{if(e.key==='Escape'&&infoOpen){e.stopPropagation();show(false);button.focus();}});
     ['pointerdown','pointerup','mousedown','mouseup','touchstart','touchend','dblclick','wheel','click'].forEach(type=>wrapper.addEventListener(type,e=>e.stopPropagation(),{passive:true}));
     wrapper.append(panel,button);root.appendChild(wrapper);show(infoOpen);
-    return {wrapper,panel,legend,facts,show};
+    return {wrapper,panel,legend,soil,facts,show,loadSoil};
   }
   infoCompact.addEventListener('change',()=>{infoOpen=false;earthInfo?.show(false);});
   document.addEventListener('pointerdown',event=>{if(infoCompact.matches&&infoOpen&&earthInfo&&!earthInfo.wrapper.contains(event.target))earthInfo.show(false);},true);
   function syncEarthInfo(kind,on){
-    const climate=kind==='earth'&&climateActive(),dimensions=kind==='earth'&&on&&!!currentGlobe(),wanted=climate||dimensions,root=window.map?.getContainer?.();
+    const climate=kind==='earth'&&climateActive(),soil=kind==='earth'&&soilActive(),dimensions=kind==='earth'&&on&&!!currentGlobe(),wanted=climate||soil||dimensions,root=window.map?.getContainer?.();
     if(!wanted||!root){if(earthInfo){earthInfo.wrapper.remove();earthInfo=null;}infoOpen=false;return;}
     if(!earthInfo||earthInfo.wrapper.parentNode!==root){earthInfo?.wrapper.remove();earthInfo=makeEarthInfo(root);}
     if(earthInfo.legend.hidden===climate)earthInfo.legend.hidden=!climate;
+    if(earthInfo.soil.hidden===soil)earthInfo.soil.hidden=!soil;
+    if(soil&&!earthInfo.panel.hidden)earthInfo.loadSoil();
     if(earthInfo.facts.hidden===dimensions)earthInfo.facts.hidden=!dimensions;
   }
 
@@ -570,7 +584,7 @@
   // The 3D overlay is painted in the same frame as the globe itself.
   function globeFrame() {
     requestAnimationFrame(globeFrame);
-    if(document.hidden||(!active()&&!globeCanvas&&!earthFacts&&!lastPlanetFlat&&!earthInfo&&!(bodyKind()==='earth'&&climateActive())))return;
+    if(document.hidden||(!active()&&!globeCanvas&&!earthFacts&&!lastPlanetFlat&&!earthInfo&&!(bodyKind()==='earth'&&(climateActive()||soilActive()))))return;
     try { syncGlobe(); } catch (error) {
       if (!globeFrame.warned) { globeFrame.warned=true; console.warn('Earth graticule:',error); }
     }
@@ -587,7 +601,10 @@
 #map>.rm-earth-map-info .rm-earth-climate-row{display:grid;grid-template-columns:12px 30px 1fr;gap:5px;align-items:center;margin:3px 0;font-size:11px}
 #map>.rm-earth-map-info .rm-earth-climate-swatch{display:block;width:11px;height:11px;border:1px solid #0003;border-radius:2px;box-sizing:border-box}
 #map>.rm-earth-map-info .rm-earth-climate-credit{display:block;font-size:10px;color:#52735e;margin-top:8px}
-#map>.rm-earth-map-info .rm-earth-climate-legend:not([hidden])+.rm-earth-info-dimensions{border-top:1px solid #0002;margin-top:12px;padding-top:12px}
+#map>.rm-earth-map-info .rm-earth-map-info-panel:has(:is(.rm-earth-climate-legend,.rm-earth-soil-legend):not([hidden]))>.rm-earth-info-dimensions{border-top:1px solid #0002;margin-top:12px;padding-top:12px}
+#map>.rm-earth-map-info .rm-earth-soil-legend img{display:block;max-width:100%;height:auto;background:#fff;border-radius:3px}
+#map>.rm-earth-map-info .rm-earth-soil-status{font-size:11px}
+#map>.rm-earth-map-info .rm-earth-soil-fallback{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:8px}
 #map>.rm-earth-map-info .rm-earth-info-fact{display:flex;justify-content:space-between;gap:8px;margin:4px 0;font-variant-numeric:tabular-nums}
 body.rm-ui-hidden #map>.rm-earth-map-info,#map:has(>.rm-popup-docked)>.rm-earth-map-info,#map.rm-mobile-detail-sheet-open>.rm-earth-map-info{display:none!important}
 @media(max-width:600px){#map>.rm-earth-map-info{right:8px;bottom:56px}#map>.rm-earth-map-info .rm-earth-map-info-panel{max-height:calc(100dvh - 160px)}}
