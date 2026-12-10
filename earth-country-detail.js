@@ -214,26 +214,36 @@ window.rmUpdateEarthCountryDetail=function(g,z){
  }
  window.rmUpdateEarthCountryVector=function(g){
   if(!g||!g._group||!g._renderer)return false;
+  g.__rmVectorSelectionActive=false;
   var state=g.__rmCountryVector;
-  var enabled=String(g._baseKey||'').toLowerCase()!=='blank'&&!g._emptyBaseVisible&&g._globeFillOpacity()>0;
-  if(!enabled){if(state){state.group.visible=false;if(state.selection)state.selection.visible=false;}return false;}
+  var visible=!g._emptyBaseVisible&&g._globeFillOpacity()>0;
+  var enabled=visible&&String(g._baseKey||'').toLowerCase()!=='blank';
+  var selected=visible?g._selectedFeature:null;
   var data=g._sourceData,land=g._isEez?window.json_countries:null;
-  if(!data?.features?.length||!(g._renderer.capabilities.isWebGL2||g._renderer.extensions.has('ANGLE_instanced_arrays')))return false;
+  if((!enabled&&!selected)||!data?.features?.length||!(g._renderer.capabilities.isWebGL2||g._renderer.extensions.has('ANGLE_instanced_arrays'))){
+   if(state){if(state.group)state.group.visible=false;if(state.selection)state.selection.visible=false;}
+   return false;
+  }
   try{
    if(!state||state.data!==data||state.land!==land||state.parent!==g._group){
-    var group=make(data,g._isEez,false);g._group.add(group);
     if(state){release(state.group);release(state.selection);}
-    state=g.__rmCountryVector={group:group,data:data,land:land,parent:g._group,selected:null,selection:null};
+    state=g.__rmCountryVector={group:null,data:data,land:land,parent:g._group,selected:null,selection:null};
    }
-   if(state.selected!==g._selectedFeature){
-    release(state.selection);state.selection=null;state.selected=g._selectedFeature;
-    if(state.selected){state.selection=make({features:[state.selected]},false,true);g._group.add(state.selection);}
+   if(enabled&&!state.group){state.group=make(data,g._isEez,false);g._group.add(state.group);}
+   if(state.selected!==selected){
+    release(state.selection);state.selection=null;state.selected=null;
+    if(selected){state.selection=make({features:[selected]},false,true);g._group.add(state.selection);state.selected=selected;}
    }
    var rect=g._renderer.domElement.getBoundingClientRect(),w=rect.width||1,h=rect.height||1;
-   [state.group,state.selection].forEach(function(group){if(group){group.visible=true;group.children.forEach(function(o){if(o.material.uniforms.viewport)o.material.uniforms.viewport.value.set(w,h);});}});
-   if(g.__countryDetail)g.__countryDetail.mesh.visible=false;
-   if(g._countryLinesSphere)g._countryLinesSphere.visible=false;
-   return true;
-  }catch(e){if(state){state.group.visible=false;if(state.selection)state.selection.visible=false;}return false;}
+   [state.group,state.selection].forEach(function(group){if(group){group.children.forEach(function(o){if(o.material.uniforms.viewport)o.material.uniforms.viewport.value.set(w,h);});}});
+   if(state.group)state.group.visible=enabled;
+   if(state.selection)state.selection.visible=!!selected;
+   g.__rmVectorSelectionActive=!!(selected&&state.selection);
+   if(enabled){
+    if(g.__countryDetail)g.__countryDetail.mesh.visible=false;
+    if(g._countryLinesSphere)g._countryLinesSphere.visible=false;
+   }
+   return enabled;
+  }catch(e){if(state){if(state.group)state.group.visible=false;if(state.selection)state.selection.visible=false;}return false;}
  };
 })();
