@@ -9,7 +9,7 @@ rmRegisterSpaceFlat({key:kind,title:cap,api:'rm'+cap+'Flat',sphereName:'layer_'+
 methods:{
 _compactPopupBottomLimit:function(){var panel=document.querySelector('.rm-'+kind+'-types')?.closest('.mm-control-layers-list'),r=panel?.getBoundingClientRect(),root=this._container.getBoundingClientRect(),x=root.left+root.width/2;return r&&r.width&&r.left<x+18&&r.right>x-18?r.top-root.top-40:Infinity;},
 setNight:function(on,sun){on=!!on;var changed=this._night.visible!==on;this._night.visible=on;if(!on){if(changed)this._dirty=true;return;}var direction=this._night.material.uniforms.sun.value;if(sun&&(Math.abs(direction.x-sun.x)>1e-8||Math.abs(direction.y-sun.y)>1e-8||Math.abs(direction.z-sun.z)>1e-8)){direction.set(sun.x,sun.y,sun.z);changed=true;}if(changed){updateNightCoverage(this);this._dirty=true;}},
-navFrom:function(id,dir){var fs=this._features().filter(function(f){return markerVisible(f);}),i=fs.findIndex(function(f){return String(f.properties.id)===String(id);});if(i>=0)this._showFeaturePopup(fs[(i+(dir<0?-1:1)+fs.length)%fs.length],0,0);},
+navFrom:function(id,dir){var fs=this._features().filter(function(f){return markerVisible(f);}),i=fs.findIndex(function(f){return String(f.properties.id)===String(id);});if(i>=0){var next=fs[(i+(dir<0?-1:1)+fs.length)%fs.length];window.rmCenterSpaceArrow?.(this,next,kind);this._showFeaturePopup(next,0,0);this._syncUrl();}},
 _planetTilesUpdate:function(){return rmNativeTilesUpdate.call(this,options);},
 locateToggle:function(){return false;}
 },
