@@ -256,7 +256,7 @@
         if(cfg.tick)cfg.tick.call(this);
         if(!this._dirty)return;this._dirty=false;
         this._updateFlatCamera();this._renderer.render(this._scene,this._camera);this._projectMarkers();if(cfg.project)cfg.project.call(this);this._followFlatPopup();this._updateScale();
-      }finally{this._flatRunning=false;if(this._flatDemand&&(this._dirty||this._solarFlight||this._popupFitFlight))this._scheduleFlatFrame();}
+      }finally{this._flatRunning=false;if(this._flatDemand&&(this._dirty||this._solarFlight||this._popupFitFlight||this._solarRotation))this._scheduleFlatFrame();}
     },
     _followFlatPopup: function(){
       var self=this,w=this._container.clientWidth,h=this._container.clientHeight;
