@@ -53,14 +53,6 @@ document.addEventListener('keydown',function(event){
   event.preventDefault();event.stopImmediatePropagation();lightbox.click();
  }
 },true);
-/* Arrows replace their popup on pointerdown. Consume the physical release click
-   before map/selection handlers, even when its original button was removed.
-   Synthetic button.click() from the shared hold navigation still proceeds. */
-document.addEventListener('click',function(event){
- if(event.isTrusted&&Date.now()<(window.__rmArrowHoldClickUntil||0)){
-  event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
- }
-},true);
 /* Navigation anchor from the largest polygon, with longitudes unwrapped at the dateline. */
 function rmNavigationPolygonAnchor(layer){
  var g=layer&&layer.feature&&layer.feature.geometry;if(!g||!['Polygon','MultiPolygon'].includes(g.type))return layer.getBounds().getCenter();
@@ -302,7 +294,7 @@ function rmNavigationPolygonAnchor(layer){
       i && i.__rmLbOnKey && (document.removeEventListener("keydown", i.__rmLbOnKey, !0), (i.__rmLbOnKey = null));
     } catch (e) {}
     if (n && window.__rmLbSelectedPolygon) { var selectedPolygon = window.__rmLbSelectedPolygon; window.__rmLbSelectedPolygon = null; setTimeout(function(){ try { if(window.rmSelectLayer) window.rmSelectLayer(selectedPolygon); } catch(e){} },0); }
-    n && n.remove();
+    if(n){n.__rmLbClosed=true;n.remove();}
     try {
       document && document.body && document.body.classList.remove("rm-lightbox-open");
     } catch (e) {}
@@ -370,6 +362,7 @@ function rmNavigationPolygonAnchor(layer){
     } catch (e) {}
     try {
       !(function e(t) {
+        if(l.__rmLbClosed)return;
         null == t && (t = 40);
         var r = window.__rmLbNavPending;
         if (r && r.id) {
@@ -986,6 +979,7 @@ function rmNavigationPolygonAnchor(layer){
               previousId = String((previousItem && previousItem.id) || "").trim();
             e = (e + u.length) % u.length;
             var t = u[(d = e)];
+            if(!t)return;
             var targetId = String((t && t.id) || "").trim(),
               isCityLightboxItem = c && targetId.indexOf("city-") === 0,
               cityDirection =
@@ -1261,16 +1255,7 @@ function rmNavigationPolygonAnchor(layer){
                 e && (e.preventDefault(), e.stopPropagation());
               } catch (e) {}
             }),
-            r.addEventListener(
-              "touchend",
-              function (e) {
-                try {
-                  e && (e.preventDefault(), e.stopPropagation());
-                } catch (e) {}
-              },
-              { passive: !1 },
-            ),
-            r
+                        r
           );
         }
       })();
@@ -2591,11 +2576,8 @@ function rmNavigationPolygonAnchor(layer){
                   if (!t) return;
                   var r = t.closest ? t.closest("button.rm-pop-arrow[data-rm-dir]") : null;
                   if (!r) return;
-                  if (e.isTrusted && Date.now() < (window.__rmArrowHoldClickUntil || 0)) {
-                    e.preventDefault(); e.stopImmediatePropagation(); return;
-                  }
                   try {
-                    (e.preventDefault(), e.stopPropagation());
+                    (e.preventDefault(), e.stopImmediatePropagation());
                   } catch (e) {}
                   var a = 0;
                   try {
@@ -2844,15 +2826,6 @@ function rmNavigationPolygonAnchor(layer){
                       ),
                       e.addEventListener(
                         "mousedown",
-                        function (e) {
-                          try {
-                            e && (e.preventDefault(), e.stopPropagation());
-                          } catch (e) {}
-                        },
-                        { passive: !1 },
-                      ),
-                      e.addEventListener(
-                        "touchend",
                         function (e) {
                           try {
                             e && (e.preventDefault(), e.stopPropagation());
@@ -4872,33 +4845,33 @@ function createCustomIcon(e, t) {
   sync();
 })();
 
-/* Hold popup arrows across popup replacements, always reading the current item. */
-(function () {
-  var timer = null, direction = 0;
-  function step() {
-    var wrap = document.querySelector(".mm-popup .pop-wrap[data-rm-id]") || document.querySelector(".pop-wrap[data-rm-id]");
-    var button = wrap && wrap.querySelector('button.rm-pop-arrow[data-rm-dir="' + direction + '"]');
-    if (button) button.click();
-  }
-  function stop() {
-    if (timer !== null) {
-      clearInterval(timer); timer = null;
-      window.__rmArrowHoldClickUntil = Date.now() + 500;
-    }
-  }
-  document.addEventListener("pointerdown", function (event) {
-    var button = event.target.closest && event.target.closest("button.rm-pop-arrow[data-rm-dir]");
-    if (!button || event.button > 0) return;
-    stop();
-    direction = Number(button.getAttribute("data-rm-dir")) < 0 ? -1 : 1;
+/* A touch tap activates an arrow exactly once, on release. Mouse and keyboard
+   retain the ordinary click path. No global cooldown, no DOM replacement on down. */
+(function(){
+  var start=null;
+  var selector='button.rm-pop-arrow[data-rm-dir],button.rm-lb-arrow';
+  function target(event){return event.target&&event.target.closest?event.target.closest(selector):null;}
+  document.addEventListener('touchstart',function(event){
+    start=null;
+    var button=target(event);
+    if(!button||button.disabled||event.touches.length!==1)return;
+    var touch=event.touches[0];
+    start={button:button,id:touch.identifier,x:touch.clientX,y:touch.clientY};
+    event.stopPropagation();
+  },{capture:true,passive:true});
+  document.addEventListener('touchend',function(event){
+    var tap=start;start=null;
+    if(!tap)return;
+    var button=target(event);
+    if(button!==tap.button||!button.isConnected||button.disabled)return;
+    var touch=Array.prototype.find.call(event.changedTouches,function(t){return t.identifier===tap.id;});
+    if(!touch||Math.hypot(touch.clientX-tap.x,touch.clientY-tap.y)>12)return;
+    if(!event.cancelable)return;
     event.preventDefault();
-    window.__rmArrowHoldClickUntil = Date.now() + 500;
-    step();
-    timer = setInterval(step, 350);
-  }, true);
-  document.addEventListener("pointerup", stop, true);
-  document.addEventListener("pointercancel", stop, true);
-  window.addEventListener("blur", stop);
+    event.stopImmediatePropagation();
+    button.click();
+  },{capture:true,passive:false});
+  document.addEventListener('touchcancel',function(){start=null;},{capture:true,passive:true});
 })();
 
 /* Feedback survives the replacement of the popup during navigation. */
