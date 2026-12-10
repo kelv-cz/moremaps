@@ -7332,7 +7332,7 @@ window.rmPersistSpaceYears=function(min,max,from,to){
      else if(lightingInList&&choices.nextElementSibling!==lightingInList)lightList.insertBefore(choices,lightingInList);
      ['.rm-countries-base-row','.rm-countries-eez-row','.rm-countries-capitals-row','.rm-countries-flags-row','.rm-countries-coats-row'].forEach(function(sel){
       var row=earth.querySelector(sel);
-      if(row&&row.parentElement!==choices)choices.appendChild(row);
+      if(row){var node=row.closest('.rm-flag-fill-row')||row;if(node.parentElement!==choices)choices.appendChild(node);}
      });
     }
     if(planetName){
