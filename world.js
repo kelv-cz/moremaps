@@ -2747,6 +2747,9 @@ function rmInit_countries_globe() {
           }
           var hit = self._hitTest(ev);
           if (hit && hit.feature) {
+            if(self._iconMode==='flags'&&window.rmEarthFlagFill?.active()&&window.rmEarthFlagFill?.ready()){
+              var flag=window.rmEarthFlagFill.flagFeature(hit.feature);if(flag){self._openIconPopupForFeature(flag,true);self.__rmGlobeTilesDirty=true;}return;
+            }
             // Rear hits refer to the actual clicked territory, not its centroid.
             // Keep the globe at its current angle even on narrow displays.
             if (hit.rear) {
@@ -3075,8 +3078,9 @@ function rmInit_countries_globe() {
       },
       _hitTest: function (ev) {
         try {
-          if (this._emptyBaseVisible) return null;
-          if (this._iconMode || this._capitalsVisible) return null;
+          var flagFill=this._iconMode==='flags'&&window.rmEarthFlagFill?.active()&&window.rmEarthFlagFill?.ready();
+          if (this._emptyBaseVisible&&!flagFill) return null;
+          if ((this._iconMode&&!flagFill) || this._capitalsVisible) return null;
           var ll = this._latLngFromEvent(ev);
           if (!ll) return null;
           var lon = ll.lng;
@@ -5325,7 +5329,7 @@ function rmInit_countries_globe() {
           var w = Math.max(1, rect.width);
           var h = Math.max(1, rect.height);
           var z = this._equivalentFlatZoom(h);
-          if(!this._iconMode){
+          if(!this._iconMode||(this._iconMode==='flags'&&window.rmEarthFlagFill?.active()&&window.rmEarthFlagFill?.ready())){
             if(this.__rmHiddenIconLabels!==this._iconLabels||this.__rmHiddenIconCount!==this._iconLabels.length){
               this._iconLabels.forEach(function(item){item.el.style.display="none";});
               this.__rmHiddenIconLabels=this._iconLabels;this.__rmHiddenIconCount=this._iconLabels.length;
@@ -5460,7 +5464,7 @@ function rmInit_countries_globe() {
         // A lighting/texture-only frame must not reproject every DOM marker.
         var labelState=[this._rotX,this._rotY,this._camera.position.z,this._camera.fov,this._camera.aspect,
           this._container.clientWidth,this._container.clientHeight,this._baseKey,this._emptyBaseVisible,this._capitalsVisible,this._iconMode,
-          this._selectedFeature,this._activeCapitalItem,this._labels,this._labels?.length,this._capitalLabels?.length,this._iconLabels,this._iconLabels?.length];
+          this._selectedFeature,this._activeCapitalItem,!!(window.rmEarthFlagFill?.active()&&window.rmEarthFlagFill?.ready()),this._labels,this._labels?.length,this._capitalLabels?.length,this._iconLabels,this._iconLabels?.length];
         var previousLabels=this.__rmLabelFrameState;
         if(!previousLabels||labelState.some(function(value,i){return value!==previousLabels[i];})){
           this.__rmLabelFrameState=labelState;
