@@ -1845,11 +1845,20 @@ function rmInit_countries_globe() {
             traceGeometry(geom);
             ctx.clip("evenodd");
           }
-          if (geom.type === "Polygon") drawPoly(geom.coordinates);
-          else if (geom.type === "MultiPolygon") {
-            var polys = geom.coordinates || [];
-            for (var p0 = 0; p0 < polys.length; p0++) drawPoly(polys[p0]);
+          function strokeGeometry() {
+            if (geom.type === "Polygon") drawPoly(geom.coordinates);
+            else if (geom.type === "MultiPolygon") {
+              var polys = geom.coordinates || [];
+              for (var p0 = 0; p0 < polys.length; p0++) drawPoly(polys[p0]);
+            }
           }
+          if (String(color).toUpperCase() === "#FFFF00") {
+            ctx.lineJoin="round";
+            var yellowWidth=ctx.lineWidth;
+            ctx.strokeStyle="#26343d";ctx.lineWidth=yellowWidth*18/14;strokeGeometry();
+            ctx.strokeStyle="#ffff00";ctx.lineWidth=yellowWidth;strokeGeometry();
+            ctx.strokeStyle="#26343d";ctx.lineWidth=yellowWidth/14;strokeGeometry();
+          } else strokeGeometry();
         }
         ctx.restore();
       } catch (_e) {}
