@@ -4437,7 +4437,7 @@ body.rm-ui-right #map .rm-lighting-icon-group .rm-lighting-icon-item .rm-lightin
 @media(min-width:791px) and (min-height:521px), (min-width:1101px){
   #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map {
  &>.rm-popup-docked{
-    top:66px!important;right:0!important;bottom:0!important;left:auto!important;width:400px!important;max-width:400px!important;
+    top:66px!important;right:0!important;bottom:0!important;left:auto!important;width:var(--rm-docked-detail-width,400px)!important;max-width:var(--rm-docked-detail-width,400px)!important;
     height:auto!important;min-height:0!important;max-height:calc(100% - 66px)!important;margin:0!important;transform:none!important;
     overflow:hidden!important;border-radius:0!important;box-sizing:border-box!important;
   }
@@ -5356,4 +5356,10 @@ body:is(.earth,.countries,.eez,.flags,.coats) #map#map#map#map#map#map#map#map :
  .rm-lightbox .lb-frame{box-sizing:border-box;margin-left:0;min-width:0;max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);}
  .rm-lightbox .lb-frame>img{min-height:0!important;max-height:calc(100dvh - 90px);max-width:100%;object-fit:contain;}
  .rm-lightbox.show .lb-frame::after{top:0!important;right:0!important;}
+}
+
+/* Keep support beside the desktop detail, never over its contents. */
+@media(min-width:791px) and (min-height:521px), (min-width:1101px){
+  body{--rm-docked-detail-width:400px;}
+  body:has(#map > .rm-popup-docked:not([hidden]):not([style*="display: none"]):not([style*="display:none"])) > .rm-support{right:calc(var(--rm-docked-detail-width) + 10px)!important;}
 }
