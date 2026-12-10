@@ -1567,7 +1567,7 @@
                   (function tryOpenLb(tries) {
                     setTimeout(function () {
                       try {
-                        if(earthAreaRoute && (applyGeneration !== rmApplyGeneration || !new URLSearchParams(location.search || "").has(mode) || location.pathname !== earthRoutePath || document.querySelector(".rm-lightbox.show")))return;
+                        if(!__rmRouteStillWanted() || !new URLSearchParams(location.search || "").has(mode) || document.querySelector(".rm-lightbox") || !__rmRouteDetailVisible(props))return;
                         var src = "";
                         var earthLbKind = "";
                         try {
@@ -1917,7 +1917,7 @@
                           (function pollDesc(n) {
                             setTimeout(function () {
                               try {
-                                if (!document.querySelector(".rm-lightbox")) return;
+                                if (!__rmRouteStillWanted() || !new URLSearchParams(location.search || "").has(mode) || !document.querySelector(".rm-lightbox") || !__rmRouteDetailVisible(props)) return;
                                 var dd = "";
                                 try {
                                   if (
@@ -2008,7 +2008,7 @@
                     setTimeout(function () {
                       try {
                         var currentQuery = new URLSearchParams(location.search || "");
-                        if (!currentQuery.has("lb") || document.querySelector(".rm-lightbox.show")) return;
+                        if (!__rmRouteStillWanted() || !currentQuery.has("lb") || document.querySelector(".rm-lightbox") || !__rmRouteDetailVisible(props)) return;
                         var popupPhoto = document.querySelector(".rm-pop .rm-pop-photo");
                         if (!popupPhoto) return;
                         var popupSrc = String(
