@@ -50,6 +50,7 @@
  // Cover the polygon using one uniform scale, never independently stretch
  // width and height. For the globe atlas, longitude texels represent fewer
  // physical metres at high latitudes; compensate in the local tangent plane.
+ function countryFeature(props){var fs=window.json_countries?.features||[],p=props||{},k=keys(p),c=code(p.s_flags||p.flag||p.code2);return fs.find(f=>keys(f.properties||{}).some(x=>k.includes(x)))||fs.find(f=>c&&featureCodes.get(f)===c)||null;}
  function coverRect(x0,y0,x1,y1,iw,ih,longitudeScale){
   var w=x1-x0,h=y1-y0,c=longitudeScale||1;
   if(!(w>0&&h>0&&iw>0&&ih>0&&c>0))return null;
@@ -111,6 +112,6 @@
   entries.forEach((e,g)=>{if(!globes.includes(g))drop(g,e);});globes.forEach(syncGlobe);
  }
  function schedule(){if(!frame)frame=requestAnimationFrame(sync);}
- window.rmEarthFlagFill={active:active,ready:()=>ready,revision:()=>revision,image:image,flagFeature:flagFeature,coverRect:coverRect,fillPath:fillPath,syncGlobe:syncGlobe,stats:()=>({ready:ready,loaded:Array.from(records.values()).filter(Boolean).length,missing:Array.from(records.values()).filter(x=>!x).length,atlasWidth:atlasWidth})};
+ window.rmEarthFlagFill={active:active,ready:()=>ready,revision:()=>revision,image:image,flagFeature:flagFeature,countryFeature:countryFeature,coverRect:coverRect,fillPath:fillPath,syncGlobe:syncGlobe,stats:()=>({ready:ready,loaded:Array.from(records.values()).filter(Boolean).length,missing:Array.from(records.values()).filter(x=>!x).length,atlasWidth:atlasWidth})};
  window.addEventListener('popstate',schedule);window.addEventListener('rm-earth-globe-options',schedule);document.addEventListener('change',schedule);window.addEventListener('resize',schedule);setInterval(schedule,500);schedule();
 })();
