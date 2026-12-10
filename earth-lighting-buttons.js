@@ -215,19 +215,25 @@
     if(guide){
       if(!seasonNode){
         seasonNode=document.createElement('div');seasonNode.className='rm-lighting-season';
-        seasonNode.style.cssText='grid-column:1/-1;grid-row:3;display:grid;gap:3px;font:10px/12px Arial,sans-serif;min-width:0;';
-        seasonNode.innerHTML='<div style="font-weight:bold;white-space:nowrap" data-decl></div><div style="position:relative;height:9px;border-radius:4px;background:linear-gradient(90deg,#7898b4,#e8e5d7 50%,#d1a13d);border:1px solid #6b7064"><i style="position:absolute;left:50%;top:-2px;height:13px;border-left:1px solid #657067"></i><i data-dot style="position:absolute;top:50%;width:9px;height:9px;transform:translate(-50%,-50%);background:#ffd05a;border:1px solid #42381f;border-radius:50%"></i></div><div style="display:flex;justify-content:space-between"><span>23.44° S</span><span>0°</span><span>23.44° N</span></div><div style="white-space:nowrap" data-event></div><div style="white-space:nowrap"><span style="color:#936400;font-weight:bold">—</span> Sun latitude</div><div style="white-space:nowrap"><span style="color:#936400;font-weight:bold">┄</span> Polar day <span style="color:#007aa8;font-weight:bold">┄</span> Polar night</div>';
+        seasonNode.style.cssText='grid-column:1/-1;grid-row:3;display:grid;grid-template-columns:16px 1fr;grid-template-rows:108px auto;column-gap:8px;row-gap:5px;font:10px/12px Arial,sans-serif;min-width:0;padding:5px 0 2px;';
+        seasonNode.innerHTML='<div style="position:relative;width:7px;justify-self:center;margin:6px 0;border-radius:4px;background:linear-gradient(to bottom,#d1a13d,#e8e5d7 50%,#7898b4);border:1px solid #6b7064"><i style="position:absolute;top:50%;left:-3px;width:13px;border-top:1px solid #657067"></i><i data-dot style="position:absolute;left:50%;width:10px;height:10px;transform:translate(-50%,-50%);background:#ffd05a;border:1px solid #42381f;border-radius:50%;z-index:1"></i></div><div style="position:relative;display:flex;flex-direction:column;justify-content:space-between;font-variant-numeric:tabular-nums"><span>23.44° N</span><span>0°</span><span>23.44° S</span><strong data-decl style="position:absolute;left:0;white-space:nowrap;background:#f6f5ef;padding:1px 3px;border-radius:3px;transform:translateY(-50%);color:#795600"></strong></div><div data-event style="grid-column:1/-1;font-weight:bold;white-space:normal"></div>';
         tray.appendChild(seasonNode);
       }
       var dec=guide.declination,abs=Math.abs(dec);
       seasonNode.querySelector('[data-decl]').textContent='Sun: '+abs.toFixed(2)+'° '+(abs<.005?'':dec>0?'N':'S');
-      seasonNode.querySelector('[data-dot]').style.left=(Math.max(0,Math.min(1,(dec/guide.tilt+1)/2))*100)+'%';
-      seasonNode.querySelector('[data-event]').textContent=season||'Polar limit: '+guide.polarLimit.toFixed(2)+'°';
-      tray.style.setProperty('height','132px','important');
+      var pos=Math.max(0,Math.min(1,(1-dec/guide.tilt)/2));
+      seasonNode.querySelector('[data-dot]').style.top=(pos*100)+'%';
+      var value=seasonNode.querySelector('[data-decl]');
+      value.style.top=(Math.max(.17,Math.min(.83,pos))*100)+'%';
+      value.style.visibility='visible';
+      value.style.left='auto';value.style.right='0';
+      seasonNode.querySelector('[data-event]').textContent=season||'';
+      tray.style.setProperty('height','auto','important');
+      tray.style.setProperty('min-height','155px','important');
       tray.style.setProperty('grid-template-rows','19px 14px auto','important');
     }else{
       if(seasonNode)seasonNode.remove();
-      tray.style.removeProperty('height');tray.style.removeProperty('grid-template-rows');
+      tray.style.removeProperty('height');tray.style.removeProperty('min-height');tray.style.removeProperty('grid-template-rows');
     }
   }
   function sourceRotationTray(input) {
