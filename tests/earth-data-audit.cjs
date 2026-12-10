@@ -17,6 +17,10 @@ async function load(kind,path){
 (async()=>{
  const [countries,eez]=await Promise.all(Object.entries(files).map(([k,p])=>load(k,p)));
  const byCode=new Map(countries.filter(p=>get(p,'iso2')).map(p=>[String(get(p,'iso2')).toUpperCase(),p]));
+ const byZone=new Map(eez.filter(p=>get(p,'iso2')&&!/^(overlapping claim|joint regime)/i.test(get(p,'name')||'')).map(p=>[String(get(p,'iso2')).toUpperCase(),p]));
+ const brief=p=>p&&({name:get(p,'name'),code:get(p,'iso2'),id:p.id,area:get(p,'area'),population:get(p,'population'),capital:get(p,'capital'),hide:p.hideAreaPopulation,keys:Object.keys(p)});
+ console.log('HIDDEN FACTS '+JSON.stringify(countries.filter(p=>p.hideAreaPopulation).map(p=>({country:brief(p),eez:brief(byZone.get(String(get(p,'iso2')).toUpperCase()))}))));
+ console.log('FACT MISMATCHES '+JSON.stringify(countries.map(p=>({country:p,eez:byZone.get(String(get(p,'iso2')).toUpperCase())})).filter(({country:c,eez:e})=>e&&['area','population'].some(k=>get(c,k)!=null&&get(e,k)!=null&&number(get(c,k))!==number(get(e,k)))).map(({country:c,eez:e})=>({country:brief(c),eez:brief(e)}))));
  for(const [kind,rows] of [['countries',countries],['eez',eez]]){
   const issues=[],examples=[];let exceptions=0;
   for(const p of rows){
