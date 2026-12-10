@@ -31,7 +31,7 @@
  function code(value){var v=String(value||'').trim().toLowerCase();return /^[a-z0-9][a-z0-9_-]{0,40}$/.test(v)&&v!=='-99'&&v!=='null'?v:'';}
  function keys(p){return [p.id,p.s_id,p.code2,p.iso2,p.iso_a2,p.code,p.name].filter(x=>x!=null&&String(x).trim()).map(x=>String(x).trim().toLowerCase().replace(/^(country|flag)-/,''));}
  function invalidate(){revision++;var flat=window.layer_earth_2d;if(flat){flat._earthVectorRevision=(flat._earthVectorRevision||0)+1;flat._dirty=true;}entries.forEach(function(e,g){g.__rmGlobeTilesDirty=true;});schedule();}
- function loadImage(c){return new Promise(function(resolve){var img=new Image(),finished=false,timer;function done(value){if(finished)return;finished=true;clearTimeout(timer);img.onload=img.onerror=null;resolve(value);}function fail(){if(img.dataset.fallback){done(null);return;}img.dataset.fallback='1';img.src='markers/flags/'+c+'.png';}img.onload=function(){if(img.naturalWidth&&img.naturalHeight)done(img);else fail();};img.onerror=fail;timer=setTimeout(()=>done(null),15000);img.src='markers/flags/'+c+'.svg';});}
+ function loadImage(c){return new Promise(function(resolve){var img=new Image(),finished=false,timer;function done(value){if(finished)return;finished=true;clearTimeout(timer);img.onload=img.onerror=null;resolve(value);}function fail(){if(img.dataset.fallback){done(null);return;}img.dataset.fallback='1';img.src='/markers/flags/'+c+'.png';}img.onload=function(){if(img.naturalWidth&&img.naturalHeight)done(img);else fail();};img.onerror=fail;timer=setTimeout(()=>done(null),15000);img.src='/markers/flags/'+c+'.svg';});}
  function ensure(){
   var fs=window.json_countries?.features,flags=window.json_flags?.features;
   if(!fs?.length||!flags?.length)return;
@@ -75,7 +75,7 @@
   if(!window.THREE)return;
   // Reuse a single finished atlas; no rebuilding on pan, zoom or rotation.
   var max=g._renderer.capabilities?.maxTextureSize||4096,width=Math.min(max,innerWidth<800?4096:8192);
-  if(!atlas||atlasSource!==source||atlasRevision!==revision){atlas=makeAtlas(width);atlasWidth=width;atlasSource=source;atlasRevision=revision;}
+  if(!atlas||atlasSource!==source||atlasRevision!==revision||atlasWidth>max){atlas=makeAtlas(width);atlasWidth=width;atlasSource=source;atlasRevision=revision;}
   if(previous&&previous.atlas!==atlas){drop(g,previous);previous=null;}
   if(!previous){
    var tex=new THREE.CanvasTexture(atlas);tex.minFilter=THREE.LinearFilter;tex.magFilter=THREE.LinearFilter;tex.generateMipmaps=false;tex.anisotropy=Math.min(8,g._renderer.capabilities?.getMaxAnisotropy?.()||1);
@@ -84,14 +84,15 @@
   }
   if(!previous.mesh.visible){previous.mesh.visible=true;g.__rmGlobeTilesDirty=true;}
  }
- function toggle(){if(!selected())return;var q=new URLSearchParams(location.search),v=ids().filter(x=>x!==fillId),on=!active();if(on)v.push(fillId);q.set('v',v.join('-'));history.replaceState(history.state,'',location.pathname+'?'+q.toString()+location.hash);if(on)ensure();invalidate();window.dispatchEvent(new Event('rm-earth-globe-options'));}
+ function toggle(){if(!selected())return;var q=new URLSearchParams(location.search),v=ids().filter(x=>x!==fillId),on=!active();if(on)v.push(fillId);q.set('v',v.join('-'));history.replaceState(history.state,'',location.pathname+'?'+q.toString()+location.hash);if(on)ensure();schedule();window.dispatchEvent(new Event('rm-earth-globe-options'));}
  function installButton(){
   var row=document.querySelector('.rm-earth-layer-choices .rm-countries-flags-row')||document.querySelector('.rm-countries-flags-row');if(!row||!row.parentNode)return;
   if(!button){button=document.createElement('button');button.type='button';button.className='rm-flag-fill-toggle';button.title='Fill countries with national flags';button.innerHTML='<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V4m0 1h7l3 2h6v10h-6l-3-2H4"/><path d="M5 10h14"/></svg><span>Fill</span>';button.style.cssText='display:inline-flex;align-items:center;justify-content:center;gap:3px;padding:3px 6px;border:0;border-radius:12px;background:#f4f1e8;color:#202020;font:inherit;font-size:11px;cursor:pointer;white-space:nowrap;';button.addEventListener('pointerdown',e=>e.stopPropagation());button.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggle();});}
   // Keep the label itself untouched: the new button is an independent sibling.
+  document.querySelectorAll('.rm-flag-fill-row').forEach(w=>{if(!w.contains(row))w.remove();});
   var parent=row.parentNode;if(!parent.classList.contains('rm-flag-fill-row')){var wrap=document.createElement('div');wrap.className='rm-flag-fill-row';wrap.style.cssText='display:flex;align-items:center;gap:5px;width:max-content;max-width:100%;';parent.insertBefore(wrap,row);wrap.appendChild(row);parent=wrap;}
   if(button.parentNode!==parent)parent.appendChild(button);
-  button.style.display=selected()?'inline-flex':'none';button.style.background=active()?'#a8e69a':'#f4f1e8';button.setAttribute('aria-pressed',String(active()));button.setAttribute('aria-label','Fill countries with national flags');button.title=active()&&!ready?'Loading flag fills…':'Fill countries with national flags';
+  parent.style.display=selected()?'flex':'contents';button.style.display=selected()?'inline-flex':'none';button.style.background=active()?'#a8e69a':'#f4f1e8';button.setAttribute('aria-pressed',String(active()));button.setAttribute('aria-label','Fill countries with national flags');button.title=active()&&!ready?'Loading flag fills…':'Fill countries with national flags';
  }
  var lastActive=false;
  function sync(){frame=0;installButton();var on=active();if(on)ensure();if(on!==lastActive){lastActive=on;var flat=window.layer_earth_2d;if(flat){flat._earthVectorRevision=(flat._earthVectorRevision||0)+1;flat._dirty=true;}entries.forEach((e,g)=>g.__rmGlobeTilesDirty=true);}
