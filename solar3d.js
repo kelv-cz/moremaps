@@ -248,6 +248,7 @@
       this._orbitEpoch = this._wallEpoch;
       this._orbitRate = 30;
       this._solarRotation = false;
+      this._solarFollow=false;
       this._solarGridEnabled = false;
       this._lastOrbitUpdate=0;
       this._solarLastTick=0;
@@ -436,12 +437,13 @@
     _installSolarTools:function(){
       var self=this,tools=document.createElement('div');
       tools.className='rm-solar-orbit-controls rm-solar3d-orbit-controls';
-      tools.innerHTML='<div class="rm-solar-orbit-row"><button type="button" data-action="grid" title="Heliocentric distance grid (AU)" aria-label="Heliocentric distance grid" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M9 4.5v15m6-15v15M3.5 9.5h17m-17 5h17"/></svg></button><button type="button" data-action="rotation" title="Orbital motion" aria-label="Orbital motion" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M20 7v5h-5M20 12a8 8 0 0 0-14.5-4.7L4 8M4 17v-5h5M4 12a8 8 0 0 0 14.5 4.7L20 16"/></svg></button></div><div class="rm-solar-orbit-speed" hidden><label>Orbit speed <output>30 days/s</output></label><input type="range" min="0" max="4" step="0.05" value="1.47712125472" aria-label="Simulation days per second"></div><div class="rm-solar-grid-caption" hidden></div>';
+      tools.innerHTML='<div class="rm-solar-orbit-row"><button type="button" data-action="grid" title="Heliocentric distance grid (AU)" aria-label="Heliocentric distance grid" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M9 4.5v15m6-15v15M3.5 9.5h17m-17 5h17"/></svg></button><button type="button" data-action="rotation" title="Orbital motion" aria-label="Orbital motion" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M20 7v5h-5M20 12a8 8 0 0 0-14.5-4.7L4 8M4 17v-5h5M4 12a8 8 0 0 0 14.5 4.7L20 16"/></svg></button><button type="button" data-action="follow" title="Follow selected object (camera only)" aria-label="Follow selected object" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/></svg></button></div><div class="rm-solar-orbit-speed" hidden><label>Orbit speed <output>30 days/s</output></label><input type="range" min="0" max="4" step="0.05" value="1.47712125472" aria-label="Simulation days per second"></div><div class="rm-solar-grid-caption" hidden></div>';
       var grid=tools.querySelector('[data-action="grid"]'),rotation=tools.querySelector('[data-action="rotation"]'),speed=tools.querySelector('.rm-solar-orbit-speed'),slider=speed.querySelector('input'),out=speed.querySelector('output'),caption=tools.querySelector('.rm-solar-grid-caption');
       this._solarGridCaption=caption;
       function pressed(b,on){b.classList.toggle('is-active',on);b.setAttribute('aria-pressed',String(on));}
       grid.addEventListener('click',function(){self._solarGridEnabled=!self._solarGridEnabled;caption.hidden=!self._solarGridEnabled;pressed(grid,self._solarGridEnabled);if(!self._solarGridEnabled)self._clearSolarGrid();else self._updateSolarGrid();});
-      rotation.addEventListener('click',function(){self._solarRotation=!self._solarRotation;self._solarLastTick=0;speed.hidden=!self._solarRotation;pressed(rotation,self._solarRotation);});
+      rotation.addEventListener('click',function(){self._solarRotation=!self._solarRotation;self._solarFollow=false;if(self._solarRotation&&self._focusBody){self._focusBody=null;self._dist=Math.max(self._dist,zToDist(HOME_Z));}self._solarLastTick=0;speed.hidden=!self._solarRotation;pressed(rotation,self._solarRotation);});
+      tools.querySelector('[data-action="follow"]').addEventListener('click',function(){if(!self._activeFeature)return;self._solarFollow=!self._solarFollow;if(self._solarFollow){self._solarOverviewDist=self._dist;self._setFocusBody(self._activeFeature,true);}else{self._focusBody=null;self._dist=Math.max(self._dist,self._solarOverviewDist||zToDist(HOME_Z));}});
       slider.addEventListener('input',function(){self._orbitRate=Math.round(Math.pow(10,Number(slider.value)));out.textContent=self._orbitRate.toLocaleString('en-US')+' days/s';slider.setAttribute('aria-valuetext',out.textContent);});
       ['pointerdown','pointerup','click','dblclick','wheel','keydown'].forEach(function(type){tools.addEventListener(type,function(e){e.stopPropagation();});});
       this._map.getContainer().appendChild(tools);this._solarOrbitTools=tools;
@@ -699,6 +701,7 @@
     _setFocusBody: function (body, zoomIn) {
       try {
         if (!body) return false;
+        if(this._solarRotation&&!this._solarFollow)return true;
         this._focusBody = body;
         this._group.updateMatrixWorld(true);
         this._focusWorld.copy(body.v).applyMatrix4(this._group.matrixWorld);
@@ -790,7 +793,7 @@
         self._drag = null;
         var picked=self._solarPressBody;self._solarPressBody=null;
         if(emptyMapClick&&picked){self._setFocusBody(picked,true);self._showFeaturePopup(picked,0,0);}
-        else if(emptyMapClick){self._focusBody=null;if(self._popup)self._closePopupToBase();}
+        else if(emptyMapClick){self._focusBody=null;if(self._popup)self._closePopupToBase();self._solarFollow=false;}
       };
       this._onWheel = function (ev) {
         if (!self._container || !self._container.contains(ev.target) || !ev.deltaY) return;
@@ -895,6 +898,7 @@
         }
         var near = Math.max(1e-10, Math.min(0.02,this._dist/1000));
         if (this._camera.near !== near) { this._camera.near=near; this._camera.updateProjectionMatrix(); }
+        var followButton=this._solarOrbitTools?.querySelector('[data-action="follow"]');if(followButton){followButton.hidden=!this._solarRotation||!this._activeFeature;followButton.classList.toggle('is-active',this._solarFollow);followButton.setAttribute('aria-pressed',String(this._solarFollow));}
         this._updateSolarGrid();
         this._renderer.render(this._scene, this._camera);
         this.__rmProjectedAfterRender=true;try{this._projectMarkers();}finally{this.__rmProjectedAfterRender=false;}
@@ -934,6 +938,7 @@
       if (!this._popup) return;
       this._closePopup();
       this._focusBody=null;
+      if(this._solarFollow){this._solarFollow=false;this._dist=Math.max(this._dist,this._solarOverviewDist||zToDist(HOME_Z));}
         if (window.rmSetSpaceLayerTitle) window.rmSetSpaceLayerTitle("solar");
       try {
         var sp = new URLSearchParams(location.search || ""),
