@@ -1,0 +1,25 @@
+name: Weather legend source
+on:
+  push:
+    branches: [weather-legend-source-20261210]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Read public WeatherAPI example legend URL
+        run: |
+          python - <<'PY'
+          import urllib.request
+          from html.parser import HTMLParser
+          from urllib.parse import urljoin
+          url='https://weathermaps.weatherapi.com/tmp2m/tiles/map.html'
+          class Images(HTMLParser):
+              def handle_starttag(self,tag,attrs):
+                  if tag=='img':
+                      a=dict(attrs)
+                      print('IMAGE',a.get('alt',''),urljoin(url,a.get('src',''))[:3000])
+          Images().feed(urllib.request.urlopen(url,timeout=15).read().decode())
+          PY
