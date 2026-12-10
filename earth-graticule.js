@@ -450,10 +450,10 @@
 
   // Beck et al. (2023), official GloH2O legend.txt, CC BY 4.0.
   const climateClasses=[["Af","Tropical, rainforest",[0,0,255]],["Am","Tropical, monsoon",[0,120,255]],["Aw","Tropical, savannah",[70,170,250]],["BWh","Arid, desert, hot",[255,0,0]],["BWk","Arid, desert, cold",[255,150,150]],["BSh","Arid, steppe, hot",[245,165,0]],["BSk","Arid, steppe, cold",[255,220,100]],["Csa","Temperate, dry summer, hot summer",[255,255,0]],["Csb","Temperate, dry summer, warm summer",[200,200,0]],["Csc","Temperate, dry summer, cold summer",[150,150,0]],["Cwa","Temperate, dry winter, hot summer",[150,255,150]],["Cwb","Temperate, dry winter, warm summer",[100,200,100]],["Cwc","Temperate, dry winter, cold summer",[50,150,50]],["Cfa","Temperate, no dry season, hot summer",[200,255,80]],["Cfb","Temperate, no dry season, warm summer",[100,255,80]],["Cfc","Temperate, no dry season, cold summer",[50,200,0]],["Dsa","Cold, dry summer, hot summer",[255,0,255]],["Dsb","Cold, dry summer, warm summer",[200,0,200]],["Dsc","Cold, dry summer, cold summer",[150,50,150]],["Dsd","Cold, dry summer, very cold winter",[150,100,150]],["Dwa","Cold, dry winter, hot summer",[170,175,255]],["Dwb","Cold, dry winter, warm summer",[90,120,220]],["Dwc","Cold, dry winter, cold summer",[75,80,180]],["Dwd","Cold, dry winter, very cold winter",[50,0,135]],["Dfa","Cold, no dry season, hot summer",[0,255,255]],["Dfb","Cold, no dry season, warm summer",[55,200,255]],["Dfc","Cold, no dry season, cold summer",[0,125,125]],["Dfd","Cold, no dry season, very cold winter",[0,70,95]],["ET","Polar, tundra",[178,178,178]],["EF","Polar, frost",[102,102,102]]];
-  let earthInfo=null,infoOpen=false,climateQuery=null,climateEnabled=false,soilEnabled=false,landEnabled=false,geologyEnabled=false,tempEnabled=false,terrainEnabled=false;
+  let earthInfo=null,infoOpen=false,climateQuery=null,climateEnabled=false,soilEnabled=false,landEnabled=false,geologyEnabled=false,tempEnabled=false,terrainEnabled=false,nightEnabled=false;
   const infoCompact=window.matchMedia('(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px)');
   function climateActive(){
-    if(climateQuery!==location.search){climateQuery=location.search;const ids=(new URLSearchParams(climateQuery).get('v')||'').split('-');climateEnabled=ids.includes('49')&&!ids.includes('50');soilEnabled=ids.includes('48')&&!ids.includes('49')&&!ids.includes('50');landEnabled=ids.includes('50');geologyEnabled=ids.includes('46')&&!ids.some(id=>['47','48','49','50'].includes(id));tempEnabled=ids.includes('42')&&!ids.some(id=>['45','46','47','48','49','50'].includes(id));terrainEnabled=ids.includes('31')&&!ids.some(id=>['32','33','34','35','36','39','41','42','45','46','47','48','49','50'].includes(id));}
+    if(climateQuery!==location.search){climateQuery=location.search;const ids=(new URLSearchParams(climateQuery).get('v')||'').split('-');climateEnabled=ids.includes('49')&&!ids.includes('50');soilEnabled=ids.includes('48')&&!ids.includes('49')&&!ids.includes('50');landEnabled=ids.includes('50');geologyEnabled=ids.includes('46')&&!ids.some(id=>['47','48','49','50'].includes(id));tempEnabled=ids.includes('42')&&!ids.some(id=>['45','46','47','48','49','50'].includes(id));terrainEnabled=ids.includes('31')&&!ids.some(id=>['32','33','34','35','36','39','41','42','45','46','47','48','49','50'].includes(id));nightEnabled=ids.includes('34')&&!ids.some(id=>['32','33','39','41','42','45','46','47','48','49','50'].includes(id));}
     return climateEnabled;
   }
   function soilActive(){climateActive();return soilEnabled;}
@@ -461,6 +461,7 @@
   function geologyActive(){climateActive();return geologyEnabled;}
   function tempActive(){climateActive();return tempEnabled;}
   function terrainActive(){climateActive();return terrainEnabled;}
+  function nightActive(){climateActive();return nightEnabled;}
   function makeEarthInfo(root){
     const wrapper=document.createElement('div');wrapper.className='rm-earth-map-info';
     const panel=document.createElement('section');panel.className='rm-earth-map-info-panel';panel.id='rm-earth-map-info-panel';panel.hidden=true;
@@ -554,7 +555,26 @@
     scale.appendChild(ticks);terrain.appendChild(scale);
     const terrainNote=document.createElement('div');terrainNote.className='rm-earth-geology-note';terrainNote.textContent=czech?'Odstíny se mění podle stínování reliéfu.':'Relief shading may change the displayed colors.';terrain.appendChild(terrainNote);
     const terrainCredit=document.createElement('a');terrainCredit.href='https://github.com/der-stefan/OpenTopoMap/blob/master/mapnik/relief_color_text_file.txt';terrainCredit.target='_blank';terrainCredit.rel='noopener';terrainCredit.textContent='OpenTopoMap · SRTM · CC BY-SA';terrainCredit.className='rm-earth-climate-credit';terrain.appendChild(terrainCredit);
-    panel.append(legend,soil,land,geology,temp,terrain,facts);
+    // The rendered NASA night imagery is not a calibrated radiance layer.
+    // Explain visible light qualitatively, without inventing numerical thresholds.
+    const night=document.createElement('section');night.className='rm-earth-night-legend';night.hidden=true;
+    const nightTitle=document.createElement('h3');nightTitle.textContent=czech?'Země v noci':'Earth at Night';night.appendChild(nightTitle);
+    const nightGraphic=document.createElement('div');nightGraphic.className='rm-earth-night-graphic';
+    nightGraphic.setAttribute('aria-hidden','true');
+    const ns='http://www.w3.org/2000/svg',sky=document.createElementNS(ns,'svg');sky.setAttribute('viewBox','0 0 240 36');sky.setAttribute('width','240');sky.setAttribute('height','36');
+    // A deterministic illustrative light pattern, increasingly concentrated
+    // from isolated lights to a bright urban cluster. It is not satellite data.
+    for(let i=0;i<180;i++){
+      const x=(i*67.37)%240,y=5+(i*19.73)%26,density=x/240;
+      if(((i*43.13)%100)/100>0.04+density*density*.88)continue;
+      const dot=document.createElementNS(ns,'circle');dot.setAttribute('cx',x.toFixed(2));dot.setAttribute('cy',y.toFixed(2));dot.setAttribute('r',(.45+density*1.1*((i%5+1)/5)).toFixed(2));dot.setAttribute('fill',density>.78?'#fff5ce':density>.4?'#ebd093':'#b7b7aa');dot.setAttribute('opacity',(.45+density*.5).toFixed(2));sky.appendChild(dot);
+    }
+    nightGraphic.appendChild(sky);night.appendChild(nightGraphic);
+    const nightLabels=document.createElement('div');nightLabels.className='rm-earth-night-labels';
+    (czech?['Málo světel','Rozptýlená','Intenzivní']:['Few lights','Scattered','Intense']).forEach(name=>{const el=document.createElement('span');el.textContent=name;nightLabels.appendChild(el);});night.appendChild(nightLabels);
+    const nightNote=document.createElement('div');nightNote.className='rm-earth-geology-note';nightNote.textContent=czech?'Viditelné noční osvětlení. Jas je orientační, nikoli měření hustoty obyvatel ani světelného znečištění.':'Visible nighttime lights. Illustrative brightness, not a quantitative measure of population or light pollution.';night.appendChild(nightNote);
+    const nightCredit=document.createElement('a');nightCredit.href='https://earthobservatory.nasa.gov/';nightCredit.target='_blank';nightCredit.rel='noopener';nightCredit.textContent='NASA Earth Observatory';nightCredit.className='rm-earth-climate-credit';night.appendChild(nightCredit);
+    panel.append(legend,soil,land,geology,temp,terrain,night,facts);
     const button=document.createElement('button');button.type='button';button.className='rm-earth-map-info-toggle';button.title=czech?'Legenda a rozměry Země':'Map legend and Earth dimensions';button.setAttribute('aria-label',button.title);button.setAttribute('aria-controls',panel.id);button.setAttribute('aria-expanded','false');
     button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="4" height="4" rx=".7" fill="#418bc2"/><rect x="3" y="10" width="4" height="4" rx=".7" fill="#df9e42"/><rect x="3" y="16" width="4" height="4" rx=".7" fill="#6ba66a"/><path d="M11 6h10M11 12h10M11 18h10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" fill="none"/></svg>';
     function show(open){infoOpen=infoCompact.matches&&!!open;panel.hidden=infoCompact.matches&&!infoOpen;button.hidden=!infoCompact.matches;button.setAttribute('aria-expanded',String(!panel.hidden));button.classList.toggle('is-active',infoOpen);}
@@ -562,12 +582,12 @@
     wrapper.addEventListener('keydown',e=>{if(e.key==='Escape'&&infoOpen){e.stopPropagation();show(false);button.focus();}});
     ['pointerdown','pointerup','mousedown','mouseup','touchstart','touchend','dblclick','wheel','click'].forEach(type=>wrapper.addEventListener(type,e=>e.stopPropagation(),{passive:true}));
     wrapper.append(panel,button);root.appendChild(wrapper);show(infoOpen);
-    return {wrapper,panel,legend,soil,land,geology,temp,terrain,facts,show,loadSoil,loadTemp};
+    return {wrapper,panel,legend,soil,land,geology,temp,terrain,night,facts,show,loadSoil,loadTemp};
   }
   infoCompact.addEventListener('change',()=>{infoOpen=false;earthInfo?.show(false);});
   document.addEventListener('pointerdown',event=>{if(infoCompact.matches&&infoOpen&&earthInfo&&!earthInfo.wrapper.contains(event.target))earthInfo.show(false);},true);
   function syncEarthInfo(kind,on){
-    const climate=kind==='earth'&&climateActive(),soil=kind==='earth'&&soilActive(),land=kind==='earth'&&landActive(),geology=kind==='earth'&&geologyActive(),temp=kind==='earth'&&tempActive(),terrain=kind==='earth'&&terrainActive(),dimensions=kind==='earth'&&on&&!!currentGlobe(),wanted=climate||soil||land||geology||temp||terrain||dimensions,root=window.map?.getContainer?.();
+    const climate=kind==='earth'&&climateActive(),soil=kind==='earth'&&soilActive(),land=kind==='earth'&&landActive(),geology=kind==='earth'&&geologyActive(),temp=kind==='earth'&&tempActive(),terrain=kind==='earth'&&terrainActive(),night=kind==='earth'&&nightActive(),dimensions=kind==='earth'&&on&&!!currentGlobe(),wanted=climate||soil||land||geology||temp||terrain||night||dimensions,root=window.map?.getContainer?.();
     if(!wanted||!root){if(earthInfo){earthInfo.wrapper.remove();earthInfo=null;}infoOpen=false;return;}
     if(!earthInfo||earthInfo.wrapper.parentNode!==root){earthInfo?.wrapper.remove();earthInfo=makeEarthInfo(root);}
     if(earthInfo.legend.hidden===climate)earthInfo.legend.hidden=!climate;
@@ -576,6 +596,7 @@
     if(earthInfo.geology.hidden===geology)earthInfo.geology.hidden=!geology;
     if(earthInfo.temp.hidden===temp)earthInfo.temp.hidden=!temp;
     if(earthInfo.terrain.hidden===terrain)earthInfo.terrain.hidden=!terrain;
+    if(earthInfo.night.hidden===night)earthInfo.night.hidden=!night;
     if(temp&&!earthInfo.panel.hidden)earthInfo.loadTemp();
     if(soil&&!earthInfo.panel.hidden)earthInfo.loadSoil();
     if(earthInfo.facts.hidden===dimensions)earthInfo.facts.hidden=!dimensions;
@@ -654,7 +675,7 @@
   // The 3D overlay is painted in the same frame as the globe itself.
   function globeFrame() {
     requestAnimationFrame(globeFrame);
-    if(document.hidden||(!active()&&!globeCanvas&&!earthFacts&&!lastPlanetFlat&&!earthInfo&&!(bodyKind()==='earth'&&(climateActive()||soilActive()||landActive()||geologyActive()||tempActive()||terrainActive()))))return;
+    if(document.hidden||(!active()&&!globeCanvas&&!earthFacts&&!lastPlanetFlat&&!earthInfo&&!(bodyKind()==='earth'&&(climateActive()||soilActive()||landActive()||geologyActive()||tempActive()||terrainActive()||nightActive()))))return;
     try { syncGlobe(); } catch (error) {
       if (!globeFrame.warned) { globeFrame.warned=true; console.warn('Earth graticule:',error); }
     }
@@ -671,7 +692,10 @@
 #map>.rm-earth-map-info .rm-earth-climate-row{display:grid;grid-template-columns:12px 30px 1fr;gap:5px;align-items:center;margin:3px 0;font-size:11px}
 #map>.rm-earth-map-info .rm-earth-climate-swatch{display:block;width:11px;height:11px;border:1px solid #0003;border-radius:2px;box-sizing:border-box}
 #map>.rm-earth-map-info .rm-earth-climate-credit{display:block;font-size:10px;color:#52735e;margin-top:8px}
-#map>.rm-earth-map-info .rm-earth-map-info-panel:has(:is(.rm-earth-climate-legend,.rm-earth-soil-legend,.rm-earth-land-legend,.rm-earth-geology-legend,.rm-earth-temp-legend,.rm-earth-terrain-legend):not([hidden]))>.rm-earth-info-dimensions{border-top:1px solid #0002;margin-top:12px;padding-top:12px}
+#map>.rm-earth-map-info .rm-earth-map-info-panel:has(:is(.rm-earth-climate-legend,.rm-earth-soil-legend,.rm-earth-land-legend,.rm-earth-geology-legend,.rm-earth-temp-legend,.rm-earth-terrain-legend,.rm-earth-night-legend):not([hidden]))>.rm-earth-info-dimensions{border-top:1px solid #0002;margin-top:12px;padding-top:12px}
+#map>.rm-earth-map-info .rm-earth-night-graphic{background:#080e21;border-radius:4px;overflow:hidden;border:1px solid #0003}
+#map>.rm-earth-map-info .rm-earth-night-graphic svg{display:block;width:100%;height:auto}
+#map>.rm-earth-map-info .rm-earth-night-labels{display:flex;justify-content:space-between;gap:4px;margin-top:5px;font-size:10px;font-weight:600}
 #map>.rm-earth-map-info .rm-earth-relief-layout{display:flex;gap:8px;align-items:stretch;padding:5px 0}
 #map>.rm-earth-map-info .rm-earth-relief-scale{width:24px;border:1px solid #0003;border-radius:3px;box-sizing:border-box}
 #map>.rm-earth-map-info .rm-earth-relief-ticks{display:flex;flex-direction:column;justify-content:space-between;font-size:11px;line-height:1;height:142px;font-variant-numeric:tabular-nums}
