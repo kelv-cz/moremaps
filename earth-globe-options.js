@@ -308,16 +308,17 @@
   var n=stationName(selected),row=names[selected];
   var media=panel.querySelector('.rm-satellite-photo');
   if(n){
-   if(!media){media=document.createElement('div');media.className='rm-pop-col rm-pop-col-media rm-satellite-photo';var image=document.createElement('img');image.className='rm-pop-img';image.style.cssText='display:block;width:100%;aspect-ratio:3/2;object-fit:cover;';var credit=document.createElement('div');credit.className='rm-satellite-image-credit';credit.style.cssText='font-size:10px;padding:4px 8px;color:#ddd;';media.append(image,credit);panel.querySelector('.rm-pop-unified').prepend(media);}
-   var key=n==='ISS'?'iss':'tiangong',img=media.querySelector('img'),credit=media.querySelector('.rm-satellite-image-credit');
+   if(!media){media=document.createElement('div');media.className='rm-pop-col rm-pop-col-media rm-satellite-photo';var image=document.createElement('img');image.className='rm-pop-photo';image.setAttribute('data-rm-kind','img');image.style.cssText='display:block;width:100%;aspect-ratio:3/2;object-fit:cover;cursor:zoom-in;';image.tabIndex=0;image.setAttribute('role','button');image.setAttribute('aria-label','Enlarge image');
+    function openPhoto(e){e.preventDefault();e.stopPropagation();if(!image.complete||!image.naturalWidth||typeof window.openLightbox!=='function')return;var title=panel.querySelector('[data-name]').textContent,desc=panel.querySelector('[data-desc]').textContent;var q=new URLSearchParams(location.search);q.set('lb','');history.replaceState(history.state,'',location.pathname+'?'+q.toString()+location.hash);window.__rmLbNavPending=null;window.openLightbox(image.getAttribute('data-rm-full'),title,title,desc);}
+    image.addEventListener('click',openPhoto);image.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')openPhoto(e);});media.append(image);panel.querySelector('.rm-pop-unified').prepend(media);}
+   var key=n==='ISS'?'iss':'tiangong',img=media.querySelector('img');
    var src='https://raw.githubusercontent.com/kelv-cz/moremaps/moremaps-station-images/images/satellites/'+key+'-generated.jpg';
    if(img.dataset.station!==key){
     img.dataset.station=key;img.alt=n;media.hidden=true;media.style.display='none';
-    img.onload=function(){if(this.dataset.station===key){media.hidden=false;media.style.removeProperty('display');}};
+    img.onload=function(){if(this.dataset.station===key){media.hidden=false;media.style.removeProperty('display');if(new URLSearchParams(location.search).has('lb')&&!document.querySelector('.rm-lightbox'))this.click();}};
     img.onerror=function(){if(this.dataset.station===key){media.hidden=true;media.style.display='none';}};
-    img.src=src;img.setAttribute('data-rm-full',src);
+    img.setAttribute('data-rm-full',src);img.src=src;
    }
-   credit.textContent='AI-generated illustration';
 
   }else if(media)media.remove();
 
