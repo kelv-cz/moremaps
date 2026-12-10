@@ -5389,3 +5389,6 @@ body:is(.earth,.countries,.eez,.flags,.coats) #map#map#map#map#map#map#map#map :
 #map#map :is(.rm-countries-globe-flag,.rm-countries-globe-coat).rm-selected img,
 #map#map .rm-earth-flat-marker.rm-earth-selected-label > :is(img[src*="markers/flags/"],img[src*="markers/coats/"]),
 #map#map img.mm-marker-icon.rm-earth-point-icon.rm-selected:is([src*="markers/flags/"],[src*="markers/coats/"]){background:transparent!important;filter:none!important;outline:none!important;animation:none!important;transition:none!important;border-radius:1px!important;box-shadow:0 0 0 1px #65634d,0 0 0 8px #ffff00,0 0 0 9px #65634d!important;}
+
+/* Fixed local coordinates keep each icon centered in its own Tetris cell. */
+#map#map .rm-lighting-icon-group.rm-lighting-tetris>.rm-lighting-icon-item>.rm-lighting-icon-button:not(.rm-lighting-icon-day){position:relative!important;inset:auto!important;transform:none!important;translate:none!important;justify-content:center!important;align-items:center!important;margin:0!important;}
