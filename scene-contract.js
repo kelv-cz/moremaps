@@ -323,7 +323,9 @@
           if (projection === "flat") {
             var scene = window.layer_earth_2d;
             if (!scene || typeof scene.openFeature !== "function") return { status: "inactive" };
-            var kinds = [String(scene._earthKind || ""), "countries", "eez", "flags", "coats", "capitals"].filter(function (v, i, a) { return v && a.indexOf(v) === i; });
+            var ids = String(new URLSearchParams(location.search || "").get("v") || "").split("-");
+            var areaKind = ids.includes("3") ? "eez" : !ids.some(function(id){return /^(4|5|6)$/.test(id);}) ? "countries" : "";
+            var kinds = areaKind ? [areaKind] : [String(scene._earthKind || ""), "countries", "eez", "flags", "coats", "capitals"].filter(function (v, i, a) { return v && a.indexOf(v) === i; });
             var feature = null, featureKind = "";
             for (var ki = 0; ki < kinds.length && !feature; ki++) {
               var k = kinds[ki], features = window[k === "eez" ? "json_eez" : k === "capitals" ? "json_cities" : "json_" + k];
@@ -359,11 +361,11 @@
               : { status: "error", featureRef: { id: slug } };
           }
           var preferredGlobe = routeKey === "eez" ? window.layer_eez_globe : window.layer_countries_globe;
-          var scenes = [preferredGlobe, window.layer_earth_globe], openedScene = null;
+          var scenes = routeKey === "eez" || routeKey === "countries" ? [preferredGlobe] : [preferredGlobe, window.layer_earth_globe], openedScene = null;
           for (var si = 0; map && si < scenes.length; si++) {
             var globe = scenes[si];
             if (!globe || !map.hasLayer(globe) || typeof globe.openFeaturePopupBySlug !== "function") continue;
-            if (globe.openFeaturePopupBySlug(slug, routeKey)) { openedScene = globe; break; }
+            if ((globe.openFeaturePopupBySlugAtView && globe.openFeaturePopupBySlugAtView(slug, routeKey)) || globe.openFeaturePopupBySlug(slug, routeKey)) { openedScene = globe; break; }
           }
           return openedScene && openedScene._popup
             ? { status: "opened", featureRef: { id: slug, slug: slug } }
