@@ -3,7 +3,7 @@ window.rmUpdateEarthCountryDetail=function(g,z){
  if(!g||!g._group||!window.THREE)return;
  var old=g.__countryDetail;var baseKey=String(g._baseKey||'physical').toLowerCase();
  if(baseKey!=='blank'&&g.__rmVectorBordersActive){if(old)old.mesh.visible=false;if(g._countryLinesSphere)g._countryLinesSphere.visible=false;return;}
- if(z<6||g._emptyBaseVisible||g._iconMode||g._capitalsVisible){if(old)old.mesh.visible=false;if(g._countryLinesSphere)g._countryLinesSphere.visible=true;return;}
+ if(z<6||g._emptyBaseVisible||g._iconMode||g._capitalsVisible){if(old)old.mesh.visible=false;if(g._countryLinesSphere)g._countryLinesSphere.visible=!g.__rmBlankEezBorderActive;return;}
  var data=g._sourceData;if(!data||!data.features||!data.features.length)return;
  function delta(a,b){return ((a-b+540)%360)-180;}
  var lon=((-g._rotY*180/Math.PI-90+180)%360+360)%360-180,lat=Math.max(-78,Math.min(78,g._rotX*180/Math.PI));
@@ -25,7 +25,7 @@ window.rmUpdateEarthCountryDetail=function(g,z){
   else{c.globalAlpha=1;c.fill();c.stroke();}
  }
  data.features.forEach(function(f){c.fillStyle=rmSolidColorFromFeature(f,'color');var geo=f.geometry||{};if(geo.type==='Polygon')draw(geo.coordinates,outlineOnly?'band':'fill',c.fillStyle);if(geo.type==='MultiPolygon')geo.coordinates.forEach(function(p){draw(p,outlineOnly?'band':'fill',c.fillStyle);});});
- if(g._isEez&&window.json_countries){json_countries.features.forEach(function(f){var geo=f.geometry||{};if(geo.type==='Polygon')draw(geo.coordinates,'center');if(geo.type==='MultiPolygon')geo.coordinates.forEach(function(p){draw(p,'center');});});}
+ if(g._isEez&&window.json_countries&&(outlineOnly||!g.__rmBlankEezBorderActive)){json_countries.features.forEach(function(f){var geo=f.geometry||{};if(geo.type==='Polygon')draw(geo.coordinates,'center');if(geo.type==='MultiPolygon')geo.coordinates.forEach(function(p){draw(p,'center');});});}
  var t=new THREE.CanvasTexture(canvas);t.colorSpace=THREE.SRGBColorSpace||t.colorSpace;t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;t.magFilter=THREE.LinearFilter;
  var geo=new THREE.SphereGeometry(1,128,96,(west+180)*Math.PI/180,(east-west)*Math.PI/180,(90-north)*Math.PI/180,(north-south)*Math.PI/180);
  var m=new THREE.MeshBasicMaterial({map:t,transparent:true,alphaTest:.01,opacity:g._frontGlobeMaterial.opacity,depthWrite:false,depthTest:false,side:THREE.FrontSide});
@@ -208,7 +208,7 @@ window.rmUpdateEarthCountryDetail=function(g,z){
    });
   }
   if(eez&&window.json_countries?.features?.length){
-   group.add(mesh(geometry(window.json_countries.features,'#7a7a7a'),.5,true,1,2.8,'#7a7a7a'));
+   group.add(mesh(geometry(window.json_countries.features,'#7a7a7a'),.5,true,1,5.1,'#7a7a7a'));
   }
   return group;
  }
@@ -220,7 +220,30 @@ window.rmUpdateEarthCountryDetail=function(g,z){
   var enabled=visible&&String(g._baseKey||'').toLowerCase()!=='blank';
   var selected=enabled?g._selectedFeature:null;
   var data=g._sourceData,land=g._isEez?window.json_countries:null;
-  if((!enabled&&!selected)||!data?.features?.length||!(g._renderer.capabilities.isWebGL2||g._renderer.extensions.has('ANGLE_instanced_arrays'))){
+  // Blank EEZ uses a dedicated screen-space national boundary layer above
+  // both the raster fill and the selected yellow fill (renderOrder 5).
+  var supportsVector=g._renderer.capabilities.isWebGL2||g._renderer.extensions.has('ANGLE_instanced_arrays');
+  var wantBlankBorders=visible&&!enabled&&g._isEez&&land?.features?.length&&supportsVector;
+  var borderState=g.__rmBlankEezBorders;
+  g.__rmBlankEezBorderActive=false;
+  try{
+   if(borderState&&(borderState.data!==land||borderState.group.parent!==g._group)){release(borderState.group);borderState=g.__rmBlankEezBorders=null;}
+   if(wantBlankBorders){
+    if(!borderState){
+     var borderGroup=new THREE.Group();
+     borderGroup.add(mesh(geometry(land.features,'#7a7a7a'),.5,true,1,5.1,'#7a7a7a'));
+     g._group.add(borderGroup);
+     borderState=g.__rmBlankEezBorders={data:land,group:borderGroup};
+     // Drop the existing close-zoom tile so it cannot retain duplicate lines.
+     if(g.__countryDetail){var old=g.__countryDetail.mesh;old.parent?.remove(old);old.geometry.dispose();old.material.map.dispose();old.material.dispose();g.__countryDetail=null;}
+    }
+    var borderRect=g._renderer.domElement.getBoundingClientRect();
+    borderState.group.children[0].material.uniforms.viewport.value.set(borderRect.width||1,borderRect.height||1);
+    borderState.group.visible=true;g.__rmBlankEezBorderActive=true;
+    if(g._countryLinesSphere)g._countryLinesSphere.visible=false;
+   }else if(borderState)borderState.group.visible=false;
+  }catch(e){if(borderState)borderState.group.visible=false;}
+  if((!enabled&&!selected)||!data?.features?.length||!supportsVector){
    if(state){if(state.group)state.group.visible=false;if(state.selection)state.selection.visible=false;}
    return false;
   }

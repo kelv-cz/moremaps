@@ -1546,7 +1546,7 @@ function rmInit_countries_globe() {
       canvas.width = w;
       canvas.height = h;
       var ctx = canvas.getContext("2d");
-      ctx.strokeStyle = "rgba(82,82,82,0.8)";
+      ctx.strokeStyle = "#7a7a7a";
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
       function updateLineWidth() {
@@ -2121,6 +2121,8 @@ function rmInit_countries_globe() {
             }),
           );
           countryLinesSphere.raycast = function () {};
+          countryLinesSphere.renderOrder = 5.1;
+          this._group.add(countryLinesSphere);
           this._countryLinesSphere = countryLinesSphere;
         }
         this._highlight = null;
@@ -3213,7 +3215,7 @@ function rmInit_countries_globe() {
             // This keeps the internal borders visible without outlining every country.
             var lineImage = this._countryLinesSphere && this._countryLinesSphere.material && this._countryLinesSphere.material.map && this._countryLinesSphere.material.map.image;
             var geometry = this._selectedFeature.geometry || {};
-            if (!this.__rmHighlightBlank && lineImage && (geometry.type === "Polygon" || geometry.type === "MultiPolygon")) {
+            if (!this.__rmHighlightBlank && !this.__rmVectorBordersActive && lineImage && (geometry.type === "Polygon" || geometry.type === "MultiPolygon")) {
               var w = ctx.canvas.width;
               var h = ctx.canvas.height;
               function traceLineRing(ring) {
@@ -5249,6 +5251,7 @@ function rmInit_countries_globe() {
           this.__rmVectorBordersActive=!!window.rmUpdateEarthCountryVector?.(this);
           if(previousVectorSelection!==!!this.__rmVectorSelectionActive||(this._selectedFeature&&this.__rmHighlightBlank!==(this._baseKey==='blank')&&!this.__rmVectorSelectionActive))this._updateHighlight();
           this._syncCountryRaster();
+          if(this._countryLinesSphere)this._countryLinesSphere.visible=!!(this._isEez&&!this._emptyBaseVisible&&this._globeFillOpacity()>0&&!this.__rmVectorBordersActive&&!this.__rmBlankEezBorderActive);
           var wantedOverlayOpacity = this._emptyBaseVisible ? 0 : this._globeFillOpacity();
           if (this._frontGlobeMaterial && this._frontGlobeMaterial.opacity !== wantedOverlayOpacity) {
             this._frontGlobeMaterial.opacity = wantedOverlayOpacity;
