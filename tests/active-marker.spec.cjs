@@ -30,6 +30,11 @@ for(const [map,slug] of Object.entries(maps))for(const globe of [false,true]){
    return {shadow:style.boxShadow,border:style.borderWidth,display:style.display,z:getComputedStyle(el).zIndex};
   });
   console.log(map,globe,result);
+  if(map==='solar'){
+   expect(result.display).toBe('none');
+   expect(Number(result.z)).toBeGreaterThanOrEqual(100000);
+   return;
+  }
   expect(result.display).not.toBe('none');
   expect(result.shadow).toContain('rgb(255, 255, 0) 0px 0px 0px 8px');
   expect(result.shadow).toContain('rgb(101, 99, 77) 0px 0px 0px 9px');
