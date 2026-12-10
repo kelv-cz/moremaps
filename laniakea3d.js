@@ -487,7 +487,7 @@
         var transform="translate(" + Math.round(cx) + "px," + Math.round(cy) + "px) translate(-50%,-50%)";if(el.style.transform!==transform)el.style.transform=transform;
         if (fade) {
           var t = (dCam - (this._dist - 30)) / 60;
-          el.style.opacity = String(Math.max(0.4, Math.min(1, 1.05 - 0.65 * Math.max(0, Math.min(1, t)))));
+          var opacity=String(Math.max(0.4, Math.min(1, 1.05 - 0.65 * Math.max(0, Math.min(1, t)))));if(el.style.opacity!==opacity)el.style.opacity=opacity;
         }
       }
     },
@@ -636,7 +636,7 @@
         this._camera.lookAt(0, 0, 0);
         // world-true sizes, with a screen-size floor so dwarfs stay visible
         var minS = 0.0135 * this._dist;
-        if (this._galaxySprites)
+        if (this._galaxySprites && (!window.rmAstroScaleChanged || window.rmAstroScaleChanged(this,'laniakea',this._galaxySprites)))
           for (var i = 0; i < this._galaxySprites.length; i++) {
             var sp = this._galaxySprites[i],
               s = Math.max(sp.__rmSize, minS * (sp.__rmSize > 0.8 ? 1 : 0.75));
