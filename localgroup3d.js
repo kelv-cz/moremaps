@@ -180,6 +180,23 @@
     return Math.max(15, Math.min(200, 600 / Math.pow(2, z)));
   }
 
+  function lgControls(scene,flat){
+    var tools=document.createElement('div');tools.className='rm-lg-tools';
+    tools.innerHTML='<div class="rm-lg-row"><button type="button" title="Distance grid" aria-label="Distance grid" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M9 4.5v15m6-15v15M3.5 9.5h17m-17 5h17"/></svg></button></div><div class="rm-lg-caption" hidden>Distance grid · 1 million ly / ring</div>';
+    var b=tools.querySelector('button'),caption=tools.querySelector('.rm-lg-caption');
+    b.addEventListener('click',function(){var on=scene._lgGridEnabled=!scene._lgGridEnabled;scene._lgGrid.visible=on;b.classList.toggle('is-active',on);b.setAttribute('aria-pressed',String(on));caption.hidden=!on;if(flat)scene._dirty=true;else{window.__rm3dUiRevision=(window.__rm3dUiRevision||0)+1;scene.__rm3dRenderState=null;scene._lgForceRender=true;}});
+    ['pointerdown','pointermove','pointerup','pointercancel','click','dblclick','wheel','keydown'].forEach(function(type){tools.addEventListener(type,function(e){e.stopPropagation();});});
+    scene._container.appendChild(tools);scene._lgTools=tools;
+  }
+  function lgGrid(step,enabled){
+    var group=new THREE.Group(),rings=[];
+    for(var j=1;j<=5;j++){var r=step*j;for(var i=0;i<180;i++){var a=i*Math.PI/90,b=(i+1)*Math.PI/90;rings.push(r*Math.cos(a),0,r*Math.sin(a),r*Math.cos(b),0,r*Math.sin(b));}}
+    var geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(rings,3));
+    var line=new THREE.LineSegments(geo,new THREE.LineBasicMaterial({color:0x9ac4d9,transparent:true,opacity:.36,depthTest:false,depthWrite:false}));line.renderOrder=10;group.add(line);group.visible=!!enabled;return group;
+  }
+  if(!document.getElementById('rm-lg-tools-style')){
+    var st=document.createElement('style');st.id='rm-lg-tools-style';st.textContent='.rm-lg-tools{position:absolute;left:10px;bottom:112px;z-index:1001;display:flex;flex-direction:column;align-items:flex-start;gap:4px;pointer-events:none;font:12px Arial,sans-serif}.rm-lg-tools [hidden]{display:none!important}.rm-lg-row{display:flex;background:#f5f2e9;border:1px solid rgba(54,65,51,.34);border-radius:8px;padding:1px;box-shadow:0 2px 6px #0005;pointer-events:auto}.rm-lg-row button{display:flex;align-items:center;justify-content:center;width:26px;height:30px;padding:0;border:0;border-radius:6px;background:transparent;color:#374139;cursor:pointer}.rm-lg-row svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.rm-lg-row button.is-active{background:#a8e69a;color:#17612a}.rm-lg-row button:hover:not(.is-active){background:#e8e5dc}.rm-lg-caption{color:#bad8e8;text-shadow:0 1px 3px #000;font-size:10px}.rm-lg-ring-label{position:absolute;left:0;top:0;color:#bad8e8!important;opacity:1!important;font:11px Arial,sans-serif!important;text-shadow:0 1px 3px #000;white-space:nowrap;pointer-events:none}body.rm-ui-right .rm-lg-tools{left:auto;right:10px;align-items:flex-end}body.rm-ui-hidden .rm-lg-tools,#map.rm-mobile-detail-sheet-open .rm-lg-tools{display:none!important}';document.head.appendChild(st);
+  }
   var LocalGroup3D = RMCore.Layer.extend({
     onAdd: function (map) {
       this._map = map;
@@ -208,7 +225,9 @@
       this._rotY = (-HOME_LNG * Math.PI) / 180;
       this._dist = zToDist(HOME_Z);
       this._lastUrlSync = 0;
+      this._lgGridEnabled=false;
       this._buildScene();
+      lgControls(this,false);
       this._readUrlState();
       this._drag = null;
       this._dragMoved = false;
@@ -263,6 +282,7 @@
         this._container && this._container.parentNode && this._container.parentNode.removeChild(this._container);
       } catch (e) {}
       window.rmReleaseAstroScene?.(this);
+      this._lgTools=null;this._lgGrid=null;
       this._container = null;
     },
     _rebuildWhenFeaturesReady: function () {
@@ -331,26 +351,7 @@
           }),
         ),
       );
-      // plane rings, 1 Mly steps out to 5 Mly
-      for (var r = SCALE; r <= 5 * SCALE; r += SCALE) {
-        var seg = [];
-        for (var a = 0; a <= 128; a++) {
-          var t = (a / 128) * 2 * Math.PI;
-          seg.push(r * Math.cos(t), 0, r * Math.sin(t));
-        }
-        var rg = new THREE.BufferGeometry();
-        rg.setAttribute("position", new THREE.Float32BufferAttribute(seg, 3));
-        g.add(
-          new THREE.Line(
-            rg,
-            new THREE.LineBasicMaterial({
-              color: 0x44547a,
-              transparent: true,
-              opacity: r === 5 * SCALE ? 0.55 : 0.32,
-            }),
-          ),
-        );
-      }
+      this._lgGrid=lgGrid(SCALE,this._lgGridEnabled);g.add(this._lgGrid);
       // Batch every galaxy into one GPU draw call. The fragment shader draws
       // the soft aura and (for the brighter objects) its compact core together.
       var feats = this._features();
@@ -535,7 +536,8 @@
         }
         for (var r = 1; r <= 5; r++) {
           var lab = document.createElement("div");
-          lab.className = "rm-stars3d-ringlab";
+          lab.className = "rm-stars3d-ringlab rm-lg-ring-label";
+          lab.style.display="none";
           lab.textContent = r + " Mly";
           lab.__rmP3 = [r * SCALE, 0, 0];
           this._markerLayer.appendChild(lab);
@@ -594,7 +596,7 @@
             if (tip.style.display !== tipDisplay) tip.style.display = tipDisplay;
           }
         }
-        for (i = 0; i < this._ringLabels.length; i++) this._projectOne(this._ringLabels[i], w, h, false);
+        for (i = 0; i < this._ringLabels.length; i++){if(this._lgGridEnabled)this._projectOne(this._ringLabels[i],w,h,false);else this._ringLabels[i].style.display='none';}
         if (this._measureLabels)
           for (i = 0; i < this._measureLabels.length; i++) this._projectOne(this._measureLabels[i], w, h, false);
         if (this._pointEl) this._projectOne(this._pointEl, w, h, false);
@@ -718,7 +720,8 @@
       this._raf = requestAnimationFrame(function () {
         self._animate();
       });
-      if (window.rmAstronomyNeedsRender && !window.rmAstronomyNeedsRender(this)) return;
+      if (!this._lgForceRender && window.rmAstronomyNeedsRender && !window.rmAstronomyNeedsRender(this)) return;
+      this._lgForceRender=false;
       try {
         this._group.rotation.x = this._rotX;
         this._group.rotation.y = this._rotY;
