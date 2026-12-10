@@ -246,6 +246,9 @@
     _updateFlatCamera: function() {
       if(!this._camera || !this._container)return;
       var w=this._container.clientWidth||1,h=this._container.clientHeight||1,p=this._ppu(),c=this._camera;
+      // Flat coordinates must remain unrotated and must not inherit a 3D view offset.
+      if(this._group.rotation.x||this._group.rotation.y||this._group.rotation.z)this._group.rotation.set(0,0,0);
+      if(c.view&&c.view.enabled)c.clearViewOffset();
       c.left=-w/p/2;c.right=w/p/2;c.top=h/p/2;c.bottom=-h/p/2;
       c.up.set(0,0,-1);c.position.set(this._flatCenter.x,500,this._flatCenter.z);c.lookAt(this._flatCenter.x,0,this._flatCenter.z);
       c.updateProjectionMatrix();c.updateMatrixWorld(true);this._group.updateMatrixWorld(true);if(cfg.updateSprites&&!this._planetBooting)cfg.updateSprites.call(this);
