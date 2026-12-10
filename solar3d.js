@@ -1363,7 +1363,7 @@
             if (index < 0 || !features.length) return;
             var next = (index + (Number(dir) < 0 ? 1 : -1) + features.length) % features.length;
             var nextProps = features[next] && features[next].properties || {};
-            if (nextProps.id != null && window.rmOpenAstroDetail) window.rmOpenAstroDetail("solar", nextProps.id);
+            if (nextProps.id != null && window.rmOpenAstroDetail) window.rmOpenAstroDetail("solar", nextProps.id,true);
             return;
           }
         } catch (e) {}
