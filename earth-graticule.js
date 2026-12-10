@@ -450,15 +450,16 @@
 
   // Beck et al. (2023), official GloH2O legend.txt, CC BY 4.0.
   const climateClasses=[["Af","Tropical, rainforest",[0,0,255]],["Am","Tropical, monsoon",[0,120,255]],["Aw","Tropical, savannah",[70,170,250]],["BWh","Arid, desert, hot",[255,0,0]],["BWk","Arid, desert, cold",[255,150,150]],["BSh","Arid, steppe, hot",[245,165,0]],["BSk","Arid, steppe, cold",[255,220,100]],["Csa","Temperate, dry summer, hot summer",[255,255,0]],["Csb","Temperate, dry summer, warm summer",[200,200,0]],["Csc","Temperate, dry summer, cold summer",[150,150,0]],["Cwa","Temperate, dry winter, hot summer",[150,255,150]],["Cwb","Temperate, dry winter, warm summer",[100,200,100]],["Cwc","Temperate, dry winter, cold summer",[50,150,50]],["Cfa","Temperate, no dry season, hot summer",[200,255,80]],["Cfb","Temperate, no dry season, warm summer",[100,255,80]],["Cfc","Temperate, no dry season, cold summer",[50,200,0]],["Dsa","Cold, dry summer, hot summer",[255,0,255]],["Dsb","Cold, dry summer, warm summer",[200,0,200]],["Dsc","Cold, dry summer, cold summer",[150,50,150]],["Dsd","Cold, dry summer, very cold winter",[150,100,150]],["Dwa","Cold, dry winter, hot summer",[170,175,255]],["Dwb","Cold, dry winter, warm summer",[90,120,220]],["Dwc","Cold, dry winter, cold summer",[75,80,180]],["Dwd","Cold, dry winter, very cold winter",[50,0,135]],["Dfa","Cold, no dry season, hot summer",[0,255,255]],["Dfb","Cold, no dry season, warm summer",[55,200,255]],["Dfc","Cold, no dry season, cold summer",[0,125,125]],["Dfd","Cold, no dry season, very cold winter",[0,70,95]],["ET","Polar, tundra",[178,178,178]],["EF","Polar, frost",[102,102,102]]];
-  let earthInfo=null,infoOpen=false,climateQuery=null,climateEnabled=false,soilEnabled=false,landEnabled=false,geologyEnabled=false;
+  let earthInfo=null,infoOpen=false,climateQuery=null,climateEnabled=false,soilEnabled=false,landEnabled=false,geologyEnabled=false,tempEnabled=false;
   const infoCompact=window.matchMedia('(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px)');
   function climateActive(){
-    if(climateQuery!==location.search){climateQuery=location.search;const ids=(new URLSearchParams(climateQuery).get('v')||'').split('-');climateEnabled=ids.includes('49')&&!ids.includes('50');soilEnabled=ids.includes('48')&&!ids.includes('49')&&!ids.includes('50');landEnabled=ids.includes('50');geologyEnabled=ids.includes('46')&&!ids.some(id=>['47','48','49','50'].includes(id));}
+    if(climateQuery!==location.search){climateQuery=location.search;const ids=(new URLSearchParams(climateQuery).get('v')||'').split('-');climateEnabled=ids.includes('49')&&!ids.includes('50');soilEnabled=ids.includes('48')&&!ids.includes('49')&&!ids.includes('50');landEnabled=ids.includes('50');geologyEnabled=ids.includes('46')&&!ids.some(id=>['47','48','49','50'].includes(id));tempEnabled=ids.includes('42')&&!ids.some(id=>['45','46','47','48','49','50'].includes(id));}
     return climateEnabled;
   }
   function soilActive(){climateActive();return soilEnabled;}
   function landActive(){climateActive();return landEnabled;}
   function geologyActive(){climateActive();return geologyEnabled;}
+  function tempActive(){climateActive();return tempEnabled;}
   function makeEarthInfo(root){
     const wrapper=document.createElement('div');wrapper.className='rm-earth-map-info';
     const panel=document.createElement('section');panel.className='rm-earth-map-info-panel';panel.id='rm-earth-map-info-panel';panel.hidden=true;
@@ -529,7 +530,18 @@
     });
     const geoNote=document.createElement('div');geoNote.className='rm-earth-geology-note';geoNote.textContent=czech?'Stáří v milionech let (Ma). Odstíny označují podrobnější časové jednotky.':'Age in millions of years (Ma). Shades represent finer time intervals.';geology.appendChild(geoNote);
     const geoCredit=document.createElement('a');geoCredit.href='https://macrostrat.org/lex/intervals';geoCredit.target='_blank';geoCredit.rel='noopener';geoCredit.textContent='Macrostrat · CC BY 4.0';geoCredit.className='rm-earth-climate-credit';geology.appendChild(geoCredit);
-    panel.append(legend,soil,land,geology,facts);
+    // Official temperature gradient used in WeatherAPI's own tmp2m demo.
+    const temp=document.createElement('section');temp.className='rm-earth-temp-legend';temp.hidden=true;
+    const tempTitle=document.createElement('h3');tempTitle.textContent=czech?'Teplota (°C)':'Temperature (°C)';temp.appendChild(tempTitle);
+    const tempGraphic=document.createElement('img');tempGraphic.alt='WeatherAPI temperature scale (°C)';tempGraphic.decoding='async';tempGraphic.hidden=true;
+    const tempStatus=document.createElement('div');tempStatus.className='rm-earth-soil-status';tempStatus.textContent=czech?'Načítání legendy…':'Loading legend…';
+    const tempCredit=document.createElement('a');tempCredit.href='https://weathermaps.weatherapi.com/tmp2m/tiles/map.html';tempCredit.target='_blank';tempCredit.rel='noopener';tempCredit.textContent='WeatherAPI.com';tempCredit.className='rm-earth-climate-credit';
+    let tempRequested=false;
+    tempGraphic.addEventListener('load',()=>{tempGraphic.hidden=false;tempStatus.hidden=true;});
+    tempGraphic.addEventListener('error',()=>{tempStatus.textContent=czech?'Legenda není dostupná.':'Legend unavailable.';tempRequested=false;});
+    function loadTemp(){if(!tempRequested&&!tempGraphic.getAttribute('src')){tempRequested=true;tempGraphic.src='https://weathermaps.weatherapi.com/img/legend_temp_gradient.png';}}
+    temp.append(tempGraphic,tempStatus,tempCredit);
+    panel.append(legend,soil,land,geology,temp,facts);
     const button=document.createElement('button');button.type='button';button.className='rm-earth-map-info-toggle';button.title=czech?'Legenda a rozměry Země':'Map legend and Earth dimensions';button.setAttribute('aria-label',button.title);button.setAttribute('aria-controls',panel.id);button.setAttribute('aria-expanded','false');
     button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="4" height="4" rx=".7" fill="#418bc2"/><rect x="3" y="10" width="4" height="4" rx=".7" fill="#df9e42"/><rect x="3" y="16" width="4" height="4" rx=".7" fill="#6ba66a"/><path d="M11 6h10M11 12h10M11 18h10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" fill="none"/></svg>';
     function show(open){infoOpen=infoCompact.matches&&!!open;panel.hidden=infoCompact.matches&&!infoOpen;button.hidden=!infoCompact.matches;button.setAttribute('aria-expanded',String(!panel.hidden));button.classList.toggle('is-active',infoOpen);}
@@ -537,18 +549,20 @@
     wrapper.addEventListener('keydown',e=>{if(e.key==='Escape'&&infoOpen){e.stopPropagation();show(false);button.focus();}});
     ['pointerdown','pointerup','mousedown','mouseup','touchstart','touchend','dblclick','wheel','click'].forEach(type=>wrapper.addEventListener(type,e=>e.stopPropagation(),{passive:true}));
     wrapper.append(panel,button);root.appendChild(wrapper);show(infoOpen);
-    return {wrapper,panel,legend,soil,land,geology,facts,show,loadSoil};
+    return {wrapper,panel,legend,soil,land,geology,temp,facts,show,loadSoil,loadTemp};
   }
   infoCompact.addEventListener('change',()=>{infoOpen=false;earthInfo?.show(false);});
   document.addEventListener('pointerdown',event=>{if(infoCompact.matches&&infoOpen&&earthInfo&&!earthInfo.wrapper.contains(event.target))earthInfo.show(false);},true);
   function syncEarthInfo(kind,on){
-    const climate=kind==='earth'&&climateActive(),soil=kind==='earth'&&soilActive(),land=kind==='earth'&&landActive(),geology=kind==='earth'&&geologyActive(),dimensions=kind==='earth'&&on&&!!currentGlobe(),wanted=climate||soil||land||geology||dimensions,root=window.map?.getContainer?.();
+    const climate=kind==='earth'&&climateActive(),soil=kind==='earth'&&soilActive(),land=kind==='earth'&&landActive(),geology=kind==='earth'&&geologyActive(),temp=kind==='earth'&&tempActive(),dimensions=kind==='earth'&&on&&!!currentGlobe(),wanted=climate||soil||land||geology||temp||dimensions,root=window.map?.getContainer?.();
     if(!wanted||!root){if(earthInfo){earthInfo.wrapper.remove();earthInfo=null;}infoOpen=false;return;}
     if(!earthInfo||earthInfo.wrapper.parentNode!==root){earthInfo?.wrapper.remove();earthInfo=makeEarthInfo(root);}
     if(earthInfo.legend.hidden===climate)earthInfo.legend.hidden=!climate;
     if(earthInfo.soil.hidden===soil)earthInfo.soil.hidden=!soil;
     if(earthInfo.land.hidden===land)earthInfo.land.hidden=!land;
     if(earthInfo.geology.hidden===geology)earthInfo.geology.hidden=!geology;
+    if(earthInfo.temp.hidden===temp)earthInfo.temp.hidden=!temp;
+    if(temp&&!earthInfo.panel.hidden)earthInfo.loadTemp();
     if(soil&&!earthInfo.panel.hidden)earthInfo.loadSoil();
     if(earthInfo.facts.hidden===dimensions)earthInfo.facts.hidden=!dimensions;
   }
@@ -626,7 +640,7 @@
   // The 3D overlay is painted in the same frame as the globe itself.
   function globeFrame() {
     requestAnimationFrame(globeFrame);
-    if(document.hidden||(!active()&&!globeCanvas&&!earthFacts&&!lastPlanetFlat&&!earthInfo&&!(bodyKind()==='earth'&&(climateActive()||soilActive()||landActive()||geologyActive()))))return;
+    if(document.hidden||(!active()&&!globeCanvas&&!earthFacts&&!lastPlanetFlat&&!earthInfo&&!(bodyKind()==='earth'&&(climateActive()||soilActive()||landActive()||geologyActive()||tempActive()))))return;
     try { syncGlobe(); } catch (error) {
       if (!globeFrame.warned) { globeFrame.warned=true; console.warn('Earth graticule:',error); }
     }
@@ -643,12 +657,12 @@
 #map>.rm-earth-map-info .rm-earth-climate-row{display:grid;grid-template-columns:12px 30px 1fr;gap:5px;align-items:center;margin:3px 0;font-size:11px}
 #map>.rm-earth-map-info .rm-earth-climate-swatch{display:block;width:11px;height:11px;border:1px solid #0003;border-radius:2px;box-sizing:border-box}
 #map>.rm-earth-map-info .rm-earth-climate-credit{display:block;font-size:10px;color:#52735e;margin-top:8px}
-#map>.rm-earth-map-info .rm-earth-map-info-panel:has(:is(.rm-earth-climate-legend,.rm-earth-soil-legend,.rm-earth-land-legend,.rm-earth-geology-legend):not([hidden]))>.rm-earth-info-dimensions{border-top:1px solid #0002;margin-top:12px;padding-top:12px}
+#map>.rm-earth-map-info .rm-earth-map-info-panel:has(:is(.rm-earth-climate-legend,.rm-earth-soil-legend,.rm-earth-land-legend,.rm-earth-geology-legend,.rm-earth-temp-legend):not([hidden]))>.rm-earth-info-dimensions{border-top:1px solid #0002;margin-top:12px;padding-top:12px}
 #map>.rm-earth-map-info .rm-earth-land-row{grid-template-columns:12px 1fr}
 #map>.rm-earth-map-info .rm-earth-geology-row{grid-template-columns:12px 1fr auto}
 #map>.rm-earth-map-info .rm-earth-geology-age{color:#5c6861;font-size:10px;font-variant-numeric:tabular-nums;white-space:nowrap}
 #map>.rm-earth-map-info .rm-earth-geology-note{font-size:10px;margin-top:8px;color:#5c6861}
-#map>.rm-earth-map-info .rm-earth-soil-legend img{display:block;max-width:100%;height:auto;background:#fff;border-radius:3px}
+#map>.rm-earth-map-info :is(.rm-earth-soil-legend,.rm-earth-temp-legend) img{display:block;max-width:100%;height:auto;background:#fff;border-radius:3px}
 #map>.rm-earth-map-info .rm-earth-soil-status{font-size:11px}
 #map>.rm-earth-map-info .rm-earth-soil-fallback{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:8px}
 #map>.rm-earth-map-info .rm-earth-info-fact{display:flex;justify-content:space-between;gap:8px;margin:4px 0;font-variant-numeric:tabular-nums}
