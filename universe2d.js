@@ -429,6 +429,7 @@
       if(!f&&this._changingFeature)return;
       if(this._activeFeature===f)return;
       this._activeFeature=f||null;
+      if(key==='universe'){this.__rmUniverseLabelLayoutViewKey=null;this.__rmUniversePanLayoutKeepOnce=false;}
       var colors=this._dots&&this._dots.geometry.getAttribute('color');
       (this._markers||[]).forEach(function(marker,index){var active=!!f&&marker.__rmFeature===f,home=/^Laniakea/.test(marker.__rmFeature.properties.name);marker.classList.toggle('rm-space3d-selected',active);if(/^(stars|milkyway|localgroup|laniakea|universe)$/.test(key))syncSpaceActiveTip(marker,active);if(colors)colors.setXYZ(index,active?1:home?.66:1,active?1:home?.94:1,active?0:home?.69:1);});
       if(colors)colors.needsUpdate=true;
@@ -491,7 +492,7 @@
   if(cfg.methods)Object.keys(cfg.methods).forEach(function(name){Flat.prototype[name]=cfg.methods[name];});
   if(cfg.methods&&typeof cfg.methods.resetHome==='function'){var customResetHome=Flat.prototype.resetHome;Flat.prototype.resetHome=function(){if(this._rmRestoreInitialHomeState())return;return customResetHome.apply(this,arguments);};}
   var css=document.createElement('style');css.textContent='.rm-universe2d-scene .rm-stars3d-marker,.rm-universe2d-scene .rm-stars3d-tip{animation:none!important;transition:none!important;}.rm-universe2d-scene .rm-stars3d-marker .rm-stars3d-tip{bottom:calc(100% + 6px)!important;z-index:40!important;}.rm-universe2d-scene .rm-stars3d-marker[aria-label="Phoenix Cluster"] .rm-stars3d-tip{top:calc(100% + 6px)!important;bottom:auto!important;}.rm-universe2d-scene .rm-stars3d-marker[aria-label="Bullet Cluster"] .rm-stars3d-tip{left:auto!important;right:calc(100% + 5px)!important;bottom:50%!important;transform:translateY(50%)!important;}.rm-universe2d-scene .rm-space3d-measure-handle{width:18px;height:18px;}.rm-universe2d-scene .rm-stars3d-mlab{z-index:7!important;transform-origin:center;}.rm-universe2d-scene .rm-space3d-measure-total{z-index:10!important;}:root[data-rm-universe-flat] #map>.mm-map-pane{display:none!important}.rm-universe2d-scene{z-index:450!important}.rm-universe2d-scene canvas{display:block}.rm-universe2d-scene .rm-stars3d-marker[aria-label^="Laniakea"]{z-index:4000!important;}.rm-universe2d-hit{position:absolute;width:24px;height:24px;left:-3px;top:-3px;pointer-events:auto;cursor:pointer}.rm-universe2d-scene .rm-stars3d-marker.rm-space3d-selected::after{display:none!important}.rm-universe-load-error{position:absolute;bottom:70px;left:20px;color:white;background:#101722;padding:12px}';
-  if(key==='universe')css.textContent+='.rm-universe2d-symbols .rm-stars3d-marker::before{content:"";position:absolute;left:50%;top:50%;width:11px;height:11px;box-sizing:border-box;transform:translate(-50%,-50%);border:1.5px solid #d2e8ef;border-radius:50%;background:#a4c7d4;box-shadow:0 0 0 1px #19242b;pointer-events:none;transition:none!important}.rm-universe2d-symbols .rm-stars3d-marker.rm-space3d-selected::before{box-shadow:var(--rm-point-casing,0 0 0 1px #65634d,0 0 0 8px #ffff00,0 0 0 9px #65634d)}.rm-universe2d-symbols .rm-stars3d-marker::after{display:none!important;content:none!important}';
+  if(key==='universe')css.textContent+='#map .rm-universe2d-symbols .rm-stars3d-marker:not(.rm-universe2d-cmb-ring){width:var(--rm-universe-dot-size,18px);height:var(--rm-universe-dot-size,18px)}#map .rm-universe2d-symbols .rm-stars3d-marker.rm-space3d-selected{z-index:100000!important}#map .rm-universe2d-symbols .rm-stars3d-marker:not(.rm-universe2d-cmb-ring) .rm-universe2d-hit{width:max(24px,var(--rm-universe-dot-size,18px));height:max(24px,var(--rm-universe-dot-size,18px));left:50%;top:50%;transform:translate(-50%,-50%)}.rm-universe2d-symbols .rm-stars3d-marker::before{content:"";position:absolute;left:50%;top:50%;width:var(--rm-universe-dot-size,18px);height:var(--rm-universe-dot-size,18px);box-sizing:border-box;transform:translate(-50%,-50%);border:1.5px solid #d2e8ef;border-radius:50%;background:#a4c7d4;box-shadow:0 0 0 1px #19242b;pointer-events:none;transition:none!important}.rm-universe2d-symbols .rm-stars3d-marker.rm-space3d-selected::before{box-shadow:var(--rm-point-casing,0 0 0 1px #65634d,0 0 0 8px #ffff00,0 0 0 9px #65634d)}.rm-universe2d-symbols .rm-stars3d-marker::after{display:none!important;content:none!important}';
   if(key==='universe')css.textContent+='.rm-universe2d-symbols .rm-stars3d-marker.rm-universe2d-cmb-ring{pointer-events:none!important;overflow:visible!important;cursor:pointer!important}.rm-universe2d-symbols .rm-universe2d-cmb-ring .rm-stars3d-tip,.rm-universe2d-symbols .rm-universe2d-cmb-ring::before{display:none!important}.rm-universe2d-cmb-ring-svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;cursor:pointer}.rm-universe2d-cmb-ring-svg .rm-cmb-visible-ring{fill:transparent;stroke:#8bd5ff;stroke-width:1;vector-effect:non-scaling-stroke;pointer-events:none;filter:drop-shadow(0 0 2px rgba(84,185,255,.55))}.rm-universe2d-cmb-ring-svg .rm-cmb-hit-ring{fill:transparent;stroke:rgba(0,0,0,0);stroke-width:24;vector-effect:non-scaling-stroke;pointer-events:stroke;cursor:pointer}.rm-universe2d-symbols .rm-universe2d-cmb-ring:focus-visible{outline:none}';
   document.head.appendChild(css);
   var loading=false;
@@ -549,8 +550,10 @@
     var scene=this,container=this._container,markers=this._markers||[];
     if(!container)return;
     var w=container.clientWidth||1,h=container.clientHeight||1,small=w<=700;
+    var zoom=Math.floor(this._flatZoom),symbolSize=typeof window.rmEarthMarkerSize==='function'?window.rmEarthMarkerSize('capitals',zoom):(zoom>=8?64:zoom>=6?48:32),dotSize=symbolSize*36/64;
+    var dotCss=dotSize+'px';if(container.style.getPropertyValue('--rm-universe-dot-size')!==dotCss)container.style.setProperty('--rm-universe-dot-size',dotCss);
     markers.forEach(function(marker){if(marker.classList.contains('rm-universe2d-cmb-ring')){var diameter=256*Math.pow(2,scene._flatZoom)*(2*85.523117/382.67),p=marker.__rmP3||[0,0,0],point=new THREE.Vector3(Number(p[0])||0,Number(p[2])||0,-(Number(p[1])||0)).project(scene._camera),cx=(.5*point.x+.5)*w,cy=(-.5*point.y+.5)*h;marker.style.width=diameter+'px';marker.style.height=diameter+'px';marker.style.transform='translate('+cx+'px,'+cy+'px) translate(-50%,-50%)';marker.style.display=cx+diameter/2>=0&&cx-diameter/2<=w&&cy+diameter/2>=0&&cy-diameter/2<=h?'':'none';marker.style.zIndex='2';}});
-    var viewKey=[this._flatZoom,this._flatCenter&&this._flatCenter.x,this._flatCenter&&this._flatCenter.z,w,h,markers.map(function(marker){return marker.style.display==='none'?'0':'1';}).join('')].join('|');
+    var viewKey=[this._flatZoom,this._flatCenter&&this._flatCenter.x,this._flatCenter&&this._flatCenter.z,w,h,markers.map(function(marker){return marker.style.display==='none'?'0':marker.classList.contains('rm-space3d-selected')?'2':'1';}).join('')].join('|');
     if(scene.__rmUniversePanLayoutLock)return;
     if(scene.__rmUniversePanLayoutKeepOnce){scene.__rmUniversePanLayoutKeepOnce=false;scene.__rmUniverseLabelLayoutViewKey=viewKey;return;}
     if(scene.__rmUniverseLabelLayoutViewKey===viewKey)return;
@@ -575,7 +578,7 @@
       return ac-bc||a.index-b.index;
     });
     items.forEach(function(item){
-      var tip=item.tip,marker=item.marker,gap=8,placements=[
+      var tip=item.tip,marker=item.marker,gap=dotSize/2+(item.selected?12:3),placements=[
         [item.x-item.width/2,item.y-item.height-gap],
         [item.x+gap,item.y-item.height/2],
         [item.x-item.width-gap,item.y-item.height/2],
