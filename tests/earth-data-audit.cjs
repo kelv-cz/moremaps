@@ -16,6 +16,31 @@ async function load(kind,path){
 }
 (async()=>{
  const [countries,eez]=await Promise.all(Object.entries(files).map(([k,p])=>load(k,p)));
+ // Validate the actual shared popup mapper against every deployed data row.
+ const source=require('node:child_process').execFileSync('git',['show','HEAD:world.js'],{encoding:'utf8',maxBuffer:10*1024*1024});
+ const start=source.indexOf('var rmEarthAuditedCountryFacts ='),end=source.indexOf('function rmCountriesMercatorFillOpacity',start);
+ assert(start>=0&&end>start,'popup mapper missing');
+ const scope={window:{json_countries:{features:countries.map(properties=>({properties}))},rmUniversalPopupHtml:q=>q}};
+ vm.createContext(scope);
+ vm.runInContext(source.slice(start,end),scope,{timeout:15000});
+ const normalized={countries:countries.map(p=>scope.rmCountryPopupHtml(p,false,true)),eez:eez.map(p=>scope.rmCountryPopupHtml(p,true,true))};
+ const isSpecial=p=>/^(overlapping claim|joint regime)/i.test(p.name||'');
+ const missing=[];
+ for(const [kind,rows] of Object.entries(normalized))for(const p of rows){
+   assert(p&&typeof p==='object',kind+' mapper failed');
+   if(isSpecial(p))continue;
+   if(p.area==null||!Number.isFinite(number(p.area))||number(p.area)<=0)missing.push({kind,name:p.name,field:'area'});
+   if(p.population==null||!Number.isFinite(number(p.population))||number(p.population)<0)missing.push({kind,name:p.name,field:'population'});
+   if(number(p.population)>0&&!p.capital&&!/^(Antarctica|Bir Tawil|U.S. Minor Outlying Islands|Clipperton Island|Bouvet Island|Heard Island)/i.test(p.name||''))missing.push({kind,name:p.name,field:'capital'});
+ }
+ const normalizedCountry=new Map(normalized.countries.filter(p=>p.code2).map(p=>[p.code2.toUpperCase()+'|'+p.name,p]));
+ const mismatched=normalized.eez.filter(p=>!isSpecial(p)&&p.code2).filter(p=>{
+   const c=normalizedCountry.get(p.code2.toUpperCase()+'|'+p.name);
+   return c&&number(c.area)===number(p.area)&&number(c.population)!==number(p.population);
+ }).map(p=>p.name);
+ console.log('POPUP AUDIT '+JSON.stringify({countries:normalized.countries.length,eez:normalized.eez.length,missing,mismatched,armenia:normalized.countries.find(p=>p.name==='Armenia'),mayotte:normalized.countries.find(p=>p.name==='Mayotte (France)')},(key,value)=>['desc','web','web_text','img'].includes(key)?undefined:value));
+ assert.equal(missing.length,0,'Required country facts missing');
+ assert.equal(mismatched.length,0,'Same-entity facts differ');
  const byCode=new Map(countries.filter(p=>get(p,'iso2')).map(p=>[String(get(p,'iso2')).toUpperCase(),p]));
  const byZone=new Map(eez.filter(p=>get(p,'iso2')&&!/^(overlapping claim|joint regime)/i.test(get(p,'name')||'')).map(p=>[String(get(p,'iso2')).toUpperCase(),p]));
  const brief=p=>p&&({name:get(p,'name'),code:get(p,'iso2'),id:p.id,area:get(p,'area'),population:get(p,'population'),capital:get(p,'capital'),hide:p.hideAreaPopulation,keys:Object.keys(p)});
