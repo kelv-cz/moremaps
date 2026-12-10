@@ -5927,7 +5927,8 @@ function rmMergeEarthLayerIds(current, owned, selected) {
                         var selected = strip.querySelector(".rm-earth-basemap-thumb.is-active");
                         if (selected) {
                           autoRevealSelectedBasemap = false;
-                          if (tray.contains(selected)) setMoreOpen(true, true);
+                          // Restore the selected extra as the third preview, never open the tray on reload.
+                          if (!strip.classList.contains("is-more-open")) arrangeSelectedThumb(false);
                         }
                       }
                       positionTray();
