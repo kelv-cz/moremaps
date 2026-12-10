@@ -5386,5 +5386,11 @@ body:is(.earth,.countries,.eez,.flags,.coats) #map#map#map#map#map#map#map#map :
 #map#map#map#map#map#map :is(.rm-planet-flat-marker,.rm-moon-globe-marker,.rm-mars-globe-marker):is(.rm-space3d-selected,.rm-globe-selected) :is(.rm-moon-flag-marker,.rm-mars-flag-marker) img{border-radius:1px!important;}
 
 /* Moon landing names default below their marker, including hover before layout. */
-body.moon #map#map#map#map#map#map :is(.rm-moon-flat-marker,.rm-moon-globe-marker) :is(.rm-stars3d-tip,.rm-moon-globe-tip){top:calc(100% + 5px)!important;bottom:auto!important;}
-body.moon #map#map#map#map#map#map :is(.rm-moon-flat-marker,.rm-moon-globe-marker):is(.rm-space3d-selected,.rm-globe-selected) :is(.rm-stars3d-tip,.rm-moon-globe-tip){top:calc(100% + 14px)!important;bottom:auto!important;}
+
+
+
+/* Planet labels: same anchor before and after selection, at every zoom. */
+#map#map#map#map#map#map :is(.rm-planet-flat-marker,.rm-moon-globe-marker,.rm-mars-globe-marker) :is(.rm-stars3d-tip,.rm-moon-globe-tip,.rm-mars-globe-tip){position:absolute!important;left:50%!important;right:auto!important;top:auto!important;bottom:calc(100% + 10px)!important;transform:translateX(-50%)!important;width:max-content!important;transition:none!important;text-align:center!important;}
+#map#map#map#map#map#map :is(.rm-moon-flat-marker,.rm-moon-globe-marker) :is(.rm-stars3d-tip,.rm-moon-globe-tip){top:calc(100% + 10px)!important;bottom:auto!important;}
+/* Solar only: highlight the selected label without changing any ordinary label. */
+#map#map :is(.rm-solar2d-scene,.rm-solar3d-layer) .rm-stars3d-marker.rm-space3d-selected .rm-stars3d-tip{background:#ffff00!important;color:#202b34!important;-webkit-text-fill-color:#202b34!important;-webkit-text-stroke:0 transparent!important;text-shadow:none!important;font-weight:700!important;border:2px solid #65634d!important;border-radius:4px!important;padding:2px 5px!important;box-shadow:0 0 0 1px #ffff00!important;opacity:1!important;}
