@@ -24,56 +24,15 @@ updateSprites:function(){if(this._night.visible)updateNightCoverage(this);this._
 styleMarker:function(b){var f=b.__rmFeature,p=f.properties,coords=f.geometry&&f.geometry.coordinates,lat=coords&&Number(coords[1]),icon=window['rm'+cap+'MarkerIcon'](f).options,size=icon.iconSize||[35,35],tip=b.querySelector('.rm-stars3d-tip');tip.innerHTML=esc(p.name)+(p.year?'<br>'+esc(p.year):'');var image=document.createElement('span');image.className='rm-planet-flat-symbol rm-'+kind+'-flat-symbol';image.innerHTML=icon.html||'<img src="'+esc(icon.iconUrl)+'" width="'+size[0]+'" height="'+size[1]+'">';b.appendChild(image);b.style.width=size[0]+'px';b.style.height=size[1]+'px';b.classList.add('rm-planet-flat-marker','rm-'+kind+'-flat-marker');if(isFinite(lat)&&Math.abs(lat)>85.0511287798066)b.style.translate='0px '+(lat>0?'12px':'-12px');b.querySelector('.rm-universe2d-hit').remove();},
 project:function(){
 var scene=this,container=this._container;if(!container)return;
-var w=container.clientWidth||1,h=container.clientHeight||1,small=w<=700;
-var inputKey=[this._flatZoom,this._flatCenter.x,this._flatCenter.z,w,h,this._flatFilterRevision||0,window['rm'+cap+'IconMode']||'',this._activeFeature&&this._activeFeature.properties?.id,document.fonts?.status,this._markers?.length].join('|');
-if(this.__rmPlanetLabelInputKey===inputKey&&this.__rmPlanetLabelMarkerList===this._markers){
-  // The generic projector can restore display on a filtered marker. Reapply
-  // the cheap visibility mask without repeating expensive layout reads.
-  (this._markers||[]).forEach(function(marker){if(!markerVisible(marker.__rmFeature))marker.style.display='none';});return;
-}
-this.__rmPlanetLabelInputKey=inputKey;this.__rmPlanetLabelMarkerList=this._markers;
-var safe={left:8,right:w-8,top:46,bottom:h-72},occupied=[],items=[];
-(this._markers||[]).forEach(function(marker,index){
-var feature=marker.__rmFeature||{},props=feature.properties||{},tip=marker.querySelector('.rm-stars3d-tip');
-if(!markerVisible(feature)){marker.style.display='none';if(tip){tip.style.setProperty('visibility','hidden','important');tip.dataset.rmLabelSuppressed='1';}return;}
-if(marker.style.display==='none')return;
-var r=marker.getBoundingClientRect();marker.style.zIndex=marker.classList.contains('rm-space3d-selected')?'100000':String(Math.round(r.top)+(/^(Rover|Crewed Lander)$/.test(String(props.type||''))?1000:0));
-if(!tip||!r.width||!r.height)return;
-var t=tip.getBoundingClientRect();if(!t.width||!t.height)return;
-items.push({marker:marker,tip:tip,index:index,name:String(props.name||''),type:String(props.type||''),selected:marker.classList.contains('rm-space3d-selected'),x:r.left+r.width/2,y:r.top+r.height/2,mw:r.width,mh:r.height,tw:t.width,th:t.height,layoutToken:[marker.style.transform,r.width,r.height,t.width,t.height].join(':')});
+var w=container.clientWidth||1,h=container.clientHeight||1;
+var key=[this._flatZoom,this._flatCenter.x,this._flatCenter.z,w,h,this._flatFilterRevision||0,window['rm'+cap+'IconMode']||'',this._activeFeature&&this._activeFeature.properties?.id,document.fonts?.status,this._markers?.length].join('|');
+var changed=this.__rmPlanetLabelInputKey!==key||this.__rmPlanetLabelMarkerList!==this._markers;
+this.__rmPlanetLabelInputKey=key;this.__rmPlanetLabelMarkerList=this._markers;
+(this._markers||[]).forEach(function(marker){
+ if(!markerVisible(marker.__rmFeature)){marker.style.display='none';return;}
+ if(changed&&marker.style.display!=='none'){var props=marker.__rmFeature?.properties||{};marker.style.zIndex=marker.classList.contains('rm-space3d-selected')?'100000':String((/^(Rover|Crewed Lander)$/.test(String(props.type||''))?1000:0)+10);}
 });
-var layoutKey=[this._flatZoom,this._flatCenter&&this._flatCenter.x,this._flatCenter&&this._flatCenter.z,w,h,this._flatFilterRevision||0,window['rm'+cap+'IconMode']||'',items.map(function(item){return item.index+':'+item.selected+':'+item.layoutToken;}).join(';')].join('|');
-if(scene.__rmPlanetLabelLayoutViewKey===layoutKey)return;
-items.sort(function(a,b){if(a.selected!==b.selected)return a.selected?-1:1;var ap=/^(Rover|Crewed Lander)$/.test(a.type),bp=/^(Rover|Crewed Lander)$/.test(b.type);if(ap!==bp)return ap?-1:1;var d=Math.hypot(a.x-w/2,a.y-h/2)-Math.hypot(b.x-w/2,b.y-h/2);return d||a.index-b.index;});
-items.forEach(function(item){
-var tip=item.tip,marker=item.marker,gap=kind==='moon'?(item.selected?14:5):10,positions=[
-[item.x-item.tw/2,item.y-item.mh/2-gap-item.th],
-[item.x+item.mw/2+gap,item.y-item.th/2],
-[item.x-item.mw/2-gap-item.tw,item.y-item.th/2],
-[item.x-item.tw/2,item.y+item.mh/2+gap],
-[item.x+item.mw/2+gap,item.y-item.mh/2-gap-item.th],
-[item.x-item.mw/2-gap-item.tw,item.y-item.mh/2-gap-item.th],
-[item.x+item.mw/2+gap,item.y+item.mh/2+gap],
-[item.x-item.mw/2-gap-item.tw,item.y+item.mh/2+gap]
-],chosen=null,limit=small?(kind==='moon'?9:11):40;
-// The Moon basemap has baked-in landing names beneath the sites.
-if(kind==='moon')positions=[3,6,7,1,2,0,4,5].map(function(i){return positions[i];});
-if(!item.selected&&marker.matches(':hover,:focus-visible')){tip.style.setProperty('visibility','visible','important');delete tip.dataset.rmLabelSuppressed;return;}
-if(item.selected)limit=40;
-if(occupied.length<limit)for(var i=0;i<positions.length;i++){
-var x=positions[i][0],y=positions[i][1],box={left:x,right:x+item.tw,top:y,bottom:y+item.th};
-if(box.left<safe.left||box.right>safe.right||box.top<safe.top||box.bottom>safe.bottom)continue;
-if(occupied.some(function(other){return box.left<other.right+5&&box.right>other.left-5&&box.top<other.bottom+4&&box.bottom>other.top-4;}))continue;
-chosen={x:x,y:y,box:box};break;
-}
-if(!marker.__rmPlanetLabelDeclutterBound){marker.__rmPlanetLabelDeclutterBound=true;marker.addEventListener('pointerenter',function(){var label=this.querySelector('.rm-stars3d-tip');if(label&&label.dataset.rmLabelSuppressed)label.style.setProperty('visibility','visible','important');});marker.addEventListener('pointerleave',function(){var label=this.querySelector('.rm-stars3d-tip');if(label&&label.dataset.rmLabelSuppressed)label.style.setProperty('visibility','hidden','important');scene._dirty=true;});}
-if(!chosen&&item.selected){var x=Math.max(safe.left,Math.min(safe.right-item.tw,item.x-item.tw/2)),y=Math.max(safe.top,Math.min(safe.bottom-item.th,(kind==='moon'?item.y+item.mh/2+gap:item.y-item.mh/2-gap-item.th)));chosen={x:x,y:y,box:{left:x,right:x+item.tw,top:y,bottom:y+item.th}};}
-if(!chosen){tip.style.setProperty('visibility','hidden','important');tip.dataset.rmLabelSuppressed='1';return;}
-tip.style.setProperty('visibility','visible','important');delete tip.dataset.rmLabelSuppressed;
-tip.style.setProperty('left',(chosen.x-(item.x-item.mw/2))+'px','important');tip.style.setProperty('top',(chosen.y-(item.y-item.mh/2))+'px','important');
-tip.style.setProperty('right','auto','important');tip.style.setProperty('bottom','auto','important');tip.style.setProperty('transform','none','important');occupied.push(chosen.box);
-});
-scene.__rmPlanetLabelLayoutViewKey=layoutKey;
+if(changed&&window.rmFixedPlanetLabels)window.rmFixedPlanetLabels(this,kind,true);
 },
 tick:function(){var mode=String(window['rm'+cap+'IconMode']||'missions'),count=this._features().length,key=mode+'|'+count+'|'+(this._flatFilterRevision||0)+'|'+!!(window.layer_mars_traces&&map.hasLayer(layer_mars_traces));if(this._planetKey!==key){if(this._planetMode!==mode||this._planetFeatureCount!==count){this._planetMode=mode;this._planetFeatureCount=count;this.refreshMarkers();}this._planetKey=key;if(this._activeFeature&&!markerVisible(this._activeFeature))this._closePopupToBase();this._dirty=true;}},
 onAdd:function(){this._container.classList.add('rm-planet-flat-scene');var owner=this._container,self=this;if(document.fonts?.ready)document.fonts.ready.then(function(){if(self._container===owner){self.__rmPlanetLabelInputKey=null;self._dirty=true;}});var state=window.rmPlanetLightingState&&rmPlanetLightingState(kind);if(state)this.setNight(state.on,state.direction);},
