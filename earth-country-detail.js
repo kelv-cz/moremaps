@@ -177,8 +177,11 @@ window.rmUpdateEarthCountryDetail=function(g,z){
    // Separate ID prevents a normal country mask from leaking yellow outside
    // the selected feature. Replace all bits, including the coverage bit.
    group.add(polygonMask(data.features,127,2.7));
-   group.add(clippedStroke(mesh(g,7,true,1,2.72,'#ffff00'),127,false));
-   group.add(mesh(g,.5,true,1,2.73));
+   var style=window.rmEarthActiveAreaStyle;
+   // Equal 1px dark edges on each side of the 7px yellow band.
+   group.add(clippedStroke(mesh(g,style.band+2*style.edge,true,1,2.71,style.dark),127,false));
+   group.add(clippedStroke(mesh(g,style.band+style.edge,true,1,2.72,style.yellow),127,false));
+   group.add(clippedStroke(mesh(g,style.edge,true,1,2.73,style.dark),127,false));
   }else{
    var byColor=new Map();
    data.features.forEach(function(f){
