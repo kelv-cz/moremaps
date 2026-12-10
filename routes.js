@@ -5910,6 +5910,11 @@ function rmMergeEarthLayerIds(current, owned, selected) {
                       tray.style.setProperty("width", trayWidth + "px", "important");
                     }
                     function positionArrow() {
+                      if (autoRevealSelectedBasemap && strip.querySelector(".rm-earth-basemap-thumb.is-active")) {
+                        autoRevealSelectedBasemap = false;
+                        // Use the exact same close/unpin path as clicking on the map.
+                        setMoreOpen(false, false);
+                      }
                       if (!strip.getClientRects().length) {
                         try {
                           strip.classList.contains("is-more-open") && setMoreOpen(false, false);
@@ -5923,14 +5928,6 @@ function rmMergeEarthLayerIds(current, owned, selected) {
                       more.style.top = rect.top + (rect.height - 30) / 2 + "px";
                       more.style.visibility = "visible";
                       more.style.pointerEvents = "auto";
-                      if (autoRevealSelectedBasemap) {
-                        var selected = strip.querySelector(".rm-earth-basemap-thumb.is-active");
-                        if (selected) {
-                          autoRevealSelectedBasemap = false;
-                          // Restore the selected extra as the third preview, never open the tray on reload.
-                          if (!strip.classList.contains("is-more-open")) arrangeSelectedThumb(false);
-                        }
-                      }
                       positionTray();
                     }
                     function arrangeSelectedThumb(open) {
