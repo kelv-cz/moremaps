@@ -4881,31 +4881,6 @@ img.mm-marker-icon.rm-earth-point-icon.rm-selected[src*="markers/gold.svg"]{
   border-color:#ffff00!important;
   box-shadow:0 0 0 5px #ffff00,0 0 13px 7px rgba(255,230,0,.98),0 0 24px 12px rgba(255,190,0,.72)!important;
 }
-/* Give the selected capital name the same bright yellow glow as its marker. */
-body.earth #map#map#map#map#map#map .rm-city-label.rm-earth-selected-label,
-body.earth #map#map#map#map#map#map .rm-earth-flat-marker.rm-city-marker.rm-earth-selected-label>span.rm-city-label{
-  display:inline!important;
-  background:transparent!important;
-  color:#202b34!important;
-  padding:0!important;
-  border:0!important;
-  border-radius:0!important;
-  box-shadow:none!important;
-  text-shadow:-1px 0 #fff,1px 0 #fff,0 -1px #fff,0 1px #fff!important;
-  font-weight:400!important;
-}
-body.earth #map#map#map#map#map#map .rm-countries-globe-capital.rm-earth-point-icon.rm-selected{
-  background:linear-gradient(90deg,transparent 0 23px,#fff4a8 23px 100%)!important;
-  color:#111!important;
-  padding:1px 1px 1px 24px!important;
-  border:0!important;
-  border-radius:0!important;
-  box-shadow:none!important;
-  filter:drop-shadow(0 0 1px rgba(255,230,0,.78))!important;
-  text-shadow:none!important;
-  font-weight:700!important;
-}
-
 /* Keep 3D city markers aligned with the zoom-scaled 2D city symbols. */
 #map#map#map .rm-countries-globe-capital{
   transform:translate(var(--rm-city-anchor-offset,-16px),-50%)!important;
@@ -5384,10 +5359,9 @@ body.earth #map#map#map#map#map#map .rm-countries-globe-capital.rm-earth-point-i
 /* Never paint a legacy pseudo-element ring on top of a capital SVG. */
 #map#map#map#map#map#map#map#map#map .rm-countries-globe-capital::before{content:none!important;display:none!important;}
 
-/* Capitals: one shared SVG and selection treatment in both projections.
-   No glow on the marker: the four compact yellow corners identify selection. */
-#map .rm-capital-vector-symbol .rm-capital-focus{display:none;}
-#map :is(.rm-city-marker,.rm-capital-vector):is(.rm-selected,.rm-earth-selected-label) > .rm-capital-vector-symbol .rm-capital-focus{display:inline;}
+/* Capital focus is inserted only for the open popup, by the shared renderer. */
+.rm-capital-vector-symbol .rm-capital-focus{display:none;}
+.rm-capital-active > .rm-capital-vector-symbol .rm-capital-focus{display:inline;}
 body:is(.earth,.countries,.eez,.flags,.coats) #map#map#map#map#map#map#map#map :is(.rm-city-marker,.rm-capital-vector) > svg.rm-capital-vector-symbol{
  filter:none!important;
 }
@@ -5399,3 +5373,7 @@ body:is(.earth,.countries,.eez,.flags,.coats) #map#map#map#map#map#map#map#map :
  text-shadow:none!important;
  background:transparent!important;
 }
+
+/* No legacy pseudo-element or glow for the new capital artwork. */
+.rm-capital-vector::before,.rm-capital-vector::after,.rm-city-marker:has(> .rm-capital-vector-symbol)::before,.rm-city-marker:has(> .rm-capital-vector-symbol)::after{content:none!important;display:none!important;}
+#map#map#map#map#map#map#map#map#map .rm-capital-vector::before,#map#map#map#map#map#map#map#map#map .rm-capital-vector::after{content:none!important;display:none!important;}
