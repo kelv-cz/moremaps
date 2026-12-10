@@ -3202,7 +3202,8 @@ function rmInit_countries_globe() {
           this._highlightSelectedKey = globeFeatureKey(this._selectedFeature);
           this._highlightHoverKey = globeFeatureKey(this._hoverFeature);
           if (this._selectedFeature) {
-            drawGlobeHighlightFeature(ctx, this._selectedFeature, "#FFFF00", this._selectionTextureWidth());
+            // On supported globes the active border is drawn in screen space, even on Blank.
+            if (!this.__rmVectorSelectionActive) drawGlobeHighlightFeature(ctx, this._selectedFeature, "#FFFF00", this._selectionTextureWidth());
             // Draw national borders only inside the selected EEZ feature.
             // This keeps the internal borders visible without outlining every country.
             var lineImage = this._countryLinesSphere && this._countryLinesSphere.material && this._countryLinesSphere.material.map && this._countryLinesSphere.material.map.image;
@@ -5182,7 +5183,7 @@ function rmInit_countries_globe() {
           this._camera.updateProjectionMatrix();
         }
         this._camera.position.z = detailedBase ? Math.max(1.05, this._zoom) : this._zoom;
-        if (this._selectedFeature && this._highlight && !this.__rmVectorBordersActive) {
+        if (this._selectedFeature && this._highlight && !this.__rmVectorSelectionActive) {
           var outlineWidth = this._selectionTextureWidth();
           if (!this._lastSelectionWidth || Math.abs(outlineWidth / this._lastSelectionWidth - 1) > .025) {
             this._lastSelectionWidth = outlineWidth;
@@ -5205,7 +5206,9 @@ function rmInit_countries_globe() {
           }
         } catch (_eOsmSourceZoom) {}
         try {
+          var previousVectorSelection=!!this.__rmVectorSelectionActive;
           this.__rmVectorBordersActive=!!window.rmUpdateEarthCountryVector?.(this);
+          if(previousVectorSelection!==!!this.__rmVectorSelectionActive)this._updateHighlight();
           this._syncCountryRaster();
           var wantedOverlayOpacity = this._emptyBaseVisible ? 0 : this._globeFillOpacity();
           if (this._frontGlobeMaterial && this._frontGlobeMaterial.opacity !== wantedOverlayOpacity) {
