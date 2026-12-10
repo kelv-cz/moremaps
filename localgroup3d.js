@@ -548,8 +548,7 @@
     },
     _projectOne: function (el, w, hgt, fade) {
       var p = el.__rmP3;
-      var v = el.__rmProjectVector;
-      if (!v) el.__rmProjectVector = v = new THREE.Vector3();
+      var v = this.__rmProjectScratch||(this.__rmProjectScratch=new THREE.Vector3());
       v.set(Number(p[0]) || 0, Number(p[2]) || 0, -(Number(p[1]) || 0));
       v.applyMatrix4(this._group.matrixWorld);
       var dCam = fade ? v.distanceTo(this._camera.position) : 0;
@@ -596,7 +595,7 @@
             if (tip.style.display !== tipDisplay) tip.style.display = tipDisplay;
           }
         }
-        for (i = 0; i < this._ringLabels.length; i++){if(this._lgGridEnabled)this._projectOne(this._ringLabels[i],w,h,false);else this._ringLabels[i].style.display='none';}
+        for (i = 0; i < this._ringLabels.length; i++){if(this._lgGridEnabled)this._projectOne(this._ringLabels[i],w,h,false);else if(this._ringLabels[i].style.display!=='none')this._ringLabels[i].style.display='none';}
         if (this._measureLabels)
           for (i = 0; i < this._measureLabels.length; i++) this._projectOne(this._measureLabels[i], w, h, false);
         if (this._pointEl) this._projectOne(this._pointEl, w, h, false);
@@ -728,8 +727,9 @@
         this._camera.position.set(0, 0, this._dist);
         this._camera.lookAt(0, 0, 0);
         // Keep dwarf halos visible without creating a draw call per galaxy.
-        if (this._galaxyPointMaterial)
-          this._galaxyPointMaterial.uniforms.uMinSize.value = 0.0135 * this._dist;
+        if (this._galaxyPointMaterial) {
+          var uniform=this._galaxyPointMaterial.uniforms.uMinSize,size=0.0135*this._dist;if(uniform.value!==size)uniform.value=size;
+        }
         this._renderer.render(this._scene, this._camera);
         this.__rmProjectedAfterRender=true;try{this._projectMarkers();}finally{this.__rmProjectedAfterRender=false;}
       } catch (e) {}
