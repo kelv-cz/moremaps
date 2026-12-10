@@ -5401,3 +5401,17 @@ body.earth #map .rm-countries-globe-capital:before{width:18px;height:18px;border
  body.rm-ui-hidden #map>.rm-mobile-earth-dock,
  #map.rm-mobile-detail-sheet-open>.rm-mobile-earth-dock{visibility:hidden!important;pointer-events:none!important;}
 }
+
+/* Capital symbols on the globe use the same SVG as the flat Earth map. */
+#map#map#map#map#map#map#map#map .rm-countries-globe-capital.rm-capital-vector::before{
+  content:none!important;display:none!important;
+}
+#map .rm-countries-globe-capital.rm-capital-vector>svg.rm-capital-vector-symbol{
+  display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none;
+}
+#map .rm-countries-globe-capital.rm-capital-vector:is(.rm-selected,.rm-earth-selected-label)>svg.rm-capital-vector-symbol circle{
+  stroke:#ffff00!important;stroke-opacity:1!important;
+}
+#map .rm-countries-globe-capital.rm-capital-vector:is(.rm-selected,.rm-earth-selected-label)>svg.rm-capital-vector-symbol{
+  filter:drop-shadow(0 0 3px #ffff00) drop-shadow(0 0 8px rgba(255,220,0,.98)) drop-shadow(0 0 16px rgba(255,180,0,.82))!important;
+}
