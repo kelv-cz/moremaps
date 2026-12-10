@@ -462,7 +462,7 @@
   function tempActive(){climateActive();return tempEnabled;}
   function terrainActive(){climateActive();return terrainEnabled;}
   function nightActive(){climateActive();return nightEnabled;}
-  function extraActive(){climateActive();return extraBase==='basic'?'':extraBase;}
+  function extraActive(){climateActive();return extraBase==='basic'||extraBase==='blank'?'':extraBase;}
   function makeEarthInfo(root){
     const wrapper=document.createElement('div');wrapper.className='rm-earth-map-info';
     const panel=document.createElement('section');panel.className='rm-earth-map-info-panel';panel.id='rm-earth-map-info-panel';panel.hidden=true;
