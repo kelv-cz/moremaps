@@ -58,7 +58,7 @@
   playbackMenu.setAttribute('aria-label','Earth playback period');
   playbackMenu.style.cssText='position:absolute;top:0;left:100%;margin-left:6px;min-width:170px;padding:5px;background:#f5f2e9;color:#333;border:1px solid #99978c;border-radius:6px;box-shadow:0 2px 6px #0004;z-index:1002;font:12px Arial,sans-serif;pointer-events:auto;';
   function showPlaybackMenu(open){playbackMenu.hidden=!open;dayButton.setAttribute('aria-expanded',String(open));if(open){playbackMenu.style.top='0';var right=document.body.classList.contains('rm-ui-right')||dayButton.getBoundingClientRect().right+210>innerWidth;playbackMenu.style.left=right?'auto':'100%';playbackMenu.style.right=right?'100%':'auto';playbackMenu.style.marginLeft=right?'0':'42px';playbackMenu.style.marginRight=right?'42px':'0';var rect=playbackMenu.getBoundingClientRect();if(rect.bottom>innerHeight-8)playbackMenu.style.top=Math.min(0,innerHeight-8-rect.bottom)+'px';else playbackMenu.style.top='0';}}
-  function menuLabels(){var year=new Date().getUTCFullYear(),p=window.rmEarthNightDayPlayback,seconds=p&&p.getYearDuration?p.getYearDuration():2000;return [['day','24 hours · 24 s'],['rolling','Next 12 months · '+seconds+' s'],['current','Calendar year '+year+' · '+seconds+' s'],['next','Calendar year '+(year+1)+' · '+seconds+' s']];}
+  function menuLabels(){var year=new Date().getUTCFullYear(),p=window.rmEarthNightDayPlayback,seconds=p&&p.getYearDuration?p.getYearDuration():2000;return [['day','24 hours · 24 s'],['rolling','Next 12 months · '+seconds+' s'],['current','Calendar year '+year+' · '+seconds+' s'],['next','Calendar year '+(year+1)+' · '+seconds+' s'],['interval',year+'–'+(year+1)+' · '+(seconds*2)+' s']];}
   function updatePeriodLabels(){menuLabels().forEach(function(option,i){playbackMenu.children[i].textContent=option[1];});}
   menuLabels().forEach(function(option){var b=document.createElement('button');b.type='button';b.dataset.period=option[0];b.textContent=option[1];b.style.cssText='display:block;width:100%;text-align:left;padding:7px 8px;background:transparent;color:inherit;border:0;border-radius:3px;white-space:nowrap;cursor:pointer;font:inherit;';b.addEventListener('mouseenter',function(){b.style.background='#dedfd0';});b.addEventListener('mouseleave',function(){b.style.background='transparent';});b.addEventListener('click',function(event){event.stopPropagation();var playback=window.rmEarthNightDayPlayback;showPlaybackMenu(false);if(playback){if(playback.start)playback.start(option[0]);else if(option[0]==='day')playback.toggle();}sync();});playbackMenu.appendChild(b);});
   var speedRow=document.createElement('label');speedRow.style.cssText='display:block;border-top:1px solid #ccc9bd;margin-top:3px;padding:7px 8px 3px;';
@@ -209,10 +209,26 @@
     var clock = tray.querySelector('.rm-lighting-day-time-clock');
     clock.textContent = timeText;
     clock.dateTime = date.toISOString();
-    var season=playback.getSeason&&playback.getSeason();
+    var season=playback.getSeason&&playback.getSeason(),guide=playback.getGuides&&playback.getGuides();
     tray.querySelector('.rm-lighting-day-time-date').textContent = dateText;
     var seasonNode=tray.querySelector('.rm-lighting-season');
-    if(season){if(!seasonNode){seasonNode=document.createElement('span');seasonNode.className='rm-lighting-season';seasonNode.style.cssText='display:block;grid-column:1/-1;grid-row:3;font-size:10px;font-weight:bold;white-space:nowrap;';tray.appendChild(seasonNode);}seasonNode.textContent=season;tray.style.setProperty('height','57px','important');tray.style.setProperty('grid-template-rows','19px 14px 14px','important');}else{if(seasonNode)seasonNode.remove();tray.style.removeProperty('height');tray.style.removeProperty('grid-template-rows');}
+    if(guide){
+      if(!seasonNode){
+        seasonNode=document.createElement('div');seasonNode.className='rm-lighting-season';
+        seasonNode.style.cssText='grid-column:1/-1;grid-row:3;display:grid;gap:3px;font:10px/12px Arial,sans-serif;min-width:0;';
+        seasonNode.innerHTML='<div style="font-weight:bold;white-space:nowrap" data-decl></div><div style="position:relative;height:9px;border-radius:4px;background:linear-gradient(90deg,#7898b4,#e8e5d7 50%,#d1a13d);border:1px solid #6b7064"><i style="position:absolute;left:50%;top:-2px;height:13px;border-left:1px solid #657067"></i><i data-dot style="position:absolute;top:50%;width:9px;height:9px;transform:translate(-50%,-50%);background:#ffd05a;border:1px solid #42381f;border-radius:50%"></i></div><div style="display:flex;justify-content:space-between"><span>23.44° S</span><span>0°</span><span>23.44° N</span></div><div style="white-space:nowrap" data-event></div><div style="white-space:nowrap"><span style="color:#936400;font-weight:bold">—</span> Sun latitude</div><div style="white-space:nowrap"><span style="color:#936400;font-weight:bold">┄</span> Polar day <span style="color:#007aa8;font-weight:bold">┄</span> Polar night</div>';
+        tray.appendChild(seasonNode);
+      }
+      var dec=guide.declination,abs=Math.abs(dec);
+      seasonNode.querySelector('[data-decl]').textContent='Sun: '+abs.toFixed(2)+'° '+(abs<.005?'':dec>0?'N':'S');
+      seasonNode.querySelector('[data-dot]').style.left=(Math.max(0,Math.min(1,(dec/guide.tilt+1)/2))*100)+'%';
+      seasonNode.querySelector('[data-event]').textContent=season||'Polar limit: '+guide.polarLimit.toFixed(2)+'°';
+      tray.style.setProperty('height','132px','important');
+      tray.style.setProperty('grid-template-rows','19px 14px auto','important');
+    }else{
+      if(seasonNode)seasonNode.remove();
+      tray.style.removeProperty('height');tray.style.removeProperty('grid-template-rows');
+    }
   }
   function sourceRotationTray(input) {
     var row = input && input.closest('.rm-rotation-row,.rm-planet-rotation');
