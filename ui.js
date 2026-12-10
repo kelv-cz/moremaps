@@ -277,6 +277,22 @@ function rmNavigationPolygonAnchor(layer){
       history.replaceState(null, "", location.pathname + (a ? "?" + a : "") + n);
     } catch (e) {}
   }
+  // A lightbox owns an exact detail identity, not a relative position in another list.
+  function lbDetailPanel(item, earth, space) {
+    function norm(v){return String(v==null?"":v).toLowerCase().trim();}
+    function earthId(v){return norm(v).replace(/^(country|eez)-/,"");}
+    if(!item||!item.id)return null;
+    var wraps=document.querySelectorAll("#map .pop-wrap[data-rm-id]");
+    for(var j=0;j<wraps.length;j++){
+      var w=wraps[j],id=w.getAttribute("data-rm-id"),panel=w.closest(".mm-popup,.rm-countries-globe-popup");
+      if(!panel||!panel.isConnected)continue;
+      if(earth ? earthId(id)!==earthId(item.id) : norm(id)!==norm(item.id))continue;
+      if(!earth&&space&&w.getAttribute("data-rm-space")!==space)continue;
+      var r=panel.getBoundingClientRect(),cs=getComputedStyle(panel);
+      if(r.width>0&&r.height>0&&r.right>0&&r.bottom>0&&r.left<innerWidth&&r.top<innerHeight&&cs.display!=="none"&&cs.visibility!=="hidden"&&Number(cs.opacity||1)>0)return panel;
+    }
+    return null;
+  }
   var t = null;
   function a(a) {
     try {
@@ -294,7 +310,7 @@ function rmNavigationPolygonAnchor(layer){
       i && i.__rmLbOnKey && (document.removeEventListener("keydown", i.__rmLbOnKey, !0), (i.__rmLbOnKey = null));
     } catch (e) {}
     if (n && window.__rmLbSelectedPolygon) { var selectedPolygon = window.__rmLbSelectedPolygon; window.__rmLbSelectedPolygon = null; setTimeout(function(){ try { if(window.rmSelectLayer) window.rmSelectLayer(selectedPolygon); } catch(e){} },0); }
-    if(n){n.__rmLbClosed=true;n.remove();}
+    if(n){if(n.__rmLbEnsureDetail)n.__rmLbEnsureDetail();n.__rmLbClosed=true;if(n.__rmLbWatch)clearInterval(n.__rmLbWatch);n.remove();}
     try {
       document && document.body && document.body.classList.remove("rm-lightbox-open");
     } catch (e) {}
@@ -334,9 +350,14 @@ function rmNavigationPolygonAnchor(layer){
       }
   }
   function n(e, n, i, o) {
+    // Several startup restorers may reach the same lightbox. Do not reset its cursor.
+    if(document.querySelector(".rm-lightbox")){window.__rmLbNavPending=null;return;}
     a(!0);
     var l = document.createElement("div");
     l.className = "rm-lightbox";
+    var lightboxRoot=l,initialMode=new URLSearchParams(location.search||"");
+    var lbMode=initialMode.has("lbf")?"lbf":initialMode.has("lbc")?"lbc":initialMode.has("lb")?"lb":"";
+    document.body.classList.add("rm-lightbox-open");
     var s = document.createElement("div");
     s.className = "lb-frame";
     try {
@@ -362,7 +383,7 @@ function rmNavigationPolygonAnchor(layer){
     } catch (e) {}
     try {
       !(function e(t) {
-        if(l.__rmLbClosed)return;
+        if(lightboxRoot.__rmLbClosed)return;
         null == t && (t = 40);
         var r = window.__rmLbNavPending;
         if (r && r.id) {
@@ -379,7 +400,7 @@ function rmNavigationPolygonAnchor(layer){
             o = String(r.id || "").trim(),
             l = !!a,
             c = "countries" === n,
-            __rmKeepPopup = !!r.keepPopup;
+            __rmKeepPopup = false;
           if (
             (l || c) &&
             (!l ||
@@ -989,13 +1010,14 @@ function rmNavigationPolygonAnchor(layer){
                     ? -1
                     : 0;
             try {
-              if (!keepPopup && !isCityLightboxItem) (function (e) {
+              if (!lbDetailPanel(t,c,a)) (function (e) {
                 try {
                   if (!(e = String(null == e ? "" : e).trim())) return;
                   if (c) {
                     try {
                       if (window.rmOpenEarthDetail && window.rmOpenEarthDetail(e)) return;
                       if (window.rmOpenEarthGlobeDetail && window.rmOpenEarthGlobeDetail(e)) return;
+                      if(isCityLightboxItem)return;
                     } catch (_eEarthLightboxSync) {}
                     try {
                       var t = p;
@@ -1193,11 +1215,33 @@ function rmNavigationPolygonAnchor(layer){
                 } catch (W) {}
               })(t && null != t.id ? t.id : "");
             } catch (e) {}
-            if (isCityLightboxItem && previousId && previousId !== targetId && cityDirection) {
+            if (isCityLightboxItem && !lbDetailPanel(t,c,a) && previousId && previousId !== targetId && cityDirection) {
               try {
                 if (window.rmCountriesPopupNav) window.rmCountriesPopupNav(previousId, cityDirection);
               } catch (_eCityLightboxNav) {}
             }
+            // The currently displayed item is the only one the repair loop may restore.
+            lightboxRoot.__rmLbEnsureDetail=function(){
+              if(lightboxRoot.__rmLbClosed)return;
+              var item=u[d];if(!item)return;
+              if(!lbDetailPanel(item,c,a)){
+                try {
+                  if(c){
+                    if(!(window.rmOpenEarthDetail&&window.rmOpenEarthDetail(item.id))&&window.rmOpenEarthGlobeDetail)window.rmOpenEarthGlobeDetail(item.id);
+                  }else if(window.rmOpenAstroDetail)window.rmOpenAstroDetail(a,item.id);
+                }catch(_err){}
+              }
+              if(lbMode){
+                var params=new URLSearchParams(location.search||"");
+                if(!params.has(lbMode)) {params.delete("lb");params.delete("lbf");params.delete("lbc");params.set(lbMode,"");history.replaceState(history.state,"",location.pathname+"?"+params.toString().replace(new RegExp("(^|&)"+lbMode+"=(?=&|$)"),"$1"+lbMode)+location.hash);}
+              }
+              return !!lbDetailPanel(item,c,a);
+            };
+            lightboxRoot.__rmLbEnsureDetail();
+            if(!lightboxRoot.__rmLbWatch)lightboxRoot.__rmLbWatch=setInterval(function(){
+              if(lightboxRoot.__rmLbClosed){clearInterval(lightboxRoot.__rmLbWatch);return;}
+              if(lightboxRoot.isConnected&&lightboxRoot.__rmLbEnsureDetail)lightboxRoot.__rmLbEnsureDetail();
+            },300);
             try {
               var r = s.querySelector(".lb-title");
               r && (r.textContent = String(t.title || ""));
@@ -1302,7 +1346,7 @@ function rmNavigationPolygonAnchor(layer){
         var params = new URLSearchParams(location.search || "");
         var mode = params.has("lb") ? "lb" : params.has("lbf") ? "lbf" : params.has("lbc") ? "lbc" : "";
         if (document.querySelector(".rm-lightbox")) return stop();
-        if (!mode) return;
+        if (!mode) return stop();
         var selector = mode === "lb" ? ".rm-pop .rm-pop-photo" : mode === "lbf" ? ".rm-pop .rm-pop-flag" : ".rm-pop .rm-pop-coat";
         var photo = document.querySelector(selector);
         if (!photo && mode === "lb" && isEarthPopup) {
@@ -1315,13 +1359,19 @@ function rmNavigationPolygonAnchor(layer){
           if (fallbackSelector) photo = document.querySelector(fallbackSelector);
         }
         if (!photo) return;
+        var detail=photo.closest(".pop-wrap"),routeParts=location.pathname.split("/").filter(Boolean),routeSlug=routeParts[1];
+        if(!detail||!routeSlug)return;
+        var detailId=detail.getAttribute("data-rm-id"),detailTitle=detail.querySelector(".pop-title");
+        function slug(v){return String(v||"").normalize("NFKD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"");}
+        var actual=[slug(detailId),slug(detailTitle&&detailTitle.textContent),window.rmSlugForFeature&&window.rmSlugForFeature(routeParts[0],{id:detailId,name:detailTitle&&detailTitle.textContent})];
+        if(actual.indexOf(slug(decodeURIComponent(routeSlug)))===-1)return;
         var src = String(photo.getAttribute("data-rm-full") || photo.getAttribute("src") || "").trim();
         if (!src || typeof window.openLightbox !== "function") return;
         var imageKind = String(photo.getAttribute("data-rm-kind") || "img").trim().toLowerCase();
         var popup = photo.closest(".rm-pop");
         var heading = popup && popup.querySelector("h1,h2,h3,h4,.rm-pop-title,.pop-title");
         var title = String((heading && heading.textContent) || "").trim();
-        var content = photo.closest(".leaflet-popup-content");
+        var content = photo.closest(".pop-wrap");
         var description = content && content.querySelector(".pop-desc,.rm-pop-desc");
         var wrap = photo.closest(".pop-wrap");
         var id = wrap && wrap.getAttribute("data-rm-id");
@@ -1349,10 +1399,11 @@ function rmNavigationPolygonAnchor(layer){
         stop();
       } catch (_eRestoreEarthLb) {}
     }
+    window.rmRestoreLightboxFromPopup=restore;
     observer = new MutationObserver(restore);
     observer.observe(document.documentElement, { childList: true, subtree: true });
     interval = setInterval(restore, 80);
-    timeout = setTimeout(stop, 8000);
+    timeout = setTimeout(stop, 75000);
     restore();
   })();
   document.addEventListener(
