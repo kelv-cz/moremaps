@@ -1169,12 +1169,23 @@
       bs && bs.classList.toggle("is-active", on);
     } catch (e) {}
   }
+  // Only the current projection request may attach a scene after async loading.
+  var rmEnterEpoch = 0, rmEnterUntil = 0;
+  function rmCancel3DEnter() {
+    rmEnterEpoch++;
+    rmEnterUntil = 0;
+  }
   function enter3D() {
     try {
-      if (is3DActive()) return;
+      if (is3DActive() || rmEnterUntil > Date.now()) return;
+      var epoch = ++rmEnterEpoch;
+      rmEnterUntil = Date.now() + 20000;
       var boot = function () {
         try {
+          if (epoch !== rmEnterEpoch) return;
+          if (is3DActive() || !lgGroupOnMap() || Date.now() >= rmEnterUntil) { rmCancel3DEnter(); return; }
           if ("undefined" == typeof THREE) return;
+          rmEnterUntil = 0;
           if (!window.layer_localgroup_3d) window.layer_localgroup_3d = new LocalGroup3D();
           if(window.rmIndependentSpaceViews)window.rmIndependentSpaceViews.enter('local-group',BOOT);
           window.map.addLayer(window.layer_localgroup_3d);
@@ -1194,6 +1205,7 @@
     } catch (e) {}
   }
   function exit3D(skipUrl) {
+    rmCancel3DEnter();
     try {
       BOOT && (BOOT.v = null);
       if (window.layer_localgroup_3d && window.map && window.map.hasLayer(window.layer_localgroup_3d))
@@ -1267,7 +1279,11 @@
   }
   function syncControl() {
     try {
-      if (!lgGroupOnMap() && is3DActive()) exit3D();
+      if (!lgGroupOnMap()) {
+        rmCancel3DEnter();
+        // Leaving this map must not rewrite the next map's projection URL.
+        if (is3DActive()) exit3D(true);
+      }
       dockPill();
       setBtns();
     } catch (e) {}
