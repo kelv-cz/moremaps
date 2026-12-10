@@ -688,10 +688,10 @@
       v.project(this._camera);
       var cx = (0.5 * v.x + 0.5) * w,
         cy = (0.5 * -v.y + 0.5) * hgt;
-      if (v.z < -1 || v.z > 1 || cx < -90 || cx > w + 90 || cy < -60 || cy > hgt + 60) el.style.display = "none";
+      if (v.z < -1 || v.z > 1 || cx < -90 || cx > w + 90 || cy < -60 || cy > hgt + 60) {if(el.style.display!=="none")el.style.display="none";}
       else {
-        el.style.display = "";
-        el.style.transform = "translate(" + Math.round(cx) + "px," + Math.round(cy) + "px) translate(-50%,-50%)";
+        if(el.style.display!=="")el.style.display="";
+        var transform="translate(" + Math.round(cx) + "px," + Math.round(cy) + "px) translate(-50%,-50%)";if(el.style.transform!==transform)el.style.transform=transform;
         if (fade && !this._flat) {
           var t = (dCam - (this._dist - 30)) / 60,
             af = this._activeFeature,
@@ -699,7 +699,7 @@
             ap = af && af.properties ? af.properties : null,
             ep = ef && ef.properties ? ef.properties : null,
             selected = !!(af && ef && (af === ef || (ap && ep && ap.id != null && String(ap.id) === String(ep.id))));
-          el.style.opacity = selected ? "1" : String(Math.max(0.4, Math.min(1, 1.05 - 0.65 * Math.max(0, Math.min(1, t)))));
+          var opacity=selected ? "1" : String(Math.max(0.4, Math.min(1, 1.05 - 0.65 * Math.max(0, Math.min(1, t)))));if(el.style.opacity!==opacity)el.style.opacity=opacity;
         }
       }
     },
@@ -905,7 +905,7 @@
           this._volumeCameraObject.copy(this._camera.position).applyMatrix4(this._volumeInverse);
         }
         var sc = Math.max(0.6, this._dist / 55);
-        if (this._starSprites)
+        if (this._starSprites && (!window.rmAstroScaleChanged || window.rmAstroScaleChanged(this,'universe',this._starSprites)))
           for (var i = 0; i < this._starSprites.length; i++) this._starSprites[i].scale.set(1.5 * sc, 1.5 * sc, 1);
         window.rmDistanceGrid.update(this,false);
         this._renderer.render(this._scene, this._camera);
