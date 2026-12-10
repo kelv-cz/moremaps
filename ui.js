@@ -5015,7 +5015,35 @@ function rmUiMutationAffects(records, selector) {
 (function(){var icon=null;function clear(){if(icon)icon.classList.remove('rm-laniakea-active-cluster');icon=null;}function sync(event){clear();var identity=window.RMRouteIdentity&&window.RMRouteIdentity.resolve(location.href);if(!/^\/laniakea(?:\/|$)/.test(location.pathname)||(identity&&identity.projection==='3d'))return;var p=event&&event.popup||map._popup,source=p&&p._source;icon=source&&source._icon;if(icon)icon.classList.add('rm-laniakea-active-cluster');}if(window.map){map.on('popupopen',sync);map.on('popupclose baselayerchange',clear);setTimeout(sync,0);}})();
 
 /* Every astronomical lightbox selects through the active map's actual detail. */
-window.rmOpenAstroDetail=function(space,id){
+// Popup arrows alone use this immediate camera move. Ordinary clicks, direct
+// URLs, lightboxes and the separate magnifier retain their existing behavior.
+window.rmCenterSpaceArrow=function(scene,feature,key){
+  if(!scene||!feature||!scene._container)return false;
+  if(scene._flat&&scene._flatCenter&&typeof scene._flatP3==='function'){
+    var p=scene._flatP3(feature);
+    if(!p||!Number.isFinite(Number(p[0]))||!Number.isFinite(Number(p[1])))return false;
+    scene._popupFitFlight=null;scene._solarFlight=null;
+    scene._flatCenter.set(Number(p[0]),0,-Number(p[1]));
+    scene._dirty=true;return true;
+  }
+  var props=feature.properties||{};
+  var p3=typeof scene._p3==='function'?scene._p3(key==='localgroup'||key==='laniakea'?props:feature):props.p3;
+  if(!p3||p3.length<3||!Array.from(p3).slice(0,3).every(function(n){return Number.isFinite(Number(n));}))return false;
+  var x=Number(p3[0]),y=Number(p3[2]),z=-Number(p3[1]),len=Math.hypot(x,y,z);
+  if(len>1e-8){
+    scene._rotY=-Math.atan2(x,z);
+    scene._rotX=Math.max(-1.45,Math.min(1.45,Math.atan2(y,Math.hypot(x,z))));
+  }
+  // At close zoom a more distant target could otherwise lie behind the
+  // camera. Back away only as much as necessary to keep it in front.
+  var near=Number(scene._camera&&scene._camera.near)||.01;
+  if(Number.isFinite(scene._dist))scene._dist=Math.max(scene._dist,len+Math.max(near*2,len*.04,.01));
+  if(scene._camera&&scene._camera.view&&scene._camera.view.enabled)scene._camera.clearViewOffset();
+  if(scene._group){scene._group.rotation.x=scene._rotX;scene._group.rotation.y=scene._rotY;scene._group.updateMatrixWorld(true);}
+  scene.__rmAstroRenderState=null;scene.__rm3dRenderState=null;
+  return true;
+};
+window.rmOpenAstroDetail=function(space,id,centerForNavigation){
  if(space==='solar'){
   var solarScene=window.layer_solar_3d,solarMap=window.map,requested=String(id||'').trim().replace(/^(?:solar|balls)-/,''),solarBody=null;
   if(!solarScene||!solarMap||!solarMap.hasLayer(solarScene))return false;
@@ -5026,6 +5054,14 @@ window.rmOpenAstroDetail=function(space,id){
    if(solarSlug(candidateId)===requestedSlug||solarSlug(candidateName)===requestedSlug){solarBody=candidate;break;}
   }
   if(!solarBody)return false;
+  if(centerForNavigation){
+   if(solarScene._solarRotation)solarScene._solarFollow=true;
+   if(solarScene._camera?.view?.enabled)solarScene._camera.clearViewOffset();
+   var radius=Number(solarBody.__mesh?.cur)||0;
+   var fov=Number(solarScene._camera?.fov)||45;
+   solarScene._dist=Math.max(solarScene._dist,radius*(1+1/(.65*Math.tan(fov*Math.PI/360))));
+   solarScene.__rmAstroRenderState=null;solarScene.__rm3dRenderState=null;
+  }
   if(solarScene._setFocusBody)solarScene._setFocusBody(solarBody,false);
   if(solarScene._showFeaturePopup){solarScene._showFeaturePopup(solarBody,0,0);return true;}
   return false;
