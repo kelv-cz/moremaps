@@ -111,4 +111,5 @@ body:is(.earth,.countries,.eez,.flags,.coats) #map#map#map#map :is(
 ){
  color:#202b34!important;font-weight:400!important;
  -webkit-text-stroke:6px #ffff00!important;
+ filter:url(#rm-earth-active-label-casing)!important;
 }
