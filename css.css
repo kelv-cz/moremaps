@@ -5522,3 +5522,6 @@ body:is(.earth,.countries,.eez,.flags,.coats) #map#map#map#map#map#map#map#map :
  #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map > .rm-popup-docked:has(.rm-pop-unified>.rm-pop-col-media img:not(.rm-pop-flag):not(.rm-pop-coat)) .rm-pop-unified>.rm-pop-col-media{border-top:0!important;padding-top:0!important;margin-top:0!important;}
  #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map > .rm-popup-docked:has(.rm-pop-unified>.rm-pop-col-media img:not(.rm-pop-flag):not(.rm-pop-coat)) .rm-pop-unified>.rm-pop-col-media :is(.rm-pop-inline-image,a:has(>img)){border-top:0!important;padding-top:0!important;margin-top:0!important;}
 }
+
+/* Arrow taps are controls, not map pan or detail-sheet scrolling gestures. */
+#map .rm-pop-arrow[data-rm-dir],.rm-lightbox .rm-lb-arrow{touch-action:manipulation!important;pointer-events:auto!important;-webkit-tap-highlight-color:transparent;}
