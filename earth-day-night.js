@@ -43,7 +43,7 @@
  function animateSolarLighting(){
   solarLightingFrame=0;
   var T=window.THREE;if(document.hidden||!T||!hasVisibleNightMesh())return;
-  var simulated=earthLightingViewActive()&&nightIsEnabled()?playbackDate(performance.now()):null;
+  var simulated=earthLightingViewActive()&&nightIsEnabled()?(window.rmEarthWeather?.getDate()||playbackDate(performance.now())):null;
   var sun=solarDirection(simulated||new Date(),T);var auroraTime=performance.now()*0.001;
   entries.forEach(function(e){
    if(!e.g||!e.g._group||!e.mesh||!e.mesh.material)return;
@@ -62,10 +62,10 @@
  function stopDayPlayback(reset){var changed=dayPlayback.playing||!!dayPlayback.frozenDate;if(!changed)return;if(dayPlayback.frame)cancelAnimationFrame(dayPlayback.frame);dayPlayback.frame=0;dayPlayback.playing=false;dayPlayback.startDate=null;if(reset)dayPlayback.frozenDate=null;markEarthFlatDirty();announceDayPlayback();}
  function finishDayPlayback(){if(!dayPlayback.playing)return;dayPlayback.playing=false;dayPlayback.frame=0;dayPlayback.frozenDate=new Date(dayPlayback.endDate);dayPlayback.startDate=null;markEarthFlatDirty();announceDayPlayback();}
  function stepDayPlayback(now){if(!dayPlayback.playing)return;if(!earthPageActive()||!nightIsEnabled()){stopDayPlayback(true);return;}if(now-dayPlayback.startAt>=dayPlayback.durationMs){finishDayPlayback();return;}markEarthFlatDirty();dayPlayback.frame=requestAnimationFrame(stepDayPlayback);}
- function startPlayback(mode){if(!earthLightingViewActive()||!nightIsEnabled()||['day','rolling','current','next','interval'].indexOf(mode)<0)return false;stopDayPlayback(true);var now=new Date(),range=mode==='day'?[now,new Date(now.getTime()+dayMs)]:yearRange(mode,now);dayPlayback.mode=mode;dayPlayback.durationMs=mode==='day'?24000:yearDurationMs*(mode==='interval'?2:1);dayPlayback.startDate=range[0];dayPlayback.endDate=range[1];dayPlayback.startAt=performance.now();dayPlayback.frozenDate=null;dayPlayback.playing=true;dayPlayback.frame=requestAnimationFrame(stepDayPlayback);markEarthFlatDirty();announceDayPlayback();return true;}
+ function startPlayback(mode){if(!earthLightingViewActive()||!nightIsEnabled()||['day','rolling','current','next','interval'].indexOf(mode)<0)return false;window.rmEarthWeather?.close();stopDayPlayback(true);var now=new Date(),range=mode==='day'?[now,new Date(now.getTime()+dayMs)]:yearRange(mode,now);dayPlayback.mode=mode;dayPlayback.durationMs=mode==='day'?24000:yearDurationMs*(mode==='interval'?2:1);dayPlayback.startDate=range[0];dayPlayback.endDate=range[1];dayPlayback.startAt=performance.now();dayPlayback.frozenDate=null;dayPlayback.playing=true;dayPlayback.frame=requestAnimationFrame(stepDayPlayback);markEarthFlatDirty();announceDayPlayback();return true;}
  function setYearDuration(seconds){var n=Number(seconds);if(!Number.isFinite(n))return yearDurationMs/1000;var duration=Math.max(60,Math.min(3000,n))*1000;if(duration===yearDurationMs)return duration/1000;if(dayPlayback.playing&&yearMode()){var now=performance.now(),progress=Math.max(0,Math.min(1,(now-dayPlayback.startAt)/dayPlayback.durationMs));dayPlayback.durationMs=duration*(dayPlayback.mode==='interval'?2:1);dayPlayback.startAt=now-progress*dayPlayback.durationMs;}yearDurationMs=duration;return duration/1000;}
  function toggleDayPlayback(){if(dayPlayback.playing){stopDayPlayback(true);return false;}return startPlayback('day');}
- window.rmEarthSolarDirection=function(date,T){var simulated=earthFlatActive()&&nightIsEnabled()?playbackDate(performance.now()):null;return solarDirection(simulated||date||new Date(),T);};
+ window.rmEarthSolarDirection=function(date,T){var simulated=earthFlatActive()&&nightIsEnabled()?(window.rmEarthWeather?.getDate()||playbackDate(performance.now())):null;return solarDirection(simulated||date||new Date(),T);};
  window.rmEarthNightDayPlayback={isPlaying:function(){return dayPlayback.playing;},getDate:function(){if(!earthLightingViewActive()||!nightIsEnabled())return null;return playbackDisplayDate(performance.now());},toggle:toggleDayPlayback,start:startPlayback,getMode:function(){return dayPlayback.mode;},getYearDuration:function(){return yearDurationMs/1000;},setYearDuration:setYearDuration,getSeason:function(){return seasonLabel(playbackDate(performance.now()));},getGuides:seasonGuideData,stop:function(){stopDayPlayback(true);},durationSeconds:24};
  function createNightRow(parent){
   if(!parent)return null;
@@ -114,7 +114,7 @@
    e.group.remove(e.mesh);e.group.remove(e.baseMesh);e.g.__rmGlobeTilesDirty=true;e.mesh.geometry.dispose();e.mesh.material.dispose();e.baseMesh.material.dispose();return false;
   });
   if(!T){stopSolarLightingLoop();return;}
-  var simulated=earthLightingViewActive()&&enabled?playbackDate(performance.now()):null;
+  var simulated=earthLightingViewActive()&&enabled?(window.rmEarthWeather?.getDate()||playbackDate(performance.now())):null;
   var sun=solarDirection(simulated||new Date(),T);
   if(!dayTexture){dayTexture=new T.TextureLoader().load("/images/earth/basemaps/photo-4096.webp");dayTexture.wrapS=T.RepeatWrapping;dayTexture.minFilter=T.LinearFilter;dayTexture.magFilter=T.LinearFilter;}
   active.forEach(function(g){
@@ -135,7 +135,7 @@
   });
   if(hasVisibleNightMesh())scheduleSolarLightingLoop();else stopSolarLightingLoop();
  }
- map.on('layeradd layerremove baselayerchange rmroute',sync);window.addEventListener('rm-earth-globe-options',sync);
+ map.on('layeradd layerremove baselayerchange rmroute',sync);window.addEventListener('rm-earth-globe-options',sync);window.addEventListener('rm-earth-weather-time',function(){markEarthFlatDirty();globes().forEach(function(g){g.__rmGlobeTilesDirty=true;});sync();});
  var syncTimer=0;
  function stopSyncTimer(){if(syncTimer)clearInterval(syncTimer);syncTimer=0;}
  function startSyncTimer(){if(!document.hidden&&!syncTimer)syncTimer=setInterval(sync,1000);}
