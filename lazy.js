@@ -135,6 +135,12 @@ function rmEnsureBasemapData(a, r) {
     if(prev&&s.every(function(x,i){return x===prev[i];})&&now-layer.__rmAstroRenderAt<1000)return false;
     layer.__rmAstroRenderState=s;layer.__rmAstroRenderAt=now;return true;
   };
+  // Cache zoom-dependent work; scene/array identity protects asynchronous rebuilds.
+  window.rmAstroScaleChanged=function(layer,key,objects,extra){
+    var cache=layer.__rmAstroScaleCache||(layer.__rmAstroScaleCache=Object.create(null)),prev=cache[key],len=objects&&objects.length;
+    if(prev&&prev.group===layer._group&&prev.objects===objects&&prev.len===len&&prev.dist===layer._dist&&prev.extra===extra)return false;
+    cache[key]={group:layer._group,objects:objects,len:len,dist:layer._dist,extra:extra};return true;
+  };
   window.rmDisposeAstroObject=function(root){
     if(!root)return;
     var geometry=new Set(),materials=new Set(),textures=new Set();
@@ -151,9 +157,9 @@ function rmEnsureBasemapData(a, r) {
     window.rmDisposeAstroObject(layer._scene);
     var renderer=layer._renderer;
     if(renderer){renderer.dispose();if(renderer.forceContextLoss)renderer.forceContextLoss();}
-    layer.__rmAstroRenderState=null;layer.__rmAstroRenderAt=0;
+    layer.__rmAstroRenderState=null;layer.__rmAstroRenderAt=0;layer.__rmAstroScaleCache=null;
     layer._scene=layer._group=layer._renderer=layer._camera=null;
-    ['_starSprites','_featureSprites','_galaxySprites','_meshes','_bodies','_markers','_ringLabels','_measureLabels','_measurePts'].forEach(function(k){if(Array.isArray(layer[k]))layer[k]=[];});
+    ['_starModels','_starSprites','_featureSprites','_galaxySprites','_meshes','_bodies','_markers','_ringLabels','_measureLabels','_measurePts'].forEach(function(k){if(Array.isArray(layer[k]))layer[k]=[];});
     layer._volumeTexture=layer._volumeMaterial=layer._volumeCameraObject=layer._volumeInverse=null;
     layer._galaxyPointMaterial=layer._measureLine=layer._focusBody=null;
   };
