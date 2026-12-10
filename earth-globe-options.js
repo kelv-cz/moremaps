@@ -58,10 +58,25 @@
   var scale=Math.max(w*c/iw,h/ih),dw=iw*scale/c,dh=ih*scale;
   return {x:x0+(w-dw)/2,y:y0+(h-dh)/2,w:dw,h:dh};
  }
- function fillPath(ctx,feature,path,x0,y0,x1,y1,longitudeScale){var img=image(feature),w=x1-x0,h=y1-y0;if(!(w>0&&h>0))return false;
+ // Rasterize each unique SVG once per size tier instead of repainting its
+ // vector artwork for every island, polygon and camera frame.
+ var rasterSmall=new WeakMap(),rasterLarge=new Map(),paintStats={rasterizations:0,draws:0};
+ function bitmap(img,size){
+  var small=size===384,cache=small?rasterSmall:rasterLarge,key=img,old=cache.get(key);
+  if(old&&old.size>=size){if(!small){cache.delete(key);cache.set(key,old);}return old.canvas;}
+  var c=document.createElement('canvas'),scale=size/Math.max(img.naturalWidth,img.naturalHeight);
+  c.width=Math.max(1,Math.round(img.naturalWidth*scale));c.height=Math.max(1,Math.round(img.naturalHeight*scale));
+  var x=c.getContext('2d');x.drawImage(img,0,0,c.width,c.height);paintStats.rasterizations++;cache.set(key,{size:size,canvas:c});
+  if(!small)while(cache.size>12)cache.delete(cache.keys().next().value);
+  return c;
+ }
+ function fillPath(ctx,feature,path,x0,y0,x1,y1,longitudeScale,viewport){var img=image(feature),w=x1-x0,h=y1-y0;if(!(w>0&&h>0))return false;
   ctx.save();ctx.clip(path,'evenodd');ctx.globalAlpha=1;
-  if(img){var r=coverRect(x0,y0,x1,y1,img.naturalWidth,img.naturalHeight,longitudeScale);if(r)ctx.drawImage(img,r.x,r.y,r.w,r.h);}
-  else{ctx.fillStyle='#b9b8ad';ctx.fillRect(x0,y0,w,h);}
+  if(img){var r=coverRect(x0,y0,x1,y1,img.naturalWidth,img.naturalHeight,longitudeScale);if(r){
+   var tr=ctx.getTransform(),px=Math.max(Math.abs(tr.a)*r.w,Math.abs(tr.d)*r.h),size=px<=384?384:px<=1024?1024:2048;
+   var bmp=bitmap(img,size),l=Math.max(r.x,viewport?viewport.left:r.x),t=Math.max(r.y,viewport?viewport.top:r.y),right=Math.min(r.x+r.w,viewport?viewport.right:r.x+r.w),bottom=Math.min(r.y+r.h,viewport?viewport.bottom:r.y+r.h);
+   if(right>l&&bottom>t){ctx.drawImage(bmp,(l-r.x)/r.w*bmp.width,(t-r.y)/r.h*bmp.height,(right-l)/r.w*bmp.width,(bottom-t)/r.h*bmp.height,l,t,right-l,bottom-t);paintStats.draws++;}
+  }}else{ctx.fillStyle='#b9b8ad';ctx.fillRect(x0,y0,w,h);}
   ctx.restore();return !!img;
  }
  function makeAtlas(width){
@@ -131,7 +146,7 @@
   entries.forEach((e,g)=>{if(!globes.includes(g))drop(g,e);});globes.forEach(syncGlobe);
  }
  function schedule(){if(!frame)frame=requestAnimationFrame(sync);}
- window.rmEarthFlagFill={active:active,ready:viewReady,revision:()=>revision,image:image,flagFeature:flagFeature,countryFeature:countryFeature,coverRect:coverRect,fillPath:fillPath,syncGlobe:syncGlobe,stats:()=>({ready:viewReady(),assetsReady:ready,loaded:Array.from(records.values()).filter(Boolean).length,missing:Array.from(records.values()).filter(x=>!x).length,atlasWidth:atlasWidth})};
+ window.rmEarthFlagFill={active:active,ready:viewReady,revision:()=>revision,image:image,flagFeature:flagFeature,countryFeature:countryFeature,coverRect:coverRect,fillPath:fillPath,syncGlobe:syncGlobe,stats:()=>({ready:viewReady(),assetsReady:ready,loaded:Array.from(records.values()).filter(Boolean).length,missing:Array.from(records.values()).filter(x=>!x).length,atlasWidth:atlasWidth,rasterizations:paintStats.rasterizations,draws:paintStats.draws})};
  window.addEventListener('popstate',schedule);window.addEventListener('rm-earth-globe-options',schedule);document.addEventListener('change',schedule);window.addEventListener('resize',schedule);setInterval(schedule,500);schedule();
 })();
 
