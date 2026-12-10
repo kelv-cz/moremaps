@@ -105,6 +105,7 @@ body:is(.earth,.countries,.eez,.flags,.coats) #map#map#map#map :is(
 /* Country selection changes only the text outline, matching the polygon. */
 body:is(.earth,.countries,.eez,.flags,.coats) #map#map#map#map :is(
  .rm-countries-base-label.rm-earth-selected-label,
+ .rm-eez-base-label.rm-earth-selected-label,
  .rm-countries-globe-label.rm-earth-selected-label,
  .rm-country-label-clickable.rm-earth-selected-label
 ){
