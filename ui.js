@@ -4862,6 +4862,7 @@ function rmUiMutationAffects(records, selector) {
     queued = true;
     requestAnimationFrame(sync);
   }
+  window.rmSyncWideDetailNow=sync;
   map.on("popupopen", sync);
   map.on("resize", schedule);
   new MutationObserver(function(records){if(rmUiMutationAffects(records,'.mm-popup,.rm-countries-globe-popup'))schedule();}).observe(root, { childList: true, subtree: true });
@@ -5129,6 +5130,7 @@ window.rmOpenAstroDetail=function(space,id){
   },{capture:true,passive:false});
   root.addEventListener('touchend',function(){swipe=null;},{capture:true,passive:true});
   root.addEventListener('touchcancel',function(){swipe=null;},{capture:true,passive:true});
+  window.rmSyncMobileDetailNow=apply;
   function schedule(){if(queued)return;queued=true;Promise.resolve().then(apply);}
   map.on('popupopen popupclose resize',schedule);new MutationObserver(function(records){if(rmUiMutationAffects(records,'.mm-popup,.rm-countries-globe-popup'))schedule();}).observe(root,{childList:true,subtree:true});window.addEventListener('resize',schedule);schedule();
 })();
@@ -5282,7 +5284,14 @@ window.rmOpenAstroDetail=function(space,id){
         }
         if(Number.isFinite(maxNavigationZoom)){zoom=Math.min(zoom,maxNavigationZoom);ppu=scene._ppu()*Math.pow(2,zoom-scene._flatZoom);}
         var usableCx = mobileArea ? mobileArea.cx : left + usableW / 2, usableCy = mobileArea ? mobileArea.cy : top + usableH / 2;
-        scene._fitFlatView((lonBounds[0] + lonBounds[1]) / 2 - (usableCx - cr.width / 2) / ppu, (minY + maxY) / 2 - (usableCy - cr.height / 2) / ppu, zoom);
+        var fitX=(lonBounds[0]+lonBounds[1])/2-(usableCx-cr.width/2)/ppu,fitY=(minY+maxY)/2-(usableCy-cr.height/2)/ppu;
+        if(Number.isFinite(maxNavigationZoom)){
+          // Arrow navigation is a single atomic camera change, not a flight
+          // from a temporary centroid to the final panel-aware center.
+          scene._popupFitFlight=null;scene._solarFlight=null;
+          scene._flatZoom=zoom;scene._flatCenter.set(fitX,0,fitY);
+          scene._dirty=true;scene._syncUrl();
+        }else scene._fitFlatView(fitX,fitY,zoom);
         return true;
       } catch (_eFlatFit) { return false; }
     }
@@ -5307,11 +5316,14 @@ window.rmOpenAstroDetail=function(space,id){
   window.rmFitEarthArrowPolygon = function(scene, feature, startingZoom) {
     if(!scene||!geometryOf(feature)||!scene._popup)return;
     var root=scene._popup;
-    requestAnimationFrame(function(){requestAnimationFrame(function(){
-      if(scene._popup!==root||!root.isConnected||!scene._container||!window.map||!map.hasLayer(scene))return;
-      if(scene._flatCenter)fitLeaflet(feature,root,scene,null,scene._earthKind==='eez'?'eez':'country',startingZoom);
-      else if(scene.zoomPolygonToFit)scene.zoomPolygonToFit(feature,startingZoom);
-    });});
+    if(!root.isConnected||!scene._container||!window.map||!map.hasLayer(scene))return;
+    // Finish docking and sheet geometry synchronously, before the next paint.
+    // The usual observers remain for ordinary popup/resize events.
+    if(window.rmSyncWideDetailNow)window.rmSyncWideDetailNow();
+    if(window.rmSyncMobileDetailNow)window.rmSyncMobileDetailNow();
+    if(scene._popup!==root||!root.isConnected)return;
+    if(scene._flatCenter)fitLeaflet(feature,root,scene,null,scene._earthKind==='eez'?'eez':'country',startingZoom);
+    else if(scene.zoomPolygonToFit)scene.zoomPolygonToFit(feature,startingZoom);
   };
   function fitFlatSpaceFeature(feature, root, scene) {
     if (!feature || !scene || !scene._container || !scene._flatCenter || typeof scene._flatP3 !== "function" || typeof scene._ppu !== "function") return false;
