@@ -2552,8 +2552,23 @@ function rmInit_countries_globe() {
             self._showPopup(hit.feature, ev.clientX, ev.clientY, selectedLon, selectedLat);
           } else self._closePopupAndUrl();
         };
-        // Match Earth 2D: country/EEZ selection happens on click, not hover.
-        this._container.style.cursor = "";
+        // Cursor feedback only; never change the selected or hover feature.
+        function resetCountryCursor() {
+          self._container.style.removeProperty("cursor");
+          self._renderer.domElement.style.removeProperty("cursor");
+        }
+        this._onCountryCursor = function (ev) {
+          if (ev.pointerType === "touch" || self._drag || isPopupEvent(ev) ||
+              window.rmMeasureTopIsOn?.() || window.rmCoordsTopIsOn?.()) {
+            resetCountryCursor(); return;
+          }
+          var hit = self._hitTest(ev);
+          var cursor = hit && hit.feature ? "pointer" : "";
+          self._container.style.cursor = cursor;
+          self._renderer.domElement.style.cursor = cursor;
+        };
+        this._onCountryCursorLeave = resetCountryCursor;
+        resetCountryCursor();
         this._tooltip.style.display = "none";
         this._container.addEventListener("pointerdown", this._onDown);
         window.addEventListener("pointermove", this._onMove);
@@ -2561,6 +2576,9 @@ function rmInit_countries_globe() {
         window.addEventListener("pointercancel", this._onUp);
         this._container.addEventListener("wheel", this._onWheel, { passive: false });
         this._container.addEventListener("click", this._onClick);
+        this._container.addEventListener("pointermove", this._onCountryCursor);
+        this._container.addEventListener("pointerleave", this._onCountryCursorLeave);
+        this._container.addEventListener("pointerdown", this._onCountryCursorLeave);
 
 
       },
@@ -2572,6 +2590,10 @@ function rmInit_countries_globe() {
         window.removeEventListener("pointercancel", this._onUp);
         this._container.removeEventListener("wheel", this._onWheel);
         this._container.removeEventListener("click", this._onClick);
+        this._container.removeEventListener("pointermove", this._onCountryCursor);
+        this._container.removeEventListener("pointerleave", this._onCountryCursorLeave);
+        this._container.removeEventListener("pointerdown", this._onCountryCursorLeave);
+        if(this._onCountryCursorLeave)this._onCountryCursorLeave();
 
 
       },
