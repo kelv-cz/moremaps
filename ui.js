@@ -5225,7 +5225,7 @@ window.rmOpenAstroDetail=function(space,id){
     var cy=top+h/2;
     return {left:12,top:top,right:12,bottom:cr.height-top-h,width:w,height:h,cx:cr.width/2,cy:cy};
   };
-  function fitLeaflet(feature, root, scene, popup, type) {
+  function fitLeaflet(feature, root, scene, popup, type, maxNavigationZoom) {
     var geometry = geometryOf(feature), point = pointOf(feature), points = geometry && pointsFor(geometry), map = window.map || popup && popup._source && popup._source._map;
     if (point) {
       var lon = Number(point.coordinates[0]), lat = Number(point.coordinates[1]);
@@ -5280,6 +5280,7 @@ window.rmOpenAstroDetail=function(space,id){
           zoom=Math.max(isFinite(scene._flatMinZoom)?scene._flatMinZoom:0,Math.min(isFinite(scene._flatMaxZoom)?scene._flatMaxZoom:20,zoom));
           ppu=scene._ppu()*Math.pow(2,zoom-scene._flatZoom);
         }
+        if(Number.isFinite(maxNavigationZoom)){zoom=Math.min(zoom,maxNavigationZoom);ppu=scene._ppu()*Math.pow(2,zoom-scene._flatZoom);}
         var usableCx = mobileArea ? mobileArea.cx : left + usableW / 2, usableCy = mobileArea ? mobileArea.cy : top + usableH / 2;
         scene._fitFlatView((lonBounds[0] + lonBounds[1]) / 2 - (usableCx - cr.width / 2) / ppu, (minY + maxY) / 2 - (usableCy - cr.height / 2) / ppu, zoom);
         return true;
@@ -5301,6 +5302,17 @@ window.rmOpenAstroDetail=function(space,id){
       return true;
     } catch (_eFit) { return false; }
   }
+  // Only Earth polygon arrow navigation calls this helper. The regular zoom
+  // button retains its previous zoom-in/zoom-out behavior.
+  window.rmFitEarthArrowPolygon = function(scene, feature, startingZoom) {
+    if(!scene||!geometryOf(feature)||!scene._popup)return;
+    var root=scene._popup;
+    requestAnimationFrame(function(){requestAnimationFrame(function(){
+      if(scene._popup!==root||!root.isConnected||!scene._container||!window.map||!map.hasLayer(scene))return;
+      if(scene._flatCenter)fitLeaflet(feature,root,scene,null,scene._earthKind==='eez'?'eez':'country',startingZoom);
+      else if(scene.zoomPolygonToFit)scene.zoomPolygonToFit(feature,startingZoom);
+    });});
+  };
   function fitFlatSpaceFeature(feature, root, scene) {
     if (!feature || !scene || !scene._container || !scene._flatCenter || typeof scene._flatP3 !== "function" || typeof scene._ppu !== "function") return false;
     var mobileToggle = root.classList.contains("rm-mobile-detail-sheet-expanded") && root.querySelector(".rm-mobile-sheet-toggle");
