@@ -327,7 +327,7 @@
  'use strict';
  var map=window.map;if(!map)return;
  var step=10800000,anchor=0,index=8,display=null,opened=false,playing=false,pending=false,serial=0,controller=null,timer=0,cache=new Map(),panel=null,status='',nextTask=null;
- var roots=['https://tds.scigw.unidata.ucar.edu/thredds/ncss/grid/grib/NCEP/GFS/Global_0p25deg/Best','https://thredds.aos.wisc.edu/thredds/ncss/grid/grib/NCEP/GFS/Global_0p25deg/Best'];
+ var roots=[{url:'https://tds.scigw.unidata.ucar.edu/thredds/ncss/grid/grib/NCEP/GFS/Global_0p25deg/Best',cloud:'Total_cloud_cover_entire_atmosphere_Mixed_intervals_Average'},{url:'https://thredds.aos.wisc.edu/thredds/ncss/grid/grib/NCEP/GFS/Global_0p25deg/Best',cloud:'Total_cloud_cover_entire_atmosphere'}];
  var names=['u-component_of_wind_height_above_ground','v-component_of_wind_height_above_ground','Total_cloud_cover_entire_atmosphere','Precipitation_rate_surface'];
  function earth(){return /^\/(earth|countries|eez|flags|coats)(\/|$)/.test(location.pathname.replace(/^\/cz(?=\/|$)/,''))||location.pathname==='/'||location.pathname==='/cz/';}
  function weatherOn(){var v=(new URLSearchParams(location.search).get('v')||'').split('-');return earth()&&['38','52','54'].some(function(id){return v.includes(id);});}
@@ -359,7 +359,7 @@
    var lat=file.read(file.find(file.dims[v.ids[v.ids.length-2]].name)).data,lon=file.read(file.find(file.dims[v.ids[v.ids.length-1]].name)).data;
    var tv=file.find(file.dims[v.ids[0]].name),t=file.read(tv),units=t.attrs.units||'',m=units.match(/^(seconds|minutes|hours|days) since (.+)$/i);if(!m||t.data.length!==1)throw Error('Missing GFS valid time');
    var originText=m[2].trim().replace(' ','T').replace(/ UTC$/,'Z');if(!/(Z|[+-]\d\d:?\d\d)$/i.test(originText))originText+='Z';var origin=Date.parse(originText);if(!Number.isFinite(origin))origin=Date.parse(m[2]);var factor={seconds:1000,minutes:60000,hours:3600000,days:86400000}[m[1].toLowerCase()];
-   if(!Number.isFinite(origin)||Math.abs(origin+t.data[0]*factor-time)>60000)throw Error('Requested GFS time not available');
+   var valid=origin+t.data[0]*factor;if(t.attrs.bounds){var ends=file.read(file.find(t.attrs.bounds)).data;if(ends.length===2)valid=origin+Math.max(ends[0],ends[1])*factor;}if(!Number.isFinite(valid)||Math.abs(valid-time)>60000)throw Error('Requested GFS time not available');
    if(name===names[0]||name===names[1]){var z=file.read(file.find(file.dims[v.ids[1]].name)).data;if(z.length!==1||Math.abs(z[0]-10)>.01)throw Error('Wind height mismatch');}
    var grid=new Float32Array(360*181),seen=new Uint8Array(360*181);
    for(var y=0;y<ny;y++)for(var x=0;x<nx;x++){var iy=Math.round(90-lat[y]),ix=((Math.round(lon[x])%360)+360)%360,k=iy*360+ix,value=a.data[y*nx+x];if(iy<0||iy>180||!Number.isFinite(value)||Math.abs(value)>1e6||seen[k])throw Error('Missing or invalid GFS cell');seen[k]=1;grid[k]=value;}
@@ -367,8 +367,8 @@
   });return out;
  }
  async function request(root,variables,time,wind,signal){
-  var q=new URLSearchParams({horizStride:'4',time:new Date(time).toISOString(),accept:'netcdf3'});
-  variables.forEach(v=>q.append('var',v));if(wind)q.set('vertCoord','10');
+  var q=new URLSearchParams({horizStride:'4',time:new Date(time).toISOString(),accept:'netCDF'});
+  q.set('var',variables.join(','));if(wind)q.set('vertCoord','10');
   var r=await fetch(root+'?'+q.toString(),{signal:signal,mode:'cors'});if(!r.ok)throw Error('GFS HTTP '+r.status);return extract(await r.arrayBuffer(),variables,time);
  }
  function sample(a,lon,lat){
@@ -394,32 +394,33 @@
   var last;
   for(var root of roots){
    if(signal.aborted)throw Error('Aborted');
+   var attempt=new AbortController(),abort=()=>attempt.abort();signal.addEventListener('abort',abort,{once:true});var limit=setTimeout(abort,18000);
    try{
-    var part=await Promise.all([request(root,names.slice(0,2),time,true,signal),request(root,names.slice(2),time,false,signal)]);
-    var frame=makeFrame(Object.assign({},part[0],part[1]),time);cache.set(time,frame);while(cache.size>12)cache.delete(cache.keys().next().value);return frame;
-   }catch(e){last=e;}
+    var part=await Promise.all([request(root.url,names.slice(0,2),time,true,attempt.signal),request(root.url,[names[3]],time,false,attempt.signal),request(root.url,[root.cloud],time,false,attempt.signal)]);
+    var grids=Object.assign({},part[0],part[1]);grids[names[2]]=part[2][root.cloud];var frame=makeFrame(grids,time);cache.set(time,frame);while(cache.size>12)cache.delete(cache.keys().next().value);return frame;
+   }catch(e){last=e;console.warn('Moremaps GFS:',root.url,new Date(time).toISOString(),e.message);}finally{clearTimeout(limit);signal.removeEventListener('abort',abort);attempt.abort();}
   }throw last||Error('GFS unavailable');
  }
  async function select(i){
   if(!opened)return;
   i=Math.max(0,Math.min(64,Math.round(i)));index=i;var time=anchor+(i-8)*step,id=++serial;
-  if(controller)controller.abort();controller=new AbortController();var activeController=controller,pendingTimeout=setTimeout(()=>activeController.abort(),25000);
+  if(controller)controller.abort();controller=new AbortController();var activeController=controller,pendingTimeout=setTimeout(()=>activeController.abort(),40000);
   pending=true;status='Loading GFS…';updateUI();
   try{var frame=await fetchFrame(time,activeController.signal);if(id!==serial||!opened)return;display=frame;pending=false;status='';notify();if(playing&&index<64){timer=setTimeout(()=>select(index+1),1100);}else if(playing)stopPlay();}
-  catch(e){if(id!==serial||!opened)return;pending=false;status='GFS frame unavailable';stopPlay();updateUI();}
+  catch(e){if(id!==serial||!opened)return;pending=false;status='Data unavailable';stopPlay();updateUI();}
   finally{clearTimeout(pendingTimeout);}
  }
- function open(){if(!earth())return;window.rmEarthNightDayPlayback?.stop();if(!opened){anchor=Math.floor(Date.now()/step)*step;index=8;opened=true;ensureUI();select(index);}else{updateUI();}}
+ function open(){if(!weatherOn())return;window.rmEarthNightDayPlayback?.stop();if(!opened){anchor=Math.floor(Date.now()/step)*step;index=8;opened=true;ensureUI();select(index);}else{updateUI();}}
  function play(){if(!opened)return;if(playing){stopPlay();return;}playing=true;updateUI();if(!pending)select(index>=64?0:index);}
  function ensureUI(){
   if(panel&&panel.isConnected)return;var root=map.getContainer?.()||document.getElementById('map');if(!root)return;
-  panel=document.createElement('div');panel.className='rm-weather-timeline';panel.style.cssText='position:absolute;left:50%;bottom:52px;transform:translateX(-50%);width:min(440px,calc(100% - 88px));z-index:1100;box-sizing:border-box;padding:8px 10px;background:#f4f1e8;color:#24322d;border:1px solid #0005;border-radius:6px;box-shadow:0 2px 8px #0005;font:12px/1.3 Arial,sans-serif;pointer-events:auto;';
-  panel.innerHTML='<div style="display:flex;align-items:center;gap:8px"><strong>GFS weather</strong><span data-date style="flex:1;text-align:right;font-variant-numeric:tabular-nums"></span><button type="button" data-close title="Return to live weather" style="border:0;background:transparent;cursor:pointer;font-size:17px">×</button></div><div style="display:flex;align-items:center;gap:6px;margin:6px 0 2px"><button type="button" data-prev title="Previous 3 hours">‹</button><button type="button" data-play title="Play forecast">▶</button><button type="button" data-next title="Next 3 hours">›</button><input data-slider type="range" min="0" max="64" step="1" value="8" aria-label="Weather forecast time" style="min-width:0;flex:1;accent-color:#527f50"><button type="button" data-now title="Current model time">Now</button></div><div style="display:flex;justify-content:space-between;font-size:10px"><span>−24h</span><span>+7 days</span></div><div data-status style="font-size:10px;min-height:13px;margin-top:3px"></div>';
-  root.appendChild(panel);panel.querySelectorAll('button').forEach(b=>{b.style.cursor='pointer';});
+  panel=document.createElement('div');panel.className='rm-weather-timeline';panel.style.cssText='position:absolute;width:156px;z-index:1002;box-sizing:border-box;padding:5px 7px;background:#f4f1e8;color:#202020;border:1px solid #99978c;border-radius:6px;box-shadow:0 2px 6px #0004;font:11px/1.3 Arial,sans-serif;pointer-events:auto;';
+  panel.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between"><strong>Weather</strong><button type="button" data-close title="Live weather" aria-label="Close weather timeline">×</button></div><div data-date style="font-weight:bold;font-variant-numeric:tabular-nums;margin:3px 0"></div><div style="display:flex;align-items:center;justify-content:space-between;gap:3px"><button type="button" data-prev title="Previous 3 hours">‹</button><button type="button" data-play title="Play forecast">▶</button><button type="button" data-next title="Next 3 hours">›</button><button type="button" data-now title="Current model time">Now</button></div><input data-slider type="range" min="0" max="64" step="1" value="8" aria-label="Weather forecast time" style="display:block;width:100%;margin:5px 0 0;accent-color:#527f50"><div style="display:flex;justify-content:space-between;font-size:10px"><span>−24h</span><span>+7d</span></div><div data-status style="font-size:10px;min-height:13px;margin-top:3px"></div>';
+  root.appendChild(panel);panel.querySelectorAll('button').forEach(b=>{b.style.cssText='cursor:pointer;border:1px solid #bbb8ae;border-radius:3px;background:#f4f1e8;color:#202020;height:22px;min-width:24px;padding:0 4px;font:12px Arial,sans-serif;';});
   var $=s=>panel.querySelector(s);$('[data-close]').onclick=close;$('[data-play]').onclick=play;$('[data-prev]').onclick=()=>{stopPlay();select(index-1);};$('[data-next]').onclick=()=>{stopPlay();select(index+1);};$('[data-now]').onclick=()=>{stopPlay();select(8);};$('[data-slider]').oninput=e=>{stopPlay();index=+e.target.value;updateUI();};$('[data-slider]').onchange=e=>select(+e.target.value);
   ['click','dblclick','pointerdown','pointerup','mousedown','touchstart','wheel','keydown'].forEach(t=>panel.addEventListener(t,e=>e.stopPropagation()));
  }
- function updateUI(){if(!panel)return;panel.hidden=!opened||!earth()||document.body.classList.contains('rm-ui-hidden');if(!opened)return;var $=s=>panel.querySelector(s);$('[data-slider]').value=String(index);$('[data-play]').textContent=playing?'Ⅱ':'▶';var requested=anchor+(index-8)*step,stamp=new Date(display?display.time:requested).toISOString().slice(0,16).replace('T',' ');$('[data-date]').textContent=stamp+' UTC';$('[data-status]').textContent=status?status+' · '+new Date(requested).toISOString().slice(5,16).replace('T',' '):'Model data · 3-hour steps';}
+ function updateUI(){if(!panel)return;var dock=document.querySelector('.rm-lighting-icon-group'),rect=dock?.getBoundingClientRect(),root=panel.parentNode?.getBoundingClientRect();panel.hidden=!opened||!weatherOn()||document.body.classList.contains('rm-ui-hidden')||!rect||!root||!rect.width||dock.hidden;if(panel.hidden)return;var x=rect.right-root.left+6;if(x+156>root.width-6)x=rect.left-root.left-162;panel.style.left=Math.max(6,x)+'px';panel.style.top=Math.max(6,Math.min(rect.top-root.top,root.height-panel.offsetHeight-8))+'px';var $=s=>panel.querySelector(s);$('[data-slider]').value=String(index);$('[data-play]').textContent=playing?'Ⅱ':'▶';var requested=anchor+(index-8)*step,stamp=new Date(display?display.time:requested).toISOString().slice(0,16).replace('T',' ');$('[data-date]').textContent=stamp+' UTC';$('[data-status]').textContent=status?status+' · '+new Date(requested).toISOString().slice(5,16).replace('T',' '):'Model data · 3-hour steps';}
  window.rmEarthWeather={available:weatherOn,open:open,close:close,isOpen:()=>opened,getFrame:()=>opened&&earth()?display:null,getDate:()=>opened&&earth()&&display?new Date(display.time):null};
- map.on('layeradd layerremove baselayerchange rmroute',()=>{if(opened&&!earth())close();else updateUI();});document.addEventListener('visibilitychange',()=>{if(document.hidden)stopPlay();});setInterval(()=>{if(opened){if(!earth())close();else updateUI();}},1000);
+ map.on('layeradd layerremove baselayerchange rmroute',()=>{if(opened&&!weatherOn())close();else updateUI();});document.addEventListener('visibilitychange',()=>{if(document.hidden)stopPlay();});setInterval(()=>{if(opened){if(!weatherOn())close();else updateUI();}},1000);
 })();
