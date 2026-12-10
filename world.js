@@ -3796,6 +3796,9 @@ function rmInit_countries_globe() {
               break;
             }
           }
+          if (!item && this._iconMode==="flags" && window.rmEarthFlagFill?.active() && feature.geometry?.type==="Point") {
+            item={properties:p,mode:"flags",id:String(p.s_flags||p.flag||p.code2||"").toLowerCase(),lon:Number(feature.geometry.coordinates[0]),lat:Number(feature.geometry.coordinates[1])};
+          }
           if (!item) return false;
           var slug = "";
           try {
