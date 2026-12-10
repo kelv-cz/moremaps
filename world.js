@@ -2681,8 +2681,10 @@ function rmInit_countries_globe() {
               return;
             }
           }
-          self._drag = { x: ev.clientX, y: ev.clientY, rx: self._rotX, ry: self._rotY };
+          if(ev.pointerType!=="touch"&&ev.button!==0)return;
+          self._drag = { x: ev.clientX, y: ev.clientY, rx: self._rotX, ry: self._rotY, pointerId:ev.pointerId };
           self._dragMoved = false;
+          try{self._container.setPointerCapture(ev.pointerId);}catch(_eCapture){}
           ev.preventDefault();
         };
         this._onMove = function (ev) {
@@ -2711,6 +2713,7 @@ function rmInit_countries_globe() {
           }
           self._rotY = self._drag.ry + (ev.clientX - self._drag.x) * 0.006;
           self._rotX = Math.max(-1.35, Math.min(1.35, self._drag.rx + (ev.clientY - self._drag.y) * 0.006));
+          self.__rmGlobeTilesDirty=true;
           self._syncUrl(false);
         };
         this._onUp = function (ev) {
@@ -2727,6 +2730,7 @@ function rmInit_countries_globe() {
             }
           }
           if (self._drag) self._syncUrl(true);
+          if(ev)try{if(self._container.hasPointerCapture(ev.pointerId))self._container.releasePointerCapture(ev.pointerId);}catch(_eRelease){}
           self._drag = null;
         };
         this._onWheel = function (ev) {
