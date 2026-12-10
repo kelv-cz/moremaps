@@ -63,8 +63,8 @@ window.rmUpdateEarthCountryDetail=function(g,z){
  'uniform float radius;uniform float centerOnly;uniform float opacity;uniform vec3 centerColor;',
  'varying vec2 edgePoint;varying float edgeLength;varying float edgeSide;varying vec3 vColor;',
  'void main(){float dx=max(max(-edgePoint.x,edgePoint.x-edgeLength),0.);float dist=length(vec2(dx,edgePoint.y));',
- ' float alpha=1.-smoothstep(max(0.,radius-.5),radius+.5,dist);',
- ' if(centerOnly<.5)alpha*=smoothstep(-.5,.5,edgePoint.y*edgeSide);',
+ ' float alpha=clamp(radius+.5-dist,0.,1.);',
+ ' if(centerOnly<.5)alpha*=clamp(edgePoint.y*edgeSide+.5,0.,1.);',
  ' if(alpha<=.001)discard;gl_FragColor=vec4(centerOnly>.5?centerColor:vColor,alpha*opacity);',
  '}'].join('\n');
  function lonDelta(a,b){return ((b-a+540)%360)-180;}
@@ -101,6 +101,58 @@ window.rmUpdateEarthCountryDetail=function(g,z){
   g.setAttribute('inward',new THREE.InstancedBufferAttribute(new Float32Array(ss),1));
   return g;
  }
+ // Triangulate the selected polygon (including holes) into a spherical stencil.
+ // Boundary subdivision matches the stroke geometry; interior triangles are
+ // further subdivided to follow the globe rather than cutting through it.
+ function polygonMask(features){
+  var pos=[];
+  function ringPoints(ring,anchor){
+   var pts=[],prev=anchor;
+   (ring||[]).forEach(function(p){
+    var x=prev+lonDelta(prev,Number(p[0])),y=Number(p[1]);
+    if(isFinite(x)&&isFinite(y)){pts.push(new THREE.Vector2(x,y));prev=x;}
+   });
+   if(pts.length>1&&Math.abs(lonDelta(pts[0].x,pts[pts.length-1].x))<1e-8&&Math.abs(pts[0].y-pts[pts.length-1].y)<1e-8)pts.pop();
+   var out=[];
+   for(var i=0;i<pts.length;i++){
+    var a=pts[i],b=pts[(i+1)%pts.length],dx=lonDelta(a.x,b.x),dy=b.y-a.y;
+    var steps=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dy))/.5));
+    for(var j=0;j<steps;j++)out.push(new THREE.Vector2(a.x+dx*j/steps,a.y+dy*j/steps));
+   }
+   return out;
+  }
+  function emit(a,b,c,depth){
+   var ab=a.distanceToSquared(b),bc=b.distanceToSquared(c),ca=c.distanceToSquared(a);
+   if(depth<18&&Math.max(ab,bc,ca)>9){
+    var m;
+    if(ab>=bc&&ab>=ca){m=a.clone().lerp(b,.5);emit(a,m,c,depth+1);emit(m,b,c,depth+1);}
+    else if(bc>=ca){m=b.clone().lerp(c,.5);emit(a,b,m,depth+1);emit(a,m,c,depth+1);}
+    else{m=c.clone().lerp(a,.5);emit(a,b,m,depth+1);emit(m,b,c,depth+1);}
+    return;
+   }
+   [a,b,c].forEach(function(p){var v=vector(p.x,p.y);pos.push(v[0],v[1],v[2]);});
+  }
+  features.forEach(function(f){
+   var geom=f.geometry||{},polys=geom.type==='Polygon'?[geom.coordinates]:geom.type==='MultiPolygon'?geom.coordinates:[];
+   polys.forEach(function(poly){
+    if(!poly?.[0]?.length)return;
+    var outer=ringPoints(poly[0],Number(poly[0][0][0]));
+    if(outer.length<3)return;
+    var anchor=outer.reduce(function(sum,p){return sum+p.x;},0)/outer.length;
+    var holes=poly.slice(1).map(function(r){return ringPoints(r,anchor);}).filter(function(r){return r.length>=3;});
+    var faces=THREE.ShapeUtils.triangulateShape(outer,holes),points=outer.concat.apply(outer.slice(),holes);
+    faces.forEach(function(face){emit(points[face[0]],points[face[1]],points[face[2]],0);});
+   });
+  });
+  var geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  var material=new THREE.ShaderMaterial({
+   vertexShader:'varying vec3 vPos;varying vec3 vCenter;void main(){vPos=(modelViewMatrix*vec4(position,1.)).xyz;vCenter=(modelViewMatrix*vec4(0.,0.,0.,1.)).xyz;gl_Position=projectionMatrix*vec4(vPos,1.);}',
+   fragmentShader:'varying vec3 vPos;varying vec3 vCenter;void main(){if(dot(vPos-vCenter,-vPos)<=0.)discard;gl_FragColor=vec4(0.);}',
+   colorWrite:false,depthTest:false,depthWrite:false,transparent:true,side:THREE.DoubleSide,
+   stencilWrite:true,stencilRef:1,stencilFunc:THREE.AlwaysStencilFunc,stencilZPass:THREE.ReplaceStencilOp
+  });
+  var obj=new THREE.Mesh(geo,material);obj.renderOrder=2.7;obj.frustumCulled=false;obj.raycast=function(){};return obj;
+ }
  function mesh(geo,radius,center,opacity,order,color){
   var m=new THREE.ShaderMaterial({vertexShader:vertex,fragmentShader:fragment,uniforms:{viewport:{value:new THREE.Vector2(1,1)},radius:{value:radius},centerOnly:{value:center?1:0},opacity:{value:opacity},centerColor:{value:new THREE.Color(color||'#808080')}},transparent:true,depthTest:false,depthWrite:false,side:THREE.DoubleSide});
   var obj=new THREE.Mesh(geo,m);obj.frustumCulled=false;obj.renderOrder=order;obj.raycast=function(){};return obj;
@@ -108,7 +160,18 @@ window.rmUpdateEarthCountryDetail=function(g,z){
  function release(group){if(!group)return;var seen=new Set();group.children.forEach(function(o){if(!seen.has(o.geometry)){seen.add(o.geometry);o.geometry.dispose();}o.material.dispose();});if(group.parent)group.parent.remove(group);}
  function make(data,eez,selected){
   var group=new THREE.Group(),g=geometry(data.features,selected?'#ffff00':null);
-  group.add(mesh(g,selected?5:4,false,selected?1:.8,selected?2.72:2.5));
+  // Match flat Canvas strokes: 8 CSS px normal / 10 active, clipped to
+  // the inside of the polygon, with a separate 1 CSS px grey center.
+  if(selected){
+   var mask=polygonMask(data.features);
+   group.add(mask);
+   var active=mesh(g,5,true,1,2.72,'#ffff00');
+   active.material.stencilWrite=true;
+   active.material.stencilRef=1;
+   active.material.stencilFunc=THREE.EqualStencilFunc;
+   active.material.stencilFail=active.material.stencilZFail=active.material.stencilZPass=THREE.KeepStencilOp;
+   group.add(active);
+  }else group.add(mesh(g,4,false,.8,2.5));
   // The grey center uses its own pass so shared borders are always crisp.
   group.add(mesh(g,.5,true,1,selected?2.73:2.6));
   if(eez&&window.json_countries?.features?.length){
@@ -133,8 +196,8 @@ window.rmUpdateEarthCountryDetail=function(g,z){
     release(state.selection);state.selection=null;state.selected=g._selectedFeature;
     if(state.selected){state.selection=make({features:[state.selected]},false,true);g._group.add(state.selection);}
    }
-   var w=g._container.clientWidth||1,h=g._container.clientHeight||1;
-   [state.group,state.selection].forEach(function(group){if(group){group.visible=true;group.children.forEach(function(o){o.material.uniforms.viewport.value.set(w,h);});}});
+   var rect=g._renderer.domElement.getBoundingClientRect(),w=rect.width||1,h=rect.height||1;
+   [state.group,state.selection].forEach(function(group){if(group){group.visible=true;group.children.forEach(function(o){if(o.material.uniforms.viewport)o.material.uniforms.viewport.value.set(w,h);});}});
    if(g.__countryDetail)g.__countryDetail.mesh.visible=false;
    if(g._countryLinesSphere)g._countryLinesSphere.visible=false;
    return true;
