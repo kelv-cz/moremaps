@@ -5368,7 +5368,7 @@ body:is(.earth,.countries,.eez,.flags,.coats) #map#map#map#map#map#map#map#map :
 body.earth #map .rm-earth-layer-choices .rm-flag-fill-row{align-items:center!important;gap:5px!important;}
 body.earth #map .rm-mobile-earth-drawer .rm-flag-fill-row{width:100%!important;max-width:none!important;}
 body.earth #map .rm-mobile-earth-drawer .rm-flag-fill-row .rm-countries-flags-row{flex:1 1 auto!important;min-width:0!important;max-width:none!important;box-shadow:none!important;}
-body.earth #map .rm-flag-fill-toggle{flex:0 0 auto!important;line-height:1.2!important;min-height:20px!important;}
+body.earth #map .rm-flag-fill-toggle{flex:0 0 auto!important;align-self:stretch!important;line-height:1.2!important;min-height:28px!important;font-size:13px!important;padding:5px 10px!important;box-sizing:border-box!important;}
 body.earth #map .rm-flag-fill-toggle:focus-visible{outline:2px solid #527f50;outline-offset:2px;}
 
 /* Filled flags have no overlaid flag pins. Do not hide popup images. */
