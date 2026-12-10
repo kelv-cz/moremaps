@@ -42,7 +42,7 @@ if(!tip||!r.width||!r.height)return;
 var t=tip.getBoundingClientRect();if(!t.width||!t.height)return;
 items.push({marker:marker,tip:tip,index:index,name:String(props.name||''),type:String(props.type||''),selected:marker.classList.contains('rm-space3d-selected'),x:r.left+r.width/2,y:r.top+r.height/2,mw:r.width,mh:r.height,tw:t.width,th:t.height,layoutToken:[marker.style.transform,r.width,r.height,t.width,t.height].join(':')});
 });
-var layoutKey=[this._flatZoom,this._flatCenter&&this._flatCenter.x,this._flatCenter&&this._flatCenter.z,w,h,this._flatFilterRevision||0,window['rm'+cap+'IconMode']||'',items.map(function(item){return item.index+':'+item.layoutToken;}).join(';')].join('|');
+var layoutKey=[this._flatZoom,this._flatCenter&&this._flatCenter.x,this._flatCenter&&this._flatCenter.z,w,h,this._flatFilterRevision||0,window['rm'+cap+'IconMode']||'',items.map(function(item){return item.index+':'+item.selected+':'+item.layoutToken;}).join(';')].join('|');
 if(scene.__rmPlanetLabelLayoutViewKey===layoutKey)return;
 items.sort(function(a,b){if(a.selected!==b.selected)return a.selected?-1:1;var ap=/^(Rover|Crewed Lander)$/.test(a.type),bp=/^(Rover|Crewed Lander)$/.test(b.type);if(ap!==bp)return ap?-1:1;var d=Math.hypot(a.x-w/2,a.y-h/2)-Math.hypot(b.x-w/2,b.y-h/2);return d||a.index-b.index;});
 items.forEach(function(item){
@@ -56,7 +56,7 @@ var tip=item.tip,marker=item.marker,gap=10,positions=[
 [item.x+item.mw/2+gap,item.y+item.mh/2+gap],
 [item.x-item.mw/2-gap-item.tw,item.y+item.mh/2+gap]
 ],chosen=null,limit=small?(kind==='moon'?9:11):40;
-if(marker.matches(':hover,:focus-visible')){tip.style.setProperty('visibility','visible','important');delete tip.dataset.rmLabelSuppressed;return;}
+if(!item.selected&&marker.matches(':hover,:focus-visible')){tip.style.setProperty('visibility','visible','important');delete tip.dataset.rmLabelSuppressed;return;}
 if(item.selected)limit=40;
 if(occupied.length<limit)for(var i=0;i<positions.length;i++){
 var x=positions[i][0],y=positions[i][1],box={left:x,right:x+item.tw,top:y,bottom:y+item.th};
@@ -65,6 +65,7 @@ if(occupied.some(function(other){return box.left<other.right+5&&box.right>other.
 chosen={x:x,y:y,box:box};break;
 }
 if(!marker.__rmPlanetLabelDeclutterBound){marker.__rmPlanetLabelDeclutterBound=true;marker.addEventListener('pointerenter',function(){var label=this.querySelector('.rm-stars3d-tip');if(label&&label.dataset.rmLabelSuppressed)label.style.setProperty('visibility','visible','important');});marker.addEventListener('pointerleave',function(){var label=this.querySelector('.rm-stars3d-tip');if(label&&label.dataset.rmLabelSuppressed)label.style.setProperty('visibility','hidden','important');scene._dirty=true;});}
+if(!chosen&&item.selected){var x=Math.max(safe.left,Math.min(safe.right-item.tw,item.x-item.tw/2)),y=Math.max(safe.top,Math.min(safe.bottom-item.th,item.y-item.mh/2-gap-item.th));chosen={x:x,y:y,box:{left:x,right:x+item.tw,top:y,bottom:y+item.th}};}
 if(!chosen){tip.style.setProperty('visibility','hidden','important');tip.dataset.rmLabelSuppressed='1';return;}
 tip.style.setProperty('visibility','visible','important');delete tip.dataset.rmLabelSuppressed;
 tip.style.setProperty('left',(chosen.x-(item.x-item.mw/2))+'px','important');tip.style.setProperty('top',(chosen.y-(item.y-item.mh/2))+'px','important');
@@ -78,5 +79,5 @@ onRemove:function(){if(this._tiles)this._tiles.forEach(function(t){if(t.image){t
 updateScale:function(){var control=window.__rmScaleControl;if(!control?._mLine)return;var width=Math.min(control.options.maxWidth||195,this._container.clientWidth-24),meters=width/this._ppu()*(2*Math.PI*R*1000/360),power=10**Math.floor(Math.log10(meters)),ratio=meters/power,value=(ratio>=5?5:ratio>=3?3:ratio>=2?2:ratio>=1?1:.5)*power;control._mLine.style.width=width*value/meters+'px';control._mLine.textContent=value>=1000?value/1000+' km':value+' m';control._mLine.title=document.documentElement.lang==='cs'?'Měřítko na rovníku '+(kind==='moon'?'Měsíce':'Marsu'):'Equatorial scale on '+cap;}
 });
 window.rmPlanetFlatFiltersChanged=function(kind){var scene=window['layer_'+kind+'_2d'];if(!scene||!scene._container)return false;scene._flatFilterRevision=(scene._flatFilterRevision||0)+1;scene._dirty=true;return true;};
-var css=document.createElement('style');css.textContent='.rm-planet-flat-scene canvas{filter:none!important;}.rm-planet-flat-scene .rm-planet-flat-marker{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;pointer-events:auto!important;}.rm-planet-flat-scene .rm-planet-flat-marker .rm-stars3d-tip{bottom:calc(100% + 6px)!important;pointer-events:auto!important;line-height:15px!important;font-size:12px!important;}.rm-planet-flat-scene .rm-planet-flat-symbol{display:block;pointer-events:none;}.rm-planet-flat-scene .rm-space3d-selected .rm-planet-flat-symbol{filter:drop-shadow(0 0 3px yellow) drop-shadow(0 0 2px yellow);}.rm-planet-flat-scene .rm-stars3d-marker::after{display:none!important;}';document.head.appendChild(css);
+var css=document.createElement('style');css.textContent='.rm-planet-flat-scene canvas{filter:none!important;}.rm-planet-flat-scene .rm-planet-flat-marker{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;pointer-events:auto!important;}.rm-planet-flat-scene .rm-planet-flat-marker .rm-stars3d-tip{bottom:calc(100% + 6px)!important;pointer-events:auto!important;line-height:15px!important;font-size:12px!important;}.rm-planet-flat-scene .rm-planet-flat-symbol{display:block;pointer-events:none;}.rm-planet-flat-scene .rm-stars3d-marker::after{display:none!important;}';document.head.appendChild(css);
 };})();
