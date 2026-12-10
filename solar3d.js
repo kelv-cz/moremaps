@@ -600,7 +600,7 @@
           b.__rmBody = bdy;
           var self = this;
           b.addEventListener("pointerdown", function (ev) {
-            ev.stopPropagation();
+            ev.stopPropagation();try{this.setPointerCapture(ev.pointerId);}catch(e){}
           });
           b.addEventListener("click", function (ev) {
             try {
@@ -752,6 +752,7 @@
             return;
           }
         }
+        self._solarPressBody=self._bodyFromEvent(ev);
         self._drag = { x: ev.clientX, y: ev.clientY, rx: self._rotX, ry: self._rotY };
         self._dragMoved = false;
         ev.preventDefault();
@@ -787,7 +788,9 @@
         }
         if (self._drag || self._pinch) self._syncUrl(true);
         self._drag = null;
-        if (emptyMapClick && self._popup) self._closePopupToBase();
+        var picked=self._solarPressBody;self._solarPressBody=null;
+        if(emptyMapClick&&picked){self._setFocusBody(picked,true);self._showFeaturePopup(picked,0,0);}
+        else if(emptyMapClick){self._focusBody=null;if(self._popup)self._closePopupToBase();}
       };
       this._onWheel = function (ev) {
         if (!self._container || !self._container.contains(ev.target) || !ev.deltaY) return;
@@ -930,6 +933,7 @@
     _closePopupToBase: function () {
       if (!this._popup) return;
       this._closePopup();
+      this._focusBody=null;
         if (window.rmSetSpaceLayerTitle) window.rmSetSpaceLayerTitle("solar");
       try {
         var sp = new URLSearchParams(location.search || ""),
