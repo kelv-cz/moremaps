@@ -5,7 +5,7 @@ for(const globe of [false,true])for(const narrow of [false,true]){
   test.setTimeout(240000);
   await page.setViewportSize(narrow?{width:390,height:844}:{width:1440,height:900});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
-  await expect.poll(async()=>{try{return (await (await page.request.get(base+'/earth',{headers:{'Cache-Control':'no-cache'}})).text()).includes('20261210-flag-fill-1')}catch{return false}},{timeout:120000}).toBe(true);
+  await expect.poll(async()=>{try{return (await (await page.request.get(base+'/earth',{headers:{'Cache-Control':'no-cache'}})).text()).includes('20261210-flag-fill-pick-2')}catch{return false}},{timeout:120000}).toBe(true);
   await page.goto(base+'/earth?lat=48&lng=12&z=4&v='+(globe?'1-':'')+'33-5',{waitUntil:'domcontentloaded'});
   const fill=page.locator('.rm-flag-fill-toggle');
   if(narrow){const layers=page.getByRole('button',{name:'Map layers',exact:true});await expect(layers).toBeVisible({timeout:30000});await layers.click();}
@@ -21,6 +21,17 @@ for(const globe of [false,true])for(const narrow of [false,true]){
    const g=window.layer_earth_2d;return g?._earthVectorFrame?.includes(true)&&!!window.rmEarthFlagFill?.active()&&g._vectorTexture?.version>0;
   },globe);
   await expect.poll(rendered,{timeout:20000}).toBeTruthy();
+  await expect.poll(()=>page.evaluate(globe=>{
+    const g=globe?window.layer_countries_globe:window.layer_earth_2d;
+    return globe?(g?._iconLabels||[]).filter(i=>i.el.getClientRects().length>0).length:(g?._markers||[]).length;
+  },globe)).toBe(0);
+  // Hit the interior of a country, not its former flag marker.
+  const hit=await page.evaluate(globe=>{
+    const g=globe?window.layer_countries_globe:window.layer_earth_2d;
+    if(!globe){const lat=48.2,lon=16.37,z=-Math.log(Math.tan(Math.PI/4+lat*Math.PI/360))*180/Math.PI;const f=g._pickEarth({x:lon,z});return f?.properties?.name||null;}
+    const v=g._labelVector(16.37,48.2).applyMatrix4(g._group.matrixWorld).project(g._camera),r=g._renderer.domElement.getBoundingClientRect();const hit=g._hitTest({clientX:r.left+(v.x+1)*r.width/2,clientY:r.top+(1-v.y)*r.height/2});return hit?.feature?.properties?.name||null;
+  },globe);
+  expect(hit).toMatch(/Austria/i);
   await info.attach('flags',{body:await page.screenshot(),contentType:'image/png'});
   const stable=await page.evaluate(()=>window.rmEarthFlagFill.revision());await page.waitForTimeout(1200);expect(await page.evaluate(()=>window.rmEarthFlagFill.revision())).toBe(stable);
   await fill.click();await expect(fill).toHaveAttribute('aria-pressed','false');
