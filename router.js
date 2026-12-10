@@ -1363,7 +1363,7 @@
       var __rmRestorePath = location.pathname;
       var __rmRestoreStarted = false;
       var __rmRestoreGuard={generation:applyGeneration,path:__rmRestorePath,deadline:__rmRestoreDeadline,cancelled:false};
-      if(!q.lb_key)rmRouteRestoreGuard=__rmRestoreGuard;
+      rmRouteRestoreGuard=__rmRestoreGuard;
       function __rmRouteStillWanted() {
         return !__rmRestoreGuard.cancelled && applyGeneration === rmApplyGeneration && location.pathname === __rmRestorePath && Date.now()<__rmRestoreDeadline;
       }
@@ -1378,6 +1378,10 @@
             __rmCheckingStable=false;
             __rmTryOpenBySlug(__rmMaxTries);
             return;
+          }
+          if(q.lb_key && new URLSearchParams(location.search||"").has(q.lb_key) && !document.querySelector(".rm-lightbox")) {
+            if(window.rmRestoreLightboxFromPopup)window.rmRestoreLightboxFromPopup();
+            if(!document.querySelector(".rm-lightbox")) {setTimeout(verify,200);return;}
           }
           if(Date.now()>=until){
             __rmCheckingStable=false;
@@ -1420,13 +1424,13 @@
           var is3d = (p.key === "moon" || p.key === "mars")
             ? params.get("g") === "1"
             : params.get("v") === "2";
-          if (q.lb_key) return false;
           var owner = { mapKey: p.key, projection: is3d ? "3d" : "flat" };
           var adapter = typeof window.RMSceneHost.get === "function" ? window.RMSceneHost.get(owner) : null;
           if (!adapter || !adapter.details || typeof adapter.details.open !== "function") return false;
           if (typeof adapter.isActive === "function" && !adapter.isActive()) return false;
           var opened = window.RMSceneHost.openDetail(owner, { id: __rmSlugDec, slug: __rmSlugDec }, { source: "route" });
           if (!opened || opened.status !== "opened" || !__rmRouteDetailVisible(null, opened)) return false;
+          if(q.lb_key&&window.rmRestoreLightboxFromPopup)window.rmRestoreLightboxFromPopup();
           __rmVerifyRestored(null, opened);
           rmSetTitle(name, rmDeslugify(p.slug));
           rmLog("open.sceneHost", { key: p.key, projection: owner.projection, slug: __rmSlugDec, status: opened.status });
@@ -1435,7 +1439,7 @@
       }
       function __rmTryOpenBySlug(tries) {
         if (!__rmRouteStillWanted()) return;
-        if (!q.lb_key && __rmRouteDetailVisible()) { __rmVerifyRestored(); return; }
+        if (__rmRouteDetailVisible()) { if(q.lb_key&&window.rmRestoreLightboxFromPopup)window.rmRestoreLightboxFromPopup(); __rmVerifyRestored(); return; }
         var lyr = findFeatureLayerBySlug(p.key, __rmSlugDec);
         if (tries === 80 || tries === 40 || tries === 10 || tries === 0)
           rmLog("open.try", { key: p.key, slug: __rmSlugDec, tries: tries, hasLayer: !!lyr });
@@ -1534,11 +1538,11 @@
                   return;
                 }
               }
-              if (!q.lb_key && !__rmRouteDetailVisible(lyr.feature && lyr.feature.properties)) {
+              if (!__rmRouteDetailVisible(lyr.feature && lyr.feature.properties)) {
                 if (tries > 0) setTimeout(function () {
                   if (!__rmRouteStillWanted()) return;
                   if (!__rmRouteDetailVisible(lyr.feature && lyr.feature.properties)) __rmTryOpenBySlug(__rmMaxTries);
-                  else __rmVerifyRestored(lyr.feature && lyr.feature.properties);
+                  else {if(q.lb_key&&window.rmRestoreLightboxFromPopup)window.rmRestoreLightboxFromPopup();__rmVerifyRestored(lyr.feature && lyr.feature.properties);}
                 }, 120);
                 return;
               }
@@ -1551,8 +1555,10 @@
                   window.rmSelectLayer(lyr);
                 else if (typeof rmSelectLayer === "function") rmSelectLayer(lyr);
               } catch (_eSelectRestored) {}
-              if (!q.lb_key) __rmVerifyRestored(lyr.feature && lyr.feature.properties);
+              if(q.lb_key&&window.rmRestoreLightboxFromPopup)window.rmRestoreLightboxFromPopup();
+              __rmVerifyRestored(lyr.feature && lyr.feature.properties);
               if (lyr.__rmEarthCapitalRoute && routePopupOpened === true && !q.lb_key) return;
+              if(q.lb_key&&document.querySelector(".rm-lightbox"))return;
               try {
                 if (q.lb_key && typeof window !== "undefined") {
                   var props = lyr && lyr.feature ? lyr.feature.properties : null;
@@ -1830,7 +1836,7 @@
                                 nav: "countries",
                                 id: _idNavCountry,
                                 kind: mode === "lbf" ? "flag" : mode === "lbc" ? "coat" : earthLbKind || "img",
-                                keepPopup: mode === "lb" && !!earthLbKind,
+                                keepPopup: false,
                               };
                           }
                         } catch (_eSeedNav) {}
