@@ -82,3 +82,196 @@
  // Controls and lazily created globe groups can be rebuilt after routing.
  startTimers();schedule();
 })();
+
+
+/* Independent GPU surface-wind streamlines. NOAA/NCEP GFS via ERDDAP.
+   Uses one static vertex buffer, one vector-field texture and one draw call.
+   No map redraw, network requests or animation work while switched off. */
+(function(){
+ 'use strict';
+ var map=window.map;if(!map)return;
+ var enabled=false,raf=0,canvas=null,gl=null,program=null,buffer=null,texture=null,owner=null,loc=null,field=null,fieldTime=0,fieldSlot=0,loading=null,lastAttempt=0,status='Wind',attributed=false;
+ var particleMax=22000,particleCount=12000,frameAvg=16.7,lastFrame=0,lastAdapt=0,epoch=0,texVersion=0,uploadedVersion=-1,retryAfter=0,viewBounds=null;
+ var hosts=['https://upwell.pfeg.noaa.gov/erddap/griddap/ncep_global.csv0','https://pae-paha.pacioos.hawaii.edu/erddap/griddap/ncep_global.csv0'];
+ var attribution='Wind: <a href="https://www.nco.ncep.noaa.gov/pmb/products/gfs/" target="_blank" rel="noopener">NOAA GFS</a> / <a href="https://www.pacioos.hawaii.edu/" target="_blank" rel="noopener">PacIOOS</a> · 10 m';
+ function earth(){return /^\/(earth|countries|eez|flags|coats)(\/|$)/.test(location.pathname.replace(/^\/cz(?=\/|$)/,''))||location.pathname==='/'||location.pathname==='/cz/';}
+ function layer(){if(!earth())return null;var globe=window.rmEarthGlobeOptions?.isGlobe();if(globe)return [window.layer_countries_globe,window.layer_eez_globe,window.layer_earth_globe].find(function(g){return g&&g._container&&g._camera&&g._group&&map.hasLayer(g);})||null;var f=window.layer_earth_2d;return f&&f._container&&f._flatCenter&&typeof f._ppu==='function'&&map.hasLayer(f)?f:null;}
+ function announce(){window.dispatchEvent(new CustomEvent('rm-earth-wind',{detail:{enabled:enabled,status:status}}));}
+ function setStatus(s){if(status!==s){status=s;announce();}}
+ function attribute(on){if(on===attributed)return;attributed=on;if(map.attributionControl){if(on)map.attributionControl.addAttribution(attribution);else map.attributionControl.removeAttribution(attribution);}}
+ function decode(csv){
+  var rows=csv.trim().split(/\r?\n/),w=361,h=181,bytes=new Uint8Array(w*h*4),seen=new Uint8Array(360*h),count=0,stamp=0;
+  function encode(v){return Math.max(0,Math.min(65535,Math.round((v+64)*65535/128)));}
+  for(var i=0;i<rows.length;i++){
+   var a=rows[i].split(',');if(a.length!==5)continue;
+   var lat=Number(a[1]),lon=Number(a[2]),u=Number(a[3]),v=Number(a[4]),time=Date.parse(a[0]);
+   if(!a[3]||!a[4]||!Number.isFinite(time)||!Number.isFinite(u)||!Number.isFinite(v)||Math.abs(u)>100||Math.abs(v)>100||!Number.isFinite(lat)||!Number.isFinite(lon)||lat>90||lat< -90||lon<0||lon>=360)continue;
+   var x=Math.round(lon),y=Math.round(90-lat);if(x>=360||Math.abs(lon-x)>.001||Math.abs(lat-(90-y))>.001)continue;
+   var k=y*360+x,j=(y*w+x)*4,uu=encode(u),vv=encode(v);if(!seen[k]){seen[k]=1;count++;}
+   bytes[j]=uu>>8;bytes[j+1]=uu&255;bytes[j+2]=vv>>8;bytes[j+3]=vv&255;stamp=time;
+  }
+  if(count!==360*h||!stamp||Math.abs(Date.now()-stamp)>15*3600000)throw Error('Incomplete or outdated wind grid: '+count);
+  for(var y=0;y<h;y++)bytes.set(bytes.subarray(y*w*4,y*w*4+4),(y*w+360)*4);
+  return {bytes:bytes,time:stamp};
+ }
+ async function load(){
+  if(!enabled||document.hidden||!earth()||loading||Date.now()<retryAfter)return;
+  var slot=Math.floor(Date.now()/10800000)*10800000;
+  if(field&&fieldSlot===slot)return;
+  if(Date.now()-lastAttempt<60000)return;lastAttempt=Date.now();
+  var controller=new AbortController();loading=controller;setStatus(field?'Wind · refreshing':'Wind · loading GFS data');
+  try{
+   var result=null,lastError=null;
+   // Same timestamp on the two mirrors, then the preceding three-hour analysis.
+   for(var offset=0;offset<=1&&!result;offset++){
+    var stamp=new Date(slot-offset*10800000).toISOString().replace('.000Z','Z'),suffix='[('+stamp+')][0:2:360][0:2:718]';
+    var query=encodeURIComponent('ugrd10m'+suffix+',vgrd10m'+suffix);
+    for(var i=0;i<hosts.length&&!result;i++){
+     if(controller.signal.aborted)throw Error('aborted');
+     var attempt=new AbortController(),abort=function(){attempt.abort();};controller.signal.addEventListener('abort',abort,{once:true});
+     var timeout=setTimeout(abort,25000);
+     try{var r=await fetch(hosts[i]+'?'+query,{mode:'cors',signal:attempt.signal});if(!r.ok)throw Error('HTTP '+r.status);result=decode(await r.text());}
+     catch(e){lastError=e;}finally{clearTimeout(timeout);controller.signal.removeEventListener('abort',abort);}
+    }
+   }
+   if(!result)throw lastError||Error('No GFS data');
+   if(controller.signal.aborted||!enabled)return;
+   field=result.bytes;fieldTime=result.time;fieldSlot=slot;texVersion++;retryAfter=0;
+   setStatus('Wind · GFS '+new Date(fieldTime).toISOString().slice(0,16).replace('T',' ')+' UTC');attribute(true);
+  }catch(e){if(!controller.signal.aborted){retryAfter=Date.now()+300000;setStatus(field?'Wind · using previous GFS grid':'Wind · data unavailable (retry in 5 min)');}}
+  finally{if(loading===controller)loading=null;}
+ }
+ var vertex=`
+ precision highp float;
+ attribute vec4 seed;
+ uniform sampler2D wind;
+ uniform vec4 bounds;
+ uniform float time, scale, globe, ppu;
+ uniform vec2 size, center;
+ uniform mat4 mvp;
+ uniform vec3 cam;
+ varying float alpha;
+ const float R=.017453292519943295;
+ vec2 flow(vec2 p){
+   vec2 uv=vec2((mod(p.x,360.)+.5)/361.,(clamp(90.-p.y,0.,180.)+.5)/181.);
+   vec4 c=texture2D(wind,uv)*255.;
+   return vec2(c.r*256.+c.g,c.b*256.+c.a)*(128./65535.)-64.;
+ }
+ vec2 velocity(vec2 p){
+   vec2 v=flow(p);
+   float norm=max(1.,length(v)/25.);
+   float coslat=max(.15,cos(p.y*R));
+   return vec2(v.x/coslat,v.y)*scale/norm;
+ }
+ void main(){
+   vec2 p=bounds.xy+seed.xy*bounds.zw;
+   float life=1.6+seed.z*1.3;
+   float phase=fract(time/life+seed.z*7.317);
+   float age=max(0.,phase*life-(1.-seed.w)*.34);
+   vec2 v0=flow(p);
+   for(int i=0;i<4;i++){p+=velocity(p)*(age*.25);p.y=clamp(p.y,-89.8,89.8);}
+   float speed=length(v0);
+   alpha=smoothstep(.01,.12,phase)*(1.-smoothstep(.76,1.,phase))*smoothstep(.0,.13,age)*smoothstep(.3,2.,speed)*(.16+.65*seed.w);
+   if(globe>.5){
+     float a=p.x*R,b=p.y*R,c=cos(b);
+     vec3 q=vec3(cos(a)*c,sin(b),-sin(a)*c);
+     float front=dot(cam,q)-1.;
+     alpha*=smoothstep(.003,.04,front);
+     if(front<0.){gl_Position=vec4(2.,2.,2.,1.);alpha=0.;}
+     else gl_Position=mvp*vec4(q,1.);
+   }else{
+     float lon=p.x;
+     float lat=clamp(p.y,-85.05112878,85.05112878)*R;
+     float merc=log(tan(.78539816339+lat*.5))/R;
+     gl_Position=vec4((lon-center.x)*ppu*2./size.x,(merc+center.y)*ppu*2./size.y,0.,1.);
+     if(lon< -180.||lon>180.||abs(p.y)>85.05112878){alpha=0.;}
+   }
+ }`;
+ var fragment=`precision mediump float;uniform vec3 ink;varying float alpha;void main(){if(alpha<.005)discard;gl_FragColor=vec4(ink,alpha);}`;
+ function shader(type,source){var s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){var e=gl.getShaderInfoLog(s);gl.deleteShader(s);throw Error(e);}return s;}
+ function destroy(){
+  if(canvas)canvas.remove();
+  if(gl){if(buffer)gl.deleteBuffer(buffer);if(texture)gl.deleteTexture(texture);if(program)gl.deleteProgram(program);var ext=gl.getExtension('WEBGL_lose_context');if(ext)ext.loseContext();}
+  canvas=null;gl=null;program=null;buffer=null;texture=null;owner=null;loc=null;viewBounds=null;uploadedVersion=-1;
+ }
+ function init(g){
+  destroy();owner=g;canvas=document.createElement('canvas');canvas.className='rm-earth-wind';canvas.setAttribute('aria-hidden','true');
+  canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;';
+  g._container.appendChild(canvas);
+  gl=canvas.getContext('webgl',{alpha:true,antialias:false,premultipliedAlpha:false,depth:false,stencil:false,preserveDrawingBuffer:false,powerPreference:'low-power'});
+  if(!gl||gl.getParameter(gl.MAX_VERTEX_TEXTURE_IMAGE_UNITS)<1)throw Error('GPU wind requires vertex texture sampling');
+  var vs=shader(gl.VERTEX_SHADER,vertex),fs=shader(gl.FRAGMENT_SHADER,fragment);
+  program=gl.createProgram();gl.attachShader(program,vs);gl.attachShader(program,fs);gl.linkProgram(program);gl.deleteShader(vs);gl.deleteShader(fs);
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
+  loc={seed:gl.getAttribLocation(program,'seed')};['wind','bounds','time','scale','globe','ppu','size','center','mvp','cam','ink'].forEach(function(n){loc[n]=gl.getUniformLocation(program,n);});
+  var data=new Float32Array(particleMax*8*4),k=0,randomSeed=1234567;
+  function rnd(){randomSeed=(Math.imul(randomSeed,1664525)+1013904223)|0;return (randomSeed>>>0)/4294967296;}
+  for(var i=0;i<particleMax;i++){var x=rnd(),y=rnd(),r=rnd();for(var j=0;j<4;j++)for(var t=0;t<2;t++){data[k++]=x;data[k++]=y;data[k++]=r;data[k++]=(j+t)/4;}}
+  buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);
+  texture=gl.createTexture();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texture);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+  gl.disable(gl.DEPTH_TEST);gl.clearColor(0,0,0,0);epoch=performance.now();lastFrame=0;frameAvg=16.7;lastAdapt=epoch;
+  particleCount=Math.min(particleMax,Math.max(3000,Math.round(g._container.clientWidth*g._container.clientHeight/65)));
+ }
+ function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+ function updateBounds(cx,cy,dx,dy,isGlobe){
+  // Stable geographic seeds across small pan/zoom changes.
+  if(viewBounds&&viewBounds.globe===isGlobe&&Math.abs(cx-viewBounds.cx)<dx*.14&&Math.abs(cy-viewBounds.cy)<dy*.14&&dx/viewBounds.dx>.75&&dx/viewBounds.dx<1.33&&dy/viewBounds.dy>.75&&dy/viewBounds.dy<1.33)return viewBounds.rect;
+  var x0=cx-dx*1.22,x1=cx+dx*1.22,y0=clamp(cy-dy*1.22,-89.5,89.5),y1=clamp(cy+dy*1.22,-89.5,89.5);
+  if(!isGlobe){x0=clamp(x0,-180,180);x1=clamp(x1,-180,180);y0=clamp(y0,-85,85);y1=clamp(y1,-85,85);}
+  else if(x1-x0>360){x0=-180;x1=180;}
+  viewBounds={globe:isGlobe,cx:cx,cy:cy,dx:dx,dy:dy,rect:[x0,y0,Math.max(.001,x1-x0),Math.max(.001,y1-y0)]};return viewBounds.rect;
+ }
+ var identity=new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);
+ function render(g,now){
+  if(g!==owner||!canvas||!canvas.isConnected)init(g);
+  if(gl.isContextLost())throw Error('Wind GPU context lost');
+  var w=g._container.clientWidth,h=g._container.clientHeight;if(!w||!h)return;
+  var ratio=Math.min(window.devicePixelRatio||1,1.5),pw=Math.round(w*ratio),ph=Math.round(h*ratio);
+  if(canvas.width!==pw||canvas.height!==ph){canvas.width=pw;canvas.height=ph;}
+  gl.viewport(0,0,pw,ph);gl.clear(gl.COLOR_BUFFER_BIT);gl.useProgram(program);
+  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texture);
+  if(uploadedVersion!==texVersion){gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,361,181,0,gl.RGBA,gl.UNSIGNED_BYTE,field);uploadedVersion=texVersion;}
+  gl.uniform1i(loc.wind,0);gl.uniform2f(loc.size,w,h);gl.uniform1f(loc.time,(now-epoch)/1000);
+  var globe=!!window.rmEarthGlobeOptions?.isGlobe(),p,rect;
+  if(globe){
+   var T=window.THREE,cam=g._group.worldToLocal(g._camera.getWorldPosition(new T.Vector3())),d=cam.length();
+   var reach=Math.acos(clamp(1/d,0,1))*180/Math.PI,cy=Math.asin(clamp(cam.y/d,-1,1))*180/Math.PI,cx=Math.atan2(-cam.z,cam.x)*180/Math.PI;
+   var dx=Math.min(180,reach/Math.max(.2,Math.cos(cy*Math.PI/180))),dy=Math.max(.1,reach);if(Math.abs(cy)+reach>=89)dx=180;
+   rect=updateBounds(cx,cy,dx,dy,true);p=Math.max(1,Math.min(w,h)/(2*Math.max(1,reach)));
+   var matrix=new T.Matrix4().multiplyMatrices(g._camera.projectionMatrix,g._camera.matrixWorldInverse).multiply(g._group.matrixWorld);
+   gl.uniformMatrix4fv(loc.mvp,false,matrix.elements);gl.uniform3f(loc.cam,cam.x,cam.y,cam.z);gl.uniform2f(loc.center,0,0);
+  }else{
+   p=g._ppu();if(!p)return;var c=g._flatCenter,lat=function(y){return Math.atan(Math.sinh(y*Math.PI/180))*180/Math.PI;};
+   var north=lat(-c.z+h/(2*p)),south=lat(-c.z-h/(2*p));
+   rect=updateBounds(c.x,(north+south)/2,Math.min(180,w/(2*p)),Math.max(.001,(north-south)/2),false);
+   gl.uniform2f(loc.center,c.x,c.z);gl.uniformMatrix4fv(loc.mvp,false,identity);gl.uniform3f(loc.cam,0,0,0);
+  }
+  gl.uniform4fv(loc.bounds,rect);gl.uniform1f(loc.globe,globe?1:0);gl.uniform1f(loc.ppu,p);
+  gl.uniform1f(loc.scale,clamp(5/p,.000005,1.5));
+  var base=g._earthBase||g._baseKey||'',dark=!!window.rmEarthGlobeOptions?.get(40)||['night','dark','blank','photo','rail','satellite'].includes(base);
+  gl.uniform3f(loc.ink,dark?.94:.14,dark?.98:.24,dark?1:.27);
+  gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.enableVertexAttribArray(loc.seed);gl.vertexAttribPointer(loc.seed,4,gl.FLOAT,false,0,0);
+  // Dynamic density: protect the host map's frame rate, recover slowly.
+  if(lastFrame){var dt=now-lastFrame;if(dt<200)frameAvg=frameAvg*.94+dt*.06;}
+  lastFrame=now;if(now-lastAdapt>1500){if(frameAvg>23)particleCount=Math.max(2000,Math.floor(particleCount*.78));else if(frameAvg<18)particleCount=Math.min(particleMax,Math.round(particleCount*1.06));lastAdapt=now;}
+  gl.drawArrays(gl.LINES,0,particleCount*8);
+ }
+ function tick(now){
+  raf=0;if(!enabled||document.hidden||!earth())return;
+  var g=layer();if(!g){if(canvas)destroy();}else if(field&&now>=0){
+   if(Date.now()-fieldTime>15*3600000){field=null;fieldSlot=0;destroy();attribute(false);setStatus('Wind · refreshing expired data');}
+   else try{render(g,now);}catch(e){destroy();enabled=false;attribute(false);setStatus('Wind · GPU unavailable');announce();return;}
+  }
+  if(Date.now()-lastAttempt>=60000)load();
+  schedule();
+ }
+ function schedule(){if(enabled&&!document.hidden&&earth()&&!raf)raf=requestAnimationFrame(tick);}
+ function stopFrame(){if(raf)cancelAnimationFrame(raf);raf=0;if(canvas)destroy();lastFrame=0;}
+ function sync(){if(!enabled||!earth()||document.hidden){stopFrame();attribute(false);if(loading)loading.abort();return;}if(field)attribute(true);load();schedule();}
+ function toggle(){enabled=!enabled;if(!enabled){setStatus('Wind');}else{setStatus(field?'Wind · GFS '+new Date(fieldTime).toISOString().slice(0,16).replace('T',' ')+' UTC':'Wind · loading GFS data');}sync();announce();return enabled;}
+ window.rmEarthWind={available:function(){return earth();},active:function(){return enabled&&earth();},toggle:toggle,status:function(){return status;},particleCount:function(){return particleCount;}};
+ map.on('layeradd layerremove baselayerchange rmroute',sync);window.addEventListener('rm-earth-globe-options',sync);document.addEventListener('visibilitychange',sync);
+})();
