@@ -7992,7 +7992,10 @@ try {
       try {
         if (layer._syncUrl) layer._syncUrl(false);
       } catch (e) {}
-      return layer._showFeaturePopup(feature);
+      if(layer._camera&&layer._camera.view&&layer._camera.view.enabled)layer._camera.clearViewOffset();
+      var opened=layer._showFeaturePopup(feature);
+      if(opened&&layer._syncUrl)layer._syncUrl(true);
+      return opened;
     } catch (e) {
       return false;
     }
