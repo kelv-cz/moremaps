@@ -4147,6 +4147,7 @@ function createCustomIcon(e, t) {
   }
   function setImportant(el, prop, value) {
     try {
+      if(el.style.getPropertyValue(prop)===String(value)&&el.style.getPropertyPriority(prop)==="important")return;
       el.style.setProperty(prop, value, "important");
     } catch (e) {}
   }
@@ -4608,8 +4609,14 @@ function createCustomIcon(e, t) {
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot, { once: true });
   else boot();
   try {
-    new MutationObserver(function () {
-      fixPanels();
+    // Tile and marker insertions never change the projection/control panel.
+    // Filter the DOM observer to relevant controls and coalesce bursts.
+    var controlSelector=".mm-control,.mm-control-container,.rm-projection-docked,.rm-countries-spheres-mode,.rm-moon-projection-mode,.rm-earth-projection-mode,.rm-ui-sem,.rm-subcontrol,.rm-support";
+    var fixQueued=false;
+    new MutationObserver(function (records) {
+      if(fixQueued||!rmUiMutationAffects(records,controlSelector))return;
+      fixQueued=true;
+      requestAnimationFrame(function(){fixQueued=false;fixPanels();});
     }).observe(document.documentElement, { childList: true, subtree: true });
   } catch (e) {}
   try {
@@ -4696,6 +4703,21 @@ function createCustomIcon(e, t) {
   } catch (e) {}
 })();
 
+/* Ignore tile/marker churn in observers that only manage controls and details.
+   A changed subtree may contain a newly attached control or reused popup. */
+function rmUiMutationAffects(records, selector) {
+  for(var i=0;i<records.length;i++){
+    var record=records[i],target=record.target;
+    if(target.nodeType===1&&target.closest(selector))return true;
+    var lists=[record.addedNodes,record.removedNodes];
+    for(var j=0;j<lists.length;j++)for(var k=0;k<lists[j].length;k++){
+      var node=lists[j][k];
+      if(node.nodeType===1&&(node.matches(selector)||node.querySelector(selector)))return true;
+    }
+  }
+  return false;
+}
+
 /* Leaflet controls live in a stacking context above popup panes. Hide only
    controls whose rectangles overlap the active popup, then restore them. */
 (function () {
@@ -4753,7 +4775,7 @@ function createCustomIcon(e, t) {
       settleTimer2 = setTimeout(sync, 260);
     }
     map.on("popupopen popupclose moveend zoomend", schedule);
-    new MutationObserver(schedule).observe(map.getContainer(), { childList: true, subtree: true });
+    new MutationObserver(function(records){if(rmUiMutationAffects(records,'.mm-popup,.rm-countries-globe-popup,.mm-control,.rm-search-control'))schedule();}).observe(map.getContainer(), { childList: true, subtree: true });
     window.addEventListener("resize", schedule);
     schedule();
   } catch (e) {}
@@ -4842,7 +4864,7 @@ function createCustomIcon(e, t) {
   }
   map.on("popupopen", sync);
   map.on("resize", schedule);
-  new MutationObserver(schedule).observe(root, { childList: true, subtree: true });
+  new MutationObserver(function(records){if(rmUiMutationAffects(records,'.mm-popup,.rm-countries-globe-popup'))schedule();}).observe(root, { childList: true, subtree: true });
   window.addEventListener("resize", schedule);
   sync();
 })();
@@ -4926,11 +4948,12 @@ function createCustomIcon(e, t) {
   }
   window.rmSyncLayerButtonLabels = sync;
   var pending = false;
-  new MutationObserver(function () {
-    if (pending) return;
+  new MutationObserver(function (records) {
+    if (pending || !rmUiMutationAffects(records,'.mm-control-layers-toggle,.mm-bottom,.mm-control-container')) return;
     pending = true;
     requestAnimationFrame(function () { pending = false; sync(); });
   }).observe(document.body, {childList:true,subtree:true});
+  if(window.map&&map.on)map.on('baselayerchange rmroute',sync);
   window.addEventListener("popstate", sync);
   sync();
 })();
@@ -5107,7 +5130,7 @@ window.rmOpenAstroDetail=function(space,id){
   root.addEventListener('touchend',function(){swipe=null;},{capture:true,passive:true});
   root.addEventListener('touchcancel',function(){swipe=null;},{capture:true,passive:true});
   function schedule(){if(queued)return;queued=true;Promise.resolve().then(apply);}
-  map.on('popupopen popupclose resize',schedule);new MutationObserver(schedule).observe(root,{childList:true,subtree:true});window.addEventListener('resize',schedule);schedule();
+  map.on('popupopen popupclose resize',schedule);new MutationObserver(function(records){if(rmUiMutationAffects(records,'.mm-popup,.rm-countries-globe-popup'))schedule();}).observe(root,{childList:true,subtree:true});window.addEventListener('resize',schedule);schedule();
 })();
 
 
