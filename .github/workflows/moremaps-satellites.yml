@@ -1,0 +1,83 @@
+name: Moremaps satellite orbital cache
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 */4 * * *'
+  push:
+    paths:
+      - '.github/workflows/moremaps-satellites.yml'
+permissions:
+  contents: write
+concurrency:
+  group: moremaps-satellite-cache
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch active satellites once, respecting CelesTrak limits
+        shell: bash
+        env:
+          MANUAL: ${{ github.event_name == 'workflow_dispatch' }}
+        run: |
+          set -euo pipefail
+          branch=moremaps-satellite-cache
+          old=$(git ls-remote origin "refs/heads/$branch" | cut -f1)
+          out="$RUNNER_TEMP/satellite-cache"
+          mkdir -p "$out"
+          if [[ -n "$old" ]]; then
+            git fetch --no-tags --depth=1 origin "$branch"
+            git show FETCH_HEAD:README.md | grep -Fxq 'Generated Moremaps satellite orbital cache. Do not edit.'
+            git archive FETCH_HEAD | tar -x -C "$out"
+            if [[ -f "$out/blocked.txt" && "$MANUAL" != true ]]; then
+              echo 'CelesTrak returned an error previously; manual investigation required before retry.'
+              exit 1
+            fi
+            if [[ -f "$out/active.json" ]]; then
+              if python -c 'import json,sys,time; sys.exit(0 if time.time()-json.load(open(sys.argv[1]))["updated"]/1000<7200 else 1)' "$out/active.json"; then
+                echo 'Cache is already current; no download.'
+                exit 0
+              fi
+            fi
+          fi
+          printf '%s\n' 'Generated Moremaps satellite orbital cache. Do not edit.' > "$out/README.md"
+          status=0
+          if ! curl --compressed --fail --max-time 60 --user-agent 'Moremaps satellite visualization (moremaps.org; shared four-hour cache)' 'https://celestrak.org/NORAD/elements/gp.php?GROUP=active&FORMAT=csv' -o "$RUNNER_TEMP/active.csv"; then
+            printf '%s\n' 'CelesTrak download failed; scheduled retrieval paused until manual review.' > "$out/blocked.txt"
+            status=1
+          else
+            python - "$RUNNER_TEMP/active.csv" "$out" <<'PY'
+          import csv,json,pathlib,sys,time,math,datetime
+          fields=['OBJECT_NAME','NORAD_CAT_ID','EPOCH','MEAN_MOTION','ECCENTRICITY','INCLINATION','RA_OF_ASC_NODE','ARG_OF_PERICENTER','MEAN_ANOMALY','BSTAR','MEAN_MOTION_DOT','MEAN_MOTION_DDOT']
+          with open(sys.argv[1],encoding='utf-8-sig',newline='') as f:
+              rows=list(csv.DictReader(f))
+          data=[]; seen=set()
+          for r in rows:
+              try:
+                  cat=int(r['NORAD_CAT_ID'])
+                  epoch=datetime.datetime.fromisoformat(r['EPOCH'].replace('Z','+00:00'))
+                  nums=[float(r[k]) for k in fields[3:]]
+                  if cat in seen or not all(math.isfinite(x) for x in nums) or not (0<nums[0]<20 and 0<=nums[1]<1): continue
+                  seen.add(cat);data.append([r['OBJECT_NAME'],cat,r['EPOCH'],*nums])
+              except (ValueError,TypeError,KeyError): continue
+          if len(data)<1000 or not any(r[1]==25544 for r in data): raise SystemExit('Incomplete active satellite catalogue')
+          out=pathlib.Path(sys.argv[2])
+          (out/'active.json').write_text(json.dumps({'updated':int(time.time()*1000),'source':'CelesTrak GP / USSF','fields':fields,'rows':data},separators=(',',':')))
+          (out/'blocked.txt').unlink(missing_ok=True)
+          print('Validated',len(data),'active satellites')
+          PY
+          fi
+          cd "$out"
+          git init -q
+          git config user.name "Moremaps satellite cache"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -- README.md
+          [[ ! -f active.json ]] || git add active.json
+          [[ ! -f blocked.txt ]] || git add blocked.txt
+          git commit -qm "Publish orbital catalogue status"
+          cd "$GITHUB_WORKSPACE"
+          git fetch --quiet "$out" HEAD
+          git push --force-with-lease="refs/heads/$branch:$old" origin "FETCH_HEAD:refs/heads/$branch"
+          exit "$status"
