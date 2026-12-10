@@ -60,7 +60,7 @@
   if(window.rmEarthCloudImage!==(showFlat?image:null))refreshFlat(showFlat);
   if(active&&!attributed){map.attributionControl.addAttribution(currentCredit);attributed=true;}
   if(!active&&attributed){map.attributionControl.removeAttribution(currentCredit);attributed=false;}
-  meshes=meshes.filter(function(entry){if(!active||globes.indexOf(entry.g)===-1||entry.group!==entry.g._group){entry.group.remove(entry.mesh);dirtyGlobe(entry.g);entry.mesh.geometry.dispose();entry.mesh.material.dispose();return false;}return true;});
+  meshes=meshes.filter(function(entry){if(!active||!image||globes.indexOf(entry.g)===-1||entry.group!==entry.g._group){entry.group.remove(entry.mesh);dirtyGlobe(entry.g);entry.mesh.geometry.dispose();entry.mesh.material.dispose();return false;}return true;});
   if(active&&image&&window.THREE){
    if(!texture){texture=new THREE.Texture(image);texture.colorSpace=THREE.SRGBColorSpace||texture.colorSpace;texture.needsUpdate=true;}
    globes.forEach(function(g){
@@ -344,7 +344,7 @@
   function attrs(){return Object.fromEntries(list(12,function(){var name=str(),type=uint(),n=uint(),bytes=sizes[type]*n;if(!sizes[type])throw Error('NetCDF attribute type');var value=type===2?new TextDecoder().decode(new Uint8Array(buf,at,n)):null;at+=(bytes+3)&~3;return [name,value];}));}
   var dims=list(10,function(){return {name:str(),size:uint()};});attrs();
   var vars=list(11,function(){var name=str(),n=uint(),ids=Array.from({length:n},uint),a=attrs(),type=uint(),vsize=uint(),begin=ver===2?uint()*4294967296+uint():uint();return {name,ids,a,type,vsize,begin};});
-  function read(v){if(!v)throw Error('Missing NetCDF variable');var shape=v.ids.map(i=>dims[i].size||records),n=shape.reduce((a,b)=>a*b,1),bytes=sizes[v.type],out=new Float32Array(n);if(!bytes||!n||n>3000000)throw Error('Invalid grid size');
+  function read(v){if(!v)throw Error('Missing NetCDF variable');var shape=v.ids.map(i=>dims[i].size||records),n=shape.reduce((a,b)=>a*b,1),bytes=sizes[v.type],out=new Float64Array(n);if(!bytes||!n||n>3000000)throw Error('Invalid grid size');
    var rec=v.ids.length&&dims[v.ids[0]].size===0,recSize=vars.filter(x=>x.ids.length&&dims[x.ids[0]].size===0).reduce((a,x)=>a+x.vsize,0),chunk=rec?n/records:n;
    for(var i=0;i<n;i++){var p=v.begin+(rec?Math.floor(i/chunk)*recSize+(i%chunk)*bytes:i*bytes);out[i]=v.type===6?d.getFloat64(p):v.type===5?d.getFloat32(p):v.type===4?d.getInt32(p):v.type===3?d.getInt16(p):d.getInt8(p);}return {data:out,shape:shape,attrs:v.a};}
   function find(name){return vars.find(v=>v.name===name)||vars.find(v=>v.name.replace(/-/g,'_')===name.replace(/-/g,'_'));}
@@ -358,7 +358,7 @@
    if(nx!==360||ny!==181||a.data.length!==nx*ny)throw Error('Unexpected GFS grid '+shape.join('x'));
    var lat=file.read(file.find(file.dims[v.ids[v.ids.length-2]].name)).data,lon=file.read(file.find(file.dims[v.ids[v.ids.length-1]].name)).data;
    var tv=file.find(file.dims[v.ids[0]].name),t=file.read(tv),units=t.attrs.units||'',m=units.match(/^(seconds|minutes|hours|days) since (.+)$/i);if(!m||t.data.length!==1)throw Error('Missing GFS valid time');
-   var origin=Date.parse(m[2].trim().replace(' ','T').replace(/ UTC$/,'Z'));if(!Number.isFinite(origin))origin=Date.parse(m[2]);var factor={seconds:1000,minutes:60000,hours:3600000,days:86400000}[m[1].toLowerCase()];
+   var originText=m[2].trim().replace(' ','T').replace(/ UTC$/,'Z');if(!/(Z|[+-]\d\d:?\d\d)$/i.test(originText))originText+='Z';var origin=Date.parse(originText);if(!Number.isFinite(origin))origin=Date.parse(m[2]);var factor={seconds:1000,minutes:60000,hours:3600000,days:86400000}[m[1].toLowerCase()];
    if(!Number.isFinite(origin)||Math.abs(origin+t.data[0]*factor-time)>60000)throw Error('Requested GFS time not available');
    if(name===names[0]||name===names[1]){var z=file.read(file.find(file.dims[v.ids[1]].name)).data;if(z.length!==1||Math.abs(z[0]-10)>.01)throw Error('Wind height mismatch');}
    var grid=new Float32Array(360*181),seen=new Uint8Array(360*181);
