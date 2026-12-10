@@ -38,82 +38,41 @@ function rmBindSpacePopup(r, t, e) {
     }
   } catch (r) {}
 }
-function rmDeclutterPlanetGlobeLabels(layer, kind) {
-  try {
-    var markers=layer&&layer._markers, root=layer&&layer._container;
-    if(!markers||!root)return;
-    var width=root.clientWidth||1,height=root.clientHeight||1,small=width<=700;
-    var safe={left:8,right:width-8,top:48,bottom:height-74},occupied=[],items=[];
-    markers.forEach(function(marker,index){
-      var tip=marker.querySelector(kind==='moon'?'.rm-moon-globe-tip':'.rm-mars-globe-tip');
-      if(!tip)return;
-      if(marker.style.display==='none'){
-        tip.style.setProperty('visibility','hidden','important');tip.dataset.rmLabelSuppressed='1';return;
-      }
-      var selected=marker.classList.contains('rm-globe-selected');
-      var locked=marker.__rmPlanetGlobeLabelLayout;
-      if(locked && (locked.selected!==selected || selected)){locked=null;marker.__rmPlanetGlobeLabelLayout=null;}
-      if(locked){
-        tip.style.setProperty('left',locked.left,'important');tip.style.setProperty('top',locked.top,'important');
-        tip.style.setProperty('right','auto','important');tip.style.setProperty('bottom','auto','important');tip.style.setProperty('transform','none','important');
-        tip.style.setProperty('visibility',locked.hidden?'hidden':'visible','important');
-        if(locked.hidden)tip.dataset.rmLabelSuppressed='1';else delete tip.dataset.rmLabelSuppressed;
-        return;
-      }
-      var cs=window.getComputedStyle(tip),widthKey=[tip.textContent,cs.fontFamily,cs.fontSize,cs.lineHeight,cs.letterSpacing,cs.paddingLeft,cs.paddingRight].join('|');
-      if(tip.dataset.rmBoldWidthKey!==widthKey){
-        var measure=tip.cloneNode(true);measure.style.setProperty('position','fixed','important');measure.style.setProperty('left','-10000px','important');measure.style.setProperty('top','0','important');measure.style.setProperty('right','auto','important');measure.style.setProperty('bottom','auto','important');measure.style.setProperty('transform','none','important');measure.style.setProperty('visibility','hidden','important');measure.style.setProperty('width','max-content','important');measure.style.setProperty('font-weight','700','important');marker.appendChild(measure);
-        var boldWidth=window.getComputedStyle(measure).width;marker.removeChild(measure);if(parseFloat(boldWidth)>0)tip.style.setProperty('width',boldWidth,'important');tip.dataset.rmBoldWidthKey=widthKey;
-      }
-      var r=marker.getBoundingClientRect(),t=tip.getBoundingClientRect();
-      if(!r.width||!r.height||!t.width||!t.height)return;
-      var feature=marker.__rmFeature||{},props=feature.properties||{};
-      items.push({marker:marker,tip:tip,index:index,name:String(props.name||''),type:String(props.type||''),selected:marker.classList.contains('rm-globe-selected'),x:r.left+r.width/2,y:r.top+r.height/2,mw:r.width,mh:r.height,tw:t.width,th:t.height,left:r.left,top:r.top});
-    });
-    var markerBoxes=items.map(function(item){return{left:item.left,right:item.left+item.mw,top:item.top,bottom:item.top+item.mh};});
-    // Selection changes marker styling, not the stable order used to place labels.
-    items.sort(function(a,b){if(a.selected!==b.selected)return a.selected?-1:1;var d=Math.hypot(a.x-width/2,a.y-height/2)-Math.hypot(b.x-width/2,b.y-height/2);return d||a.index-b.index;});
-    items.forEach(function(item){
-      var tip=item.tip,marker=item.marker,gap=kind==='moon'?(item.selected?14:5):9,positions=[
-        [item.x-item.tw/2,item.top-gap-item.th],[item.left+item.mw+gap,item.y-item.th/2],[item.left-gap-item.tw,item.y-item.th/2],[item.x-item.tw/2,item.top+item.mh+gap],
-        [item.left+item.mw+gap,item.top-gap-item.th],[item.left-gap-item.tw,item.top-gap-item.th],[item.left+item.mw+gap,item.top+item.mh+gap],[item.left-gap-item.tw,item.top+item.mh+gap]
-      ],chosen=null,selectedFallback=false,limit=small?(kind==='moon'?9:11):40;
-      if(kind==='moon')positions=[3,6,7,1,2,0,4,5].map(function(i){return positions[i];});
-      if(!item.selected&&marker.matches(':hover,:focus-visible')){
-        var wasSuppressed=tip.dataset.rmLabelSuppressed==='1',hoverBox=tip.getBoundingClientRect();
-        marker.__rmPlanetGlobeLabelLayout={left:(hoverBox.left-item.left)+'px',top:(hoverBox.top-item.top)+'px',hidden:wasSuppressed,selected:item.selected};
-        if(!wasSuppressed){tip.style.setProperty('visibility','visible','important');if(hoverBox.width&&hoverBox.height)occupied.push({left:hoverBox.left,right:hoverBox.right,top:hoverBox.top,bottom:hoverBox.bottom});}
-        return;
-      }
-      if(occupied.length<limit)for(var i=0;i<positions.length;i++){
-        var x=positions[i][0],y=positions[i][1],box={left:x,right:x+item.tw,top:y,bottom:y+item.th};
-        if(box.left<safe.left||box.right>safe.right||box.top<safe.top||box.bottom>safe.bottom)continue;
-        if(occupied.some(function(other){return box.left<other.right+5&&box.right>other.left-5&&box.top<other.bottom+4&&box.bottom>other.top-4;}))continue;
-        if(markerBoxes.some(function(other){return box.left<other.right+3&&box.right>other.left-3&&box.top<other.bottom+3&&box.bottom>other.top-3;}))continue;
-        chosen={x:x,y:y,box:box};break;
-      }
-      if(!chosen&&item.selected){
-        for(var si=0;si<positions.length;si++){
-          var sx=positions[si][0],sy=positions[si][1],sb={left:sx,right:sx+item.tw,top:sy,bottom:sy+item.th};
-          if(sb.left>=safe.left&&sb.right<=safe.right&&sb.top>=safe.top&&sb.bottom<=safe.bottom){chosen={x:sx,y:sy,box:sb};selectedFallback=true;break;}
-        }
-      }
-      if(!chosen&&item.selected){
-        var sx=Math.max(safe.left,Math.min(safe.right-item.tw,item.x-item.tw/2)),sy=Math.max(safe.top,Math.min(safe.bottom-item.th,(kind==='moon'?item.top+item.mh+gap:item.top-gap-item.th)));
-        chosen={x:sx,y:sy,box:{left:sx,right:sx+item.tw,top:sy,bottom:sy+item.th}};selectedFallback=true;
-      }
-      if(!chosen){
-        marker.__rmPlanetGlobeLabelLayout={left:kind==='moon'?((item.mw-item.tw)/2)+'px':'0px',top:kind==='moon'?(item.mh+gap)+'px':'0px',hidden:true,selected:item.selected};
-        tip.style.setProperty('visibility','hidden','important');tip.dataset.rmLabelSuppressed='1';return;
-      }
-      marker.__rmPlanetGlobeLabelLayout={left:(chosen.x-item.left)+'px',top:(chosen.y-item.top)+'px',hidden:false,selected:item.selected};
-      tip.style.setProperty('visibility','visible','important');delete tip.dataset.rmLabelSuppressed;
-      tip.style.setProperty('left',(chosen.x-item.left)+'px','important');tip.style.setProperty('top',(chosen.y-item.top)+'px','important');
-      tip.style.setProperty('right','auto','important');tip.style.setProperty('bottom','auto','important');tip.style.setProperty('transform','none','important');if(!selectedFallback)occupied.push(chosen.box);
-    });
-  } catch(e) {}
+// Labels have one permanent marker-relative anchor. Collision handling only
+// changes visibility, never the side or offset of a label.
+window.rmFixedPlanetLabels=function(layer,kind,flat){
+ var markers=layer&&layer._markers,root=layer&&layer._container;if(!markers||!root)return;
+ var selector=flat?'.rm-stars3d-tip':kind==='moon'?'.rm-moon-globe-tip':'.rm-mars-globe-tip';
+ var activeClass=flat?'rm-space3d-selected':'rm-globe-selected',items=[],occupied=[];
+ markers.forEach(function(marker,index){
+   var tip=marker.querySelector(selector);if(!tip)return;
+   if(!marker.__rmFixedPlanetHover){
+     marker.__rmFixedPlanetHover=true;
+     marker.addEventListener('pointerenter',function(){var t=this.querySelector(selector);if(t&&t.dataset.rmLabelSuppressed==='1')t.style.setProperty('visibility','visible','important');});
+     marker.addEventListener('pointerleave',function(){var t=this.querySelector(selector);if(t&&t.dataset.rmLabelSuppressed==='1'&&!this.classList.contains(activeClass))t.style.setProperty('visibility','hidden','important');});
+   }
+   if(marker.style.display==='none')return;
+   var r=tip.getBoundingClientRect();if(!r.width||!r.height)return;
+   items.push({marker:marker,tip:tip,rect:r,index:index,selected:marker.classList.contains(activeClass)});
+ });
+ items.sort(function(a,b){return Number(b.selected)-Number(a.selected)||a.index-b.index;});
+ items.forEach(function(item){
+   var r=item.rect,hide=!item.selected&&occupied.some(function(o){return r.left<o.right+3&&r.right>o.left-3&&r.top<o.bottom+3&&r.bottom>o.top-3;});
+   var visible=!hide||item.marker.matches(':hover,:focus-visible');
+   var value=visible?'visible':'hidden';
+   if(item.tip.style.getPropertyValue('visibility')!==value)item.tip.style.setProperty('visibility',value,'important');
+   if(hide)item.tip.dataset.rmLabelSuppressed='1';else{delete item.tip.dataset.rmLabelSuppressed;occupied.push(r);}
+ });
+};
+function rmDeclutterPlanetGlobeLabels(layer,kind){
+ try{
+   var markers=layer&&layer._markers;if(!markers)return;
+   var now=performance.now(),selection=markers.find(function(m){return m.classList.contains('rm-globe-selected');});
+   if(layer.__rmFixedPlanetSelection!==selection||!layer.__rmFixedPlanetLayoutTime||now-layer.__rmFixedPlanetLayoutTime>=120){
+     layer.__rmFixedPlanetSelection=selection;layer.__rmFixedPlanetLayoutTime=now;window.rmFixedPlanetLabels(layer,kind,false);
+   }
+ }catch(e){}
 }
-
 function rmSpaceRouteKey(r) {
   r = String(r || "").toLowerCase();
   return "milkyway" === r
