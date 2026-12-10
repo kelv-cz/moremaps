@@ -3,11 +3,13 @@ on:
   push:
     paths:
       - 'world.js'
+      - 'earth-flat2d.js'
       - 'tests/capital-selection-regression.cjs'
       - '.github/workflows/capital-selection-regression.yml'
   pull_request:
     paths:
       - 'world.js'
+      - 'earth-flat2d.js'
       - 'tests/capital-selection-regression.cjs'
       - '.github/workflows/capital-selection-regression.yml'
   workflow_dispatch:
