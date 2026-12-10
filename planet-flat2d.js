@@ -46,7 +46,7 @@ var layoutKey=[this._flatZoom,this._flatCenter&&this._flatCenter.x,this._flatCen
 if(scene.__rmPlanetLabelLayoutViewKey===layoutKey)return;
 items.sort(function(a,b){if(a.selected!==b.selected)return a.selected?-1:1;var ap=/^(Rover|Crewed Lander)$/.test(a.type),bp=/^(Rover|Crewed Lander)$/.test(b.type);if(ap!==bp)return ap?-1:1;var d=Math.hypot(a.x-w/2,a.y-h/2)-Math.hypot(b.x-w/2,b.y-h/2);return d||a.index-b.index;});
 items.forEach(function(item){
-var tip=item.tip,marker=item.marker,gap=10,positions=[
+var tip=item.tip,marker=item.marker,gap=kind==='moon'?(item.selected?14:5):10,positions=[
 [item.x-item.tw/2,item.y-item.mh/2-gap-item.th],
 [item.x+item.mw/2+gap,item.y-item.th/2],
 [item.x-item.mw/2-gap-item.tw,item.y-item.th/2],
@@ -56,6 +56,8 @@ var tip=item.tip,marker=item.marker,gap=10,positions=[
 [item.x+item.mw/2+gap,item.y+item.mh/2+gap],
 [item.x-item.mw/2-gap-item.tw,item.y+item.mh/2+gap]
 ],chosen=null,limit=small?(kind==='moon'?9:11):40;
+// The Moon basemap has baked-in landing names beneath the sites.
+if(kind==='moon')positions=[3,6,7,1,2,0,4,5].map(function(i){return positions[i];});
 if(!item.selected&&marker.matches(':hover,:focus-visible')){tip.style.setProperty('visibility','visible','important');delete tip.dataset.rmLabelSuppressed;return;}
 if(item.selected)limit=40;
 if(occupied.length<limit)for(var i=0;i<positions.length;i++){
@@ -65,7 +67,7 @@ if(occupied.some(function(other){return box.left<other.right+5&&box.right>other.
 chosen={x:x,y:y,box:box};break;
 }
 if(!marker.__rmPlanetLabelDeclutterBound){marker.__rmPlanetLabelDeclutterBound=true;marker.addEventListener('pointerenter',function(){var label=this.querySelector('.rm-stars3d-tip');if(label&&label.dataset.rmLabelSuppressed)label.style.setProperty('visibility','visible','important');});marker.addEventListener('pointerleave',function(){var label=this.querySelector('.rm-stars3d-tip');if(label&&label.dataset.rmLabelSuppressed)label.style.setProperty('visibility','hidden','important');scene._dirty=true;});}
-if(!chosen&&item.selected){var x=Math.max(safe.left,Math.min(safe.right-item.tw,item.x-item.tw/2)),y=Math.max(safe.top,Math.min(safe.bottom-item.th,item.y-item.mh/2-gap-item.th));chosen={x:x,y:y,box:{left:x,right:x+item.tw,top:y,bottom:y+item.th}};}
+if(!chosen&&item.selected){var x=Math.max(safe.left,Math.min(safe.right-item.tw,item.x-item.tw/2)),y=Math.max(safe.top,Math.min(safe.bottom-item.th,(kind==='moon'?item.y+item.mh/2+gap:item.y-item.mh/2-gap-item.th)));chosen={x:x,y:y,box:{left:x,right:x+item.tw,top:y,bottom:y+item.th}};}
 if(!chosen){tip.style.setProperty('visibility','hidden','important');tip.dataset.rmLabelSuppressed='1';return;}
 tip.style.setProperty('visibility','visible','important');delete tip.dataset.rmLabelSuppressed;
 tip.style.setProperty('left',(chosen.x-(item.x-item.mw/2))+'px','important');tip.style.setProperty('top',(chosen.y-(item.y-item.mh/2))+'px','important');
