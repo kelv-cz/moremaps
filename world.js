@@ -2074,7 +2074,7 @@ function rmInit_countries_globe() {
         this._rearSelection = null;
         this._rearSelectionFeature = null;
         this._rearSelectionSphere = new THREE.Mesh(globeGeometry, new THREE.MeshBasicMaterial({
-          map: null, color: 0xffffff, transparent: true, opacity: 0.40,
+          map: null, color: 0xffffff, transparent: true, opacity: 1,
           side: THREE.BackSide, depthWrite: false, depthTest: false, alphaTest: 0.01
         }));
         this._rearSelectionSphere.renderOrder = 1.5;
@@ -2313,7 +2313,16 @@ function rmInit_countries_globe() {
         if (this._rearSelectionFeature !== feature) {
           var ctx = this._rearSelection.ctx;
           ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
-          drawGlobeHighlightFeature(ctx, feature, '#FFF48A', 0, '#FFF48A', true);
+          // Bake a soft neon halo into the selected-only texture once per selection.
+          // No animated render loop, bloom pass, or extra geometry is needed.
+          var unit = ctx.canvas.width / 4096;
+          ctx.save();
+          ctx.filter = 'blur(' + (7 * unit) + 'px)';
+          drawGlobeHighlightFeature(ctx, feature, 'rgba(255,215,35,0.65)', 19 * unit);
+          ctx.restore();
+          drawGlobeHighlightFeature(ctx, feature, '#FFE66B', 0, 'rgba(255,220,72,0.25)', true);
+          drawGlobeHighlightFeature(ctx, feature, 'rgba(255,221,45,0.38)', 8 * unit);
+          drawGlobeHighlightFeature(ctx, feature, 'rgba(255,246,157,0.96)', 3.5 * unit);
           this._rearSelection.texture.needsUpdate = true;
           this._rearSelectionFeature = feature;
         }
