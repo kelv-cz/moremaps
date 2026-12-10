@@ -28,8 +28,9 @@ function runCapitalRegression(source,flatSource) {
   const labels=layer._capitalLabels=layer._makeCapitalLabels(0,2);
   assert(labels.length===2,'Two capital labels must be built');
   const [madrid,paris]=labels;
-  const isActive=item=>item.el.classList.contains('rm-capital-active')&&item.el.querySelector('.rm-capital-dot')?.attrs.fill==='#ffff00';
-  const isWhite=item=>item.el.querySelector('.rm-capital-dot')?.attrs.fill==='#fff';
+  const casing=(marker,active)=>{const dot=marker.querySelector('.rm-capital-dot'),a=dot.attrs;return a.stroke===(active?window.rmEarthActiveAreaStyle.dark:'#26343d')&&a['stroke-width']===(active?'2':'3')&&a['vector-effect']===(active?'non-scaling-stroke':'none')&&a['paint-order']===(active?'stroke fill':'normal');};
+  const isActive=item=>item.el.classList.contains('rm-capital-active')&&item.el.querySelector('.rm-capital-dot')?.attrs.fill==='#ffff00'&&casing(item.el,true);
+  const isWhite=item=>item.el.querySelector('.rm-capital-dot')?.attrs.fill==='#fff'&&casing(item.el,false);
   const noCorners=item=>!item.el.querySelector('.rm-capital-focus')&&item.el.querySelector('svg').children.length===1;
   const slot=item=>layer._capitalLabelSlots.get(window.rmEarthCapitalLabelKey(item.feature));
   const click=item=>item.el.events.click({preventDefault(){},stopPropagation(){},clientX:500,clientY:350});
@@ -57,8 +58,8 @@ function runCapitalRegression(source,flatSource) {
   Object.assign(flat,{_container:container,_markers:markers,_flatCenter:{x:0,z:0},_flatZoom:4,_ppu(){return 30;}});
   flat._projectMarkers();flat.project();flat.layoutCityLabels(flat);
   const flatSlots=features.map(f=>flat._capitalLabelSlots.get(window.rmEarthCapitalLabelKey(f)));assert(flatSlots.every(Number.isInteger),'Flat labels must be admitted');
-  for(let i=0;i<100;i++){flat._flatZoom=i%21;flat._activeFeature=features[i%2];flat._projectMarkers();flat.project();flat.layoutCityLabels(flat);markers.forEach((m,j)=>{assert(flat._capitalLabelSlots.get(window.rmEarthCapitalLabelKey(m.__rmFeature))===flatSlots[j]&&m.querySelector('.rm-city-label').style.visibility==='visible','Flat label moved or vanished');assert(m.querySelector('.rm-capital-dot').attrs.fill===(j===i%2?'#ffff00':'#fff'),'Flat selection fill mismatch');assert(!m.querySelector('.rm-capital-focus'),'Obsolete corners');});}
-  flat._activeFeature=null;flat.project();assert(markers.every(m=>m.querySelector('.rm-capital-dot').attrs.fill==='#fff'),'Flat close must restore white');
+  for(let i=0;i<100;i++){flat._flatZoom=i%21;flat._activeFeature=features[i%2];flat._projectMarkers();flat.project();flat.layoutCityLabels(flat);markers.forEach((m,j)=>{assert(flat._capitalLabelSlots.get(window.rmEarthCapitalLabelKey(m.__rmFeature))===flatSlots[j]&&m.querySelector('.rm-city-label').style.visibility==='visible','Flat label moved or vanished');assert(m.querySelector('.rm-capital-dot').attrs.fill===(j===i%2?'#ffff00':'#fff'),'Flat selection fill mismatch');assert(casing(m,j===i%2),'Flat selected outline must be one CSS pixel outside fill at every zoom');assert(!m.querySelector('.rm-capital-focus'),'Obsolete corners');});}
+  flat._activeFeature=null;flat.project();assert(markers.every(m=>m.querySelector('.rm-capital-dot').attrs.fill==='#fff'&&casing(m,false)),'Flat close must restore white');
   // Central Europe: Vienna always west, Bratislava east where clear,
   // Berlin on the vertical axis where clear. No diagonal placements.
   const eu=[['Vienna',480,340],['Bratislava',503,340],['Berlin',440,170],['Prague',460,255],['Budapest',560,365],['Warsaw',630,160],['Ljubljana',425,425],['Zagreb',485,465],['Bern',290,350],['Paris',150,250],['Rome',380,565]];
