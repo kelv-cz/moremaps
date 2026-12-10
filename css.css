@@ -5359,9 +5359,8 @@ img.mm-marker-icon.rm-earth-point-icon.rm-selected[src*="markers/gold.svg"]{
 /* Never paint a legacy pseudo-element ring on top of a capital SVG. */
 #map#map#map#map#map#map#map#map#map .rm-countries-globe-capital::before{content:none!important;display:none!important;}
 
-/* Capital focus is inserted only for the open popup, by the shared renderer. */
-.rm-capital-vector-symbol .rm-capital-focus{display:none;}
-.rm-capital-active > .rm-capital-vector-symbol .rm-capital-focus{display:inline;}
+/* Selected capitals use a yellow fill on the shared circular SVG. */
+.rm-capital-active > .rm-capital-vector-symbol .rm-capital-dot{fill:#ffff00!important;}
 body:is(.earth,.countries,.eez,.flags,.coats) #map#map#map#map#map#map#map#map :is(.rm-city-marker,.rm-capital-vector) > svg.rm-capital-vector-symbol{
  filter:none!important;
 }
