@@ -11,9 +11,35 @@ window.rmEarthCapitalSymbol=function(size){
  var svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
  svg.setAttribute('viewBox','0 0 64 64');svg.setAttribute('aria-hidden','true');
  svg.setAttribute('class','rm-capital-vector-symbol');
- svg.innerHTML='<circle class="rm-capital-dot" cx="32" cy="32" r="16.5" fill="#fff" stroke="#26343d" stroke-width="3"/><g class="rm-capital-focus" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M8 20V8H20 M44 8H56V20 M56 44V56H44 M20 56H8V44" stroke="#26343d" stroke-width="5"/><path d="M8 20V8H20 M44 8H56V20 M56 44V56H44 M20 56H8V44" stroke="#ffff00" stroke-width="3.5"/></g>';
+ svg.innerHTML='<circle class="rm-capital-dot" cx="32" cy="32" r="16.5" fill="#fff" stroke="#26343d" stroke-width="3"/>';
  svg.style.cssText='display:block;pointer-events:none;flex:none';
  window.rmEarthResizeCapitalSymbol(svg,size);return svg;
+};
+/* The selected capital owns its decoration; inactive SVGs have no corner paths.
+   Keep the same styling in both renderers, even with an older stylesheet. */
+window.rmEarthCapitalSelection=function(marker,selected){
+ if(!marker)return;
+ var svg=marker.querySelector('.rm-capital-vector-symbol');
+ var label=marker.querySelector('.rm-city-label,.rm-countries-globe-capital-name');
+ if(!svg||!label)return;
+ selected=!!selected;
+ if(marker.__rmCapitalVisualSelected===selected)return;
+ marker.__rmCapitalVisualSelected=selected;
+ marker.classList.toggle('rm-capital-active',selected);
+ var focus=svg.querySelector('.rm-capital-focus');
+ if(focus)focus.remove();
+ if(selected){
+  focus=document.createElementNS('http://www.w3.org/2000/svg','g');
+  focus.setAttribute('class','rm-capital-focus');
+  focus.setAttribute('fill','none');focus.setAttribute('stroke-linecap','round');focus.setAttribute('stroke-linejoin','round');
+  focus.innerHTML='<path d="M8 20V8H20 M44 8H56V20 M56 44V56H44 M20 56H8V44" stroke="#26343d" stroke-width="5"/><path d="M8 20V8H20 M44 8H56V20 M56 44V56H44 M20 56H8V44" stroke="#ffff00" stroke-width="3.5"/>';
+  focus.style.setProperty('display','inline','important');svg.appendChild(focus);
+ }
+ [marker,svg].forEach(function(el){['filter','box-shadow','animation'].forEach(function(prop){el.style.setProperty(prop,'none','important');});});
+ marker.style.setProperty('background','transparent','important');
+ var style=label.style;
+ var values={'font-weight':selected?'700':'400','color':'#202b34','-webkit-text-stroke':selected?'4px #ffff00':'0 transparent','paint-order':'stroke fill','text-shadow':selected?'none':'-1px 0 #fff,1px 0 #fff,0 -1px #fff,0 1px #fff','background':'transparent'};
+ Object.keys(values).forEach(function(prop){style.setProperty(prop,values[prop],'important');});
 };
 const __icePulse = () => {
   const p = document.querySelector(".mm-pane.mm-pane_ice-pane");
@@ -3849,6 +3875,8 @@ function rmInit_countries_globe() {
       _showCapitalPopup: function (item, clientX, clientY) {
         try {
           this._closePopup();
+          this._activeCapitalItem=item;
+          if(item&&item.el)window.rmEarthCapitalSelection(item.el,true);
           try {
             if (window.rmEarthPointSelection && item && item.el)
               window.rmEarthPointSelection.select(item.el, "capital");
@@ -4093,6 +4121,7 @@ function rmInit_countries_globe() {
         return false;
       },
       _closePopup: function (clearSelected) {
+        if(this._activeCapitalItem){window.rmEarthCapitalSelection(this._activeCapitalItem.el,false);this._activeCapitalItem=null;}
         try {
           if (this._popup && this._popup.__rmEarthCompactObserver) this._popup.__rmEarthCompactObserver.disconnect();
         } catch (_ePopupObserver) {}
@@ -4973,7 +5002,9 @@ function rmInit_countries_globe() {
             if (!label) continue;
             item.labelEl = label;
             var x = (v.x * 0.5 + 0.5) * w, y = (-v.y * 0.5 + 0.5) * h;
-            var selected=item.el.classList.contains("rm-selected") || item.el.classList.contains("rm-earth-selected-label");
+            var selected=!!this._popup && this._activeCapitalItem===item;
+            window.rmEarthCapitalSelection(item.el,selected);
+            item.el.style.zIndex=selected?"100000":String(Math.round(y));
             if (!item._capitalLabelWidth || item._capitalLabelSelected!==selected) {
               if(measureContext)measureContext.font=(selected?"700 ":"400 ")+"12px Arial, Helvetica, sans-serif";
               var measuredWidth = measureContext ? measureContext.measureText(label.textContent || "").width : 0;
