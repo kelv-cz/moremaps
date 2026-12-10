@@ -1333,6 +1333,12 @@ try {
   window.rmInit_countries_spheres = rmInit_countries_spheres;
   window.layer_countries_spheres = layer_countries_spheres;
 } catch (_e) {}
+// Extended Earth camera range for the live satellite overlay (v=56).
+function rmEarthSatelliteZoomActive(){return /(?:^|-)56(?:-|$)/.test(new URLSearchParams(location.search).get('v')||'');}
+function rmEarthSatelliteFar(){return rmEarthSatelliteZoomActive()?5.2*Math.pow(2,2.5):5.2;}
+function rmEarthSatelliteCamera(z){return 5.2*Math.pow(2,-Math.max(-5,z)/2);}
+function rmEarthSatelliteZoom(distance){return Math.max(-5,Math.min(0,Math.round(-2*Math.log2(distance/5.2))));}
+function rmEarthSatelliteWheel(distance,delta){var step=rmEarthSatelliteZoomActive()&&distance>=5.2?Math.max(.18,distance*.10):.18;return Math.min(rmEarthSatelliteFar(),distance+(delta>0?step:-step));}
 var layer_countries_globe = null;
 var layer_eez_globe = null;
 function rmInit_countries_globe() {
@@ -1347,6 +1353,7 @@ function rmInit_countries_globe() {
     function urlZoomToCamera(z) {
       z = Number(z);
       if (!isFinite(z)) return 3.1;
+      if(z<=0&&rmEarthSatelliteZoomActive())return rmEarthSatelliteCamera(z);
       z = Math.max(GLOBE_ZOOM_MIN, Math.min(GLOBE_ZOOM_MAX, z));
       if (z <= 10) return Math.max(GLOBE_CAMERA_Z10, Math.min(GLOBE_CAMERA_FAR, GLOBE_CAMERA_FAR - z * 0.35));
       return Math.max(GLOBE_CAMERA_NEAR, GLOBE_CAMERA_Z10 - (z - 10) * 0.15);
@@ -1354,6 +1361,7 @@ function rmInit_countries_globe() {
     function cameraToUrlZoom(cameraZ) {
       cameraZ = Number(cameraZ);
       if (!isFinite(cameraZ)) return 3;
+      if(cameraZ>=5.025&&rmEarthSatelliteZoomActive())return rmEarthSatelliteZoom(cameraZ);
       if (cameraZ >= GLOBE_CAMERA_Z10)
         return Math.max(GLOBE_ZOOM_MIN, Math.min(10, Math.round((GLOBE_CAMERA_FAR - cameraZ) / 0.35)));
       return Math.max(11, Math.min(GLOBE_ZOOM_MAX, 10 + Math.round((GLOBE_CAMERA_Z10 - cameraZ) / 0.15)));
@@ -2699,7 +2707,7 @@ function rmInit_countries_globe() {
               }
               self._zoom = Math.max(
                 GLOBE_CAMERA_NEAR,
-                Math.min(GLOBE_CAMERA_FAR, self._pinchZoom * self._pinchDistance / distance),
+                Math.min(rmEarthSatelliteFar(), self._pinchZoom * self._pinchDistance / distance),
               );
               self._dragMoved = true;
               self._syncUrl(false);
@@ -2737,7 +2745,7 @@ function rmInit_countries_globe() {
           if (isPopupEvent(ev)) return;
           self._zoom = Math.max(
             GLOBE_CAMERA_NEAR,
-            Math.min(GLOBE_CAMERA_FAR, self._zoom + (ev.deltaY > 0 ? 0.18 : -0.18)),
+            rmEarthSatelliteWheel(self._zoom, ev.deltaY),
           );
           self._syncUrl(false);
           ev.preventDefault();
@@ -6991,6 +6999,7 @@ function rmInit_earth_globe() {
     function rmEarthGlobeUrlZoomToCamera(z) {
       z = Number(z);
       if (!isFinite(z)) return 3.1;
+      if(z<=0&&rmEarthSatelliteZoomActive())return rmEarthSatelliteCamera(z);
       z = Math.max(1, Math.min(15, z));
       if (z <= 10) return Math.max(1.7, Math.min(5.2, 5.2 - z * 0.35));
       return Math.max(0.95, 1.7 - (z - 10) * 0.15);
@@ -6998,6 +7007,7 @@ function rmInit_earth_globe() {
     function rmEarthGlobeCameraToUrlZoom(cameraZ) {
       cameraZ = Number(cameraZ);
       if (!isFinite(cameraZ)) return 3;
+      if(cameraZ>=5.025&&rmEarthSatelliteZoomActive())return rmEarthSatelliteZoom(cameraZ);
       if (cameraZ >= 1.7) return Math.max(1, Math.min(10, Math.round((5.2 - cameraZ) / 0.35)));
       return Math.max(11, Math.min(15, 10 + Math.round((1.7 - cameraZ) / 0.15)));
     }
@@ -7850,7 +7860,7 @@ function rmInit_earth_globe() {
           } catch (_eT) {}
         };
         this._onWheel = function (ev) {
-          self._zoom = Math.max(0.95, Math.min(5.2, self._zoom + (ev.deltaY > 0 ? 0.18 : -0.18)));
+          self._zoom = Math.max(0.95, rmEarthSatelliteWheel(self._zoom, ev.deltaY));
           self._syncUrl(false);
           try {
             self._applyTextureForView(false);
