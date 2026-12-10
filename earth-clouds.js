@@ -91,7 +91,7 @@
  'use strict';
  var map=window.map;if(!map)return;
  var enabled=false,raf=0,canvas=null,gl=null,program=null,buffer=null,texture=null,owner=null,loc=null,field=null,fieldTime=0,fieldSlot=0,loading=null,lastAttempt=0,status='Wind',attributed=false;
- var particleMax=44000,particleCount=24000,frameAvg=16.7,lastFrame=0,lastAdapt=0,epoch=0,texVersion=0,uploadedVersion=-1,retryAfter=0,viewBounds=null;
+ var particleMax=32000,particleCount=16000,frameAvg=16.7,lastFrame=0,lastAdapt=0,epoch=0,texVersion=0,uploadedVersion=-1,retryAfter=0,viewBounds=null;
  var hosts=['https://upwell.pfeg.noaa.gov/erddap/griddap/ncep_global.csv0','https://pae-paha.pacioos.hawaii.edu/erddap/griddap/ncep_global.csv0'];
  var attribution='Wind: <a href="https://www.nco.ncep.noaa.gov/pmb/products/gfs/" target="_blank" rel="noopener">NOAA GFS</a> / <a href="https://www.pacioos.hawaii.edu/" target="_blank" rel="noopener">PacIOOS</a> · 10 m';
  function earth(){return /^\/(earth|countries|eez|flags|coats)(\/|$)/.test(location.pathname.replace(/^\/cz(?=\/|$)/,''))||location.pathname==='/'||location.pathname==='/cz/';}
@@ -157,22 +157,39 @@
    vec4 c=texture2D(wind,uv)*255.;
    return vec2(c.r*256.+c.g,c.b*256.+c.a)*(128./65535.)-64.;
  }
- vec2 velocity(vec2 p,vec2 v){
-   float norm=max(1.,length(v)/25.);
-   float coslat=max(.15,cos(p.y*R));
-   return vec2(v.x/coslat,v.y)*scale/norm;
+ // Convert a geographic wind vector into a bounded visual velocity.
+ // Mercator's scale increases towards the poles: compensate in 2D.
+ // In 3D use the largest local screen scale (near the centre of the globe).
+ vec2 velocity(vec2 p){
+   vec2 v=flow(p);
+   float speed=length(v);
+   float visual=min(19.,2.8+speed*.65)*smoothstep(0.,.6,speed);
+   float coslat=max(.025,cos(p.y*R));
+   vec2 direction=v/max(speed,.001);
+   vec2 geo=vec2(direction.x/coslat,direction.y);
+   return geo*visual*scale*mix(coslat,1.,globe);
+ }
+ vec2 stepFlow(vec2 p,float dt){
+   vec2 v=velocity(p);
+   vec2 mid=p+v*dt*.5;
+   mid.y=clamp(mid.y,-89.4,89.4);
+   p+=velocity(mid)*dt;
+   p.y=clamp(p.y,-89.4,89.4);
+   return p;
  }
  void main(){
    vec2 p=bounds.xy+seed.xy*bounds.zw;
-   float life=2.8+seed.z*1.6;
+   float life=1.5+seed.z*.85;
    float phase=fract(time/life+seed.z*7.317);
-   float tail=.82+.20*seed.z;
-   float age=max(0.,phase*life-(1.-seed.w)*tail);
-   vec2 v0=flow(p);
-   p+=velocity(p,v0)*(age*.25);p.y=clamp(p.y,-89.8,89.8);
-   for(int i=1;i<4;i++){p+=velocity(p,flow(p))*(age*.25);p.y=clamp(p.y,-89.8,89.8);}
-   float speed=length(v0);
-   alpha=smoothstep(.015,.16,phase)*(1.-smoothstep(.72,1.,phase))*smoothstep(.0,.20,age)*smoothstep(.15,1.4,speed)*(.08+.60*smoothstep(0.,.85,seed.w));
+   // All vertices of a stroke share exactly the same head trajectory.
+   // Short, bounded trails are then integrated backwards from that head.
+   float age=phase*life;
+   p=stepFlow(p,age*.5);
+   p=stepFlow(p,age*.5);
+   float speed=length(flow(p));
+   float tailSeconds=.50+.12*seed.z;
+   p=stepFlow(p,-(1.-seed.w)*min(age,tailSeconds));
+   alpha=smoothstep(.02,.18,phase)*(1.-smoothstep(.72,1.,phase))*smoothstep(.10,.9,speed)*(.05+.34*smoothstep(0.,1.,seed.w));
    if(globe>.5){
      float a=p.x*R,b=p.y*R,c=cos(b);
      vec3 q=vec3(cos(a)*c,sin(b),-sin(a)*c);
@@ -185,7 +202,8 @@
      float lat=clamp(p.y,-85.05112878,85.05112878)*R;
      float merc=log(tan(.78539816339+lat*.5))/R;
      gl_Position=vec4((lon-center.x)*ppu*2./size.x,(merc+center.y)*ppu*2./size.y,0.,1.);
-     if(lon< -180.||lon>180.||abs(p.y)>85.05112878){alpha=0.;}
+     alpha*=smoothstep(0.,2./max(1.,ppu),180.-abs(lon));
+     if(abs(p.y)>85.05112878)alpha=0.;
    }
  }`;
  var fragment=`precision mediump float;uniform vec3 ink;varying float alpha;void main(){if(alpha<.005)discard;gl_FragColor=vec4(ink,alpha);}`;
@@ -205,16 +223,16 @@
   program=gl.createProgram();gl.attachShader(program,vs);gl.attachShader(program,fs);gl.linkProgram(program);gl.deleteShader(vs);gl.deleteShader(fs);
   if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
   loc={seed:gl.getAttribLocation(program,'seed')};['wind','bounds','time','scale','globe','ppu','size','center','mvp','cam','ink'].forEach(function(n){loc[n]=gl.getUniformLocation(program,n);});
-  var data=new Float32Array(particleMax*8*4),k=0,randomSeed=1234567;
+  var data=new Float32Array(particleMax*4*4),k=0,randomSeed=1234567;
   function rnd(){randomSeed=(Math.imul(randomSeed,1664525)+1013904223)|0;return (randomSeed>>>0)/4294967296;}
-  for(var i=0;i<particleMax;i++){var x=(.5+(i+1)*.7548776662466927)%1,y=(.5+(i+1)*.5698402909980532)%1,r=rnd();for(var j=0;j<4;j++)for(var t=0;t<2;t++){data[k++]=x;data[k++]=y;data[k++]=r;data[k++]=(j+t)/4;}}
+  for(var i=0;i<particleMax;i++){var x=(.5+(i+1)*.7548776662466927)%1,y=(.5+(i+1)*.5698402909980532)%1,r=rnd();for(var j=0;j<2;j++)for(var t=0;t<2;t++){data[k++]=x;data[k++]=y;data[k++]=r;data[k++]=(j+t)/2;}}
   buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);
   texture=gl.createTexture();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texture);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
   gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
   gl.disable(gl.DEPTH_TEST);gl.clearColor(0,0,0,0);epoch=performance.now();lastFrame=0;frameAvg=16.7;lastAdapt=epoch;
-  particleCount=Math.min(particleMax,Math.max(6000,Math.round(g._container.clientWidth*g._container.clientHeight/28)));
+  particleCount=Math.min(particleMax,Math.max(4500,Math.round(g._container.clientWidth*g._container.clientHeight/45)));
  }
  function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
  function updateBounds(cx,cy,dx,dy,isGlobe){
@@ -241,7 +259,7 @@
    var T=window.THREE,cam=g._group.worldToLocal(g._camera.getWorldPosition(new T.Vector3())),d=cam.length();
    var reach=Math.acos(clamp(1/d,0,1))*180/Math.PI,cy=Math.asin(clamp(cam.y/d,-1,1))*180/Math.PI,cx=Math.atan2(-cam.z,cam.x)*180/Math.PI;
    var dx=Math.min(180,reach/Math.max(.2,Math.cos(cy*Math.PI/180))),dy=Math.max(.1,reach);if(Math.abs(cy)+reach>=89)dx=180;
-   rect=updateBounds(cx,cy,dx,dy,true);p=Math.max(1,Math.min(w,h)/(2*Math.max(1,reach)));
+   rect=updateBounds(cx,cy,dx,dy,true);p=Math.max(1,Math.min(w,h)/(2*Math.max(1,reach)),h*Math.abs(g._camera.projectionMatrix.elements[5])*Math.PI/(360*Math.max(.00001,d-1)));
    var matrix=new T.Matrix4().multiplyMatrices(g._camera.projectionMatrix,g._camera.matrixWorldInverse).multiply(g._group.matrixWorld);
    gl.uniformMatrix4fv(loc.mvp,false,matrix.elements);gl.uniform3f(loc.cam,cam.x,cam.y,cam.z);gl.uniform2f(loc.center,0,0);
   }else{
@@ -251,14 +269,14 @@
    gl.uniform2f(loc.center,c.x,c.z);gl.uniformMatrix4fv(loc.mvp,false,identity);gl.uniform3f(loc.cam,0,0,0);
   }
   gl.uniform4fv(loc.bounds,rect);gl.uniform1f(loc.globe,globe?1:0);gl.uniform1f(loc.ppu,p);
-  gl.uniform1f(loc.scale,clamp(5/p,.000005,1.5));
+  gl.uniform1f(loc.scale,1/Math.max(1,p));
   var base=g._earthBase||g._baseKey||'',dark=!!window.rmEarthGlobeOptions?.get(40)||['night','dark','blank','photo','rail','satellite'].includes(base);
   gl.uniform3f(loc.ink,dark?.94:.14,dark?.98:.24,dark?1:.27);
   gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.enableVertexAttribArray(loc.seed);gl.vertexAttribPointer(loc.seed,4,gl.FLOAT,false,0,0);
   // Dynamic density: protect the host map's frame rate, recover slowly.
   if(lastFrame){var dt=now-lastFrame;if(dt<200)frameAvg=frameAvg*.94+dt*.06;}
   lastFrame=now;if(now-lastAdapt>1500){if(frameAvg>23)particleCount=Math.max(3500,Math.floor(particleCount*.82));else if(frameAvg<18)particleCount=Math.min(particleMax,Math.round(particleCount*1.08));lastAdapt=now;}
-  gl.drawArrays(gl.LINES,0,particleCount*8);
+  gl.drawArrays(gl.LINES,0,particleCount*4);
  }
  function tick(now){
   raf=0;if(!enabled||document.hidden||!earth())return;
