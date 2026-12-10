@@ -88,6 +88,11 @@
       else if(boot){window['__'+api+'Boot']=null;if(boot.lat!=null&&boot.lng!=null&&boot.z!=null&&[boot.lat,boot.lng,boot.z].every(function(n){return isFinite(Number(n));})){this._flatCenter=fromGeo(Number(boot.lat),Number(boot.lng));this._flatZoom=clampZoom(boot.z);this._syncUrl();this._dirty=true;}}
       if(this._resumeFlatView){this._flatCenter=this._resumeFlatView.center;this._flatZoom=clampZoom(this._resumeFlatView.zoom);this._resumeFlatView=null;this._syncUrl();this._dirty=true;}
       this._restoreLegacyMeasure();if(cfg.onAdd)cfg.onAdd.call(this);
+      if(/^(stars|laniakea|universe)$/.test(key)){
+        var d=key==='stars'?[10,3,'ly','Distance grid · 10 ly / ring']:key==='laniakea'?[50,5,'Mly','Projected distance grid · 50 million ly / ring']:[10,4,'Gly','Distance grid · 10 billion ly / ring'];
+        var step=key==='universe'?10:d[0]/cfg.units;
+        this._distanceGridEnabled=false;window.rmDistanceGrid.build(this,step,d[1],{value:d[0],suffix:d[2]},true);window.rmDistanceGrid.controls(this,d[3],true);
+      }
       (window.__rmFlatHomeScenes||(window.__rmFlatHomeScenes={}))[title]=this;
       if(title==='Earth')window.__rmFlatHomeScenes.Countries=this;
       var entry=window.__rmEntryOverview,initialOverview=entry&&entry.wanted&&entry.route===routeKey,isDefaultView=!planetView&&(initialOverview||window.__rmDefaultFlatTitle===title||(title==='Earth'&&window.__rmDefaultFlatTitle==='Countries'));if(isDefaultView){window.__rmDefaultFlatTitle=null;if(initialOverview)entry.wanted=false;if(this._container.clientWidth<=700){if(/^(earth|moon|mars)$/.test(key))this._flatZoom=Math.max(1,this._flatZoom);else if(key==='laniakea')this._flatZoom=Math.max(3,this._flatZoom);else if(/^(localgroup|universe)$/.test(key))this._flatZoom=Math.max(2,this._flatZoom);if(key==='universe')this._flatCenter.x=this._art?this._art.position.x:-CX*K;this._rmInitialHomeState={center:this._flatCenter.clone(),zoom:this._flatZoom};this._syncUrl();this._dirty=true;}else if(initialOverview)this.resetHome();}
@@ -117,6 +122,7 @@
       var oldRenderer=this._renderer;
       Base.prototype.onRemove.call(this,map);
       if(oldRenderer?.forceContextLoss)oldRenderer.forceContextLoss();
+      this._distanceGrid=null;
       this._renderer=this._scene=this._camera=this._group=null;
     },
     _flatP3: function(f) { if(cfg.position){var custom=cfg.position.call(this,f);if(custom)return custom;}var c=f.geometry.coordinates,v=fromGeo(c[1],c[0]);return [v.x,-v.z,0]; },
@@ -271,7 +277,7 @@
         this._stepPopupFit();
         if(cfg.tick)cfg.tick.call(this);
         if(!this._dirty)return;this._dirty=false;
-        this._updateFlatCamera();this._renderer.render(this._scene,this._camera);this._projectMarkers();if(cfg.project)cfg.project.call(this);this._followFlatPopup();this._updateScale();
+        this._updateFlatCamera();if(this._distanceGrid)window.rmDistanceGrid.update(this,true);this._renderer.render(this._scene,this._camera);this._projectMarkers();if(cfg.project)cfg.project.call(this);this._followFlatPopup();this._updateScale();
       }finally{this._flatRunning=false;if(this._flatDemand&&(this._dirty||this._solarFlight||this._popupFitFlight||this._solarRotation))this._scheduleFlatFrame();}
     },
     _followFlatPopup: function(){
