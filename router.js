@@ -1437,8 +1437,29 @@
           return true;
         } catch (_eSpaceSceneHostRoute) { return false; }
       }
+      var initialEarthAreaIds = String(new URLSearchParams(urlSearchAtStart).get("v") || "").split("-");
+      var explicitEarthAreaView = p.key === "earth" && initialEarthAreaIds.includes("1") &&
+        !initialEarthAreaIds.some(function(id){return /^(4|5|6)$/.test(id);}) &&
+        q.lat != null && q.lng != null && q.z != null &&
+        [q.lat,q.lng,q.z].every(function(n){return isFinite(Number(n));});
+      var explicitAreaKind = initialEarthAreaIds.includes("3") ? "eez" : "countries";
       function __rmTryOpenBySlug(tries) {
         if (!__rmRouteStillWanted()) return;
+        // The active globe owns its area detail. Do not wait for the unrelated
+        // four-second thematic reconciliation watchdog or call the centroid path.
+        if (explicitEarthAreaView) {
+          var scene = explicitAreaKind === "eez" ? window.layer_eez_globe : window.layer_countries_globe;
+          if (scene && map.hasLayer(scene) && scene.openAreaRouteAtView &&
+              scene.openAreaRouteAtView(__rmSlugDec, explicitAreaKind, q)) {
+            var props = scene._selectedFeature && scene._selectedFeature.properties;
+            rmSetTitle(name, rmGetFeatureDisplayName(p.key, props) || rmDeslugify(p.slug));
+            if (q.lb_key && window.rmRestoreLightboxFromPopup) window.rmRestoreLightboxFromPopup();
+            __rmVerifyRestored(props);
+            return;
+          }
+          if (tries > 0) setTimeout(function(){__rmTryOpenBySlug(tries-1);}, 60);
+          return;
+        }
         if (__rmRouteDetailVisible()) { if(q.lb_key&&window.rmRestoreLightboxFromPopup)window.rmRestoreLightboxFromPopup(); __rmVerifyRestored(); return; }
         var lyr = findFeatureLayerBySlug(p.key, __rmSlugDec);
         if (tries === 80 || tries === 40 || tries === 10 || tries === 0)
@@ -2058,7 +2079,8 @@
         __rmTryOpenBySlug(__rmMaxTries);
       }
       // A late or lost loader callback must not leave the URL with no detail.
-      setTimeout(__rmStartRestore, 1200);
+      if (explicitEarthAreaView) __rmStartRestore();
+      else setTimeout(__rmStartRestore, 1200);
       try {
         if (typeof window !== "undefined" && typeof window.rmEnsureBasemapData === "function") {
           rmLog("ensureData", { name: name });
