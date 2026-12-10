@@ -59,6 +59,23 @@ function runCapitalRegression(source,flatSource) {
   const flatSlots=features.map(f=>flat._capitalLabelSlots.get(window.rmEarthCapitalLabelKey(f)));assert(flatSlots.every(Number.isInteger),'Flat labels must be admitted');
   for(let i=0;i<100;i++){flat._flatZoom=i%21;flat._activeFeature=features[i%2];flat._projectMarkers();flat.project();flat.layoutCityLabels(flat);markers.forEach((m,j)=>{assert(flat._capitalLabelSlots.get(window.rmEarthCapitalLabelKey(m.__rmFeature))===flatSlots[j]&&m.querySelector('.rm-city-label').style.visibility==='visible','Flat label moved or vanished');assert(m.querySelector('.rm-capital-dot').attrs.fill===(j===i%2?'#ffff00':'#fff'),'Flat selection fill mismatch');assert(!m.querySelector('.rm-capital-focus'),'Obsolete corners');});}
   flat._activeFeature=null;flat.project();assert(markers.every(m=>m.querySelector('.rm-capital-dot').attrs.fill==='#fff'),'Flat close must restore white');
+  // Central Europe: Vienna always west, Bratislava east where clear,
+  // Berlin on the vertical axis where clear. No diagonal placements.
+  const eu=[['Vienna',480,340],['Bratislava',503,340],['Berlin',440,170],['Prague',460,255],['Budapest',560,365],['Warsaw',630,160],['Ljubljana',425,425],['Zagreb',485,465],['Bern',290,350],['Paris',150,250],['Rome',380,565]];
+  const entries=eu.map(([name,x,y],index)=>({key:name,name,label:el(),x,y,tw:Math.max(30,name.length*6),th:15,radius:9,size:32,selected:false,index}));
+  const scene={};
+  window.rmEarthLayoutCapitalLabels(scene,entries,1000,700);
+  assert(scene._capitalLabelSlots.get('Vienna')===2,'Vienna must be west');
+  assert(scene._capitalLabelSlots.get('Bratislava')===1,'Bratislava must be east when clear');
+  assert(scene._capitalLabelSlots.get('Berlin')===0,'Berlin must be above when clear');
+  const snapshot=new Map(scene._capitalLabelSlots);
+  assert(snapshot.size===entries.length,'All fixture labels should be visible');
+  for(let i=0;i<100;i++){
+    entries.forEach((entry,j)=>{entry.selected=i%entries.length===j;entry.size=[32,48,64][i%3];entry.radius=entry.size*18/64;entry.x=500+(eu[j][1]-500)*(1+i/100);entry.y=350+(eu[j][2]-350)*(1+i/100);});
+    window.rmEarthLayoutCapitalLabels(scene,entries,1000,700);
+    entries.forEach(entry=>{const slot=scene._capitalLabelSlots.get(entry.key);assert(slot===snapshot.get(entry.key)&&slot>=0&&slot<4,'Cardinal anchor must persist: '+entry.name);assert(entry.label.style.visibility==='visible','Label lost: '+entry.name);});
+  }
+
 }
 if(typeof require==='function'&&typeof module!=='undefined'&&require.main===module){
   const fs=require('node:fs');
