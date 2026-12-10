@@ -177,7 +177,7 @@ window.rmUpdateEarthCountryDetail=function(g,z){
    // Separate ID prevents a normal country mask from leaking yellow outside
    // the selected feature. Replace all bits, including the coverage bit.
    group.add(polygonMask(data.features,127,2.7));
-   group.add(clippedStroke(mesh(g,5,true,1,2.72,'#ffff00'),127,false));
+   group.add(clippedStroke(mesh(g,7,true,1,2.72,'#ffff00'),127,false));
    group.add(mesh(g,.5,true,1,2.73));
   }else{
    var byColor=new Map();
