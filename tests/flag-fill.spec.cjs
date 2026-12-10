@@ -5,7 +5,7 @@ for(const globe of [false,true])for(const narrow of [false,true]){
   test.setTimeout(240000);
   await page.setViewportSize(narrow?{width:390,height:844}:{width:1440,height:900});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
-  await expect.poll(async()=>{try{return (await (await page.request.get(base+'/earth',{headers:{'Cache-Control':'no-cache'}})).text()).includes('20261210-flag-fill-pick-2')}catch{return false}},{timeout:120000}).toBe(true);
+  await expect.poll(async()=>{try{return (await (await page.request.get(base+'/earth',{headers:{'Cache-Control':'no-cache'}})).text()).includes('20261210-flag-proportions-1')}catch{return false}},{timeout:120000}).toBe(true);
   await page.goto(base+'/earth?lat=48&lng=12&z=4&v='+(globe?'1-':'')+'33-5',{waitUntil:'domcontentloaded'});
   const fill=page.locator('.rm-flag-fill-toggle');
   if(narrow){const layers=page.getByRole('button',{name:'Map layers',exact:true});await expect(layers).toBeVisible({timeout:30000});await layers.click();}
@@ -14,6 +14,7 @@ for(const globe of [false,true])for(const narrow of [false,true]){
   expect(b.x).toBeGreaterThanOrEqual(r.x+r.width-2);expect(Math.abs(b.y-r.y)).toBeLessThan(12);
   await fill.click();await expect(fill).toHaveAttribute('aria-pressed','true');
   await expect.poll(()=>page.evaluate(()=>window.rmEarthFlagFill?.stats().ready),{timeout:90000}).toBe(true);
+  const ratios=await page.evaluate(()=>{const api=window.rmEarthFlagFill,results=[];for(const [w,h] of [[5,100],[100,5],[40,40]])for(const c of [1,.5,.2]){const r=api.coverRect(0,0,w,h,3,2,c);results.push(Math.abs(r.w*c/r.h-1.5)<1e-10&&r.w>=w-1e-8&&r.h>=h-1e-8);}return results;});expect(ratios.every(Boolean)).toBe(true);
   const stats=await page.evaluate(()=>window.rmEarthFlagFill.stats());expect(stats.loaded).toBeGreaterThan(150);
   console.log('Flag asset stats',JSON.stringify(stats));
   const rendered=()=>page.evaluate(globe=>{
