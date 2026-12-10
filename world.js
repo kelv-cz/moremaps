@@ -2698,6 +2698,12 @@ function rmInit_countries_globe() {
           }
           var hit = self._hitTest(ev);
           if (hit && hit.feature) {
+            // Rear hits refer to the actual clicked territory, not its centroid.
+            // Keep the globe at its current angle even on narrow displays.
+            if (hit.rear) {
+              self._showPopup(hit.feature, ev.clientX, ev.clientY, hit.lon, hit.lat, false, true);
+              return;
+            }
             var selectedCenter = self._featureCenter ? self._featureCenter(hit.feature) : null;
             var selectedLat = selectedCenter && isFinite(Number(selectedCenter.lat)) ? Number(selectedCenter.lat) : hit.lat;
             var selectedLon = selectedCenter && isFinite(Number(selectedCenter.lon)) ? Number(selectedCenter.lon) : hit.lon;
@@ -3026,12 +3032,28 @@ function rmInit_countries_globe() {
           if (!ll) return null;
           var lon = ll.lng;
           var lat = ll.lat;
-          var f = findCountryAt(this._ensureHitIndex(), lon, lat);
+          var index = this._ensureHitIndex();
+          var f = findCountryAt(index, lon, lat);
           if (f) return { feature: f, lon: lon, lat: lat };
+          // Transparent oceans expose the far surface on Blank only.
+          // An opaque front polygon always wins the hit test.
+          if (this._globeBackOpacity() > 0) {
+            var rear = this._latLngFromEvent(ev, true);
+            if (rear) {
+              // The luminous selected area is painted over other rear polygons.
+              var selected = this._selectedFeature;
+              var geometry = selected && selected.geometry;
+              var polys = geometry && (geometry.type === "Polygon" ? [geometry.coordinates] : geometry.type === "MultiPolygon" ? geometry.coordinates : []);
+              if (this._rearSelectionSphere && this._rearSelectionSphere.visible &&
+                  polys && polys.some(function(poly){return inPoly(rear.lng,rear.lat,poly);})) f = selected;
+              else f = findCountryAt(index, rear.lng, rear.lat);
+              if (f) return { feature: f, lon: rear.lng, lat: rear.lat, rear: true };
+            }
+          }
         } catch (_e) {}
         return null;
       },
-      _latLngFromEvent: function (ev) {
+      _latLngFromEvent: function (ev, rear) {
         try {
           if (!this._renderer || !this._camera || !this._group || !ev) return null;
           var rect = this._renderer.domElement.getBoundingClientRect();
@@ -3046,6 +3068,15 @@ function rmInit_countries_globe() {
           pick.ray.copy(this._raycaster.ray).applyMatrix4(pick.inverse);
           var point=pick.ray.intersectSphere(pick.sphere,pick.point);
           if(!point)return null;
+          if (rear) {
+            // Reflect the near intersection across the midpoint of the chord.
+            // The ray is normalized in globe-local space; no extra mesh raycast.
+            var origin = pick.ray.origin, direction = pick.ray.direction;
+            var nearT = (point.x-origin.x)*direction.x + (point.y-origin.y)*direction.y + (point.z-origin.z)*direction.z;
+            var farT = -2 * origin.dot(direction) - nearT;
+            if (farT < nearT - 1e-8) return null;
+            pick.ray.at(farT, point);
+          }
           var phi=Math.atan2(point.z,-point.x);
           if(phi<0)phi+=2*Math.PI;
           var lng=phi*180/Math.PI-180;
@@ -3299,7 +3330,7 @@ function rmInit_countries_globe() {
           this._highlight.texture.needsUpdate = true;
         } catch (_e) {}
       },
-      _showPopup: function (feature, clientX, clientY, lon, lat, routeRestore) {
+      _showPopup: function (feature, clientX, clientY, lon, lat, routeRestore, preserveCamera) {
         try {
           this._closePopup(false);
           this._setSelectedFeature(feature);
@@ -3396,7 +3427,7 @@ function rmInit_countries_globe() {
               );
             } catch (_eStoreView) {}
             var sp = new URLSearchParams(location.search || "");
-            var keepWideView = routeRestore || rect && rect.width > 700;
+            var keepWideView = routeRestore || preserveCamera || rect && rect.width > 700;
             sp.set("lng", String(Math.round((keepWideView ? viewLng : lon) * 100000) / 100000));
             sp.set("lat", String(Math.round((keepWideView ? viewLat : lat) * 100000) / 100000));
                         var currentIds = String(sp.get("v") || "").split("-").filter(Boolean);
