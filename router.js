@@ -936,6 +936,11 @@
   }
   var rmApplyingUrl = false;
   var rmApplyGeneration = 0;
+  var rmRouteRestoreGuard = null;
+  function rmRestoreGuardActive(){return !!(rmRouteRestoreGuard && rmRouteRestoreGuard.generation===rmApplyGeneration && rmRouteRestoreGuard.path===location.pathname && Date.now()<rmRouteRestoreGuard.deadline);}
+  // User input owns the selection as soon as the user interacts with the map.
+  document.addEventListener('pointerdown',function(event){if(event.isTrusted&&rmRouteRestoreGuard){rmRouteRestoreGuard.cancelled=true;rmRouteRestoreGuard=null;}},true);
+  document.addEventListener('keydown',function(event){if(event.isTrusted&&rmRouteRestoreGuard&&/^(Escape|ArrowLeft|ArrowRight)$/.test(event.key)){rmRouteRestoreGuard.cancelled=true;rmRouteRestoreGuard=null;}},true);
   var rmInternalNav = false;
   var __rmBootTs = Date.now();
   var rmPendingPopup = null;
@@ -1081,6 +1086,7 @@
   }
   function applyUrlToState() {
     if (typeof map === "undefined" || !map) return;
+    rmRouteRestoreGuard = null;
     var applyGeneration = ++rmApplyGeneration;
     rmApplyingUrl = true;
     rmLog("applyUrl.start", { href: location && location.href ? location.href : "" });
@@ -1356,8 +1362,32 @@
       var __rmRestoreDeadline = Date.now() + __rmMaxTries * 120;
       var __rmRestorePath = location.pathname;
       var __rmRestoreStarted = false;
+      var __rmRestoreGuard={generation:applyGeneration,path:__rmRestorePath,deadline:__rmRestoreDeadline,cancelled:false};
+      rmRouteRestoreGuard=__rmRestoreGuard;
       function __rmRouteStillWanted() {
-        return applyGeneration === rmApplyGeneration && location.pathname === __rmRestorePath;
+        return !__rmRestoreGuard.cancelled && applyGeneration === rmApplyGeneration && location.pathname === __rmRestorePath && Date.now()<__rmRestoreDeadline;
+      }
+      var __rmCheckingStable=false;
+      function __rmVerifyRestored(props, opened){
+        if(__rmCheckingStable)return;
+        __rmCheckingStable=true;
+        var until=Date.now()+2400;
+        function verify(){
+          if(!__rmRouteStillWanted()){__rmCheckingStable=false;return;}
+          if(!__rmRouteDetailVisible(props,opened)){
+            __rmCheckingStable=false;
+            __rmTryOpenBySlug(__rmMaxTries);
+            return;
+          }
+          if(Date.now()>=until){
+            __rmCheckingStable=false;
+            if(rmRouteRestoreGuard===__rmRestoreGuard)rmRouteRestoreGuard=null;
+            rmLog("open.visible_stable",{key:p.key,slug:__rmSlugDec});
+            return;
+          }
+          setTimeout(verify,200);
+        }
+        setTimeout(verify,200);
       }
       function __rmRouteDetailVisible(props, opened) {
         var root = map && map.getContainer ? map.getContainer() : document.getElementById("map");
@@ -1395,6 +1425,7 @@
           if (typeof adapter.isActive === "function" && !adapter.isActive()) return false;
           var opened = window.RMSceneHost.openDetail(owner, { id: __rmSlugDec, slug: __rmSlugDec }, { source: "route" });
           if (!opened || opened.status !== "opened" || !__rmRouteDetailVisible(null, opened)) return false;
+          __rmVerifyRestored(null, opened);
           rmSetTitle(name, rmDeslugify(p.slug));
           rmLog("open.sceneHost", { key: p.key, projection: owner.projection, slug: __rmSlugDec, status: opened.status });
           return true;
@@ -1402,7 +1433,7 @@
       }
       function __rmTryOpenBySlug(tries) {
         if (!__rmRouteStillWanted()) return;
-        if (!q.lb_key && __rmRouteDetailVisible()) return;
+        if (!q.lb_key && __rmRouteDetailVisible()) { __rmVerifyRestored(); return; }
         var lyr = findFeatureLayerBySlug(p.key, __rmSlugDec);
         if (tries === 80 || tries === 40 || tries === 10 || tries === 0)
           rmLog("open.try", { key: p.key, slug: __rmSlugDec, tries: tries, hasLayer: !!lyr });
@@ -1505,6 +1536,7 @@
                 if (tries > 0) setTimeout(function () {
                   if (!__rmRouteStillWanted()) return;
                   if (!__rmRouteDetailVisible(lyr.feature && lyr.feature.properties)) __rmTryOpenBySlug(__rmMaxTries);
+                  else __rmVerifyRestored(lyr.feature && lyr.feature.properties);
                 }, 120);
                 return;
               }
@@ -1517,6 +1549,7 @@
                   window.rmSelectLayer(lyr);
                 else if (typeof rmSelectLayer === "function") rmSelectLayer(lyr);
               } catch (_eSelectRestored) {}
+              if (!q.lb_key) __rmVerifyRestored(lyr.feature && lyr.feature.properties);
               if (lyr.__rmEarthCapitalRoute && routePopupOpened === true && !q.lb_key) return;
               try {
                 if (q.lb_key && typeof window !== "undefined") {
@@ -2236,7 +2269,7 @@
         activeName = getActiveBasemapName();
       }
       rmLog("baselayerchange", { active: activeName });
-      if (rmApplyingUrl) {
+      if (rmApplyingUrl || rmRestoreGuardActive()) {
         rmLog("baselayerchange_skip", { reason: "applyingUrl" });
         return;
       }
@@ -2355,6 +2388,7 @@
     });
     map.on("popupclose", function () {
       rmLog("popupclose");
+      if(rmRestoreGuardActive())return;
       try {
         if (
           (document.querySelector && document.querySelector(".rm-lightbox")) ||
