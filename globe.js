@@ -103,6 +103,18 @@
       var u = -1 + i / 6;
       addRay(u, -1); addRay(u, 1); addRay(-1, u); addRay(1, u);
     }
+    // At overview zooms the globe can lie entirely inside the viewport.
+    // Sample its visible interior and limb, not just the viewport perimeter.
+    if (layer._baseKey === "osm" && d > 1.875) {
+      for (var gy = 1; gy < 12; gy++) for (var gx = 1; gx < 12; gx++)
+        addRay(-1 + gx / 6, -1 + gy / 6);
+      var limb = 0.999 / (Math.sqrt(d * d - 1) * tanV);
+      for (var k = 0; k < 48; k++) {
+        var angle = k * Math.PI / 24;
+        var nx = limb * Math.cos(angle) / aspect, ny = limb * Math.sin(angle);
+        if (Math.abs(nx) <= 1 && Math.abs(ny) <= 1) addRay(nx, ny);
+      }
+    }
     addRay(0, 0);
     if (!samples.length) return { tiles: [], center: { x: 0, y: 0 } };
     var centerX = centerTile ? centerTile.x : samples[0][0];
@@ -190,8 +202,9 @@
     var profile = window.rmEarthGlobeHasDetailedTiles(base) ? globeTileSources[base] : null;
     updateGlobeBasemapAttribution(layer, layer._container ? base : false);
     var camera = layer._camera;
-    // The globe URL zoom rounds to 10 at distance 1.875 and to 12 at 1.475.
-    if (!camera || !layer._group || !profile || layer._zoom > (base === "rail" ? 2.225 : 1.875)) {
+    // OSM Basic Map gains regional detail from URL zoom 5 (distance 3.625).
+    // Other basemaps retain their established detail thresholds.
+    if (!camera || !layer._group || !profile || layer._zoom > (base === "osm" ? 3.625 : base === "rail" ? 2.225 : 1.875)) {
       if (detailedTiles.layer === layer) disposeDetailedTiles(layer);
       return;
     }
@@ -293,6 +306,14 @@
         };
         var backgroundRoot = globeTileSources[profile.background].local || globeTilesRoot + profile.background + "/";
         background.src = backgroundRoot + backgroundZoom + "/" + Math.floor(tile.x / factor) + "/" + Math.floor(tile.y / factor) + ".webp";
+      }
+      if (local && base === "osm") {
+        // Only fall back for an individual visible tile absent from the local cache.
+        image.onerror = function () {
+          image.onerror = null;
+          if (detailedTiles.layer === layer && cache.get(key) === entry && layer._baseKey === base)
+            image.src = profile.detail + path + ".png";
+        };
       }
       if (local) image.src = (profile.local || globeTilesRoot + base + "/") + path + ".webp";
       else image.src = profile.detailUrl ? profile.detailUrl(tile) : profile.detail + path + ".png";
