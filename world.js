@@ -2793,9 +2793,9 @@ function rmInit_countries_globe() {
       _readUrlState: function () {
         try {
           var sp = new URLSearchParams(location.search || "");
-          var lat = Number(sp.get("lat"));
-          var lng = Number(sp.get("lng"));
-          var z = Number(sp.get("z"));
+          var lat = sp.has("lat") ? Number(sp.get("lat")) : NaN;
+          var lng = sp.has("lng") ? Number(sp.get("lng")) : NaN;
+          var z = sp.has("z") ? Number(sp.get("z")) : NaN;
           if (isFinite(lng)) this._rotY = -Math.PI / 2 + (-lng * Math.PI) / 180;
           if (isFinite(lat)) this._rotX = (lat * Math.PI) / 180;
           if (isFinite(z)) this._zoom = urlZoomToCamera(z);
@@ -3299,11 +3299,11 @@ function rmInit_countries_globe() {
           this._highlight.texture.needsUpdate = true;
         } catch (_e) {}
       },
-      _showPopup: function (feature, clientX, clientY, lon, lat) {
+      _showPopup: function (feature, clientX, clientY, lon, lat, routeRestore) {
         try {
           this._closePopup(false);
           this._setSelectedFeature(feature);
-          var popupFeatureCenter = this._featureCenter ? this._featureCenter(feature) : null;
+          var popupFeatureCenter = (!isFinite(Number(lon)) || !isFinite(Number(lat))) && this._featureCenter ? this._featureCenter(feature) : null;
           this._popupGlobeAnchor = {
             lat:
               isFinite(Number(lat))
@@ -3396,7 +3396,7 @@ function rmInit_countries_globe() {
               );
             } catch (_eStoreView) {}
             var sp = new URLSearchParams(location.search || "");
-            var keepWideView = rect && rect.width > 700;
+            var keepWideView = routeRestore || rect && rect.width > 700;
             sp.set("lng", String(Math.round((keepWideView ? viewLng : lon) * 100000) / 100000));
             sp.set("lat", String(Math.round((keepWideView ? viewLat : lat) * 100000) / 100000));
                         var currentIds = String(sp.get("v") || "").split("-").filter(Boolean);
@@ -3409,7 +3409,11 @@ function rmInit_countries_globe() {
             detailIds.push("1");
             sp.set('v',detailIds.join('-'));
             var qs = typeof rmQsWithLb === "function" ? rmQsWithLb(sp) : sp.toString();
-            history.pushState(
+            if (routeRestore) {
+              sp.set("z", String(cameraToUrlZoom(this._zoom)));
+              qs = typeof rmQsWithLb === "function" ? rmQsWithLb(sp) : sp.toString();
+              history.replaceState(history.state, "", location.pathname + (qs ? "?" + qs : "") + (location.hash || ""));
+            } else history.pushState(
               null,
               "",
               "/earth/" + encodeURIComponent(slug) + (qs ? "?" + qs : "") + (location.hash || ""),
@@ -4212,6 +4216,32 @@ function rmInit_countries_globe() {
         var f = this.findFeatureBySlug(slug, routeKey);
         if (this._iconMode && this._openIconPopupForFeature(f)) return true;
         return this._openFeaturePopup(f, {});
+      },
+      // URL view is authoritative for a deep link, never a saved click or polygon centroid.
+      openAreaRouteAtView: function (slug, routeKey, view) {
+        try {
+          if (!this._container || !this._container.isConnected || !this._camera || !view ||
+              view.lat == null || view.lng == null || view.z == null ||
+              ![view.lat, view.lng, view.z].every(function(n){return isFinite(Number(n));})) return false;
+          var feature = this.findFeatureBySlug(slug, routeKey);
+          if (!feature) return false;
+          this.setViewLatLng(view.lat, view.lng, view.z, false);
+          if (this._group) {
+            this._group.rotation.x = this._rotX;
+            this._group.rotation.y = this._rotY;
+            this._group.updateMatrixWorld(true);
+          }
+          this._camera.position.z = this._zoom;
+          this._camera.updateMatrixWorld(true);
+          if (!this._popup || !this._popup.isConnected || this._selectedFeature !== feature) {
+            var rect = this._container.getBoundingClientRect();
+            this._showPopup(feature, rect.left + rect.width / 2, rect.top + rect.height / 2,
+              Number(view.lng), Number(view.lat), true);
+          }
+          this._syncUrl(true);
+          this.__rmGlobeTilesDirty = true;
+          return !!(this._popup && this._popup.isConnected && this._selectedFeature === feature);
+        } catch (_eRouteView) { return false; }
       },
       openFeaturePopupBySlugAtView: function (slug, routeKey, latlng) {
         try {
