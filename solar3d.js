@@ -1180,6 +1180,7 @@
           if (typeof THREE === "undefined") return;
           rmEnterUntil = 0;
           if (!window.layer_solar_3d) window.layer_solar_3d = new Solar3D();
+          if(window.rmMapViewStateIsolation?.cancelPendingProjection)window.rmMapViewStateIsolation.cancelPendingProjection('solar');
           if(window.rmIndependentSpaceViews)rmIndependentSpaceViews.enter('solar',BOOT);
           window.map.addLayer(window.layer_solar_3d);
           try {
@@ -1203,6 +1204,7 @@
       BOOT && (BOOT.v = null);
       showSizeControl(false);
       if (window.layer_solar_3d && window.map && window.map.hasLayer(window.layer_solar_3d)) window.map.removeLayer(window.layer_solar_3d);
+      if(!skipUrl&&window.rmMapViewStateIsolation?.cancelPendingProjection)window.rmMapViewStateIsolation.cancelPendingProjection('solar');
       if(window.rmIndependentSpaceViews)rmIndependentSpaceViews.leave('solar',skipUrl);
       if (!skipUrl) {
         var sp = new URLSearchParams(location.search || "");
