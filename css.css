@@ -4433,12 +4433,12 @@ body.rm-ui-right #map .rm-lighting-icon-group .rm-lighting-icon-item .rm-lightin
 & .rm-tools-panel>.rm-search-control::after{content:none!important;display:none!important;}
 }
 
-/* Desktop detail cards start below the top toolbar: 10px + 36px + 10px. */
+/* Desktop detail cards start below the top toolbar: 10px + 36px + 20px. */
 @media(min-width:791px) and (min-height:521px), (min-width:1101px){
   #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map {
  &>.rm-popup-docked{
-    top:56px!important;right:0!important;bottom:0!important;left:auto!important;width:400px!important;max-width:400px!important;
-    height:auto!important;min-height:0!important;max-height:calc(100% - 56px)!important;margin:0!important;transform:none!important;
+    top:66px!important;right:0!important;bottom:0!important;left:auto!important;width:400px!important;max-width:400px!important;
+    height:auto!important;min-height:0!important;max-height:calc(100% - 66px)!important;margin:0!important;transform:none!important;
     overflow:hidden!important;border-radius:0!important;box-sizing:border-box!important;
   }
   &>.rm-popup-docked .mm-popup-content-wrapper,&>.rm-popup-docked .mm-popup-content{
