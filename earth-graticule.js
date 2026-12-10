@@ -462,7 +462,7 @@
   function tempActive(){climateActive();return tempEnabled;}
   function terrainActive(){climateActive();return terrainEnabled;}
   function nightActive(){climateActive();return nightEnabled;}
-  function extraActive(){climateActive();return ['basic','blank','dark'].includes(extraBase)?'':extraBase;}
+  function extraActive(){climateActive();return ['basic','blank','dark','photo'].includes(extraBase)?'':extraBase;}
   function makeEarthInfo(root){
     const wrapper=document.createElement('div');wrapper.className='rm-earth-map-info';
     const panel=document.createElement('section');panel.className='rm-earth-map-info-panel';panel.id='rm-earth-map-info-panel';panel.hidden=true;
@@ -479,22 +479,20 @@
       const label=document.createElement('span');label.textContent=(czech&&namesCs[i])||description.split(', ').slice(1).join(', ');
       row.append(swatch,key,label);group.appendChild(row);
     });
-    const credit=document.createElement('a');credit.href='https://www.gloh2o.org/koppen/';credit.target='_blank';credit.rel='noopener';credit.textContent='Beck et al. (2023) · CC BY 4.0';credit.className='rm-earth-climate-credit';legend.appendChild(credit);
     const facts=document.createElement('section');facts.className='rm-earth-info-dimensions';
     const title=document.createElement('h3');title.textContent=bodies.earth.title;facts.appendChild(title);
     const r=bodies.earth.radius,labels=czech?['r · Poloměr','⌀ · Průměr','C · Obvod']:['r · Radius','⌀ · Diameter','C · Equator'];
     labels.forEach((name,i)=>{const row=document.createElement('div'),k=document.createElement('span'),v=document.createElement('b');row.className='rm-earth-info-fact';k.textContent=name;v.textContent=Math.round([r,2*r,2*Math.PI*r][i]).toLocaleString(czech?'cs-CZ':'en-US')+' km';row.append(k,v);facts.appendChild(row);});
     const soil=document.createElement('section');soil.className='rm-earth-soil-legend';soil.hidden=true;
     const soilTitle=document.createElement('h3');soilTitle.textContent=czech?'Půdní typy':'Soil Types';soil.appendChild(soilTitle);
-    const soilGraphic=document.createElement('img');soilGraphic.alt='WRB soil group colors – ISRIC SoilGrids';soilGraphic.decoding='async';soilGraphic.hidden=true;
-    const soilStatus=document.createElement('div');soilStatus.className='rm-earth-soil-status';soilStatus.textContent=czech?'Načítání legendy…':'Loading legend…';
-    const soilCredit=document.createElement('a');soilCredit.href='https://maps.isric.org/generated/soilgrids/wrb.html';soilCredit.target='_blank';soilCredit.rel='noopener';soilCredit.textContent='ISRIC SoilGrids · CC BY 4.0';soilCredit.className='rm-earth-climate-credit';
-    const urls=['https://maps.isric.org/mapserv?map=/map/wrb.map&SERVICE=WMS&VERSION=1.1.1&REQUEST=GetLegendGraphic&LAYER=MostProbable&FORMAT=image/png','https://maps.isric.org/mapserv/wrb?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetLegendGraphic&LAYER=MostProbable&FORMAT=image/png'];
-    let attempt=0,requested=false;
-    soilGraphic.addEventListener('load',()=>{soilGraphic.hidden=false;soilStatus.hidden=true;});
-    soilGraphic.addEventListener('error',()=>{if(++attempt<urls.length){soilGraphic.src=urls[attempt];return;}soilStatus.textContent=czech?'Barevná legenda není dostupná.':'Color legend unavailable.';const list=document.createElement('div');list.className='rm-earth-soil-fallback';'Acrisols Albeluvisols Alisols Andosols Arenosols Calcisols Cambisols Chernozems Cryosols Durisols Ferralsols Fluvisols Gleysols Gypsisols Histosols Kastanozems Leptosols Lixisols Luvisols Nitisols Phaeozems Planosols Plinthosols Podzols Regosols Solonchaks Solonetz Stagnosols Umbrisols Vertisols'.split(' ').forEach(name=>{const row=document.createElement('span');row.textContent=name;list.appendChild(row);});soilStatus.appendChild(list);});
-    function loadSoil(){if(!requested){requested=true;soilGraphic.src=urls[0];}}
-    soil.append(soilGraphic,soilStatus,soilCredit);
+    // Colors sampled from the provider legend previously displayed in this panel.
+    const soilNames='Acrisols Albeluvisols Alisols Andosols Arenosols Calcisols Cambisols Chernozems Cryosols Durisols Ferralsols Fluvisols Gleysols Gypsisols Histosols Kastanozems Leptosols Lixisols Luvisols Nitisols Phaeozems Planosols Plinthosols Podzols Regosols Solonchaks Solonetz Stagnosols Umbrisols Vertisols'.split(' ');
+    const soilColors='f89d2c 99a163 fbf9ca e53d3a f5dab1 fdee0b fdd26f e2cb41 736e8d e9e6c3 f28e37 08b2ef 9793b9 f9faae 8c898f cd9483 d5d7d6 f8c0c5 ef8589 f3a284 b66754 f38f56 6e0f3f 11ae5d fbe3b2 e33d90 f4cee6 41bde1 648c81 9a5779'.split(' ');
+    soilNames.forEach((name,i)=>{
+      const row=document.createElement('div');row.className='rm-earth-climate-row rm-earth-land-row';
+      const swatch=document.createElement('span');swatch.className='rm-earth-climate-swatch';swatch.style.backgroundColor='#'+soilColors[i];
+      const label=document.createElement('span');label.textContent=name;row.append(swatch,label);soil.appendChild(row);
+    });
     // ESA WorldCover 2021 v200, standard 11-class palette (CC BY 4.0).
     const land=document.createElement('section');land.className='rm-earth-land-legend';land.hidden=true;
     const landTitle=document.createElement('h3');landTitle.textContent=czech?'Krajinný pokryv':'Land Cover';land.appendChild(landTitle);
@@ -515,7 +513,7 @@
     // Macrostrat API: international periods and Archean eon, CC BY 4.0.
     // Carto uses best containing intervals, including finer subdivisions.
     const geology=document.createElement('section');geology.className='rm-earth-geology-legend';geology.hidden=true;
-    const geoTitle=document.createElement('h3');geoTitle.textContent=czech?'Geologie – stáří hornin':'Geology – Rock Age';geology.appendChild(geoTitle);
+    const geoTitle=document.createElement('h3');geoTitle.textContent=czech?'Geologie – stáří (Ma)':'Geology – Age (Ma)';geology.appendChild(geoTitle);
     const geoRows=[
       ['#F9F97F','Quaternary','Kvartér',0,2.58],['#FFE619','Neogene','Neogén',2.58,23.04],['#FD9A52','Paleogene','Paleogén',23.04,66],
       ['#7FC64E','Cretaceous','Křída',66,143.1],['#34B2C9','Jurassic','Jura',143.1,201.4],['#812B92','Triassic','Trias',201.4,251.902],
@@ -531,28 +529,26 @@
       const ages=document.createElement('span');ages.className='rm-earth-geology-age';ages.textContent=formatAge(young)+'–'+formatAge(old);
       row.append(swatch,label,ages);geology.appendChild(row);
     });
-    const geoNote=document.createElement('div');geoNote.className='rm-earth-geology-note';geoNote.textContent=czech?'Stáří v milionech let (Ma). Odstíny označují podrobnější časové jednotky.':'Age in millions of years (Ma). Shades represent finer time intervals.';geology.appendChild(geoNote);
-    const geoCredit=document.createElement('a');geoCredit.href='https://macrostrat.org/lex/intervals';geoCredit.target='_blank';geoCredit.rel='noopener';geoCredit.textContent='Macrostrat · CC BY 4.0';geoCredit.className='rm-earth-climate-credit';geology.appendChild(geoCredit);
     // Official temperature gradient used in WeatherAPI's own tmp2m demo.
     const temp=document.createElement('section');temp.className='rm-earth-temp-legend';temp.hidden=true;
     const tempTitle=document.createElement('h3');tempTitle.textContent=czech?'Teplota (°C)':'Temperature (°C)';temp.appendChild(tempTitle);
-    const tempGraphic=document.createElement('img');tempGraphic.alt='WeatherAPI temperature scale (°C)';tempGraphic.decoding='async';tempGraphic.hidden=true;
-    const tempStatus=document.createElement('div');tempStatus.className='rm-earth-soil-status';tempStatus.textContent=czech?'Načítání legendy…':'Loading legend…';
-    const tempCredit=document.createElement('a');tempCredit.href='https://weathermaps.weatherapi.com/tmp2m/tiles/map.html';tempCredit.target='_blank';tempCredit.rel='noopener';tempCredit.textContent='WeatherAPI.com';tempCredit.className='rm-earth-climate-credit';
-    let tempRequested=false;
-    tempGraphic.addEventListener('load',()=>{tempGraphic.hidden=false;tempStatus.hidden=true;});
-    tempGraphic.addEventListener('error',()=>{tempStatus.textContent=czech?'Legenda není dostupná.':'Legend unavailable.';tempRequested=false;});
-    function loadTemp(){if(!tempRequested&&!tempGraphic.getAttribute('src')){tempRequested=true;tempGraphic.src='https://weathermaps.weatherapi.com/img/legend_temp_gradient.png';}}
-    temp.append(tempGraphic,tempStatus,tempCredit);
+    // Rebuild the provider's horizontal color ramp as a readable vertical key.
+    // Tick values are approximate, inferred from the previous raster legend.
+    const tempScale=document.createElement('div');tempScale.className='rm-earth-relief-layout rm-earth-temp-layout';
+    const tempBar=document.createElement('div');tempBar.className='rm-earth-relief-scale';
+    tempBar.style.background='linear-gradient(to top,#08046a 0%,#0038bc 15%,#0070f4 30%,#4bbaff 45%,#7be6ff 52%,#8fffD7 59%,#7cff83 67%,#cffd2a 74%,#fbe600 81%,#f8a303 89%,#f63f00 96%,#df0000 100%)';
+    const tempTicks=document.createElement('div');tempTicks.className='rm-earth-relief-ticks rm-earth-temp-ticks';
+    [40,30,20,10,0,-10,-20,-30,-40,-50].forEach((value,i)=>{const tick=document.createElement('span');tick.textContent=(value>0?'+':'')+String(value).replace('-','−');tick.style.top=(i/9*100)+'%';tempTicks.appendChild(tick);});
+    tempScale.append(tempBar,tempTicks);temp.appendChild(tempScale);
     // OpenTopoMap mapnik/relief_color_text_file.txt, CC BY-SA.
     const terrain=document.createElement('section');terrain.className='rm-earth-terrain-legend';terrain.hidden=true;
-    const terrainTitle=document.createElement('h3');terrainTitle.textContent=czech?'Nadmořská výška (m)':'Elevation (m)';terrain.appendChild(terrainTitle);
-    const reliefStops=[[1,'#117803'],[100,'#48a245'],[300,'#e7da9e'],[1500,'#a14300'],[3000,'#821e1e'],[4000,'#6e6e6e'],[5000,'#ffffff'],[6000,'#ffffff']];
+    const terrainTitle=document.createElement('h3');terrainTitle.textContent=czech?'Výška / hloubka (m)':'Elevation / Depth (m)';terrain.appendChild(terrainTitle);
+    const reliefStops=[[-8000,'#062455'],[-6000,'#07336e'],[-4000,'#07529c'],[-2000,'#147bb4'],[-200,'#77c3df'],[0,'#117803'],[100,'#48a245'],[300,'#e7da9e'],[1500,'#a14300'],[3000,'#821e1e'],[4000,'#6e6e6e'],[5000,'#ffffff'],[6000,'#ffffff']];
     const relief=document.createElement('div');relief.className='rm-earth-relief-scale';
     relief.style.background='linear-gradient(to top,'+reliefStops.map(([m,c],i)=>c+' '+(i/(reliefStops.length-1)*100)+'%').join(',')+')';
     const scale=document.createElement('div');scale.className='rm-earth-relief-layout';scale.appendChild(relief);
-    const ticks=document.createElement('div');ticks.className='rm-earth-relief-ticks';
-    reliefStops.slice().reverse().forEach(([m])=>{const tick=document.createElement('span');tick.textContent=m.toLocaleString(czech?'cs-CZ':'en-US')+(m===6000?'+':'');ticks.appendChild(tick);});
+    const ticks=document.createElement('div');ticks.className='rm-earth-relief-ticks rm-earth-terrain-ticks';
+    reliefStops.slice().reverse().forEach(([m])=>{const tick=document.createElement('span');tick.textContent=m.toLocaleString(czech?'cs-CZ':'en-US')+(m===6000?'+':'');if(m<0)tick.title=czech?'Orientační hloubka':'Approximate depth';ticks.appendChild(tick);});
     scale.appendChild(ticks);terrain.appendChild(scale);
     // The rendered NASA night imagery is not a calibrated radiance layer.
     // Explain visible light qualitatively, without inventing numerical thresholds.
@@ -625,8 +621,8 @@
         else symbol.style.background=color;
         const label=document.createElement('span');label.textContent=czech?cs:en;row.append(symbol,label);extra.appendChild(row);
       });
-      if(kind!=='photo'){const note=document.createElement('div');note.className='rm-earth-geology-note';note.textContent=data.note[czech?1:0];extra.appendChild(note);}
-      if(kind!=='photo'&&data.credit){const a=document.createElement('a');a.className='rm-earth-climate-credit';a.textContent=data.credit[0];a.href=data.credit[1];a.target='_blank';a.rel='noopener';extra.appendChild(a);}
+      if(!['photo','rail'].includes(kind)){const note=document.createElement('div');note.className='rm-earth-geology-note';note.textContent=data.note[czech?1:0];extra.appendChild(note);}
+      if(!['photo','rail'].includes(kind)&&data.credit){const a=document.createElement('a');a.className='rm-earth-climate-credit';a.textContent=data.credit[0];a.href=data.credit[1];a.target='_blank';a.rel='noopener';extra.appendChild(a);}
     }
     panel.append(legend,soil,land,geology,temp,terrain,night,extra,facts);
     const button=document.createElement('button');button.type='button';button.className='rm-earth-map-info-toggle';button.title=czech?'Legenda a rozměry Země':'Map legend and Earth dimensions';button.setAttribute('aria-label',button.title);button.setAttribute('aria-controls',panel.id);button.setAttribute('aria-expanded','false');
@@ -636,7 +632,7 @@
     wrapper.addEventListener('keydown',e=>{if(e.key==='Escape'&&infoOpen){e.stopPropagation();show(false);button.focus();}});
     ['pointerdown','pointerup','mousedown','mouseup','touchstart','touchend','dblclick','wheel','click'].forEach(type=>wrapper.addEventListener(type,e=>e.stopPropagation(),{passive:true}));
     wrapper.append(panel,button);root.appendChild(wrapper);show(infoOpen);
-    return {wrapper,panel,legend,soil,land,geology,temp,terrain,night,extra,updateExtra,facts,show,loadSoil,loadTemp};
+    return {wrapper,panel,legend,soil,land,geology,temp,terrain,night,extra,updateExtra,facts,show};
   }
   infoCompact.addEventListener('change',()=>{infoOpen=false;earthInfo?.show(false);});
   document.addEventListener('pointerdown',event=>{if(infoCompact.matches&&infoOpen&&earthInfo&&!earthInfo.wrapper.contains(event.target))earthInfo.show(false);},true);
@@ -653,9 +649,8 @@
     if(earthInfo.night.hidden===night)earthInfo.night.hidden=!night;
     if(earthInfo.extra.hidden===!!extra)earthInfo.extra.hidden=!extra;
     earthInfo.updateExtra(extra);
-    earthInfo.panel.dataset.compactLegend=dimensions?'':terrain?'terrain':night?'night':extra==='photo'?'photo':'';
-    if(temp&&!earthInfo.panel.hidden)earthInfo.loadTemp();
-    if(soil&&!earthInfo.panel.hidden)earthInfo.loadSoil();
+    earthInfo.panel.dataset.compactLegend=terrain?'terrain':night?'night':temp?'temp':geology?'geology':soil?'soil':climate?'climate':extra==='rail'?'rail':'';
+
     if(earthInfo.facts.hidden===dimensions)earthInfo.facts.hidden=!dimensions;
   }
 
@@ -743,10 +738,18 @@
 #map>.rm-earth-map-info .rm-earth-map-info-toggle.is-active{background:#a8e69a;color:#17612a}
 #map>.rm-earth-map-info .rm-earth-map-info-toggle svg{width:24px;height:24px;display:block}
 #map>.rm-earth-map-info .rm-earth-map-info-panel{pointer-events:auto;box-sizing:border-box;width:min(290px,calc(100vw - 24px));max-height:calc(100dvh - 180px);overflow:auto;overscroll-behavior:contain;background:#f8f6f0;border:1px solid #0004;border-radius:7px;box-shadow:0 3px 14px #0004;padding:12px}
-#map>.rm-earth-map-info .rm-earth-map-info-panel:is([data-compact-legend='terrain'],[data-compact-legend='photo']){width:max-content;max-width:calc(100vw - 24px);padding:10px}
+#map>.rm-earth-map-info .rm-earth-map-info-panel:is([data-compact-legend='terrain'],[data-compact-legend='rail'],[data-compact-legend='temp'],[data-compact-legend='geology'],[data-compact-legend='soil'],[data-compact-legend='climate']){width:max-content;max-width:calc(100vw - 24px);padding:10px}
 #map>.rm-earth-map-info .rm-earth-map-info-panel[data-compact-legend='night']{width:min(180px,calc(100vw - 24px));padding:10px}
-#map>.rm-earth-map-info .rm-earth-map-info-panel[data-compact-legend='photo'] .rm-earth-extra-row{grid-template-columns:26px max-content;gap:6px;margin:4px 0}
+#map>.rm-earth-map-info .rm-earth-map-info-panel[data-compact-legend='rail'] .rm-earth-extra-row{grid-template-columns:26px max-content;gap:6px;margin:4px 0}
 #map>.rm-earth-map-info .rm-earth-map-info-panel[data-compact-legend='terrain'] h3{white-space:nowrap}
+#map>.rm-earth-map-info .rm-earth-geology-row{grid-template-columns:12px max-content max-content;gap:6px}
+#map>.rm-earth-map-info .rm-earth-geology-age{text-align:right}
+#map>.rm-earth-map-info .rm-earth-soil-legend .rm-earth-land-row{grid-template-columns:12px max-content;gap:5px}
+#map>.rm-earth-map-info .rm-earth-climate-group .rm-earth-climate-row{grid-template-columns:12px 26px max-content;gap:4px}
+#map>.rm-earth-map-info .rm-earth-terrain-ticks{height:220px}
+#map>.rm-earth-map-info .rm-earth-temp-layout{padding:9px 0}
+#map>.rm-earth-map-info .rm-earth-temp-ticks{position:relative;width:28px;height:176px}
+#map>.rm-earth-map-info .rm-earth-temp-ticks span{position:absolute;transform:translateY(-50%);white-space:nowrap}
 #map>.rm-earth-map-info [hidden]{display:none!important}
 #map>.rm-earth-map-info h3{margin:0 0 9px;font:700 12px/1.3 Arial,sans-serif;letter-spacing:.5px;text-transform:uppercase}
 #map>.rm-earth-map-info h4{margin:8px 0 4px;font:700 11px/1.3 Arial,sans-serif}
