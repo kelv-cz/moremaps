@@ -3364,30 +3364,30 @@ function rmInit_countries_globe() {
           if (mobileArea) { usableWidth=mobileArea.width; usableHeight=mobileArea.height; targetX=mobileArea.cx; targetY=mobileArea.cy; }
           var safeRadius = Math.max(24, Math.min(usableWidth, usableHeight) / 2 - 36);
           var distance = Math.cos(theta) + Math.sin(theta) * focal / safeRadius;
-          if (geometry.type === "MultiPolygon" && theta >= Math.PI / 2 - .02) {
-            var viewLon = (-this._rotY * 180) / Math.PI - 90;
-            var viewLat = (this._rotX * 180) / Math.PI;
-            var best = null, bestAngle = Infinity;
-            componentPoints.forEach(function (part) {
-              if (!part.length) return;
-              var sx = 0, sy = 0, sz = 0;
-              part.forEach(function (p) { var a = p[0] * rad, b = p[1] * rad, c = Math.cos(b); sx += c * Math.cos(a); sy += c * Math.sin(a); sz += Math.sin(b); });
-              var mag = Math.hypot(sx, sy, sz) || 1, clat = Math.asin(Math.max(-1, Math.min(1, sz / mag))) / rad, clon = Math.atan2(sy, sx) / rad;
-              var la = clat * rad, lb = viewLat * rad, dl = (clon - viewLon) * rad;
-              var dot = Math.sin(la) * Math.sin(lb) + Math.cos(la) * Math.cos(lb) * Math.cos(dl);
-              var angle = Math.acos(Math.max(-1, Math.min(1, dot)));
-              if (angle < bestAngle) { bestAngle = angle; best = { points: part, lon: clon, lat: clat }; }
-            });
-            if (best) {
-              points = best.points; lon = best.lon; lat = best.lat; cosLat = Math.cos(lat * rad); theta = 0;
-              points.forEach(function (p) {
-                var lat2 = p[1] * rad, dlon = (p[0] - lon) * rad;
-                var dot = Math.sin(lat * rad) * Math.sin(lat2) + cosLat * Math.cos(lat2) * Math.cos(dlon);
-                theta = Math.max(theta, Math.acos(Math.max(-1, Math.min(1, dot))));
-              });
-              distance = Math.cos(theta) + Math.sin(theta) * focal / safeRadius;
-            }
+          // A globally dispersed multipolygon cannot fit on a single visible
+          // hemisphere. Never replace the complete geometry with one island.
+          // Fit the entire globe instead, preserving the selected feature.
+          var maxVisibleAngle = Math.acos(1 / GLOBE_CAMERA_FAR);
+          var overview = theta >= maxVisibleAngle - .02 ||
+            (geometry.type === "MultiPolygon" && span >= 180);
+          if (!overview) {
+            // Perspective can hide vertices behind the limb even when their
+            // projected bounds appear small. Keep the whole polygon facing us.
+            distance = Math.max(distance, 1 / Math.max(.001, Math.cos(theta)) + .02);
+            if (distance > GLOBE_CAMERA_FAR) overview = true;
           }
+          if (overview) {
+            // A sphere remains centered in the renderer when it rotates.
+            // Account for any detail panel covering the right or bottom edge.
+            var overviewRadius = Math.max(24, Math.min(
+              safeRadius,
+              usableWidth - width / 2 - 18,
+              usableHeight - height / 2 - 18
+            ));
+            var fullGlobeDistance = Math.sqrt(1 + Math.pow(focal / overviewRadius, 2));
+            distance = Math.max(urlZoomToCamera(5), fullGlobeDistance);
+          }
+          distance = Math.max(GLOBE_CAMERA_NEAR, Math.min(GLOBE_CAMERA_FAR, distance));
           this._zoom = Math.max(GLOBE_CAMERA_NEAR, Math.min(GLOBE_CAMERA_FAR, distance));
           function offsetAngle(pixels, vertical) {
             if (Math.abs(pixels) < 1) return 0;
@@ -3399,8 +3399,8 @@ function rmInit_countries_globe() {
             }
             return (lo + hi) / 2;
           }
-          var deltaLon = offsetAngle(targetX - width / 2, false) / rad;
-          var deltaLat = offsetAngle(targetY - height / 2, true) / rad;
+          var deltaLon = overview ? 0 : offsetAngle(targetX - width / 2, false) / rad;
+          var deltaLat = overview ? 0 : offsetAngle(targetY - height / 2, true) / rad;
           var viewLongitude = lon - deltaLon, viewLatitude = Math.max(-78, Math.min(78, lat - deltaLat));
           this._rotY = -Math.PI / 2 - viewLongitude * rad;
           this._rotX = viewLatitude * rad;
