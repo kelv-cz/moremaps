@@ -11,12 +11,13 @@ window.rmEarthCapitalSymbol=function(size){
  var svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
  svg.setAttribute('viewBox','0 0 64 64');svg.setAttribute('aria-hidden','true');
  svg.setAttribute('class','rm-capital-vector-symbol');
- svg.innerHTML='<circle class="rm-capital-dot" cx="32" cy="32" r="16.5" fill="#fff" stroke="#26343d" stroke-width="3"/>';
+ var dot=document.createElementNS('http://www.w3.org/2000/svg','circle');
+ var attrs={class:'rm-capital-dot',cx:32,cy:32,r:16.5,fill:'#fff',stroke:'#26343d','stroke-width':3};
+ Object.keys(attrs).forEach(function(k){dot.setAttribute(k,attrs[k]);});svg.appendChild(dot);
  svg.style.cssText='display:block;pointer-events:none;flex:none';
  window.rmEarthResizeCapitalSymbol(svg,size);return svg;
 };
-/* The selected capital owns its decoration; inactive SVGs have no corner paths.
-   Keep the same styling in both renderers, even with an older stylesheet. */
+/* Shared selection and sticky label placement for both Earth projections. */
 window.rmEarthCapitalSelection=function(marker,selected){
  if(!marker)return;
  var svg=marker.querySelector('.rm-capital-vector-symbol');
@@ -26,20 +27,56 @@ window.rmEarthCapitalSelection=function(marker,selected){
  if(marker.__rmCapitalVisualSelected===selected)return;
  marker.__rmCapitalVisualSelected=selected;
  marker.classList.toggle('rm-capital-active',selected);
- var focus=svg.querySelector('.rm-capital-focus');
- if(focus)focus.remove();
- if(selected){
-  focus=document.createElementNS('http://www.w3.org/2000/svg','g');
-  focus.setAttribute('class','rm-capital-focus');
-  focus.setAttribute('fill','none');focus.setAttribute('stroke-linecap','round');focus.setAttribute('stroke-linejoin','round');
-  focus.innerHTML='<path d="M8 20V8H20 M44 8H56V20 M56 44V56H44 M20 56H8V44" stroke="#26343d" stroke-width="5"/><path d="M8 20V8H20 M44 8H56V20 M56 44V56H44 M20 56H8V44" stroke="#ffff00" stroke-width="3.5"/>';
-  focus.style.setProperty('display','inline','important');svg.appendChild(focus);
- }
+ var dot=svg.querySelector('.rm-capital-dot');
+ if(dot){dot.setAttribute('fill',selected?'#ffff00':'#fff');dot.style.setProperty('fill',selected?'#ffff00':'#fff','important');}
  [marker,svg].forEach(function(el){['filter','box-shadow','animation'].forEach(function(prop){el.style.setProperty(prop,'none','important');});});
  marker.style.setProperty('background','transparent','important');
  var style=label.style;
  var values={'font-weight':selected?'700':'400','color':'#202b34','-webkit-text-stroke':selected?'4px #ffff00':'0 transparent','paint-order':'stroke fill','text-shadow':selected?'none':'-1px 0 #fff,1px 0 #fff,0 -1px #fff,0 1px #fff','background':'transparent'};
  Object.keys(values).forEach(function(prop){style.setProperty(prop,values[prop],'important');});
+};
+window.rmEarthCapitalLabelKey=function(feature){
+ var p=feature.properties||{},c=feature.geometry?.coordinates||[];
+ return String(p.id||p.name||'')+'|'+c[0]+'|'+c[1];
+};
+// Once a label has been admitted, remember its anchor direction. Never
+// suppress or relocate an admitted label to make room for a different one.
+window.rmEarthCapitalLabelAnchor=function(label,slot,size){
+ var dir=[[0,-1],[1,0],[-1,0],[0,1],[1,-1],[-1,-1],[1,1],[-1,1]][slot];
+ var r=size*18/64+4,dx=dir[0],dy=dir[1],style=label.style;
+ style.setProperty('left',(size/2+dx*r)+'px','important');
+ style.setProperty('top',(size/2+dy*r)+'px','important');
+ style.setProperty('right','auto','important');style.setProperty('bottom','auto','important');
+ style.setProperty('transform','translate('+(dx<0?-100:dx>0?0:-50)+'%,'+(dy<0?-100:dy>0?0:-50)+'%)','important');
+ style.setProperty('visibility','visible','important');
+ delete label.dataset.rmCityLabelSuppressed;
+};
+window.rmEarthLayoutCapitalLabels=function(scene,items,w,h){
+ var slots=scene._capitalLabelSlots||(scene._capitalLabelSlots=new Map());
+ var occupied=[],symbols=items.map(function(e){return {left:e.x-e.radius,right:e.x+e.radius,top:e.y-e.radius,bottom:e.y+e.radius};});
+ var dirs=[[0,-1],[1,0],[-1,0],[0,1],[1,-1],[-1,-1],[1,1],[-1,1]];
+ function box(e,slot){
+  var d=dirs[slot],r=e.radius+4,x=e.x+d[0]*r-(d[0]<0?e.tw:d[0]===0?e.tw/2:0),y=e.y+d[1]*r-(d[1]<0?e.th:d[1]===0?e.th/2:0);
+  return {left:x,right:x+e.tw,top:y,bottom:y+e.th};
+ }
+ function overlaps(a,b,gx,gy){return a.left<b.right+gx&&a.right>b.left-gx&&a.top<b.bottom+gy&&a.bottom>b.top-gy;}
+ function show(e,slot){slots.set(e.key,slot);window.rmEarthCapitalLabelAnchor(e.label,slot,e.size);occupied.push(box(e,slot));}
+ // Reserve every previously visible label before admitting newcomers.
+ var fresh=[];
+ items.forEach(function(e){if(slots.has(e.key))show(e,slots.get(e.key));else fresh.push(e);});
+ fresh.sort(function(a,b){if(a.selected!==b.selected)return a.selected?-1:1;return Math.hypot(a.x-w/2,a.y-h/2)-Math.hypot(b.x-w/2,b.y-h/2)||a.tw-b.tw||a.index-b.index;});
+ fresh.forEach(function(e){
+  var slot=-1;
+  for(var i=0;i<dirs.length;i++){
+   var b=box(e,i);
+   if(b.left<4||b.right>w-4||b.top<4||b.bottom>h-4)continue;
+   if(symbols.some(function(s){return overlaps(b,s,4,4);})||occupied.some(function(s){return overlaps(b,s,5,4);}))continue;
+   slot=i;break;
+  }
+  if(slot<0&&e.selected)slot=0;
+  if(slot>=0)show(e,slot);
+  else{e.label.style.setProperty('visibility','hidden','important');e.label.dataset.rmCityLabelSuppressed='1';}
+ });
 };
 const __icePulse = () => {
   const p = document.querySelector(".mm-pane.mm-pane_ice-pane");
@@ -4241,6 +4278,7 @@ function rmInit_countries_globe() {
             el.appendChild(symbol);
             var nameEl = RMCore.DomUtil.create("span", "rm-countries-globe-capital-name", el);
             nameEl.textContent = name;
+            nameEl.style.setProperty("visibility","hidden","important");
             el.style.display = "none";
             var item = {
               el: el,
@@ -5015,110 +5053,10 @@ function rmInit_countries_globe() {
               item._capitalLabelSelected=selected;
             }
             var tw = item._capitalLabelWidth || label.offsetWidth || 28, th = item._capitalLabelHeight || 16;
-            items.push({item:item,label:label,x:x,y:y,tw:tw,th:th,radius:selected?26.5*cityScale:cityRingRadius,selected:selected,hovered:item.el.matches(":hover,:focus-visible"),index:i});
+            items.push({key:window.rmEarthCapitalLabelKey(item.feature),label:label,x:Math.round(x),y:Math.round(y),tw:tw,th:th,radius:cityRingRadius,size:cityIconSize,selected:selected,index:i});
           }
-          var symbolGrid = this._capitalCollisionSymbolGrid || (this._capitalCollisionSymbolGrid = Object.create(null));
-          var occupiedGrid = this._capitalCollisionOccupiedGrid || (this._capitalCollisionOccupiedGrid = Object.create(null));
-          var symbolGridKeys = this._capitalCollisionSymbolGridKeys || (this._capitalCollisionSymbolGridKeys = []);
-          var occupiedGridKeys = this._capitalCollisionOccupiedGridKeys || (this._capitalCollisionOccupiedGridKeys = []);
-          for (var sk = 0; sk < symbolGridKeys.length; sk++) symbolGrid[symbolGridKeys[sk]].length = 0;
-          for (var ok = 0; ok < occupiedGridKeys.length; ok++) occupiedGrid[occupiedGridKeys[ok]].length = 0;
-          symbolGridKeys.length = 0;
-          occupiedGridKeys.length = 0;
-          var collisionCellSize = 64;
-          var collisionQueryId = this._capitalCollisionQueryId || 0;
-          function eachCollisionCell(box, callback) {
-            var x0 = Math.floor(box.left / collisionCellSize);
-            var x1 = Math.floor(box.right / collisionCellSize);
-            var y0 = Math.floor(box.top / collisionCellSize);
-            var y1 = Math.floor(box.bottom / collisionCellSize);
-            for (var gy = y0; gy <= y1; gy++) {
-              for (var gx = x0; gx <= x1; gx++) callback(gx + ":" + gy);
-            }
-          }
-          function addCollisionEntry(grid, keys, entry) {
-            eachCollisionCell(entry, function (key) {
-              var bucket = grid[key] || (grid[key] = []);
-              if (!bucket.length) keys.push(key);
-              bucket.push(entry);
-            });
-          }
-          function hasCollision(grid, box, paddingX, paddingY) {
-            var queryBox = {left:box.left-paddingX,right:box.right+paddingX,top:box.top-paddingY,bottom:box.bottom+paddingY};
-            var queryId = ++collisionQueryId;
-            var found = false;
-            eachCollisionCell(queryBox, function (key) {
-              var bucket = grid[key];
-              if (!bucket || found) return;
-              for (var bi = 0; bi < bucket.length; bi++) {
-                var other = bucket[bi];
-                if (other._rmCollisionQueryId === queryId) continue;
-                other._rmCollisionQueryId = queryId;
-                if (box.left < other.right + paddingX && box.right > other.left - paddingX &&
-                    box.top < other.bottom + paddingY && box.bottom > other.top - paddingY) {
-                  found = true;
-                  return;
-                }
-              }
-            });
-            return found;
-          }
-          for (var si = 0; si < items.length; si++) {
-            var city = items[si];
-            var symbolBox = city.item._capitalCollisionBox || (city.item._capitalCollisionBox = {});
-            symbolBox.left = city.x-city.radius;
-            symbolBox.right = city.x+city.radius;
-            symbolBox.top = city.y-city.radius;
-            symbolBox.bottom = city.y+city.radius;
-            addCollisionEntry(symbolGrid, symbolGridKeys, symbolBox);
-          }
-          items.sort(function (a,b) {
-            if (a.selected !== b.selected) return a.selected ? -1 : 1;
-            if (a.hovered !== b.hovered) return a.hovered ? -1 : 1;
-            var da = Math.hypot(a.x-w/2,a.y-h/2), db = Math.hypot(b.x-w/2,b.y-h/2);
-            return da-db || a.tw-b.tw || a.index-b.index;
-          });
-          items.forEach(function (entry) {
-            var positions = [
-              [entry.x-entry.tw/2,entry.y-entry.radius-cityGap-entry.th],
-              [entry.x+entry.radius+cityGap,entry.y-entry.th/2],
-              [entry.x-entry.radius-cityGap-entry.tw,entry.y-entry.th/2],
-              [entry.x-entry.tw/2,entry.y+entry.radius+cityGap],
-              [entry.x+entry.radius+cityGap,entry.y-entry.radius-cityGap-entry.th],
-              [entry.x-entry.radius-cityGap-entry.tw,entry.y-entry.radius-cityGap-entry.th],
-              [entry.x+entry.radius+cityGap,entry.y+entry.radius+cityGap],
-              [entry.x-entry.radius-cityGap-entry.tw,entry.y+entry.radius+cityGap]
-            ];
-            var chosen = null;
-            for (var j=0;j<positions.length;j++) {
-              var px=positions[j][0], py=positions[j][1], box={left:px,right:px+entry.tw,top:py,bottom:py+entry.th};
-              if (box.left<safe.left || box.right>safe.right || box.top<safe.top || box.bottom>safe.bottom) continue;
-              if (hasCollision(symbolGrid, box, cityGap, cityGap)) continue;
-              if (hasCollision(occupiedGrid, box, 5, 4)) continue;
-              chosen={x:px,y:py}; break;
-            }
-            if (!chosen && (entry.selected || entry.hovered) && positions.length) {
-              var fallback=positions[0];
-              if (fallback[0]>=safe.left && fallback[0]+entry.tw<=safe.right && fallback[1]>=safe.top && fallback[1]+entry.th<=safe.bottom) chosen={x:fallback[0],y:fallback[1]};
-            }
-            if (!chosen) {
-              entry.label.style.setProperty("visibility","hidden","important");
-              entry.label.dataset.rmCityLabelSuppressed="1";
-              return;
-            }
-            entry.label.style.setProperty("visibility","visible","important");
-            delete entry.label.dataset.rmCityLabelSuppressed;
-            entry.label.style.setProperty("left",(chosen.x-(entry.x-cityIconSize/2))+"px","important");
-            entry.label.style.setProperty("top",(chosen.y-(entry.y-cityIconSize/2))+"px","important");
-            entry.label.style.setProperty("transform","none","important");
-            var labelBox = entry.item._capitalLabelCollisionBox || (entry.item._capitalLabelCollisionBox = {});
-            labelBox.left = chosen.x;
-            labelBox.right = chosen.x+entry.tw;
-            labelBox.top = chosen.y;
-            labelBox.bottom = chosen.y+entry.th;
-            addCollisionEntry(occupiedGrid, occupiedGridKeys, labelBox);
-          });
-          this._capitalCollisionQueryId = collisionQueryId;
+          window.rmEarthLayoutCapitalLabels(this,items,w,h);
+
         } catch (_e) {}
       },
       _updateIconLabels: function () {
