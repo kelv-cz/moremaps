@@ -1,0 +1,43 @@
+name: Moremaps satellite browser regression
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/moremaps-satellite-test.yml'
+      - 'tests/satellites.spec.cjs'
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tests
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save @playwright/test@1.56.1 satellite.js@6.0.1
+      - name: Validate SGP4 dependency and official catalogue
+        run: |
+          node <<'JS'
+          const s=require('satellite.js');
+          const fs=require('fs');
+          if(!fs.existsSync('node_modules/satellite.js/dist/satellite.min.js')) throw Error('Missing browser worker bundle');
+          (async()=>{
+            const r=await fetch('https://raw.githubusercontent.com/kelv-cz/moremaps/moremaps-satellite-cache/active.json');
+            if(!r.ok)throw Error('Catalogue '+r.status);
+            const c=await r.json();let n=0,iss=null;
+            for(const row of c.rows){const rec=s.json2satrec(Object.fromEntries(c.fields.map((k,i)=>[k,row[i]])));const p=s.propagate(rec,new Date());if(p?.position&&Number.isFinite(p.position.x)){n++;if(row[1]===25544)iss=s.eciToGeodetic(p.position,s.gstime(new Date())).height;}}
+            console.log({valid:n,issAltitude:iss});if(n<1000||!(iss>250&&iss<650))throw Error('Invalid SGP4 positions');
+          })().catch(e=>{console.error(e);process.exit(1)});
+          JS
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test tests/satellites.spec.cjs --workers=2 --reporter=html,line --config=tests/playwright.config.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: satellite-browser-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
