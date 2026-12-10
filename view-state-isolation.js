@@ -416,5 +416,5 @@
   }
   wrapHistory("replaceState");
   wrapHistory("pushState");
-  window.rmMapViewStateIsolation = { classify: classify, defaultQuery: defaultQuery, prepareFullNavigation: prepareFullNavigation, shouldUseWidePlanetHome: shouldUseWidePlanetHome, version: 23 };
+  window.rmMapViewStateIsolation = { classify: classify, defaultQuery: defaultQuery, prepareFullNavigation: prepareFullNavigation, shouldUseWidePlanetHome: shouldUseWidePlanetHome, cancelPendingProjection:function(key){if(pendingViewRestore&&pendingViewRestore.key===key){pendingViewRestore=null;settleGeneration++;}}, version: 24 };
 })();
