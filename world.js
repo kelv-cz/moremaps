@@ -35,7 +35,14 @@ window.rmEarthCapitalSelection=function(marker,selected){
  marker.__rmCapitalVisualSelected=selected;
  marker.classList.toggle('rm-capital-active',selected);
  var dot=svg.querySelector('.rm-capital-dot');
- if(dot){dot.setAttribute('fill',selected?'#ffff00':'#fff');dot.style.setProperty('fill',selected?'#ffff00':'#fff','important');}
+ if(dot){
+  var areaStyle=window.rmEarthActiveAreaStyle,fill=selected?areaStyle.yellow:'#fff';
+  dot.setAttribute('fill',fill);dot.style.setProperty('fill',fill,'important');
+  // Stroke is painted underneath the fill: exactly one CSS pixel outside
+  // the yellow disk, independent of the SVG's zoom-dependent dimensions.
+  var outline={stroke:selected?areaStyle.dark:'#26343d','stroke-width':selected?2*areaStyle.edge:3,'vector-effect':selected?'non-scaling-stroke':'none','paint-order':selected?'stroke fill':'normal'};
+  Object.keys(outline).forEach(function(prop){dot.setAttribute(prop,outline[prop]);dot.style.setProperty(prop,String(outline[prop]),'important');});
+ }
  [marker,svg].forEach(function(el){['filter','box-shadow','animation'].forEach(function(prop){el.style.setProperty(prop,'none','important');});});
  marker.style.setProperty('background','transparent','important');
  var style=label.style;
