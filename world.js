@@ -42,7 +42,7 @@ window.rmEarthCapitalLabelKey=function(feature){
 // Once a label has been admitted, remember its anchor direction. Never
 // suppress or relocate an admitted label to make room for a different one.
 window.rmEarthCapitalLabelAnchor=function(label,slot,size){
- var dir=[[0,-1],[1,0],[-1,0],[0,1],[1,-1],[-1,-1],[1,1],[-1,1]][slot];
+ var dir=[[0,-1],[1,0],[-1,0],[0,1]][slot];
  var r=size*18/64+4,dx=dir[0],dy=dir[1],style=label.style;
  style.setProperty('left',(size/2+dx*r)+'px','important');
  style.setProperty('top',(size/2+dy*r)+'px','important');
@@ -54,7 +54,10 @@ window.rmEarthCapitalLabelAnchor=function(label,slot,size){
 window.rmEarthLayoutCapitalLabels=function(scene,items,w,h){
  var slots=scene._capitalLabelSlots||(scene._capitalLabelSlots=new Map());
  var occupied=[],symbols=items.map(function(e){return {left:e.x-e.radius,right:e.x+e.radius,top:e.y-e.radius,bottom:e.y+e.radius};});
- var dirs=[[0,-1],[1,0],[-1,0],[0,1],[1,-1],[-1,-1],[1,1],[-1,1]];
+ var dirs=[[0,-1],[1,0],[-1,0],[0,1]];
+ function name(e){return String(e.name||e.label.textContent||'').trim().toLowerCase();}
+ function order(e){switch(name(e)){case 'vienna':case 'wien':return [2];case 'bratislava':return [1,0,3,2];case 'berlin':return [0,3,1,2];default:return [0,1,2,3];}}
+ function fixed(e){return order(e).length===1;}
  function box(e,slot){
   var d=dirs[slot],r=e.radius+4,x=e.x+d[0]*r-(d[0]<0?e.tw:d[0]===0?e.tw/2:0),y=e.y+d[1]*r-(d[1]<0?e.th:d[1]===0?e.th/2:0);
   return {left:x,right:x+e.tw,top:y,bottom:y+e.th};
@@ -63,17 +66,18 @@ window.rmEarthLayoutCapitalLabels=function(scene,items,w,h){
  function show(e,slot){slots.set(e.key,slot);window.rmEarthCapitalLabelAnchor(e.label,slot,e.size);occupied.push(box(e,slot));}
  // Reserve every previously visible label before admitting newcomers.
  var fresh=[];
- items.forEach(function(e){if(slots.has(e.key))show(e,slots.get(e.key));else fresh.push(e);});
- fresh.sort(function(a,b){if(a.selected!==b.selected)return a.selected?-1:1;return Math.hypot(a.x-w/2,a.y-h/2)-Math.hypot(b.x-w/2,b.y-h/2)||a.tw-b.tw||a.index-b.index;});
+ items.forEach(function(e){var slot=slots.get(e.key);if(Number.isInteger(slot)&&slot>=0&&slot<4&&(!fixed(e)||slot===order(e)[0]))show(e,slot);else{slots.delete(e.key);fresh.push(e);}});
+ fresh.sort(function(a,b){if(fixed(a)!==fixed(b))return fixed(a)?-1:1;if(a.selected!==b.selected)return a.selected?-1:1;return Math.hypot(a.x-w/2,a.y-h/2)-Math.hypot(b.x-w/2,b.y-h/2)||a.tw-b.tw||a.index-b.index;});
  fresh.forEach(function(e){
   var slot=-1;
-  for(var i=0;i<dirs.length;i++){
-   var b=box(e,i);
+  var preferred=order(e);
+  for(var i=0;i<preferred.length;i++){
+   var candidate=preferred[i],b=box(e,candidate);
    if(b.left<4||b.right>w-4||b.top<4||b.bottom>h-4)continue;
    if(symbols.some(function(s){return overlaps(b,s,4,4);})||occupied.some(function(s){return overlaps(b,s,5,4);}))continue;
-   slot=i;break;
+   slot=candidate;break;
   }
-  if(slot<0&&e.selected)slot=0;
+  if(slot<0&&e.selected)slot=preferred[0];
   if(slot>=0)show(e,slot);
   else{e.label.style.setProperty('visibility','hidden','important');e.label.dataset.rmCityLabelSuppressed='1';}
  });
@@ -5053,7 +5057,7 @@ function rmInit_countries_globe() {
               item._capitalLabelSelected=selected;
             }
             var tw = item._capitalLabelWidth || label.offsetWidth || 28, th = item._capitalLabelHeight || 16;
-            items.push({key:window.rmEarthCapitalLabelKey(item.feature),label:label,x:Math.round(x),y:Math.round(y),tw:tw,th:th,radius:cityRingRadius,size:cityIconSize,selected:selected,index:i});
+            items.push({key:window.rmEarthCapitalLabelKey(item.feature),name:item.properties.name,label:label,x:Math.round(x),y:Math.round(y),tw:tw,th:th,radius:cityRingRadius,size:cityIconSize,selected:selected,index:i});
           }
           window.rmEarthLayoutCapitalLabels(this,items,w,h);
 
