@@ -10,6 +10,17 @@
   window.__rmSolar3DInstalled = true;
 
   var solarStyle=document.createElement('style');solarStyle.textContent=".rm-solar-au-grid{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}.rm-solar-au-grid[hidden],.rm-solar-orbit-controls [hidden]{display:none!important}.rm-solar-orbit-controls{position:absolute;left:10px;bottom:170px;z-index:1001;display:flex;flex-direction:column;align-items:flex-start;gap:4px;pointer-events:none;font:12px Arial,sans-serif}.rm-solar-orbit-row{display:flex;background:#f5f2e9;border:1px solid rgba(54,65,51,.34);border-radius:8px;padding:1px;box-shadow:0 2px 6px #0005;pointer-events:auto}.rm-solar-orbit-row button{display:flex;align-items:center;justify-content:center;width:26px;height:30px;padding:0;border:0;border-radius:6px;background:transparent;color:#374139;cursor:pointer}.rm-solar-orbit-row svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.rm-solar-orbit-row button.is-active{background:#a8e69a;color:#17612a}.rm-solar-orbit-row button:hover:not(.is-active){background:#e8e5dc}.rm-solar-orbit-speed{width:135px;box-sizing:border-box;padding:6px;background:#f5f2e9;border:1px solid #817969;border-radius:6px;pointer-events:auto;color:#202b34}.rm-solar-orbit-speed label{display:flex;justify-content:space-between;font-size:10px;font-weight:bold}.rm-solar-orbit-speed input{width:100%;margin:4px 0 0;accent-color:#159b2d}.rm-solar-grid-caption{color:#bad8e8;text-shadow:0 1px 3px #000;font-size:10px;pointer-events:none}body.rm-ui-right .rm-solar-orbit-controls{left:auto;right:10px;align-items:flex-end}body.rm-ui-hidden .rm-solar-orbit-controls,#map.rm-mobile-detail-sheet-open .rm-solar-orbit-controls{display:none!important}.rm-solar3d-orbit-controls{bottom:112px}.rm-solar3d-orbit-controls[hidden]{display:none!important}";document.head.appendChild(solarStyle);
+  // Explicit selection style, identical to the Moon active label. Restore normal labels verbatim.
+  function syncSolarActiveTip(marker,active){
+    var tip=marker.querySelector('.rm-stars3d-tip');if(!tip)return;
+    var rules={'background':'transparent','color':'#202b34','-webkit-text-fill-color':'#202b34','-webkit-text-stroke':'4px #ffff00','paint-order':'stroke fill','text-shadow':'none','font':'700 12px/1.2 Arial,Helvetica,sans-serif','border':'0','padding':'0','box-shadow':'none','opacity':'1','visibility':'visible'};
+    if(active){
+      if(!tip.__rmSolarOriginalStyle){tip.__rmSolarOriginalStyle={};Object.keys(rules).forEach(function(k){tip.__rmSolarOriginalStyle[k]=[tip.style.getPropertyValue(k),tip.style.getPropertyPriority(k)];});}
+      Object.keys(rules).forEach(function(k){if(tip.style.getPropertyValue(k)!==rules[k]||tip.style.getPropertyPriority(k)!=='important')tip.style.setProperty(k,rules[k],'important');});
+    }else if(tip.__rmSolarOriginalStyle){
+      Object.keys(tip.__rmSolarOriginalStyle).forEach(function(k){var old=tip.__rmSolarOriginalStyle[k];if(old[0])tip.style.setProperty(k,old[0],old[1]);else tip.style.removeProperty(k);});delete tip.__rmSolarOriginalStyle;
+    }
+  }
   var THREE_URL = "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js";
   var BOOT = (function () {
     try {
@@ -643,8 +654,9 @@
         if(!this.__rmProjectedAfterRender){this._group.updateMatrixWorld(true);this._camera.updateMatrixWorld(true);}
         var moonLabelsVisible = distToZ(this._dist) >= 5.9;
         for (var i = 0; i < this._markers.length; i++) {
-          var markerBody = this._markers[i].__rmBody;
-          if (markerBody && markerBody.kind === "moon" && !moonLabelsVisible) this._markers[i].style.display = "none";
+          var markerBody = this._markers[i].__rmBody,selected=!!this._activeFeature&&markerBody===this._activeFeature;
+          this._markers[i].classList.toggle('rm-space3d-selected',selected);syncSolarActiveTip(this._markers[i],selected);
+          if (markerBody && markerBody.kind === "moon" && !moonLabelsVisible && !selected) this._markers[i].style.display = "none";
           else this._projectOne(this._markers[i], w, h, true);
         }
         for (i = 0; i < this._ringLabels.length; i++) this._projectOne(this._ringLabels[i], w, h, false);
