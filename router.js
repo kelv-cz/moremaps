@@ -1126,8 +1126,8 @@
       window.__rmLbRouteRestorePending = !!(q && q.lb_key);
       if (window.__rmLbRouteRestorePending) {
         setTimeout(function () {
-          window.__rmLbRouteRestorePending = false;
-        }, 10000);
+          if(applyGeneration===rmApplyGeneration)window.__rmLbRouteRestorePending = false;
+        }, p.key==="earth"?75000:32000);
       }
     } catch (_eLbRestorePending) {}
     try {
