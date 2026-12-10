@@ -5375,3 +5375,10 @@ body:is(.earth,.countries,.eez,.flags,.coats) #map#map#map#map#map#map#map#map :
 /* No legacy pseudo-element or glow for the new capital artwork. */
 .rm-capital-vector::before,.rm-capital-vector::after,.rm-city-marker:has(> .rm-capital-vector-symbol)::before,.rm-city-marker:has(> .rm-capital-vector-symbol)::after{content:none!important;display:none!important;}
 #map#map#map#map#map#map#map#map#map .rm-capital-vector::before,#map#map#map#map#map#map#map#map#map .rm-capital-vector::after{content:none!important;display:none!important;}
+
+/* Desktop lighting controls: one or two cells per row, without empty background. */
+#map .rm-lighting-icon-group.rm-lighting-tetris:not([hidden]){
+ display:grid!important;grid-template-columns:repeat(2,26px)!important;grid-auto-rows:30px!important;align-items:start!important;justify-items:start!important;width:var(--rm-lighting-tetris-width,56px)!important;padding:2px!important;border:0!important;background:transparent!important;box-shadow:none!important;pointer-events:none!important;
+}
+#map .rm-lighting-icon-group.rm-lighting-tetris::before{content:"";position:absolute;inset:0;background:var(--rm-lighting-silhouette) no-repeat left top / 100% 100%;filter:drop-shadow(0 2px 4px rgba(0,0,0,.28));pointer-events:none;}
+#map .rm-lighting-icon-group.rm-lighting-tetris>.rm-lighting-icon-item:not([hidden]){pointer-events:auto!important;}
