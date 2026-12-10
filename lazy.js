@@ -171,7 +171,7 @@ var rmFeatureCodeForBasemap = (function() {
   var tileVersion = '?v=20261209-switch-cache-2';
   var flat = ['universe3d.js?v=20261210-wide-active-1', 'universe2d.js?v=20261210-fixed-label-anchor-1'];
   var planet = flat.concat(['native-tiles.js' + tileVersion, 'planet-flat2d.js?v=20261210-fixed-planet-labels-28']);
-  var earth = flat.concat(['native-tiles.js' + tileVersion, 'earth-flat2d.js?v=20261210-area-route-13']);
+  var earth = flat.concat(['native-tiles.js' + tileVersion, 'earth-flat2d.js?v=20261210-blank-solid-selection-1']);
   var plans = {
     'Earth': earth, 'Countries': earth, 'Territories': earth,
     'National Flags': earth, 'Coats of Arms': earth,
@@ -227,7 +227,7 @@ try {
     var net=navigator.connection;if(net&&(net.saveData||/^(slow-2g|2g|3g)$/.test(net.effectiveType||'')))return;
     queued=true;
     function warm(){queued=false;if(document.hidden)return;warmed[kind]=true;
-      var paths={earth:['earth-flat2d.js?v=20261210-area-route-13'],moon:['planet-flat2d.js?v=20261210-fixed-planet-labels-28','moon-flat2d.js?v=20261129-earth-horizontal-wrap-1','data/moon.js?v=20261129-space-wiki-3'],mars:['planet-flat2d.js?v=20261210-fixed-planet-labels-28','mars-flat2d.js?v=20261129-earth-horizontal-wrap-1','data/mars.js?v=20261129-space-wiki-3']};
+      var paths={earth:['earth-flat2d.js?v=20261210-blank-solid-selection-1'],moon:['planet-flat2d.js?v=20261210-fixed-planet-labels-28','moon-flat2d.js?v=20261129-earth-horizontal-wrap-1','data/moon.js?v=20261129-space-wiki-3'],mars:['planet-flat2d.js?v=20261210-fixed-planet-labels-28','mars-flat2d.js?v=20261129-earth-horizontal-wrap-1','data/mars.js?v=20261129-space-wiki-3']};
       Object.keys(paths).filter(function(k){return k!==kind;}).forEach(function(k){paths[k].forEach(function(url){if(warmed[url])return;warmed[url]=true;var link=document.createElement('link');link.rel='prefetch';link.as='script';link.href=url;document.head.appendChild(link);});});
     }
     if(window.requestIdleCallback)requestIdleCallback(warm,{timeout:2500});else setTimeout(warm,1000);

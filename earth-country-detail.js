@@ -218,7 +218,7 @@ window.rmUpdateEarthCountryDetail=function(g,z){
   var state=g.__rmCountryVector;
   var visible=!g._emptyBaseVisible&&g._globeFillOpacity()>0;
   var enabled=visible&&String(g._baseKey||'').toLowerCase()!=='blank';
-  var selected=visible?g._selectedFeature:null;
+  var selected=enabled?g._selectedFeature:null;
   var data=g._sourceData,land=g._isEez?window.json_countries:null;
   if((!enabled&&!selected)||!data?.features?.length||!(g._renderer.capabilities.isWebGL2||g._renderer.extensions.has('ANGLE_instanced_arrays'))){
    if(state){if(state.group)state.group.visible=false;if(state.selection)state.selection.visible=false;}

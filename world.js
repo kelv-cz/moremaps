@@ -1785,7 +1785,7 @@ function rmInit_countries_globe() {
       texture.needsUpdate = true;
       return { canvas: canvas, ctx: ctx, texture: texture };
     }
-    function drawGlobeHighlightFeature(ctx, feature, color, width, fillColor) {
+    function drawGlobeHighlightFeature(ctx, feature, color, width, fillColor, fillOnly) {
       try {
         if (!ctx || !feature || !feature.geometry) return;
         var w = ctx.canvas.width;
@@ -1851,6 +1851,7 @@ function rmInit_countries_globe() {
             for (var fp = 0; fp < fillPolys.length; fp++) fillPoly(fillPolys[fp]);
           }
         }
+        if(fillOnly){ctx.restore();return;}
         ctx.strokeStyle = color;
         ctx.lineWidth = width || 7;
         ctx.lineCap = "round";
@@ -3203,14 +3204,16 @@ function rmInit_countries_globe() {
           ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
           this._highlightSelectedKey = globeFeatureKey(this._selectedFeature);
           this._highlightHoverKey = globeFeatureKey(this._hoverFeature);
+          this.__rmHighlightBlank = this._baseKey === 'blank';
           if (this._selectedFeature) {
-            // On supported globes the active border is drawn in screen space, even on Blank.
-            if (!this.__rmVectorSelectionActive) drawGlobeHighlightFeature(ctx, this._selectedFeature, "#FFFF00", this._selectionTextureWidth());
+            // Blank uses a solid yellow area; other bases retain the screen-space band.
+            if (this.__rmHighlightBlank) drawGlobeHighlightFeature(ctx, this._selectedFeature, '#FFFF00', 0, '#FFFF00', true);
+            else if (!this.__rmVectorSelectionActive) drawGlobeHighlightFeature(ctx, this._selectedFeature, "#FFFF00", this._selectionTextureWidth());
             // Draw national borders only inside the selected EEZ feature.
             // This keeps the internal borders visible without outlining every country.
             var lineImage = this._countryLinesSphere && this._countryLinesSphere.material && this._countryLinesSphere.material.map && this._countryLinesSphere.material.map.image;
             var geometry = this._selectedFeature.geometry || {};
-            if (lineImage && (geometry.type === "Polygon" || geometry.type === "MultiPolygon")) {
+            if (!this.__rmHighlightBlank && lineImage && (geometry.type === "Polygon" || geometry.type === "MultiPolygon")) {
               var w = ctx.canvas.width;
               var h = ctx.canvas.height;
               function traceLineRing(ring) {
@@ -5219,7 +5222,7 @@ function rmInit_countries_globe() {
           this._camera.updateProjectionMatrix();
         }
         this._camera.position.z = detailedBase ? Math.max(1.05, this._zoom) : this._zoom;
-        if (this._selectedFeature && this._highlight && !this.__rmVectorSelectionActive) {
+        if (this._selectedFeature && this._highlight && !this.__rmVectorSelectionActive && this._baseKey !== 'blank') {
           var outlineWidth = this._selectionTextureWidth();
           if (!this._lastSelectionWidth || Math.abs(outlineWidth / this._lastSelectionWidth - 1) > .025) {
             this._lastSelectionWidth = outlineWidth;
@@ -5244,7 +5247,7 @@ function rmInit_countries_globe() {
         try {
           var previousVectorSelection=!!this.__rmVectorSelectionActive;
           this.__rmVectorBordersActive=!!window.rmUpdateEarthCountryVector?.(this);
-          if(previousVectorSelection!==!!this.__rmVectorSelectionActive)this._updateHighlight();
+          if(previousVectorSelection!==!!this.__rmVectorSelectionActive||(this._selectedFeature&&this.__rmHighlightBlank!==(this._baseKey==='blank')&&!this.__rmVectorSelectionActive))this._updateHighlight();
           this._syncCountryRaster();
           var wantedOverlayOpacity = this._emptyBaseVisible ? 0 : this._globeFillOpacity();
           if (this._frontGlobeMaterial && this._frontGlobeMaterial.opacity !== wantedOverlayOpacity) {
