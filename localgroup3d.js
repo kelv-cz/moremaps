@@ -959,7 +959,9 @@
         }
         if (idx < 0) return;
         var n = (idx + (dir < 0 ? -1 : 1) + feats.length) % feats.length;
+        if(window.rmCenterSpaceArrow)window.rmCenterSpaceArrow(this,feats[n],"localgroup");
         this._showFeaturePopup(feats[n], 0, 0);
+        if(this._syncUrl)this._syncUrl(true);
       } catch (e) {}
     },
     _tiltFor: function (len) {
