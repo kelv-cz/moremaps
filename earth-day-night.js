@@ -4,8 +4,8 @@
  var map=window.map;if(!map||!window.RMCore)return;
  var enabled=false,entries=[],dayTexture=null,solarLightingFrame=0,lastFlatEnabled=null;
  var dayPlayback={playing:false,startAt:0,startDate:null,endDate:null,frozenDate:null,frame:0,durationMs:24000,mode:'day'};
- var dayMs=86400000,dayStepMs=3*60*60*1000,yearDurationMs=36000;
- function yearRange(mode,now){var y=now.getUTCFullYear(),h=now.getUTCHours(),m=now.getUTCMinutes(),sec=now.getUTCSeconds();if(mode==='rolling'){var end=new Date(now);end.setUTCFullYear(y+1);if(end.getUTCMonth()!==now.getUTCMonth())end.setUTCDate(0);return [now,end];}if(mode==='next')y++;return [new Date(Date.UTC(y,0,1,h,m,sec)),new Date(Date.UTC(y,11,31,h,m,sec))];}
+ var dayMs=86400000,dayStepMs=3*60*60*1000,yearDurationMs=120000;
+ function yearRange(mode,now){var y=now.getUTCFullYear(),h=now.getUTCHours(),m=now.getUTCMinutes(),sec=now.getUTCSeconds();if(mode==='rolling'){var end=new Date(now);end.setUTCFullYear(y+1);if(end.getUTCMonth()!==now.getUTCMonth())end.setUTCDate(0);return [now,end];}if(mode==='next')y++;return [new Date(Date.UTC(y,0,1)),new Date(Date.UTC(y+1,0,1)-1)];}
  function yearMode(){return dayPlayback.mode!=='day';}
  function seasonLabel(date){if(!date||!yearMode())return '';var y=date.getUTCFullYear(),t=date.getTime(),events=[[2,20,'March equinox'],[5,21,'June solstice'],[8,22,'September equinox'],[11,21,'December solstice']];for(var i=0;i<events.length;i++){var e=events[i];if(Math.abs(t-Date.UTC(y,e[0],e[1],12))<2.5*dayMs)return e[2]+' (approx.)';}return '';}
  function earthPageActive(){return /^\/(earth|countries|eez|flags|coats)(\/|$)/.test(location.pathname)||location.pathname==='/';}
@@ -16,7 +16,7 @@
  function solarDirection(date,T){
   var year=date.getUTCFullYear(),start=Date.UTC(year,0,1),days=(Date.UTC(year+1,0,1)-start)/86400000;
   var day=Math.floor((date.getTime()-start)/86400000)+1;
-  var hour=date.getUTCHours()+date.getUTCMinutes()/60+date.getUTCSeconds()/3600;
+  var hour=date.getUTCHours()+date.getUTCMinutes()/60+date.getUTCSeconds()/3600+date.getUTCMilliseconds()/3600000;
   var a=2*Math.PI/days*(day-1+(hour-12)/24);
   var eq=229.18*(.000075+.001868*Math.cos(a)-.032077*Math.sin(a)-.014615*Math.cos(2*a)-.040849*Math.sin(2*a));
   var dec=.006918-.399912*Math.cos(a)+.070257*Math.sin(a)-.006758*Math.cos(2*a)+.000907*Math.sin(2*a)-.002697*Math.cos(3*a)+.00148*Math.sin(3*a);
@@ -41,7 +41,7 @@
   var sun=solarDirection(simulated||new Date(),T);var auroraTime=performance.now()*0.001;
   entries.forEach(function(e){
    if(!e.g||!e.g._group||!e.mesh||!e.mesh.material)return;
-   e.mesh.material.uniforms.sunDirection.value.copy(sun);e.mesh.material.uniforms.auroraTime.value=auroraTime;
+   e.mesh.material.uniforms.sunDirection.value.copy(sun);e.mesh.material.uniforms.auroraTime.value=auroraTime;if(dayPlayback.playing)e.g.__rmGlobeTilesDirty=true;
   });
   scheduleSolarLightingLoop();
  }
@@ -50,13 +50,13 @@
  function earthLightingViewActive(){return earthFlatActive()||earthGlobeActive();}
  function nightIsEnabled(){var input=document.querySelector('.rm-day-night-row input[type="checkbox"]');return !!((window.rmEarthGlobeOptions&&window.rmEarthGlobeOptions.get(40))||(input&&input.checked));}
  function markEarthFlatDirty(){var flat=window.layer_earth_2d;if(flat&&map.hasLayer(flat))flat._dirty=true;}
- function playbackDate(now){if(dayPlayback.playing){var progress=Math.max(0,Math.min(1,(now-dayPlayback.startAt)/dayPlayback.durationMs));var elapsed=(dayPlayback.endDate.getTime()-dayPlayback.startDate.getTime())*progress;return new Date(dayPlayback.startDate.getTime()+(yearMode()?Math.floor(elapsed/dayMs)*dayMs:elapsed));}return dayPlayback.frozenDate;}
- function playbackDisplayDate(now){var date=playbackDate(now);return date?(yearMode()?date:new Date(Math.floor(date.getTime()/dayStepMs)*dayStepMs)):null;}
+ function playbackDate(now){if(dayPlayback.playing){var progress=Math.max(0,Math.min(1,(now-dayPlayback.startAt)/dayPlayback.durationMs));var elapsed=(dayPlayback.endDate.getTime()-dayPlayback.startDate.getTime())*progress;return new Date(dayPlayback.startDate.getTime()+elapsed);}return dayPlayback.frozenDate;}
+ function playbackDisplayDate(now){var date=playbackDate(now);return date||null;}
  function announceDayPlayback(){window.dispatchEvent(new CustomEvent('rm-earth-night-day-playback',{detail:{playing:dayPlayback.playing}}));}
  function stopDayPlayback(reset){var changed=dayPlayback.playing||!!dayPlayback.frozenDate;if(!changed)return;if(dayPlayback.frame)cancelAnimationFrame(dayPlayback.frame);dayPlayback.frame=0;dayPlayback.playing=false;dayPlayback.startDate=null;if(reset)dayPlayback.frozenDate=null;markEarthFlatDirty();announceDayPlayback();}
  function finishDayPlayback(){if(!dayPlayback.playing)return;dayPlayback.playing=false;dayPlayback.frame=0;dayPlayback.frozenDate=new Date(dayPlayback.endDate);dayPlayback.startDate=null;markEarthFlatDirty();announceDayPlayback();}
- function stepDayPlayback(now){if(!dayPlayback.playing)return;if(!earthPageActive()||!nightIsEnabled()){stopDayPlayback(true);return;}if(now-dayPlayback.startAt>=dayPlayback.durationMs){finishDayPlayback();return;}var date=playbackDate(now),key=date&&date.getTime();if(!yearMode()||dayPlayback.lastFrameDate!==key){dayPlayback.lastFrameDate=key;markEarthFlatDirty();}dayPlayback.frame=requestAnimationFrame(stepDayPlayback);}
- function startPlayback(mode){if(!earthLightingViewActive()||!nightIsEnabled()||['day','rolling','current','next'].indexOf(mode)<0)return false;stopDayPlayback(true);var now=new Date(),range=mode==='day'?[now,new Date(now.getTime()+dayMs)]:yearRange(mode,now);dayPlayback.mode=mode;dayPlayback.durationMs=mode==='day'?24000:yearDurationMs;dayPlayback.startDate=range[0];dayPlayback.endDate=range[1];dayPlayback.startAt=performance.now();dayPlayback.frozenDate=null;dayPlayback.lastFrameDate=null;dayPlayback.playing=true;dayPlayback.frame=requestAnimationFrame(stepDayPlayback);markEarthFlatDirty();announceDayPlayback();return true;}
+ function stepDayPlayback(now){if(!dayPlayback.playing)return;if(!earthPageActive()||!nightIsEnabled()){stopDayPlayback(true);return;}if(now-dayPlayback.startAt>=dayPlayback.durationMs){finishDayPlayback();return;}markEarthFlatDirty();dayPlayback.frame=requestAnimationFrame(stepDayPlayback);}
+ function startPlayback(mode){if(!earthLightingViewActive()||!nightIsEnabled()||['day','rolling','current','next'].indexOf(mode)<0)return false;stopDayPlayback(true);var now=new Date(),range=mode==='day'?[now,new Date(now.getTime()+dayMs)]:yearRange(mode,now);dayPlayback.mode=mode;dayPlayback.durationMs=mode==='day'?24000:yearDurationMs;dayPlayback.startDate=range[0];dayPlayback.endDate=range[1];dayPlayback.startAt=performance.now();dayPlayback.frozenDate=null;dayPlayback.playing=true;dayPlayback.frame=requestAnimationFrame(stepDayPlayback);markEarthFlatDirty();announceDayPlayback();return true;}
  function toggleDayPlayback(){if(dayPlayback.playing){stopDayPlayback(true);return false;}return startPlayback('day');}
  window.rmEarthSolarDirection=function(date,T){var simulated=earthFlatActive()&&nightIsEnabled()?playbackDate(performance.now()):null;return solarDirection(simulated||date||new Date(),T);};
  window.rmEarthNightDayPlayback={isPlaying:function(){return dayPlayback.playing;},getDate:function(){if(!earthLightingViewActive()||!nightIsEnabled())return null;return playbackDisplayDate(performance.now());},toggle:toggleDayPlayback,start:startPlayback,getMode:function(){return dayPlayback.mode;},getSeason:function(){return seasonLabel(playbackDate(performance.now()));},stop:function(){stopDayPlayback(true);},durationSeconds:24};
