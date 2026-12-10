@@ -306,6 +306,15 @@
    window.rmCompactPopupCardLayout?.(root,panel,{width:340});window.rmSyncMobileDetailNow?.();
   }
   var n=stationName(selected),row=names[selected];
+  var media=panel.querySelector('.rm-satellite-photo');
+  if(n){
+   if(!media){media=document.createElement('div');media.className='rm-pop-col rm-pop-col-media rm-satellite-photo';var image=document.createElement('img');image.className='rm-pop-img';image.style.cssText='display:block;width:100%;aspect-ratio:3/2;object-fit:cover;';var credit=document.createElement('div');credit.className='rm-satellite-image-credit';credit.style.cssText='font-size:10px;padding:4px 8px;color:#ddd;';media.append(image,credit);panel.querySelector('.rm-pop-unified').prepend(media);}
+   var key=n==='ISS'?'iss':'tiangong',img=media.querySelector('img'),credit=media.querySelector('.rm-satellite-image-credit');
+   var src='https://raw.githubusercontent.com/kelv-cz/moremaps/moremaps-station-images/images/satellites/'+key+'.jpg';
+   if(img.dataset.station!==key){img.dataset.station=key;img.alt=n;img.onerror=function(){this.onerror=null;this.src=key==='iss'?'https://upload.wikimedia.org/wikipedia/commons/c/c9/STS-134_International_Space_Station_after_undocking.jpg':'https://upload.wikimedia.org/wikipedia/commons/5/5e/Chinese_Tiangong_Space_Station_%28cropped%29.jpg';};img.src=src;img.setAttribute('data-rm-full',src);}
+   credit.innerHTML=key==='iss'?'<a style="color:inherit" href="https://commons.wikimedia.org/wiki/File:STS-134_International_Space_Station_after_undocking.jpg" target="_blank" rel="noopener">NASA · public domain</a>':'Illustration: <a style="color:inherit" href="https://commons.wikimedia.org/wiki/File:Chinese_Tiangong_Space_Station_(cropped).jpg" target="_blank" rel="noopener">Shujianyang; crop: The Unsinkable Molly Brown</a> · <a style="color:inherit" href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a> · resized/cropped';
+  }else if(media)media.remove();
+
   panel.querySelector('[data-name]').textContent=n==='ISS'?'International Space Station (ISS)':n==='Tiangong'?'Tiangong Space Station':row[0];
   panel.querySelector('[data-desc]').textContent=n==='ISS'?'International crewed research station in low Earth orbit.':n==='Tiangong'?'China’s crewed research station in low Earth orbit.':['Starlink communications satellite.','Navigation satellite.','Satellite in a near-geostationary orbit.','Space station.','Earth-orbiting satellite.'][classes[selected]??4];
   panel.querySelector('[data-id]').textContent=row[1];panel.querySelector('[data-period]').textContent=Math.round(row[2]/60)+' min';detailUpdate();
