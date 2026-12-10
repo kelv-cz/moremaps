@@ -7,6 +7,7 @@
 
   var icons = {
     night: '<path d="M19.2 15.1A7.8 7.8 0 0 1 8.9 4.8 8 8 0 1 0 19.2 15.1Z"/><path d="m17.1 4.3.5 1.3 1.4.5-1.4.5-.5 1.4-.5-1.4-1.4-.5 1.4-.5.5-1.3ZM20.1 10.1l.35.9 1 .35-1 .35-.35 1-.35-1-1-.35 1-.35.35-.9Z"/>',
+    wind: '<path d="M3 8h13a2.5 2.5 0 1 0-2.5-2.5M2 12h18a2.5 2.5 0 1 1-2.5 2.5M4 16h9a2.5 2.5 0 1 1-2.5 2.5"/>',
     clouds: '<path d="M5.2 18h13a3.1 3.1 0 0 0 .3-6.2A5.5 5.5 0 0 0 8 8.4 4.5 4.5 0 0 0 5.2 18Z"/>',
     precipitation: '<path d="M12 3.2c-2.6 3.4-5.7 6.7-5.7 10.1a5.7 5.7 0 0 0 11.4 0C17.7 9.9 14.6 6.6 12 3.2Z"/><path d="M9.3 14.1a2.8 2.8 0 0 0 2.8 2.8"/>',
     graticule: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M9 4.5v15m6-15v15M3.5 9.5h17m-17 5h17"/>',
@@ -14,7 +15,7 @@
     day: '<circle cx="8.5" cy="12" r="3"/><path d="M8.5 4v1.6m0 12.8V20M2 12h1.6m9.8 0H15m-11.1-5.1L5 8m7 8 1.1 1.1m0-10.2L12 8m-7 8-1.1 1.1M17 9.5l4 2.5-4 2.5z"/>',
     dayPause: '<circle cx="8.5" cy="12" r="3"/><path d="M8.5 4v1.6m0 12.8V20M2 12h1.6m9.8 0H15m-11.1-5.1L5 8m7 8 1.1 1.1m0-10.2L12 8m-7 8-1.1 1.1M17 9v6m3-6v6"/>'
   };
-  var labels = { night: 'Night', clouds: 'Clouds', precipitation: document.documentElement.lang === 'cs' ? 'Srážky' : 'Precipitation', graticule: document.documentElement.lang === 'cs' ? 'Zeměpisná síť' : 'Graticule', rotation: 'Rotation' };
+  var labels = { night: 'Night', clouds: 'Clouds', precipitation: document.documentElement.lang === 'cs' ? 'Srážky' : 'Precipitation', wind: document.documentElement.lang === 'cs' ? 'Vítr' : 'Wind', graticule: document.documentElement.lang === 'cs' ? 'Zeměpisná síť' : 'Graticule', rotation: 'Rotation' };
   var group = document.createElement('div');
   group.className = 'rm-lighting-icon-group';
   group.setAttribute('role', 'group');
@@ -33,8 +34,9 @@
     button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + icons[key] + '</svg>';
     button.addEventListener('click', function () {
       var input = findInput(key);
-      if (!button.disabled && (input || key === 'graticule')) {
-        if (key === 'graticule') window.rmEarthGraticule.toggle();
+      if (!button.disabled && (input || key === 'graticule' || key === 'wind')) {
+        if (key === 'wind') window.rmEarthWind.toggle();
+        else if (key === 'graticule') window.rmEarthGraticule.toggle();
         else input.click();
       }
       sync();
@@ -120,6 +122,7 @@
     return match ? match[1] : null;
   }
   function findInput(key) {
+    if (key === 'wind') return null;
     if (key === 'graticule') return null;
     var kind = mapKind();
     if (kind === 'earth') {
@@ -148,6 +151,7 @@
     });
   }
   function isAvailable(input, key) {
+    if(key==='wind')return mapKind()==='earth'&&!!window.rmEarthWind?.available();
     if (key === 'graticule') return !!window.rmEarthGraticule?.available();
     if (key === 'day') {
       var night = findInput('night');
@@ -352,7 +356,7 @@
     group.classList.add('rm-lighting-real-rows');
     group.style.removeProperty('height');
     if(!desktopRows.length){
-      [['night'],['clouds','precipitation'],['graticule','rotation']].forEach(function(keys){
+      [['night'],['clouds','precipitation','wind'],['graticule','rotation']].forEach(function(keys){
         var row=document.createElement('div');row.className='rm-lighting-real-row';group.insertBefore(row,mobileToggle);
         keys.forEach(function(key){var item=group.querySelector('.rm-lighting-icon-'+key).parentNode;row.appendChild(item);});
         desktopRows.push(row);
@@ -467,11 +471,12 @@
       var key = button.dataset.control;
       var input = key === 'day' ? null : findInput(key);
       var available = isAvailable(input, key);
-      var active = key === 'day' ? !!(window.rmEarthNightDayPlayback && window.rmEarthNightDayPlayback.isPlaying()) : !!(available && (key === 'graticule' ? window.rmEarthGraticule.active() : input && input.checked));
+      var active = key === 'day' ? !!(window.rmEarthNightDayPlayback && window.rmEarthNightDayPlayback.isPlaying()) : !!(available && (key === 'wind' ? window.rmEarthWind.active() : key === 'graticule' ? window.rmEarthGraticule.active() : input && input.checked));
       button.hidden = !available;
       if (key !== 'day') button.parentNode.hidden = !available;
       button.disabled = !available;
       button.classList.toggle('is-active', !!(available && active));
+      if(key==='wind'&&available){button.title=window.rmEarthWind.status();button.setAttribute('aria-label',button.title);}
       button.setAttribute('aria-pressed', available && active ? 'true' : 'false');
       if (key === 'day') {
         var dayTitle = active ? 'Playback controls · change speed or stop' : 'Play day or year';
@@ -496,6 +501,7 @@
   window.addEventListener('resize', sync);
   window.addEventListener('orientationchange', function () { mobileExpanded = false; sync(); });
   window.addEventListener('rm-earth-night-day-playback', sync);
+  window.addEventListener('rm-earth-wind',sync);
   if (window.map && typeof window.map.on === 'function') window.map.on('rmroute', sync);
   setInterval(sync, 400);
   // Refresh only the clock during accelerated playback, not the controls/layout.
