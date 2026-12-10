@@ -31,7 +31,7 @@ window.rmUpdateEarthCountryDetail=function(g,z){
  var m=new THREE.MeshBasicMaterial({map:t,transparent:true,alphaTest:.01,opacity:g._frontGlobeMaterial.opacity,depthWrite:false,depthTest:false,side:THREE.FrontSide});
  var mesh=new THREE.Mesh(geo,m);mesh.renderOrder=2.5;mesh.raycast=function(){};
  if(old){g._group.remove(old.mesh);old.mesh.geometry.dispose();old.mesh.material.map.dispose();old.mesh.material.dispose();}
- g._group.add(mesh);if(g._countryLinesSphere)g._countryLinesSphere.visible=false;g.__countryDetail={mesh:mesh,group:g._group,data:data,z:z,baseKey:baseKey,lon:lon,lat:lat};
+ g._group.add(mesh);g.__rmGlobeTilesDirty=true;if(g._countryLinesSphere)g._countryLinesSphere.visible=false;g.__countryDetail={mesh:mesh,group:g._group,data:data,z:z,baseKey:baseKey,lon:lon,lat:lat};
 };
 
 /* Screen-space vector borders for the non-blank Earth globe. Each segment is
@@ -235,7 +235,7 @@ window.rmUpdateEarthCountryDetail=function(g,z){
     if(selected){state.selection=make({features:[selected]},false,true);g._group.add(state.selection);state.selected=selected;}
    }
    var rect=g._renderer.domElement.getBoundingClientRect(),w=rect.width||1,h=rect.height||1;
-   [state.group,state.selection].forEach(function(group){if(group){group.children.forEach(function(o){if(o.material.uniforms.viewport)o.material.uniforms.viewport.value.set(w,h);});}});
+   [state.group,state.selection].forEach(function(group){if(group&&(group.__rmViewportW!==w||group.__rmViewportH!==h)){group.__rmViewportW=w;group.__rmViewportH=h;group.children.forEach(function(o){if(o.material.uniforms.viewport)o.material.uniforms.viewport.value.set(w,h);});}});
    if(state.group)state.group.visible=enabled;
    if(state.selection)state.selection.visible=!!selected;
    g.__rmVectorSelectionActive=!!(selected&&state.selection);
