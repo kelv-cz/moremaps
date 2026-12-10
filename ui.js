@@ -3306,6 +3306,14 @@ function createCustomIcon(e, t) {
     window.rmUniversalPopupHtml = function (l) {
       var s = e(null != (l = l || {}).name ? String(l.name) : ""),
         c = (null != l.type ? String(l.type) : "").trim().toLowerCase();
+      // Armenia: fill missing country facts without overriding valid dataset values.
+      // Area: gov.am/en/geography/; permanent population: Armstat, 1 Oct 2026.
+      if (["country","a","eez"].includes(c) && /^(armenia|arménie|armenie)$/i.test(String(l.name||"").trim())) {
+        l = Object.assign({},l);
+        function validCountryFact(value){return Number(String(value==null?"":value).replace(/[,\s]/g,""))>0;}
+        if (!validCountryFact(l.area)) l.area=29743;
+        if (!validCountryFact(l.population)) l.population=3111200;
+      }
       function u(t) {
         var r,
           a = "",
