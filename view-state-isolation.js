@@ -376,11 +376,11 @@
           var requestedOverlays = requestedEarthV.filter(function (id) { return id === "3" || id === "4" || id === "5" || id === "6" || id === "37" || id === "52"; });
           var graticule = requestedEarthV.indexOf("53") !== -1;
           var sourceEarthIds=String(new URLSearchParams(location.search).get("v") || "").split("-");
-          var wind=sourceEarthIds.includes("54"), flagFill=sourceEarthIds.includes("55");
-          if (requestedEarthBase || requestedOverlays.length || graticule || wind || flagFill || String(new URLSearchParams(url.search).get("v") || "").split("-").some(id=>id==="54"||id==="55")) {
+          var wind=sourceEarthIds.includes("54"), flagFill=sourceEarthIds.includes("55"), satellites=sourceEarthIds.includes("56");
+          if (requestedEarthBase || requestedOverlays.length || graticule || wind || flagFill || satellites || String(new URLSearchParams(url.search).get("v") || "").split("-").some(id=>id==="54"||id==="55"||id==="56")) {
             var targetEarthQuery = new URLSearchParams(url.search), targetEarthV = String(targetEarthQuery.get("v") || "").split("-").filter(Boolean);
             targetEarthV = targetEarthV.filter(function (id) {
-              return id !== "53" && id !== "54" && id !== "55" && !(requestedEarthBase && /^(31|32|33|34|35|36|39|41|42|43|44|45|46|47|48|49|50|51)$/.test(id)) &&
+              return id !== "53" && id !== "54" && id !== "55" && id !== "56" && !(requestedEarthBase && /^(31|32|33|34|35|36|39|41|42|43|44|45|46|47|48|49|50|51)$/.test(id)) &&
                 !(requestedOverlays.length && /^(3|4|5|6|37)$/.test(id)) && requestedOverlays.indexOf(id) === -1;
             });
             if (requestedEarthBase) targetEarthV.unshift(requestedEarthBase);
@@ -388,6 +388,7 @@
             if (graticule) targetEarthV.push("53");
             if (wind) targetEarthV.push("54");
             if(flagFill)targetEarthV.push("55");
+            if(satellites)targetEarthV.push("56");
             targetEarthQuery.set("v", targetEarthV.join("-"));
             url.search = targetEarthQuery.toString();
             target.search = url.search;
