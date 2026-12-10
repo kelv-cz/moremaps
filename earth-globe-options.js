@@ -250,12 +250,14 @@
    setStatus('Satellites · loading orbital data');worker.postMessage({type:'start'});
   }catch(e){setStatus('Satellites · worker unavailable');}
  }
- function removeCanvas(){if(owner){owner._container?.removeEventListener('pointerdown',pointerDown,true);owner._container?.removeEventListener('click',click,true);}canvas?.remove();canvas=ctx=owner=null;picked=[];drawn=0;}
+ function removeCanvas(){if(owner){owner._container?.removeEventListener('pointerdown',pointerDown,true);window.removeEventListener('pointermove',trackPointer,true);owner._container?.removeEventListener('click',click,true);}canvas?.remove();canvas=ctx=owner=null;picked=[];drawn=0;}
  function close(){selected=-1;orbit=null;panel?.remove();panel=null;worker?.postMessage({type:'orbit',index:-1});}
  function stop(){if(raf)cancelAnimationFrame(raf);raf=0;worker?.terminate();worker=null;frame=null;names=[];classes=[];close();removeCanvas();attribute(false);stats={count:0,updated:0};setStatus('Satellites');}
- function init(g){removeCanvas();owner=g;canvas=document.createElement('canvas');canvas.className='rm-earth-satellites';canvas.setAttribute('aria-hidden','true');canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;';g._container.appendChild(canvas);ctx=canvas.getContext('2d');g._container.addEventListener('pointerdown',pointerDown,true);g._container.addEventListener('click',click,true);}
- function pointerDown(e){lastPointer={x:e.clientX,y:e.clientY};}
+ function init(g){removeCanvas();owner=g;canvas=document.createElement('canvas');canvas.className='rm-earth-satellites';canvas.setAttribute('aria-hidden','true');canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;';g._container.appendChild(canvas);ctx=canvas.getContext('2d');g._container.addEventListener('pointerdown',pointerDown,true);window.addEventListener('pointermove',trackPointer,true);g._container.addEventListener('click',click,true);}
+ function pointerDown(e){lastPointer={x:e.clientX,y:e.clientY,id:e.pointerId,dragged:false};}
+ function trackPointer(e){if(lastPointer&&e.pointerId===lastPointer.id&&Math.hypot(e.clientX-lastPointer.x,e.clientY-lastPointer.y)>5)lastPointer.dragged=true;}
  function click(e){
+  if(owner?._dragMoved||lastPointer?.dragged)return;
   if(!active()||!canvas||e.target.closest?.('button,input,select,a,.rm-countries-globe-popup,.rm-satellite-detail,.rm-lighting-icon-group,.mm-control')||window.rmMeasureTopIsOn?.()||window.rmCoordsTopIsOn?.()||!lastPointer||Math.hypot(e.clientX-lastPointer.x,e.clientY-lastPointer.y)>5)return;
   var rect=canvas.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top,best=-1,dist=25;
   for(var p of picked){var d=(x-p[1])**2+(y-p[2])**2;if(d<dist){dist=d;best=p[0];}}
