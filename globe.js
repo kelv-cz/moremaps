@@ -219,6 +219,8 @@
     var useLocalTiles = layer._zoom > 1.475;
     var maxTileZoom = useLocalTiles ? Math.min(5, profile.max) : profile.max;
     var zoom = Math.max(4, Math.min(maxTileZoom, Math.round(Math.log2(2 * Math.PI * focal * cosLat / (256 * distance)))));
+    var tileViewKey=[base,zoom,layer._rotX,layer._rotY,camera.position.z,camera.fov,camera.aspect,layer._container.clientWidth,layer._container.clientHeight,base==="weather"?rmWeatherMapTime():""].join("|");
+    if(detailedTiles.layer===layer&&detailedTiles.stamp&&layer.__rmTerrainViewKey===tileViewKey)return;
     var view = visibleTerrainTiles(layer, zoom);
     while (!view.tiles.length && zoom > 4) view = visibleTerrainTiles(layer, --zoom);
     if (!view.tiles.length) {
@@ -232,8 +234,9 @@
     var local = useLocalTiles || !profile.detail && !profile.detailUrl;
     var source = base + (local ? "-local" : base === "weather" ? "-" + rmWeatherMapTime() : "-detail");
     var stamp = view.tiles.map(function (tile) { return source + "/" + tile.z + "/" + tile.x + "/" + tile.y; }).join("|");
-    if (stamp === detailedTiles.stamp) return;
+    if (stamp === detailedTiles.stamp) {layer.__rmTerrainViewKey=tileViewKey;return;}
     detailedTiles.stamp = stamp;
+    layer.__rmTerrainViewKey=tileViewKey;
     var wanted = new Set(stamp.split("|"));
     var cache = detailedTiles.tiles;
     var geometryLongitudeOffset = layer._baseGlobeMaterial ? 0 : 90;
