@@ -74,10 +74,11 @@ function rmDeclutterPlanetGlobeLabels(layer, kind) {
     // Selection changes marker styling, not the stable order used to place labels.
     items.sort(function(a,b){if(a.selected!==b.selected)return a.selected?-1:1;var d=Math.hypot(a.x-width/2,a.y-height/2)-Math.hypot(b.x-width/2,b.y-height/2);return d||a.index-b.index;});
     items.forEach(function(item){
-      var tip=item.tip,marker=item.marker,gap=9,positions=[
+      var tip=item.tip,marker=item.marker,gap=kind==='moon'?(item.selected?14:5):9,positions=[
         [item.x-item.tw/2,item.top-gap-item.th],[item.left+item.mw+gap,item.y-item.th/2],[item.left-gap-item.tw,item.y-item.th/2],[item.x-item.tw/2,item.top+item.mh+gap],
         [item.left+item.mw+gap,item.top-gap-item.th],[item.left-gap-item.tw,item.top-gap-item.th],[item.left+item.mw+gap,item.top+item.mh+gap],[item.left-gap-item.tw,item.top+item.mh+gap]
       ],chosen=null,selectedFallback=false,limit=small?(kind==='moon'?9:11):40;
+      if(kind==='moon')positions=[3,6,7,1,2,0,4,5].map(function(i){return positions[i];});
       if(!item.selected&&marker.matches(':hover,:focus-visible')){
         var wasSuppressed=tip.dataset.rmLabelSuppressed==='1',hoverBox=tip.getBoundingClientRect();
         marker.__rmPlanetGlobeLabelLayout={left:(hoverBox.left-item.left)+'px',top:(hoverBox.top-item.top)+'px',hidden:wasSuppressed,selected:item.selected};
@@ -98,11 +99,11 @@ function rmDeclutterPlanetGlobeLabels(layer, kind) {
         }
       }
       if(!chosen&&item.selected){
-        var sx=Math.max(safe.left,Math.min(safe.right-item.tw,item.x-item.tw/2)),sy=Math.max(safe.top,Math.min(safe.bottom-item.th,item.top-gap-item.th));
+        var sx=Math.max(safe.left,Math.min(safe.right-item.tw,item.x-item.tw/2)),sy=Math.max(safe.top,Math.min(safe.bottom-item.th,(kind==='moon'?item.top+item.mh+gap:item.top-gap-item.th)));
         chosen={x:sx,y:sy,box:{left:sx,right:sx+item.tw,top:sy,bottom:sy+item.th}};selectedFallback=true;
       }
       if(!chosen){
-        marker.__rmPlanetGlobeLabelLayout={left:'0px',top:'0px',hidden:true,selected:item.selected};
+        marker.__rmPlanetGlobeLabelLayout={left:kind==='moon'?((item.mw-item.tw)/2)+'px':'0px',top:kind==='moon'?(item.mh+gap)+'px':'0px',hidden:true,selected:item.selected};
         tip.style.setProperty('visibility','hidden','important');tip.dataset.rmLabelSuppressed='1';return;
       }
       marker.__rmPlanetGlobeLabelLayout={left:(chosen.x-item.left)+'px',top:(chosen.y-item.top)+'px',hidden:false,selected:item.selected};
