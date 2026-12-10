@@ -2182,6 +2182,19 @@ function rmInit_countries_globe() {
         if(!front||!back)return;
         var style=this._baseKey==="blank"?"blank":"outline",visible=!this._emptyBaseVisible&&this._globeFillOpacity()>0;
         var backOpacity=this._globeBackOpacity();
+        if(style==="outline"&&this.__rmVectorBordersActive){
+          var previous=front.map;
+          front.map=back.map=null;
+          front.visible=back.visible=false;
+          front.opacity=visible?this._globeFillOpacity():0;
+          back.opacity=0;
+          if(previous){previous.dispose();front.needsUpdate=back.needsUpdate=true;}
+          this._frontGlobeOverlayStyleKey=style;
+          if(this._blackCountriesMaterial)this._blackCountriesMaterial.visible=false;
+          if(this._iconOpaqueMaterial)this._iconOpaqueMaterial.visible=this._iconOpaqueMaterial.opacity>0;
+          if(this._highlightSphere)this._highlightSphere.material.visible=false;
+          return;
+        }
         if((visible||backOpacity>0)&&(!front.map||this._frontGlobeOverlayStyleKey!==style)){
           var previous=front.map;
           var tex=makeTextureWithBase(this._baseKey,this._sourceData,this._rmBaseTextureSourceZoom,null,this);
@@ -2278,7 +2291,7 @@ function rmInit_countries_globe() {
               : String(key || "physical").toLowerCase();
           if (key === "topo") key = "physical";
           var expectedOverlayStyleKey = key === "blank" ? "blank" : "outline";
-          if (this._baseKey === key && this._frontGlobeMaterial && (this._frontGlobeMaterial.map||this._emptyBaseVisible) &&
+          if (this._baseKey === key && this._frontGlobeMaterial && (this._frontGlobeMaterial.map||this._emptyBaseVisible||this.__rmVectorBordersActive) &&
               this._baseGlobeMaterial && this._baseGlobeMaterial.map &&
               this._frontGlobeOverlayStyleKey === expectedOverlayStyleKey &&
               (key === "blank" || key === "osm" || (window.__rmEarthGlobeStaticReady && window.__rmEarthGlobeStaticReady[key]))) return;
@@ -2539,41 +2552,17 @@ function rmInit_countries_globe() {
             self._showPopup(hit.feature, ev.clientX, ev.clientY, selectedLon, selectedLat);
           } else self._closePopupAndUrl();
         };
-        this._onHover = function (ev) {
-          try {
-            if (
-              (typeof window.rmMeasureTopIsOn === "function" && window.rmMeasureTopIsOn()) ||
-              (typeof window.rmCoordsTopIsOn === "function" && window.rmCoordsTopIsOn())
-            ) {
-              self._setHoverFeature(null);
-              self._container.style.cursor = "";
-              self._tooltip.style.display = "none";
-              return;
-            }
-          } catch (_eToolHover) {}
-          var hit = self._hitTest(ev);
-          self._setHoverFeature(hit && hit.feature ? hit.feature : null);
-          if (self._hoverFeature) {
-            self._container.style.cursor = "pointer";
-            self._tooltip.style.display = "none";
-          } else {
-            self._container.style.cursor = "";
-            self._tooltip.style.display = "none";
-          }
-        };
-        this._onLeave = function () {
-          self._setHoverFeature(null);
-          self._container.style.cursor = "";
-          self._tooltip.style.display = "none";
-        };
+        // Match Earth 2D: country/EEZ selection happens on click, not hover.
+        this._container.style.cursor = "";
+        this._tooltip.style.display = "none";
         this._container.addEventListener("pointerdown", this._onDown);
         window.addEventListener("pointermove", this._onMove);
         window.addEventListener("pointerup", this._onUp);
         window.addEventListener("pointercancel", this._onUp);
         this._container.addEventListener("wheel", this._onWheel, { passive: false });
         this._container.addEventListener("click", this._onClick);
-        this._container.addEventListener("pointermove", this._onHover);
-        this._container.addEventListener("pointerleave", this._onLeave);
+
+
       },
       _unbindEvents: function () {
         if (!this._container) return;
@@ -2583,8 +2572,8 @@ function rmInit_countries_globe() {
         window.removeEventListener("pointercancel", this._onUp);
         this._container.removeEventListener("wheel", this._onWheel);
         this._container.removeEventListener("click", this._onClick);
-        this._container.removeEventListener("pointermove", this._onHover);
-        this._container.removeEventListener("pointerleave", this._onLeave);
+
+
       },
       setBase: function (key) {
         try {
@@ -3024,7 +3013,8 @@ function rmInit_countries_globe() {
           this._coordsPopupKey = "";
         } catch (_e) {}
       },
-      _setHoverFeature: function (feature) {
+      _setHoverFeature: function () {
+        var feature=null;
         try {
           var nextKey = globeFeatureKey(feature);
           if (nextKey === this._highlightHoverKey) {
@@ -5117,7 +5107,7 @@ function rmInit_countries_globe() {
           this._camera.updateProjectionMatrix();
         }
         this._camera.position.z = detailedBase ? Math.max(1.05, this._zoom) : this._zoom;
-        if (this._selectedFeature && this._highlight) {
+        if (this._selectedFeature && this._highlight && !this.__rmVectorBordersActive) {
           var outlineWidth = this._selectionTextureWidth();
           if (!this._lastSelectionWidth || Math.abs(outlineWidth / this._lastSelectionWidth - 1) > .025) {
             this._lastSelectionWidth = outlineWidth;
@@ -5140,6 +5130,7 @@ function rmInit_countries_globe() {
           }
         } catch (_eOsmSourceZoom) {}
         try {
+          this.__rmVectorBordersActive=!!window.rmUpdateEarthCountryVector?.(this);
           this._syncCountryRaster();
           var wantedOverlayOpacity = this._emptyBaseVisible ? 0 : this._globeFillOpacity();
           if (this._frontGlobeMaterial && this._frontGlobeMaterial.opacity !== wantedOverlayOpacity) {
@@ -5147,7 +5138,7 @@ function rmInit_countries_globe() {
             this._frontGlobeMaterial.needsUpdate = true;
           }
           var borderZoom = cameraToUrlZoom(this._zoom);
-          if (this._lastCountryBorderZoom !== borderZoom && (this._isEez||this._frontGlobeMaterial?.visible)) {
+          if (!this.__rmVectorBordersActive && this._lastCountryBorderZoom !== borderZoom && (this._isEez||this._frontGlobeMaterial?.visible)) {
             this._lastCountryBorderZoom = borderZoom;
             var borderTexture = this._frontGlobeMaterial && this._frontGlobeMaterial.map;
             if (borderTexture && this._frontGlobeMaterial.visible && typeof borderTexture.__rmUpdateBorderWidth === "function") {
