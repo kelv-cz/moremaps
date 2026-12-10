@@ -478,12 +478,12 @@
           already = false;
         }
         if (!already && typeof window.rmLoadScriptOnce === "function") {
-          window.rmLoadScriptOnce(need.url, function () {
+          window.rmLoadScriptOnce(need.url, function (ok) {
+            if (ok === false || request !== rmBasemapRequest) return;
             try {
-              if (typeof window[need.init] === "function") window[need.init]();
+              if (!window[need.flag] && typeof window[need.init] === "function") window[need.init]();
             } catch (_e2) {}
             try {
-              if(request!==rmBasemapRequest)return;
               var activeAfterLoad = "";
               try {
                 activeAfterLoad = getActiveBasemapName();
