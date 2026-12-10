@@ -2748,7 +2748,7 @@ function rmInit_countries_globe() {
           var hit = self._hitTest(ev);
           if (hit && hit.feature) {
             if(self._iconMode==='flags'&&window.rmEarthFlagFill?.active()&&window.rmEarthFlagFill?.ready()){
-              var flag=window.rmEarthFlagFill.flagFeature(hit.feature);if(flag){self._openIconPopupForFeature(flag,true);self.__rmGlobeTilesDirty=true;}return;
+              var flag=window.rmEarthFlagFill.flagFeature(hit.feature);if(flag){self._openIconPopupForFeature(flag,false,{x:ev.clientX,y:ev.clientY});self.__rmGlobeTilesDirty=true;}return;
             }
             // Rear hits refer to the actual clicked territory, not its centroid.
             // Keep the globe at its current angle even on narrow displays.
@@ -3779,7 +3779,7 @@ function rmInit_countries_globe() {
         } catch (_e) {}
         return false;
       },
-      _openIconPopupForFeature: function (feature, centerForNavigation) {
+      _openIconPopupForFeature: function (feature, centerForNavigation, clickPosition) {
         try {
           if (!feature || !this._iconMode) return false;
           var p = feature.properties || {};
@@ -3800,6 +3800,13 @@ function rmInit_countries_globe() {
             item={properties:p,mode:"flags",id:String(p.s_flags||p.flag||p.code2||"").toLowerCase(),lon:Number(feature.geometry.coordinates[0]),lat:Number(feature.geometry.coordinates[1])};
           }
           if (!item) return false;
+          // A filled country click selects the area without moving the camera.
+          if(this._iconMode==="flags"&&window.rmEarthFlagFill?.active()&&!centerForNavigation){
+            delete item.__rmStoredView;item.__rmGeoLon=Number(item.lon);item.__rmGeoLat=Number(item.lat);
+            var clickRect=this._container.getBoundingClientRect();
+            this._showIconPopup(item,clickPosition?clickPosition.x:clickRect.left+clickRect.width/2,clickPosition?clickPosition.y:clickRect.top+clickRect.height/2);
+            return true;
+          }
           var slug = "";
           try {
             if (typeof window.rmSlugForFeature === "function")
@@ -4021,8 +4028,10 @@ function rmInit_countries_globe() {
                 }),
               );
               var sp = new URLSearchParams(location.search || "");
-              sp.set("lng", String(Math.round(c.lon * 100000) / 100000));
-              sp.set("lat", String(Math.round(c.lat * 100000) / 100000));
+              var fillView=mode==="flags"&&window.rmEarthFlagFill?.active();
+              sp.set("lng", String(Math.round((fillView?viewLng:c.lon) * 100000) / 100000));
+              sp.set("lat", String(Math.round((fillView?viewLat:c.lat) * 100000) / 100000));
+              if(fillView)sp.set("z",String(cameraToUrlZoom(this._zoom)));
               var ids = String(sp.get("v") || "1")
                 .split("-")
                 .filter(Boolean);
