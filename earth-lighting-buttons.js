@@ -63,6 +63,7 @@
   function menuLabels(){var year=new Date().getUTCFullYear(),p=window.rmEarthNightDayPlayback,seconds=p&&p.getYearDuration?p.getYearDuration():2000;return [['day','24 hours · 24 s'],['rolling','Next 12 months · '+seconds+' s'],['current','Calendar year '+year+' · '+seconds+' s'],['next','Calendar year '+(year+1)+' · '+seconds+' s'],['interval',year+'–'+(year+1)+' · '+(seconds*2)+' s']];}
   function updatePeriodLabels(){menuLabels().forEach(function(option,i){playbackMenu.children[i].textContent=option[1];});}
   menuLabels().forEach(function(option){var b=document.createElement('button');b.type='button';b.dataset.period=option[0];b.textContent=option[1];b.style.cssText='display:block;width:100%;text-align:left;padding:7px 8px;background:transparent;color:inherit;border:0;border-radius:3px;white-space:nowrap;cursor:pointer;font:inherit;';b.addEventListener('mouseenter',function(){b.style.background='#dedfd0';});b.addEventListener('mouseleave',function(){b.style.background='transparent';});b.addEventListener('click',function(event){event.stopPropagation();var playback=window.rmEarthNightDayPlayback;showPlaybackMenu(false);if(playback){if(playback.start)playback.start(option[0]);else if(option[0]==='day')playback.toggle();}sync();});playbackMenu.appendChild(b);});
+  var weatherButton=document.createElement('button');weatherButton.type='button';weatherButton.textContent='Weather · −24h / +7 days';weatherButton.style.cssText='display:block;width:100%;text-align:left;padding:7px 8px;background:transparent;color:inherit;border:0;border-top:1px solid #ccc9bd;cursor:pointer;font:inherit;white-space:nowrap;';weatherButton.addEventListener('click',function(e){e.stopPropagation();showPlaybackMenu(false);window.rmEarthWeather?.open();sync();});playbackMenu.appendChild(weatherButton);
   var speedRow=document.createElement('label');speedRow.style.cssText='display:block;border-top:1px solid #ccc9bd;margin-top:3px;padding:7px 8px 3px;';
   var speedLabel=document.createElement('span');speedLabel.style.cssText='display:block;font-weight:bold;margin-bottom:5px;';speedLabel.textContent='Year duration: 2000 s';
   var speedSlider=document.createElement('input');speedSlider.type='range';speedSlider.min='60';speedSlider.max='3000';speedSlider.step='10';speedSlider.value='2000';speedSlider.setAttribute('aria-label','Year playback duration in seconds');speedSlider.style.cssText='display:block;width:100%;margin:0;accent-color:#527f50;';
@@ -75,7 +76,7 @@
   dayButton.addEventListener('click', function (event) {
     event.stopPropagation();var playback = window.rmEarthNightDayPlayback;
     if (!playback || dayButton.disabled) return;
-    updateSpeedControl();stopButton.hidden=!playback.isPlaying()&&!playback.getDate();showPlaybackMenu(playbackMenu.hidden);
+    updateSpeedControl();var night=findInput('night'),nightOn=!!(night&&night.checked);menuLabels().forEach(function(option,i){playbackMenu.children[i].hidden=!nightOn;});speedRow.hidden=!nightOn;weatherButton.hidden=!(window.rmEarthWeather?.available()||window.rmEarthWeather?.isOpen());stopButton.hidden=!playback.isPlaying()&&!playback.getDate();showPlaybackMenu(playbackMenu.hidden);
     sync();
   });
   document.addEventListener('pointerdown',function(event){if(!playbackMenu.hidden&&!playbackMenu.contains(event.target)&&!dayButton.contains(event.target))showPlaybackMenu(false);},true);
@@ -155,7 +156,7 @@
     if (key === 'graticule') return !!window.rmEarthGraticule?.available();
     if (key === 'day') {
       var night = findInput('night');
-      return (isEarthFlat2D() || isEarthGlobe3D()) && !!(night && night.checked) && !!window.rmEarthNightDayPlayback;
+      return (isEarthFlat2D() || isEarthGlobe3D()) && (!!(night && night.checked && window.rmEarthNightDayPlayback)||!!window.rmEarthWeather?.available()||!!window.rmEarthWeather?.isOpen());
     }
     if (!input) return false;
     if (key === 'rotation') {
@@ -502,6 +503,7 @@
   window.addEventListener('orientationchange', function () { mobileExpanded = false; sync(); });
   window.addEventListener('rm-earth-night-day-playback', sync);
   window.addEventListener('rm-earth-wind',sync);
+  window.addEventListener('rm-earth-weather-time',sync);
   if (window.map && typeof window.map.on === 'function') window.map.on('rmroute', sync);
   setInterval(sync, 400);
   // Refresh only the clock during accelerated playback, not the controls/layout.
