@@ -485,15 +485,16 @@
     wrapper.addEventListener('keydown',e=>{if(e.key==='Escape'&&infoOpen){e.stopPropagation();show(false);button.focus();}});
     ['pointerdown','pointerup','mousedown','mouseup','touchstart','touchend','dblclick','wheel','click'].forEach(type=>wrapper.addEventListener(type,e=>e.stopPropagation(),{passive:true}));
     wrapper.append(panel,button);root.appendChild(wrapper);show(infoOpen);
-    return {wrapper,panel,legend,show};
+    return {wrapper,panel,legend,facts,show};
   }
   infoCompact.addEventListener('change',()=>{infoOpen=false;earthInfo?.show(false);});
   document.addEventListener('pointerdown',event=>{if(infoCompact.matches&&infoOpen&&earthInfo&&!earthInfo.wrapper.contains(event.target))earthInfo.show(false);},true);
   function syncEarthInfo(kind,on){
-    const climate=kind==='earth'&&climateActive(),wanted=kind==='earth'&&(climate||on),root=window.map?.getContainer?.();
+    const climate=kind==='earth'&&climateActive(),dimensions=kind==='earth'&&on&&!!currentGlobe(),wanted=climate||dimensions,root=window.map?.getContainer?.();
     if(!wanted||!root){if(earthInfo){earthInfo.wrapper.remove();earthInfo=null;}infoOpen=false;return;}
     if(!earthInfo||earthInfo.wrapper.parentNode!==root){earthInfo?.wrapper.remove();earthInfo=makeEarthInfo(root);}
     if(earthInfo.legend.hidden===climate)earthInfo.legend.hidden=!climate;
+    if(earthInfo.facts.hidden===dimensions)earthInfo.facts.hidden=!dimensions;
   }
 
   function syncEarthFacts(layer) {
