@@ -570,46 +570,51 @@
         anchorX=m.left+m.width/2,anchorY=m.top+m.height/2;
       items.push({marker:marker,tip:tip,index:index,name:name,selected:selected,x:anchorX,y:anchorY,width:r.width,height:r.height});
     });
-    items.sort(function(a,b){
-      if(a.selected!==b.selected)return a.selected?-1:1;
+    // Give each object one marker-relative label anchor for its lifetime.
+    // Selection only changes priority/visibility, never the chosen side or gap.
+    function normalOrder(a,b){
       var ah=/^Laniakea/.test(a.name),bh=/^Laniakea/.test(b.name);
       if(ah!==bh)return ah?-1:1;
       var ac=Math.hypot(a.x-w/2,a.y-h/2),bc=Math.hypot(b.x-w/2,b.y-h/2);
       return ac-bc||a.index-b.index;
-    });
+    }
+    function overlaps(box,other){return box.left<other.right+4&&box.right>other.left-4&&box.top<other.bottom+3&&box.bottom>other.top-3;}
+    function inside(box){return box.left>=safe.left&&box.right<=safe.right&&box.top>=safe.top&&box.bottom<=safe.bottom;}
+    // The full selection casing is 9px outside the dot. Reserve its space
+    // permanently, including on unselected markers, to avoid label jumps.
+    var gap=dotSize/2+12;
+    var sides=[[0,-1],[1,0],[-1,0],[0,1],[1,-1],[-1,-1],[1,1],[-1,1]];
+    function boxAt(item,side){
+      var d=sides[side],x=item.x+(d[0]===0?-item.width/2:d[0]>0?gap:-gap-item.width),
+        y=item.y+(d[1]===0?-item.height/2:d[1]>0?gap:-gap-item.height);
+      return {left:x,right:x+item.width,top:y,bottom:y+item.height};
+    }
+    items.sort(normalOrder);
+    var anchors=[];
     items.forEach(function(item){
-      var tip=item.tip,marker=item.marker,gap=dotSize/2+(item.selected?12:3),placements=[
-        [item.x-item.width/2,item.y-item.height-gap],
-        [item.x+gap,item.y-item.height/2],
-        [item.x-item.width-gap,item.y-item.height/2],
-        [item.x-item.width/2,item.y+gap],
-        [item.x+gap,item.y-item.height-gap],
-        [item.x-item.width-gap,item.y-item.height-gap],
-        [item.x+gap,item.y+gap],
-        [item.x-item.width-gap,item.y+gap]
-      ],chosen=null,limit=small?14:31;
-      if(item.selected)limit=31;
-      if(occupied.length<limit){
-        for(var i=0;i<placements.length;i++){
-          var x=placements[i][0],y=placements[i][1],box={left:x,right:x+item.width,top:y,bottom:y+item.height};
-          if(box.left<safe.left||box.right>safe.right||box.top<safe.top||box.bottom>safe.bottom)continue;
-          if(occupied.some(function(other){return box.left<other.right+4&&box.right>other.left-4&&box.top<other.bottom+3&&box.bottom>other.top-3;}))continue;
-          chosen={x:x,y:y,box:box};break;
+      var marker=item.marker,tip=item.tip,side=marker.__rmUniverseLabelSide;
+      if(side==null){
+        side=0;
+        for(var i=0;i<sides.length;i++){
+          var candidate=boxAt(item,i);
+          if(inside(candidate)&&!anchors.some(function(other){return overlaps(candidate,other);})){side=i;break;}
         }
+        marker.__rmUniverseLabelSide=side;
       }
-      if(!chosen&&item.selected){var x=item.x-item.width/2,y=item.y-item.height-gap;chosen={x:x,y:y,box:{left:x,right:x+item.width,top:y,bottom:y+item.height}};}
-      if(!chosen){
-        tip.style.setProperty('visibility','hidden','important');
-        tip.dataset.rmLabelSuppressed='1';
-        return;
-      }
-      tip.style.setProperty('visibility','visible','important');
-      delete tip.dataset.rmLabelSuppressed;
-      tip.style.setProperty('left',(chosen.x-marker.getBoundingClientRect().left)+'px','important');
-      tip.style.setProperty('top',(chosen.y-marker.getBoundingClientRect().top)+'px','important');
+      var d=sides[side],left=d[0]===0?'50%':'calc(50% '+(d[0]>0?'+':'-')+' '+gap+'px)',
+        top=d[1]===0?'50%':'calc(50% '+(d[1]>0?'+':'-')+' '+gap+'px)',
+        tx=d[0]===0?'-50%':d[0]<0?'-100%':'0%',ty=d[1]===0?'-50%':d[1]<0?'-100%':'0%';
+      tip.style.setProperty('left',left,'important');tip.style.setProperty('top',top,'important');
       tip.style.setProperty('right','auto','important');tip.style.setProperty('bottom','auto','important');
-      tip.style.setProperty('transform','none','important');
-      occupied.push(chosen.box);
+      tip.style.setProperty('transform','translate('+tx+','+ty+')','important');
+      var box=boxAt(item,side);if(inside(box)&&!anchors.some(function(other){return overlaps(box,other);}))anchors.push(box);
+    });
+    items.sort(function(a,b){return Number(b.selected)-Number(a.selected)||normalOrder(a,b);});
+    items.forEach(function(item){
+      var tip=item.tip,box=boxAt(item,item.marker.__rmUniverseLabelSide),limit=small?14:31;
+      var visible=item.selected||(occupied.length<limit&&inside(box)&&!occupied.some(function(other){return overlaps(box,other);}));
+      tip.style.setProperty('visibility',visible?'visible':'hidden','important');
+      if(visible){delete tip.dataset.rmLabelSuppressed;occupied.push(box);}else tip.dataset.rmLabelSuppressed='1';
     });
     scene.__rmUniverseLabelLayoutViewKey=viewKey;
   },cx:192.73294/382.67*360-180,cy:(.5-162.16321/382.66925)*360,k:46.5/(85.523117/382.67*360),units:1e9,attribution:'Image © A. Z. Colvin / Wikimedia Commons | <a href="/credits.html" target="_blank" rel="noopener">©</a>'});
