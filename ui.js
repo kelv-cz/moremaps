@@ -3299,6 +3299,21 @@ function createCustomIcon(e, t) {
             "</div></div>"
         );
       }
+      // Drill down through our own cosmic address; never add links to unrelated objects.
+      function rmRelatedMapLinks(item) {
+        var space=String(item.__rm_space||'').toLowerCase();
+        function norm(v){return String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();}
+        var name=norm(item.name),id=norm(item.id),links=[];
+        function matches(names,ids){return names.indexOf(name)!==-1||ids.indexOf(id)!==-1;}
+        if(space==='universe'&&matches(['laniakea','laniakea supercluster','nadkupa laniakea'],['laniakea','universe laniakea','observable universe laniakea','laniakea supercluster','observable universe laniakea supercluster']))links.push(['laniakea','Laniakea Supercluster','Nadkupa Laniakea']);
+        if(space==='laniakea'&&matches(['local galaxies','local group','local galaxy group','local group of galaxies','mistni skupina','mistni skupina galaxii'],['local group','local galaxies','laniakea local group','laniakea local galaxies']))links.push(['local-group','Local Galaxies','Místní galaxie']);
+        if(space==='localgroup'&&matches(['milky way','milky way galaxy','mlecna draha'],['milky way','localgroup milky way','local group milky way']))links.push(['milkyway','Milky Way','Mléčná dráha']);
+        if(space==='milkyway'&&matches(['sun','the sun','sol','solar system','slunce','slunecni soustava','solar neighbourhood','solar neighborhood','nearest stars'],['sun','solar system','milkyway sun','milkyway solar system','nearest stars','solar neighbourhood','solar neighborhood'])){links.push(['stars','Nearest Stars','Nejbližší hvězdy']);links.push(['solar','Solar System','Sluneční soustava']);}
+        if(space==='stars'&&matches(['sun','the sun','sol','solar system','slunce','slunecni soustava'],['sun','stars sun','solar system','nearest stars sun']))links.push(['solar','Solar System','Sluneční soustava']);
+        if(!links.length)return '';
+        var cz=/^\/cz(?:\/|$)/i.test(location.pathname),prefix=cz?'/cz/':'/';
+        return '<div class="rm-related-map-links">'+links.map(function(link){return '<a class="rm-related-map-link" href="'+prefix+link[0]+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15"/></svg><span><small>'+(cz?'Otevřít mapu':'Explore map')+'</small><span>'+link[cz?2:1]+'</span></span><svg class="rm-related-map-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>';}).join('')+'</div>';
+      }
       // One detail template: title, description (with Wikipedia), artwork, other facts.
       function p(heading, textHtml, mediaHtml) {
         var facts = document.createElement('template'), media = document.createElement('template'), desc = document.createElement('template');
@@ -3322,6 +3337,7 @@ function createCustomIcon(e, t) {
             desc.content.appendChild(wrapper&&source.content.contains(wrapper)?wrapper:node);
           });
         });
+        var related=rmRelatedMapLinks(l);if(related)desc.innerHTML+=related;
         return (heading ? '<div class="rm-pop-head">'+heading+'</div>' : '')+
           '<div class="rm-pop-main rm-pop-unified">'+
           (desc.innerHTML.trim()?'<div class="rm-pop-description-block">'+desc.innerHTML+'</div>':'')+
