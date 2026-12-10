@@ -3,7 +3,7 @@ html{height:100%}
 body.earth #map#map#map#map#map#map .rm-earth-layer-choices .rm-countries-eez-row{margin-top:-5px!important;}
 body.earth #map#map#map#map#map#map .rm-countries-eez-row .rm-lbl{display:block!important;}
 body.earth #map#map#map#map#map#map .rm-countries-eez-row .rm-lbl::before{
- content:"+"!important;display:inline!important;width:auto!important;height:auto!important;flex:none!important;margin-right:2px!important;vertical-align:baseline!important;background:none!important;font:400 16px/13px Arial,Helvetica,sans-serif!important;
+ display:inline!important;width:auto!important;height:auto!important;flex:none!important;margin-right:2px!important;vertical-align:baseline!important;background:none!important;font:400 16px/13px Arial,Helvetica,sans-serif!important;
 }
 body{margin:0;padding:0;overflow:hidden;height:100%}
 #map{height:100%;background-color:#000;position:relative}
@@ -16,7 +16,6 @@ body.milky-way #map{background:#000 url(images/milkyway_backround.jpg) center/co
 body.solar .mm-pane.mm-pane_space_data-pane{background:#ccc}
 body.mars .mm-pane.mm-pane_space_base-pane{filter:sepia(1) hue-rotate(334deg) saturate(1.8) contrast(1.2) brightness(0.82)}
 body.rm-ui-right .mm-top.mm-left{left:auto !important;right:0 !important;justify-content:flex-end;align-items:flex-end}
-body.rm-ui-right .mm-bottom.mm-left{left:auto !important;right:0 !important}
 body.rm-ui-right .mm-top.mm-left .mm-control-locate{order:10}
 body.rm-ui-right .mm-top.mm-left .mm-control-zoom,body.rm-ui-right .mm-top.mm-left .mm-control-zoomhome{order:20}
 body.rm-ui-right .mm-top.mm-left .mm-control.rm-ui-bar-control{order:30}
@@ -44,21 +43,18 @@ body.rm-ui-hidden .mm-top.mm-left .easy-button-button.rm-ui-toggle .button-state
 :root{--rm-ui-icon-color:#000;--rm-ui-icon-cutout:#fff;--rm-ui-svg-menu:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23202020' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6h16'/%3E%3Cpath d='M4 12h16'/%3E%3Cpath d='M4 18h16'/%3E%3C/svg%3E");--rm-ui-svg-sem-right:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23202020' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6h6'/%3E%3Cpath d='M4 12h10'/%3E%3Cpath d='M4 18h6'/%3E%3Cpath d='M14 8l4 4-4 4'/%3E%3C/svg%3E");--rm-ui-svg-sem-left:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23202020' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 6h6'/%3E%3Cpath d='M10 12h10'/%3E%3Cpath d='M14 18h6'/%3E%3Cpath d='M10 8l-4 4 4 4'/%3E%3C/svg%3E");--rm-ui-svg-zoom-in:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23202020' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14'/%3E%3Cpath d='M5 12h14'/%3E%3C/svg%3E");--rm-ui-svg-zoom-out:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23202020' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14'/%3E%3C/svg%3E");--rm-ui-svg-home:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23202020' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 10.5L12 3.8L20.5 10.5'/%3E%3Cpath d='M6.5 10.5V20.2C6.5 20.64 6.86 21 7.3 21H16.7C17.14 21 17.5 20.64 17.5 20.2V10.5'/%3E%3Cpath d='M10 21V15.6C10 15.16 10.36 14.8 10.8 14.8H13.2C13.64 14.8 14 15.16 14 15.6V21'/%3E%3C/svg%3E");--rm-ui-svg-locate:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='6.9' fill='none' stroke='%23202020' stroke-width='2.1'/%3E%3Ccircle cx='12' cy='12' r='3.15' fill='currentColor'/%3E%3C/svg%3E");--rm-ui-svg-locate-follow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='6.9' fill='none' stroke='%23007cff' stroke-width='2.1'/%3E%3Ccircle cx='12' cy='12' r='3.15' fill='url(%23rmLocateGrad)'/%3E%3Cdefs%3E%3CradialGradient id='rmLocateGrad' cx='50%25' cy='42%25' r='70%25'%3E%3Cstop offset='0%25' stop-color='%2344d9ff'/%3E%3Cstop offset='100%25' stop-color='%23007cff'/%3E%3C/radialGradient%3E%3C/defs%3E%3C/svg%3E");--rm-ui-svg-makepoint-off:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23202020' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 21s-6-5.686-6-10a6 6 0 1 1 12 0c0 4.314-6 10-6 10z'/%3E%3Ccircle cx='12' cy='11' r='2' fill='currentColor' stroke='none'/%3E%3C/svg%3E");--rm-ui-svg-makepoint-on:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='currentColor'%3E%3Cpath d='M12 21s-6-5.686-6-10a6 6 0 1 1 12 0c0 4.314-6 10-6 10z'/%3E%3Ccircle cx='12' cy='11' r='2' fill='%23ffffff'/%3E%3C/svg%3E");--rm-ui-svg-measure-off:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23202020' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='7' width='18' height='10' rx='2' ry='2'/%3E%3Cpath d='M7 9v2M10 9v1M13 9v2M16 9v1M19 9v2'/%3E%3C/svg%3E");--rm-ui-svg-measure-on:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='3' y='7' width='18' height='10' rx='2' ry='2' fill='currentColor'/%3E%3Cpath d='M7 9v2M10 9v1M13 9v2M16 9v1M19 9v2' stroke='%23ffffff' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");--rm-ui-svg-share:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23202020' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='18' cy='5' r='3'/%3E%3Ccircle cx='6' cy='12' r='3'/%3E%3Ccircle cx='18' cy='19' r='3'/%3E%3Cline x1='8.6' y1='13.5' x2='15.4' y2='17.5'/%3E%3Cline x1='15.4' y1='6.5' x2='8.6' y2='10.5'/%3E%3C/svg%3E")}
 .mm-top.mm-left .mm-bar a,.mm-top.mm-left .mm-bar button,.mm-top.mm-left .easy-button-button .button-state,.rm-topicon{color:var(--rm-ui-icon-color)!important}
 .mm-top.mm-left .mm-control-zoom-in,.mm-top.mm-left .mm-control-zoom-out,.mm-top.mm-left .mm-control-zoomhome-in,.mm-top.mm-left .mm-control-zoomhome-out{font-size:0!important;text-indent:0!important;color:var(--rm-ui-icon-color)!important;background-repeat:no-repeat;background-position:center;background-size:18px 18px}
-.mm-top.mm-left .mm-control-zoom-in,.mm-top.mm-left .mm-control-zoomhome-in{background-image:var(--rm-ui-svg-zoom-in)}
-.mm-top.mm-left .mm-control-zoom-out,.mm-top.mm-left .mm-control-zoomhome-out{background-image:var(--rm-ui-svg-zoom-out)}
 .mars canvas{filter:sepia(1) hue-rotate(334deg) saturate(1.8) contrast(1.2) brightness(0.82)}
 .mm-bar button,.mm-bar a,.mm-control-layers,.rm-subcontrol.mm-control-layers{background-color:#e6e6e6;color:#000 !important;box-shadow:0 1px 5px #000a !important}
 .mm-control-layers{position:relative}
 .mm-bar button:hover{background:#dcdcdc}
-.mm-top.mm-left{display:flex;flex-direction:row;flex-wrap:wrap;align-items:flex-start;column-gap:6px;row-gap:5px;padding:10px;pointer-events:none}
+.mm-top.mm-left{display:flex;flex-direction:row;flex-wrap:wrap;align-items:flex-start;column-gap:6px;padding:10px;pointer-events:none}
 .mm-top.mm-left::before{content:"";flex:0 0 100%;height:0;pointer-events:none;order:35}
 .mm-top.mm-left::after{content:"";flex:0 0 100%;height:0;pointer-events:none;order:45}
 .mm-top.mm-left .mm-control{margin:0;pointer-events:auto;order:50}
 .mm-top.mm-left .mm-control-zoom,.mm-top.mm-left .mm-control-zoomhome{order:10}
-.mm-top.mm-left .mm-control-locate{order:20}
-.mm-top.mm-left .rm-subcontrol.mm-control-layers{order:50;flex:0 0 auto;width:161px;max-width:161px}
+.mm-top.mm-left .rm-subcontrol.mm-control-layers{order:50;flex:0 0 auto;}
 .mm-top.mm-left .rm-ctl-break{order:55;flex:0 0 100%;height:0;pointer-events:none}
-.mm-top.mm-left .mm-control-layers.rm-earth-basemaps-control{order:60;flex:0 0 auto;width:238px;max-width:238px}
+.mm-top.mm-left .mm-control-layers.rm-earth-basemaps-control{order:60;flex:0 0 auto;}
 .mm-top.mm-left .mm-bar{display:flex;flex-direction:row;align-items:stretch;height:34px;border-radius:6px;overflow:hidden;border:1px solid rgba(0,0,0,.18);background:#e6e6e6;box-shadow:0 1px 3px rgba(0,0,0,.25)}
 .mm-top.mm-left .mm-bar a,.mm-top.mm-left .mm-bar button{width:34px;height:34px;min-width:34px;max-width:34px;line-height:34px;padding:0;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;flex:0 0 34px;border:0;box-shadow:none}
 .mm-top.mm-left .mm-control-zoomhome.mm-bar a,.mm-top.mm-left .mm-control-zoomhome.mm-bar button{flex:0 0 34px!important;width:34px!important;min-width:34px!important;max-width:34px!important}
@@ -71,11 +67,11 @@ body.rm-ui-hidden .mm-top.mm-left .easy-button-button.rm-ui-toggle .button-state
 .mm-control-layers-toggle{background-image:none !important;background-repeat:no-repeat;background-position:12px center !important;background-size:18px 18px !important;text-decoration:none;display:flex;align-items:center;justify-content:flex-start;box-sizing:border-box;padding-left:36px;padding-right:10px;text-align:left}
 .mm-control-layers:not(.rm-subcontrol)>a.mm-control-layers-toggle{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27currentColor%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M12%203l9%205-9%205-9-5%209-5z%27%2F%3E%3Cpath%20d%3D%27M3%2012l9%205%209-5%27%2F%3E%3Cpath%20d%3D%27M3%2017l9%205%209-5%27%2F%3E%3C%2Fsvg%3E") !important}
 .mm-control-layers.rm-subcontrol>a.mm-control-layers-toggle{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27currentColor%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cellipse%20cx%3D%2712%27%20cy%3D%275%27%20rx%3D%278%27%20ry%3D%273%27%2F%3E%3Cpath%20d%3D%27M4%205v6c0%201.7%203.6%203%208%203s8-1.3%208-3V5%27%2F%3E%3Cpath%20d%3D%27M4%2011v6c0%201.7%203.6%203%208%203s8-1.3%208-3v-6%27%2F%3E%3C%2Fsvg%3E") !important}
-.mm-top.mm-left .easy-button-button.rm-share-active .button-state{width:100%;height:34px;display:flex;align-items:center;justify-content:flex-start;padding-left:42px;padding-right:13px;background-repeat:no-repeat;background-position:16px center;background-size:18px 18px;background-image:var(--rm-ui-svg-share)}
+.mm-top.mm-left .easy-button-button.rm-share-active .button-state{width:100%;height:34px;display:flex;align-items:center;justify-content:flex-start;padding-left:42px;padding-right:13px;background-repeat:no-repeat;background-position:16px center;background-size:18px 18px;}
 .mm-top.mm-left .easy-button-button.rm-share-active .button-state::after{content:"Share";font-size:13px;line-height:34px;white-space:nowrap}
-.mm-top.mm-left .easy-button-button.rm-ui-toggle .button-state{width:100%;height:34px;display:flex;align-items:center;justify-content:center;padding:0;background-repeat:no-repeat;background-position:center;background-size:18px 18px;background-image:var(--rm-ui-svg-menu)}
+.mm-top.mm-left .easy-button-button.rm-ui-toggle .button-state{width:100%;height:34px;display:flex;align-items:center;justify-content:center;padding:0;background-repeat:no-repeat;background-position:center;background-size:18px 18px;}
 .mm-top.mm-left .easy-button-button.rm-ui-sem{width:34px;min-width:34px;max-width:34px;height:34px;padding:0;display:inline-flex;align-items:stretch;justify-content:flex-start;color:#000 !important;opacity:1!important}
-.mm-top.mm-left .easy-button-button.rm-ui-sem .button-state{width:100%;height:34px;display:flex;align-items:center;justify-content:center;padding:0;background-repeat:no-repeat;background-position:center;background-size:18px 18px;background-image:var(--rm-ui-svg-sem-right);opacity:1}
+.mm-top.mm-left .easy-button-button.rm-ui-sem .button-state{width:100%;height:34px;display:flex;align-items:center;justify-content:center;padding:0;background-repeat:no-repeat;background-position:center;background-size:18px 18px;opacity:1}
 .mm-control-layers:not(.rm-subcontrol)>a.mm-control-layers-toggle:before{content:"Maps"}
 .mm-control-layers.rm-subcontrol>a.mm-control-layers-toggle:before{content:"Overlays"}
 .mm-control-layers.rm-subcontrol label.mm-control-layers-overlays:has(input[data-t="__plates__"]),.mm-control-layers.rm-subcontrol label.mm-control-layers-overlays:has(input[data-t="__volcanos__"]){display:none !important}
@@ -164,18 +160,18 @@ body.z4 .rm-localgroup-tip-major.mm-tooltip,body.z5 .rm-localgroup-tip-major.mm-
 .rm-countries-globe-layer{position:absolute;inset:0;background:#000;overflow:hidden;z-index:430}
 .rm-countries-globe-layer canvas{display:block;width:100%;height:100%}
 .rm-countries-globe-tooltip{position:absolute;z-index:2;pointer-events:none;background:rgba(35,35,35,.92);color:#fff;border-radius:3px;padding:2px 6px;font:12px/1.25 Arial,sans-serif;text-shadow:none;white-space:nowrap;transform:translate(10px,10px);display:none}
-.rm-countries-globe-popup{position:absolute;z-index:3;width:min(340px,calc(100vw - 28px));max-width:calc(100vw - 28px);overflow:visible;background:#fff;color:#222;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.35);font:14px/1.45 Arial,sans-serif;transform:translate(-50%,calc(-100% - 18px));box-sizing:border-box}
+.rm-countries-globe-popup{position:absolute;width:min(340px,calc(100vw - 28px));max-width:calc(100vw - 28px);overflow:visible;background:#fff;color:#222;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.35);font:14px/1.45 Arial,sans-serif;transform:translate(-50%,calc(-100% - 18px));box-sizing:border-box}
 .rm-moon-globe-markers{position:absolute;inset:0;z-index:2;pointer-events:none}
 .rm-moon-globe-marker{position:absolute;left:0;top:0;border:0;background:transparent;padding:0;margin:0;cursor:pointer;pointer-events:auto;transform:translate(-9999px,-9999px);overflow:visible}
-.rm-moon-globe-marker .rm-moon-globe-tip{position:absolute;left:50%;bottom:calc(100%+14px);z-index:3;transform:translateX(-50%);background:#ffffffcc;color:#000;font:12px/1.05 Arial,sans-serif;text-align:center;border:0;box-shadow:none;padding:2px 3px;white-space:nowrap;pointer-events:none}
+.rm-moon-globe-marker .rm-moon-globe-tip{position:absolute;left:50%;transform:translateX(-50%);background:#ffffffcc;color:#000;font:12px/1.05 Arial,sans-serif;text-align:center;border:0;box-shadow:none;padding:2px 3px;white-space:nowrap;pointer-events:none}
 .rm-moon-globe-marker .rm-moon-marker,.rm-moon-globe-marker .rm-moon-flag-marker{position:relative;z-index:1;margin:0 auto}
 .rm-countries-globe-popup:after{content:'';position:absolute;left:var(--rm-pop-tip-x,50%);bottom:-10px;width:20px;height:20px;background:#fff;transform:translateX(-50%) rotate(45deg);box-shadow:3px 3px 8px rgba(0,0,0,.12)}
 .rm-countries-globe-popup .rm-pop{padding:20px;box-sizing:border-box;width:100%;overflow:hidden}
 .rm-countries-globe-popup .rm-pop-main{box-sizing:border-box;min-width:0}
 .rm-countries-globe-popup .rm-pop-col-media{max-width:240px}
 .rm-countries-globe-popup .rm-pop-img,.rm-countries-globe-popup .rm-pop-photo{max-width:100%;box-sizing:border-box}
-.rm-countries-globe-popup .rm-pop .rm-pop-arrows{top:6px;right:72px;gap:8px}
-.rm-countries-globe-popup-close{position:absolute;right:8px;top:6px;z-index:80;width:36px;height:36px;border:0;background:transparent;color:#555;font-size:24px;line-height:32px;text-align:center;cursor:pointer;pointer-events:auto}
+.rm-countries-globe-popup .rm-pop .rm-pop-arrows{gap:8px}
+.rm-countries-globe-popup-close{width:36px;height:36px;border:0;background:transparent;color:#555;font-size:24px;line-height:32px;text-align:center;cursor:pointer;}
 .rm-countries-globe-popup-close:hover{background:#0001;color:#111;border-radius:8px}
 .rm-countries-globe-label-layer{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden}
 .rm-countries-globe-tool-layer{position:absolute;inset:0;z-index:4;pointer-events:none}
@@ -203,7 +199,7 @@ body.z4 .rm-localgroup-tip-major.mm-tooltip,body.z5 .rm-localgroup-tip-major.mm-
 .rm-countries-globe-icon img{display:block;object-fit:contain;max-width:none}
 .rm-countries-globe-flag img{width:28px;height:auto;border-radius:2px}
 .rm-countries-globe-coat img{width:24px;height:24px}
-.rm-countries-globe-popup .pop-wrap[data-rm-type="flag"] img.rm-pop-flag,.rm-countries-globe-popup .pop-wrap[data-rm-type="coat"] img.rm-pop-coat{height:180px!important;max-height:180px!important;width:auto!important;max-width:calc(100% - 32px)!important;object-fit:contain!important;margin:0 auto!important}
+.rm-countries-globe-popup .pop-wrap[data-rm-type="flag"] img.rm-pop-flag,.rm-countries-globe-popup .pop-wrap[data-rm-type="coat"] img.rm-pop-coat{max-width:calc(100% - 32px)!important;}
 @media (max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){.rm-countries-globe-popup{width:calc(100vw - 24px);max-width:calc(100vw - 24px)}
 .rm-countries-globe-popup .rm-pop{padding:12px}
 .rm-countries-globe-popup .rm-pop-main{flex-direction:column;gap:12px}
@@ -216,58 +212,22 @@ body.z4 .rm-localgroup-tip-major.mm-tooltip,body.z5 .rm-localgroup-tip-major.mm-
 /* Final narrow-screen stability pass. */
 @media (max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
   /* Every item in the top toolbar shares one baseline. */
-  .mm-top.mm-left>.mm-control-locate,
-  .mm-top.mm-left>.mm-control.easy-button-container:has(.rm-topcoords),
-  .mm-top.mm-left>.mm-control.easy-button-container:has(.rm-topmeasure),
-  .mm-top.mm-left>.mm-control.rm-share-control{top:8px!important}
 
   /* Open layer controls must regain their natural height and visible list. */
-  .mm-control-layers.mm-control-layers-expanded{
-    height:auto!important;min-height:0!important;max-height:calc(100dvh - 58px)!important;
-    width:210px!important;min-width:210px!important;max-width:210px!important;
-    overflow-x:hidden!important;overflow-y:auto!important
-  }
-  .mm-control-layers.mm-control-layers-expanded>.mm-control-layers-list{
-    display:block!important;height:auto!important;max-height:none!important;visibility:visible!important
-  }
 
   /* Country and lower-administration details need breathing room below the controls. */
-  .mm-popup .pop-wrap[data-rm-type="country"] .rm-pop-head,
-  .mm-popup .pop-wrap[data-rm-type="eez"] .rm-pop-head,
-  .mm-popup .pop-wrap[data-rm-type="admin1"] .rm-pop-head,
-  .mm-popup .pop-wrap[data-rm-type="admin2"] .rm-pop-head,
-  .rm-countries-globe-popup .pop-wrap[data-rm-type="country"] .rm-pop-head,
-  .rm-countries-globe-popup .pop-wrap[data-rm-type="eez"] .rm-pop-head{
-    padding-top:12px!important
-  }
 }
 
 /* A wide but short phone is a mobile layout too. */
 @media (orientation:landscape) and (max-height:520px) and (max-width:1100px){
-  .rm-search-control{display:none!important}
   .mm-popup:not(.rm-coords-popup){
     position:fixed!important;left:50vw!important;right:auto!important;top:54px!important;bottom:auto!important;
     margin:0!important;transform:translateX(-50%)!important
   }
   .mm-popup:not(.rm-coords-popup) .mm-popup-tip-container{display:none!important}
-  .mm-popup:not(.rm-coords-popup),.rm-countries-globe-popup{
-    max-width:calc(100vw - 20px)!important;max-height:calc(100dvh - 58px)!important
-  }
-  .mm-popup:not(.rm-coords-popup) .mm-popup-content-wrapper,
-  .rm-countries-globe-popup>div:not(.rm-countries-globe-popup-close){
-    max-width:100%!important;max-height:calc(100dvh - 58px)!important;overflow:auto!important;box-sizing:border-box!important
-  }
-  .mm-popup:not(.rm-coords-popup) .mm-popup-content,
-  .rm-countries-globe-popup .rm-pop{max-width:100%!important;box-sizing:border-box!important}
-  .rm-pop-photo,.rm-pop-img{max-width:100%!important;height:auto!important;object-fit:contain!important}
 }
 
 /* Locate control and its map marker use the same green status colour. */
-.mm-control-locate-location circle,
-.mm-control-locate-heading path{
-  fill:limegreen!important;stroke:#fff!important
-}
-.rm-moon-silence-row{margin:0}
 .rm-moon-flag-marker{position:relative;display:block}
 .rm-moon-flag-marker img{display:block;width:30px;height:auto !important;border-radius:2px;box-shadow:0 0 0 1px rgba(0,0,0,.28)}
 .rm-moon-silence-row{margin:0 0 6px}
@@ -302,7 +262,6 @@ body.z4 .rm-localgroup-tip-major.mm-tooltip,body.z5 .rm-localgroup-tip-major.mm-
 .rm-coords-pop-text:focus+.rm-coords-pop-cursor{display:none}
 .rm-coords-pop-text:not(:placeholder-shown)+.rm-coords-pop-cursor{display:none}
 .rm-coords-popup.rm-coords-copied .rm-coords-pop-coords{background:#0b3d91;color:#fff}
-.rm-coords-popup .mm-popup-content{min-width:0;max-width:100%;overflow:hidden}
 @keyframes rm-blink{0%,49%{opacity:0}
 50%,100%{opacity:1}
 }
@@ -327,7 +286,7 @@ body.z4 .rm-localgroup-tip-major.mm-tooltip,body.z5 .rm-localgroup-tip-major.mm-
 .mm-popup-content img{display:block;max-width:100%!important;height:auto!important}
 .mm-popup-close-button{width:44px!important;height:44px!important;line-height:44px!important;font-size:28px!important;text-align:center!important;color:#444!important}
 .mm-popup-close-button:hover{color:#111!important;background:#0001!important;border-radius:10px!important}
-.mm-popup-content img.rm-pop-photo{width:100%;aspect-ratio:1/1;object-fit:cover;object-position:center;display:block;border-radius:4px;box-shadow:0 10px 28px rgba(0,0,0,.18);cursor:zoom-in;height:250px !important;width:250px !important}
+.mm-popup-content img.rm-pop-photo{aspect-ratio:1/1;object-fit:cover;object-position:center;display:block;border-radius:4px;box-shadow:0 10px 28px rgba(0,0,0,.18);cursor:zoom-in;height:250px !important;width:250px !important}
 .rm-coords-popup.mm-popup{width:320px}
 .rm-coords-popup .mm-popup-content-wrapper{background:#e6e6e6;border-radius:16px;box-shadow:0 10px 28px rgba(0,0,0,.25);padding:0;max-width:none;width:100%}
 .rm-coords-popup .mm-popup-tip{background:#e6e6e6;box-shadow:0 10px 28px rgba(0,0,0,.15)}
@@ -343,8 +302,8 @@ body.z4 .rm-localgroup-tip-major.mm-tooltip,body.z5 .rm-localgroup-tip-major.mm-
 .rm-lightbox img.znak{width:auto;max-width:calc(100vw - 40px);height:calc(100vh - 120px);object-fit:cover}
 .nerm-lightbox .lb-desc{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:16px;font-weight:400;color:#ddd;text-align:center;width:auto;max-width:calc(100vw - 40px);padding:6px;line-height:1.1}
 .rm-lightbox.show{opacity:1;z-index:9000}
-.rm-lightbox .lb-frame{position:relative;background:#000;border-radius:10px;padding:6px;box-shadow:0 10px 40px #000a;display:flex;flex-direction:column;align-items:center;gap:6px;max-width:calc(100vw - 40px);max-height:calc(100vh - 40px);margin-left:10vw}
-.rm-lightbox .lb-desc{position:fixed!important;left:14px;bottom:14px;right:auto;transform:none;max-width:30rem;padding:10px 12px;background:rgba(0,0,0,.55);backdrop-filter:blur(6px);border-radius:10px;max-height:35%;overflow:auto;font-size:16px;color:#fff;line-height:1.5;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;z-index:10050}
+.rm-lightbox .lb-frame{position:relative;background:#000;border-radius:10px;padding:6px;box-shadow:0 10px 40px #000a;display:flex;flex-direction:column;align-items:center;gap:6px;max-width:calc(100vw - 40px);max-height:calc(100vh - 40px);}
+.rm-lightbox .lb-desc{position:fixed!important;left:14px;bottom:14px;right:auto;transform:none;max-width:30rem;padding:10px 12px;background:rgba(0,0,0,.55);backdrop-filter:blur(6px);border-radius:10px;max-height:35%;overflow:auto;font-size:16px;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;z-index:10050}
 .rm-lightbox.show .lb-frame::after{content:"";position:absolute;top:0px;right:0px;width:44px;height:44px;border-radius:12px;background:rgba(0,0,0,.45);backdrop-filter:blur(6px);box-shadow:0 2px 10px rgba(0,0,0,.35);z-index:10000050;pointer-events:auto;cursor:pointer;transition:background .15s,transform .15s,opacity .15s;background:no-repeat center/18px 18px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 6L18 18M18 6L6 18' stroke='%23ffffff' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E")}
 .rm-lightbox.show .lb-frame::after:hover{background:rgba(0,0,0,.65);transform:scale(1.05)}
 .rm-lightbox.show .lb-frame::after:active{transform:scale(.98)}
@@ -372,7 +331,7 @@ body.z4 .rm-localgroup-tip-major.mm-tooltip,body.z5 .rm-localgroup-tip-major.mm-
 .rm-pop .rm-pop-arrows .rm-pop-zoom-fit:hover{color:#111}
 .rm-pop-head{margin:0 0 12px}
 .rm-pop-head .pop-title{font-size:17px;margin-top:-7px}
-.rm-pop-main{display:flex;gap:18px;align-items:flex-start;width:100%}
+.rm-pop-main{display:flex;gap:18px;width:100%}
 .rm-pop-col{min-width:0}
 .rm-pop-col-text{flex:1}
 .rm-pop-col-media{flex:0 0 50%;max-width:250px;display:flex;flex-direction:column;gap:10px;align-items:flex-end;position:relative;z-index:1}
@@ -395,7 +354,6 @@ img.rm-pop-coat{height:70px;max-height:70px;margin:0 auto;cursor:zoom-in}
 .rm-lbl{;align-items:center;gap:6px}
 .rm-pop-img{width:100%;aspect-ratio:1/1;object-fit:cover;object-position:center;display:block;border-radius:12px;box-shadow:0 10px 28px rgba(0,0,0,.12);cursor:zoom-in}
 .rm-pop-photo{width:100%;aspect-ratio:1/1;object-fit:cover;object-position:center;display:block;border-radius:12px;box-shadow:0 10px 28px rgba(0,0,0,.12);cursor:zoom-in}
-.rm-pop-photo{width:100%;aspect-ratio:1/1;object-fit:cover;object-position:center;display:block;border-radius:12px;box-shadow:0 10px 28px rgba(0,0,0,.12);cursor:zoom-in}
 .pop-link span{line-height:1;overflow-wrap:anywhere;word-break:break-word}
 .pop-link-tour:hover,.pop-link-gov:hover{background:transparent!important;text-decoration:none!important}
 .pop-link-tour:hover .pop-link-value,.pop-link-gov:hover .pop-link-value{text-decoration:underline!important}
@@ -416,7 +374,7 @@ img.rm-pop-coat{height:70px;max-height:70px;margin:0 auto;cursor:zoom-in}
 .pop-link span{display:flex;align-items:center;min-height:24px}
 .link-ico{margin:0}
 .mm-popup-scrolled{overflow:hidden}
-@media (max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){.rm-lightbox.show .lb-frame::after{top:20px}
+@media (max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
 .rm-support{left:auto!important;right:10px!important;bottom:0!important;transform:none!important}
 .mm-top.mm-left{position:absolute;top:0;left:0;display:flex;flex-direction:row;flex-wrap:wrap;align-items:flex-start;column-gap:6px;row-gap:5px;padding:0;pointer-events:none}
 .mm-top.mm-left .mm-control{margin:0!important;position:relative!important;border-radius:0}
@@ -441,9 +399,8 @@ a.mm-control-layers-toggle:before{display:inline-block;position:static;top:auto;
 .rm-lightbox img[src*="markers/flags/"],.rm-lightbox img[src*="markers/coats/"]{height:min(300px,calc(100vh - 120px))!important;max-height:min(300px,calc(100vh - 120px))!important;width:auto!important;max-width:calc(100vw - 24px)!important;object-fit:contain!important}
 .rm-lightbox img.znak{max-width:calc(100vw - 24px);height:calc(100vh - 120px)}
 .rm-pop{padding:12px 12px 12px 12px}
-.rm-pop-main{flex-direction:column;gap:12px}
+.rm-pop-main{flex-direction:column;}
 .rm-pop-col-media{max-width:none;flex:none;align-items:flex-start;margin:0 auto}
-img.rm-pop-img{height:200px !important;aspect-ratio:auto}
 .rm-pop-flag,.rm-pop-coat{align-self:flex-start}
 img.vlajka:hover,img.znak:hover{filter:brightness(1.05)}
 .flag-pop img.vlajka,.flag-pop img.znak{display:block;width:100%;height:auto;max-width:none;min-width:0;border-radius:6px;cursor:zoom-in}
@@ -459,7 +416,7 @@ img.mm-marker-icon[src*="markers/flags/"].rm-selected{filter:drop-shadow(0 0 8px
 .mm-touch .mm-control-layers,.mm-touch .mm-bar{border:0;border-radius:0}
 .icon{width:24px;height:24px;flex:0 0 24px;display:block}
 img.mm-marker-icon[src*="markers/flags/"]{filter:none!important;box-shadow:none!important;transition:filter .12s ease}
-.rm-lightbox .lb-frame{max-width:calc(100vw - 24px);max-height:calc(100vh - 24px)}
+.rm-lightbox .lb-frame{max-height:calc(100vh - 24px)}
 .official{display:none}
 .rm-pop-head{margin:0 0 8px}
 .rm-pop-head .pop-title{font-size:15px}
@@ -493,9 +450,9 @@ img.rm-pop-photo,img.rm-pop-img{width:100%;height:150px !important;aspect-ratio:
 .rm-pop-main{align-items:stretch}
 .rm-pop-col-text{display:flex;flex-direction:column;justify-content:center}
 .coats .rm-pop-col-text,.flags .rm-pop-col-text{display:none}
-.pop-wrap[data-rm-type="flag"] .rm-pop-main,.pop-wrap[data-rm-type="coat"] .rm-pop-main{justify-content:center!important;align-items:center!important;min-height:300px!important}
+.pop-wrap[data-rm-type="flag"] .rm-pop-main,.pop-wrap[data-rm-type="coat"] .rm-pop-main{justify-content:center!important;min-height:300px!important}
 .pop-wrap[data-rm-type="flag"] .rm-pop-col-text,.pop-wrap[data-rm-type="coat"] .rm-pop-col-text{display:none!important}
-.pop-wrap[data-rm-type="flag"] .rm-pop-col-media,.pop-wrap[data-rm-type="coat"] .rm-pop-col-media{flex:0 0 auto!important;max-width:none!important;width:100%!important;align-items:center!important;justify-content:center!important;margin:0 auto!important}
+.pop-wrap[data-rm-type="flag"] .rm-pop-col-media,.pop-wrap[data-rm-type="coat"] .rm-pop-col-media{flex:0 0 auto!important;justify-content:center!important;margin:0 auto!important}
 .mm-popup-content .pop-wrap[data-rm-type="flag"] img.rm-pop-flag,.mm-popup-content .pop-wrap[data-rm-type="coat"] img.rm-pop-coat{height:300px!important;max-height:300px!important;width:auto!important;max-width:calc(100vw - 90px)!important;object-fit:contain!important;margin:0 auto!important}
 @media (max-width:420px){.mm-popup-content .pop-wrap[data-rm-type="flag"] img.rm-pop-flag,.mm-popup-content .pop-wrap[data-rm-type="coat"] img.rm-pop-coat{height:min(300px,calc(100vh - 160px))!important;max-height:min(300px,calc(100vh - 160px))!important;max-width:calc(100vw - 48px)!important}
 }
@@ -511,8 +468,7 @@ body.moon .rm-coords-pop-share,body.mars .rm-coords-pop-share,body.solar .rm-coo
 .mm-popup-pane{z-index:2600 !important}
 .mm-tile.earth_hs{mix-blend-mode:multiply;opacity:.35;filter:contrast(.85) brightness(1.05) saturate(0) blur(.3px)}
 .mm-layer.earth_hs img.mm-tile{mix-blend-mode:multiply;opacity:.35;filter:contrast(.85) brightness(1.05) saturate(0) blur(.3px)}
-.rm-earth-baselens{pointer-events:auto;position:relative}
-.rm-earth-baselens [hidden]{display:none !important}
+.rm-earth-baselens{pointer-events:auto;}
 @media (max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){.rm-earth-baselens .rm-lens-pop{width:174px;height:174px}
 }
 .mm-pane.mm-pane_world_hs-pane{mix-blend-mode:multiply}
@@ -548,19 +504,19 @@ body.moon .rm-coords-pop-share,body.mars .rm-coords-pop-share,body.solar .rm-coo
 .mm-control-layers.rm-support.rm-subcontrol>a.mm-control-layers-toggle{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27currentColor%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M7%208h10v5a5%205%200%200%201-5%205h0a5%205%200%200%201-5-5V8z%27%2F%3E%3Cpath%20d%3D%27M17%209h1a3%203%200%200%201%200%206h-1%27%2F%3E%3Cpath%20d%3D%27M9%204h6%27%2F%3E%3Cpath%20d%3D%27M10%202v2%27%2F%3E%3Cpath%20d%3D%27M14%202v2%27%2F%3E%3Cpath%20d%3D%27M8%2021h8%27%2F%3E%3C%2Fsvg%3E") !important}
 .rm-support .mm-control-layers-list{padding:6px 8px;background:#e6e6e6}
 .rm-support-panel{position:relative;width:100%;height:161px;background:#dcdcdc;box-sizing:border-box}
-.rm-support-link{display:block;width:100%;height:100%;color:inherit!important;text-decoration:none!important}
+.rm-support-link{color:inherit!important;}
 .rm-support-inner{position:relative;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:12px 10px 0 10px;box-sizing:border-box;text-align:center;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
 .rm-support-badge-wrap{display:flex;align-items:center;justify-content:center;width:100%;margin:0 0 8px 0}
 .rm-support-badge{display:flex;align-items:center;justify-content:center;width:58px;height:58px;border-radius:999px;background:#f2bc4d;color:#3b2b08;font-size:30px;margin-top:2px}
 .rm-support-title{font-size:17px;line-height:1.05;font-weight:700;color:#111;margin:0 0 8px 0}
 .rm-support-text{font-size:12px;line-height:1.25;color:#444;margin:0}
 .rm-support-accent{position:absolute;left:0;right:0;bottom:0;height:6px;background:#f2bc4d}
-.rm-support{position:fixed!important;left:auto!important;right:10px!important;bottom:0!important;z-index:1000!important;transform:none!important;width:161px!important;height:auto!important;margin:0!important;background:transparent!important;background-color:transparent!important;border:0!important;box-shadow:none!important;pointer-events:auto!important;overflow:visible!important}
+.rm-support{z-index:1000!important;margin:0!important;background:transparent!important;background-color:transparent!important;border:0!important;box-shadow:none!important;pointer-events:auto!important;}
 .rm-support-link{display:block!important;width:161px!important;height:auto!important;padding:0!important;margin:0!important;background:transparent!important;border:0!important;text-decoration:none!important}
 .rm-support-img{display:block!important;width:161px!important;height:auto!important;border:0!important;border-radius:6px!important;box-shadow:none!important;filter:saturate(0.78) brightness(0.88) contrast(0.92)!important;opacity:0.92!important}
 .mm-bottom.mm-left{display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:10px!important;padding:0 0 17px 10px!important;pointer-events:none}
 .mm-bottom.mm-left .mm-control{pointer-events:auto}
-.mm-bottom.mm-left .rm-subcontrol.mm-control-layers,.mm-bottom.mm-left .mm-control-layers.rm-earth-basemaps-control{width:210px!important;max-width:210px!important;margin:0!important;box-sizing:border-box!important}
+.mm-bottom.mm-left .rm-subcontrol.mm-control-layers,.mm-bottom.mm-left .mm-control-layers.rm-earth-basemaps-control{margin:0!important;}
 .mm-bottom.mm-left .rm-subcontrol.mm-control-layers{order:10!important}
 .mm-bottom.mm-left .mm-control-layers.rm-earth-basemaps-control{order:20!important}
 .mm-bottom.mm-left .mm-control-scale{order:90!important;margin:0!important}
@@ -568,7 +524,6 @@ body.moon .rm-coords-pop-share,body.mars .rm-coords-pop-share,body.solar .rm-coo
 .mm-bottom.mm-left .rm-subcontrol label{display:block!important;min-height:27px!important;padding:2px 10px!important;margin:0!important;border-radius:8px!important;box-sizing:border-box!important;color:#111!important;background:transparent!important}
 .mm-bottom.mm-left .rm-subcontrol label:hover{background:#e8e2d4!important;color:#111!important}
 .mm-bottom.mm-left .rm-earth-basemaps-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
-.mm-top.mm-left .mm-control-layers.rm-earth-basemaps-control{width:161px;max-width:161px}
 .mm-control-layers.rm-earth-basemaps-control>.mm-control-layers-list{padding:8px}
 .mm-control-layers.rm-earth-basemaps-control>.mm-control-layers-toggle{width:34px;min-width:34px;height:34px;padding-left:0;padding-right:0;justify-content:center;background-position:center !important}
 .mm-control-layers.rm-earth-basemaps-control>.mm-control-layers-toggle:before{content:""}
@@ -615,8 +570,7 @@ body.rm-coords-active .mm-control,body.rm-coords-active .mm-control *,body.rm-co
 .mm-top.mm-left{row-gap:0 !important}
 .mm-top.mm-left .mm-control-layers,.mm-top.mm-left .rm-subcontrol,.mm-top.mm-left .rm-support{margin:0 !important}
 .mm-top.mm-left .mm-control-layers+.mm-control-layers,.mm-top.mm-left .mm-control-layers+.rm-subcontrol,.mm-top.mm-left .mm-control-layers+.rm-support,.mm-top.mm-left .rm-subcontrol+.mm-control-layers,.mm-top.mm-left .rm-subcontrol+.rm-subcontrol,.mm-top.mm-left .rm-subcontrol+.rm-support,.mm-top.mm-left .rm-support+.mm-control-layers,.mm-top.mm-left .rm-support+.rm-subcontrol,.mm-top.mm-left .rm-support+.rm-support{margin-top:10px !important}
-.mm-top.mm-left .rm-support{flex:0 0 auto !important;width:161px !important;max-width:161px !important}
-.mm-top.mm-left .rm-support.mm-control-layers-collapsed{width:161px !important;max-width:161px !important}
+.mm-top.mm-left .rm-support{flex:0 0 auto !important;}
 .mm-top.mm-left .rm-support.mm-control-layers-collapsed>a.mm-control-layers-toggle{width:120px !important}
 .mm-popup-content{}
 .mm-top.mm-left .mm-control-layers:not(.rm-earth-basemaps-control),.mm-top.mm-left .rm-subcontrol,.mm-top.mm-left .rm-support{margin-top:10px !important}
@@ -647,7 +601,7 @@ body.rm-coords-active .mm-control,body.rm-coords-active .mm-control *,body.rm-co
 .mm-control-layers.rm-earth-projection-control>a.mm-control-layers-toggle{background-image:var(--rm-ui-svg-globe,var(--rm-ui-svg-home)) !important}
 .rm-mars-globe-markers{position:absolute;inset:0;z-index:2;pointer-events:none}
 .rm-mars-globe-marker{position:absolute;left:0;top:0;border:0;background:transparent;padding:0;margin:0;cursor:pointer;pointer-events:auto;transform:translate(-9999px,-9999px);overflow:visible}
-.rm-mars-globe-marker .rm-mars-globe-tip{position:absolute;left:50%;bottom:calc(100%+14px);z-index:3;transform:translateX(-50%);background:#ffffffcc;color:#000;font:12px/1.05 Arial,sans-serif;text-align:center;border:0;box-shadow:none;padding:2px 3px;white-space:nowrap;pointer-events:none}
+.rm-mars-globe-marker .rm-mars-globe-tip{position:absolute;left:50%;transform:translateX(-50%);background:#ffffffcc;color:#000;font:12px/1.05 Arial,sans-serif;text-align:center;border:0;box-shadow:none;padding:2px 3px;white-space:nowrap;pointer-events:none}
 .rm-mars-globe-marker .rm-mars-marker,.rm-mars-globe-marker .rm-mars-flag-marker{position:relative;z-index:1;margin:0 auto}
 .rm-mars-globe-layer{position:absolute;inset:0;z-index:430;background:#000;overflow:hidden;pointer-events:auto}
 .rm-mars-globe-layer canvas{display:block;width:100%;height:100%}
@@ -660,13 +614,13 @@ body.rm-coords-active .mm-control,body.rm-coords-active .mm-control *,body.rm-co
 .mm-bottom.mm-left .rm-support,.mm-bottom.mm-left .rm-support-link,.mm-bottom.mm-left .rm-support-img{width:var(--rm-left-control-width)!important;max-width:var(--rm-left-control-width)!important}
 .mm-top.mm-left .mm-control-layers.rm-earth-basemaps-control{width:var(--rm-left-control-width)!important;max-width:var(--rm-left-control-width)!important}
 .rm-maps-control .mm-control-layers-base{display:flex;flex-direction:column;gap:2px}
-.rm-maps-control .rm-map-row{position:relative;display:grid!important;grid-template-columns:22px 1fr;align-items:center;gap:8px;min-height:28px;margin:0!important;padding:4px 7px!important;border-radius:8px;color:#151515;font:500 13px/1.15 Arial,sans-serif;cursor:pointer;white-space:nowrap;box-sizing:border-box;transition:background .12s ease,box-shadow .12s ease,color .12s ease}
+.rm-maps-control .rm-map-row{position:relative;display:grid!important;grid-template-columns:22px 1fr;align-items:center;gap:8px;margin:0!important;padding:4px 7px!important;border-radius:8px;color:#151515;font:500 13px/1.15 Arial,sans-serif;cursor:pointer;white-space:nowrap;box-sizing:border-box;transition:background .12s ease,box-shadow .12s ease,color .12s ease}
 .rm-maps-control .rm-map-row:hover{background:#ffffff;box-shadow:inset 0 0 0 1px #00000012}
 .rm-maps-control .rm-map-row.is-active{background:#f1f1f1;box-shadow:inset 0 0 0 1px #00000018,0 1px 4px #00000012;font-weight:700}
 .rm-maps-control .rm-map-row:focus-visible:not(.is-active){outline:2px solid #000;outline-offset:-2px;}
 .rm-maps-control .rm-map-row input{display:none!important}
-.rm-maps-control .rm-map-icon{grid-column:1;display:flex;width:22px;height:22px;align-items:center;justify-content:center;color:#686868}
-.rm-maps-control .rm-map-icon svg{display:block;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
+.rm-maps-control .rm-map-icon{grid-column:1;display:flex;align-items:center;justify-content:center;color:#686868}
+.rm-maps-control .rm-map-icon svg{display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
 .rm-maps-control .rm-map-name{grid-column:2;overflow:hidden;text-overflow:ellipsis}
 .rm-maps-control .rm-map-row:nth-child(1) .rm-map-icon{color:#3d6fa8}
 .rm-maps-control .rm-map-row:nth-child(2) .rm-map-icon{color:#2f76bf}
@@ -739,7 +693,7 @@ body.rm-ui-right .mm-top.mm-left .mm-control-layers,body.rm-ui-right .mm-top.mm-
 .mm-top.mm-left .mm-control-layers-toggle:after{background:#111!important}
 .mm-top.mm-left .easy-button-button.rm-share-active .button-state{background-image:none!important;color:#111!important;position:relative!important}
 .mm-top.mm-left .easy-button-button.rm-share-active .button-state:before{content:""!important;position:absolute!important;left:16px!important;top:50%!important;width:18px!important;height:18px!important;transform:translateY(-50%)!important;background:#111!important;-webkit-mask:var(--rm-ui-svg-share) center/18px 18px no-repeat!important;mask:var(--rm-ui-svg-share) center/18px 18px no-repeat!important}
-.mm-top.mm-left .easy-button-button.rm-share-active .button-state:after{color:#111!important;font-weight:400!important}
+.mm-top.mm-left .easy-button-button.rm-share-active .button-state:after{color:#111!important;}
 .mm-top.mm-left .mm-control-layers input[type="checkbox"],
 .mm-top.mm-left .mm-control-layers input[type="radio"]{accent-color:#111!important}
 .mm-top.mm-left .rm-map-row.is-active,
@@ -776,17 +730,14 @@ body.rm-ui-right .mm-top.mm-left .mm-control-layers,body.rm-ui-right .mm-top.mm-
 .mm-top.mm-left .rm-moon-anim-btn:hover,
 .mm-top.mm-left .rm-moon-tl,
 .mm-top.mm-left .rm-moon-timeline,
-.mm-top.mm-left .rm-moon-tl-track{height:8px!important;border-radius:999px!important;background:#ddd4c5!important;background-color:#ddd4c5!important;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)!important;overflow:hidden!important}
-.mm-top.mm-left .rm-moon-tl-range,
-.mm-top.mm-left .rm-moon-tl-h{width:16px!important;height:16px!important;border-radius:50%!important;background:#f4f1e8!important;background-color:#f4f1e8!important;border:2px solid #111!important;box-shadow:0 2px 7px rgba(0,0,0,.22)!important}
+.mm-top.mm-left .rm-moon-tl-track{background:#ddd4c5!important;}
 .mm-top.mm-left input[type="range"].rm-moon-tl,
 .mm-top.mm-left input[type="range"].rm-moon-range,
-.mm-top.mm-left .rm-subcontrol input[type="range"]{width:100%!important;height:20px!important;margin:8px 0 2px!important;accent-color:#111!important;background:transparent!important;cursor:pointer!important}
-.mm-top.mm-left .rm-subcontrol input[type="range"]::-webkit-slider-runnable-track{height:8px!important;border-radius:999px!important;background:#ddd4c5!important;border:1px solid rgba(0,0,0,.08)!important}
-.mm-top.mm-left .rm-subcontrol input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none!important;appearance:none!important;width:16px!important;height:16px!important;margin-top:-5px!important;border-radius:50%!important;background:#f4f1e8!important;border:2px solid #111!important;box-shadow:0 2px 7px rgba(0,0,0,.22)!important}
-.mm-top.mm-left .rm-subcontrol input[type="range"]::-moz-range-track{height:8px!important;border-radius:999px!important;background:#ddd4c5!important;border:1px solid rgba(0,0,0,.08)!important}
-.mm-top.mm-left .rm-subcontrol input[type="range"]::-moz-range-progress{height:8px!important;border-radius:999px!important;background:#111!important}
-.mm-top.mm-left .rm-subcontrol input[type="range"]::-moz-range-thumb{width:16px!important;height:16px!important;border-radius:50%!important;background:#f4f1e8!important;border:2px solid #111!important;box-shadow:0 2px 7px rgba(0,0,0,.22)!important}
+.mm-top.mm-left .rm-subcontrol input[type="range"]{width:100%!important;accent-color:#111!important;cursor:pointer!important}
+.mm-top.mm-left .rm-subcontrol input[type="range"]::-webkit-slider-runnable-track{background:#ddd4c5!important;border:1px solid rgba(0,0,0,.08)!important}
+.mm-top.mm-left .rm-subcontrol input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none!important;appearance:none!important;}
+.mm-top.mm-left .rm-subcontrol input[type="range"]::-moz-range-track{background:#ddd4c5!important;border:1px solid rgba(0,0,0,.08)!important}
+.mm-top.mm-left .rm-subcontrol input[type="range"]::-moz-range-progress{background:#111!important}
 
 /* calmer animation controls and explicit active map rows */
 .mm-top.mm-left .rm-maps-control .rm-map-row.is-active,
@@ -834,10 +785,8 @@ body.rm-ui-right .mm-top.mm-left .mm-control-layers,body.rm-ui-right .mm-top.mm-
 .mm-top.mm-left .mm-control-layers:not(.rm-subcontrol) .rm-map-row.is-active,
 .mm-top.mm-left .mm-control-layers:not(.rm-subcontrol) .rm-map-row.active,
 .mm-top.mm-left .mm-control-layers:not(.rm-subcontrol) .mm-control-layers-base .rm-map-row.is-active{background:transparent!important;background-color:transparent!important;color:green!important}
-.mm-top.mm-left .rm-moon-types .rm-sub-ico-img,
-.mm-top.mm-left .rm-mars-types .rm-sub-ico-img{width:16px!important;height:16px!important;max-width:16px!important;max-height:16px!important;object-fit:contain!important;vertical-align:middle!important}
 .mm-top.mm-left .rm-moon-types .rm-lbl,
-.mm-top.mm-left .rm-mars-types .rm-lbl{display:inline-flex!important;align-items:center!important;gap:5px!important}
+.mm-top.mm-left .rm-mars-types .rm-lbl{display:inline-flex!important;align-items:center!important;}
 
 /* collapsed controls and close buttons */
 .mm-top.mm-left .mm-control-layers:not(.mm-control-layers-expanded),
@@ -902,10 +851,8 @@ body.rm-ui-right .mm-top.mm-left .mm-control-layers,body.rm-ui-right .mm-top.mm-
 .mm-bottom.mm-left .rm-moon-mode-btn:hover{background:#e8e2d4!important;background-color:#e8e2d4!important;color:#111!important}
 .mm-bottom.mm-left .rm-moon-mode-btn.is-active,
 .mm-bottom.mm-left .rm-moon-mode-btn[aria-pressed="true"]{background:palegreen!important;background-color:palegreen!important;color:#111!important}
-.mm-bottom.mm-left .rm-moon-types .rm-sub-ico-img,
-.mm-bottom.mm-left .rm-mars-types .rm-sub-ico-img{width:16px!important;height:16px!important;max-width:16px!important;max-height:16px!important;object-fit:contain!important;vertical-align:middle!important}
 .mm-bottom.mm-left .rm-moon-types .rm-lbl,
-.mm-bottom.mm-left .rm-mars-types .rm-lbl{display:inline-flex!important;align-items:center!important;gap:5px!important}
+.mm-bottom.mm-left .rm-mars-types .rm-lbl{display:inline-flex!important;align-items:center!important;}
 .mm-bottom.mm-left .rm-ctl-close,
 .mm-bottom.mm-left .rm-ctl-close *{color:#111!important;-webkit-text-fill-color:#111!important;background:transparent!important;text-shadow:none!important;opacity:1!important}
 .mm-bottom.mm-left .rm-ctl-close{font-size:0!important;text-indent:0!important}
@@ -943,19 +890,13 @@ body.rm-ui-right .mm-container .mm-control-attribution{left:auto!important;right
 /* Earth, Moon and Mars map/globe switch docked beside Share. */
 .mm-top.mm-left .rm-projection-docked{
   order:31!important;
-  width:70px!important;
-  min-width:70px!important;
-  max-width:70px!important;
   height:36px!important;
   display:flex;
   align-items:stretch;
   margin:0!important;
   padding:0!important;
   overflow:hidden;
-  border:1px solid rgba(0,0,0,.18);
-  border-radius:10px;
   background:#f4f1e9;
-  box-shadow:0 1px 3px rgba(0,0,0,.25);
   box-sizing:border-box;
 }
 .mm-top.mm-left .rm-projection-docked>.rm-moon-mode{
@@ -968,11 +909,7 @@ body.rm-ui-right .mm-container .mm-control-attribution{left:auto!important;right
   background:transparent!important;
 }
 .mm-top.mm-left .rm-projection-docked .rm-moon-mode-btn{
-  width:34px!important;
-  min-width:34px!important;
-  max-width:34px!important;
   height:34px!important;
-  flex:1 1 50%!important;
   border-radius:0!important;
 }
 body.rm-ui-right .mm-top.mm-left .rm-projection-docked{order:.5!important}
@@ -1028,7 +965,7 @@ body.rm-ui-hidden .mm-top.mm-left .rm-projection-docked{display:none!important}
 }
 
 /* Home uses the same shell as the other toolbar buttons. */
-.mm-top.mm-left .mm-control-zoomhome.mm-bar{display:flex!important;flex-direction:row!important;gap:0!important;background:#f4f1e8!important;border:1px solid rgba(0,0,0,.18)!important;box-shadow:0 1px 3px rgba(0,0,0,.25)!important;overflow:hidden!important;border-radius:6px!important;height:36px!important}
+.mm-top.mm-left .mm-control-zoomhome.mm-bar{display:flex!important;flex-direction:row!important;gap:0!important;background:#f4f1e8!important;border:1px solid rgba(0,0,0,.18)!important;box-shadow:0 1px 3px rgba(0,0,0,.25)!important;overflow:hidden!important;border-radius:6px!important;}
 .mm-top.mm-left .mm-control-zoomhome.mm-bar a{display:inline-flex!important}
 .mm-top.mm-left .mm-control-zoomhome-in{order:1!important;border-radius:14px 0 0 14px!important;margin-right:0!important;border-right:0!important}
 .mm-top.mm-left .mm-control-zoomhome-out{order:2!important;border-radius:0 14px 14px 0!important;margin-left:0!important;margin-right:8px!important}
@@ -1077,7 +1014,7 @@ body.rm-ui-right .mm-top.mm-left .easy-button-button.rm-ui-sem .button-state:bef
 .mm-top.mm-left .rm-topcoords .rm-topicon,.mm-top.mm-left .rm-topmeasure .rm-topicon{opacity:0!important;background-image:none!important}
 
 /* Maps panel occupies its own row and uses the same shell as both lower panels. */
-.rm-maps-control.mm-control-layers{position:fixed!important;top:70px!important;left:10px!important;right:auto!important;float:none!important;flex:none!important;width:210px!important;min-width:210px!important;max-width:210px!important;margin:0!important;background:#f4f1e8!important;background-color:#f4f1e8!important;color:#111!important;border:1px solid rgba(0,0,0,.18)!important;border-radius:16px!important;box-shadow:0 10px 24px rgba(0,0,0,.24)!important;box-sizing:border-box!important;overflow:hidden!important;z-index:1000!important}
+.rm-maps-control.mm-control-layers{position:fixed!important;top:70px!important;left:10px!important;right:auto!important;float:none!important;flex:none!important;margin:0!important;background:#f4f1e8!important;background-color:#f4f1e8!important;color:#111!important;border:1px solid rgba(0,0,0,.18)!important;border-radius:16px!important;box-shadow:0 10px 24px rgba(0,0,0,.24)!important;box-sizing:border-box!important;overflow:hidden!important;z-index:1000!important}
 body.rm-ui-right .rm-maps-control.mm-control-layers{left:auto!important;right:10px!important}
 .rm-maps-control>.mm-control-layers-list{background:#f4f1e8!important;background-color:#f4f1e8!important;color:#111!important;padding:15px 12px!important}
 
@@ -1141,7 +1078,7 @@ body.rm-ui-right .rm-maps-control.mm-control-layers{left:auto!important;right:10
 }
 .mm-top.mm-left .rm-maps-control.mm-control-layers>a.mm-control-layers-toggle:after{
   content:""!important;display:block!important;position:absolute!important;left:12px!important;top:50%!important;
-  width:19px!important;height:19px!important;transform:translateY(-50%)!important;background:#666!important;opacity:1!important;
+  transform:translateY(-50%)!important;background:#666!important;opacity:1!important;
   -webkit-mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%23000%27%20stroke-width%3D%272.2%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M12%202%2022%207.5%2012%2013%202%207.5%2012%202Z%27%2F%3E%3Cpath%20d%3D%27m2%2012%2010%205.5L22%2012%27%2F%3E%3Cpath%20d%3D%27m2%2016.5%2010%205.5%2010-5.5%27%2F%3E%3C%2Fsvg%3E")!important;
   mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%23000%27%20stroke-width%3D%272.2%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M12%202%2022%207.5%2012%2013%202%207.5%2012%202Z%27%2F%3E%3Cpath%20d%3D%27m2%2012%2010%205.5L22%2012%27%2F%3E%3Cpath%20d%3D%27m2%2016.5%2010%205.5%2010-5.5%27%2F%3E%3C%2Fsvg%3E")!important;
   -webkit-mask-position:center!important;mask-position:center!important;-webkit-mask-repeat:no-repeat!important;mask-repeat:no-repeat!important;
@@ -1261,11 +1198,11 @@ body.rm-ui-right .rm-maps-control.mm-control-layers{left:auto!important;right:10
 /* Keep every globe popup above its WebGL canvas and allow its controls to receive input. */
 .rm-countries-globe-popup,.rm-moon-globe-popup,.rm-mars-globe-popup{z-index:20!important;pointer-events:auto!important}
 .rm-countries-globe-popup .rm-pop-arrow,.rm-moon-globe-popup .rm-pop-arrow,.rm-mars-globe-popup .rm-pop-arrow{position:relative!important;z-index:100!important;pointer-events:auto!important;touch-action:manipulation!important}
-.rm-countries-globe-popup-close{position:absolute!important;top:6px!important;right:8px!important;left:auto!important;z-index:100!important;pointer-events:auto!important;touch-action:manipulation!important}
+.rm-countries-globe-popup-close{position:absolute!important;left:auto!important;z-index:100!important;pointer-events:auto!important;touch-action:manipulation!important}
 
 /* Moon/Mars globe close buttons keep their original absolute placement.
    Only their stacking/input behavior is raised above the WebGL canvas. */
-.rm-moon-globe-popup-close,.rm-mars-globe-popup-close{position:absolute!important;top:6px!important;right:8px!important;left:auto!important;z-index:100!important;pointer-events:auto!important;touch-action:manipulation!important}
+.rm-moon-globe-popup-close,.rm-mars-globe-popup-close{position:absolute!important;left:auto!important;z-index:100!important;pointer-events:auto!important;touch-action:manipulation!important}
 
 /* Leaflet popups used by Moon/Mars globe: keep the close button in the normal Mercator position. */
 .mm-popup .mm-popup-close-button{position:absolute!important;top:6px!important;right:8px!important;left:auto!important;z-index:100!important;pointer-events:auto!important}
@@ -1483,44 +1420,10 @@ body.rm-share-dialog-open .mm-top.mm-left .easy-button-button.rm-share-active .b
   margin-right:0!important;
 }
 .mm-bottom.mm-left .rm-subcontrol.mm-control-layers .rm-moon-toprow{
-  display:flex!important;
-  align-items:center!important;
-  justify-content:flex-start!important;
   gap:8px!important;
 }
-.mm-bottom.mm-left .rm-subcontrol.mm-control-layers .rm-moon-toprow input[type="checkbox"]{
-  order:99!important;
-  flex:0 0 auto!important;
-  margin-left:auto!important;
-  margin-right:0!important;
-}
-.mm-bottom.mm-left .rm-subcontrol.mm-control-layers .rm-moon-toprow .rm-moon-mode{
-  margin-left:0!important;
-  margin-right:0!important;
-}
 /* Moon/Mars lower panels: keep the master checkbox above the checkbox column. */
-.mm-bottom.mm-left .rm-subcontrol.mm-control-layers .rm-moon-toprow{
-  justify-content:flex-start!important;
-}
-.mm-bottom.mm-left .rm-subcontrol.mm-control-layers .rm-moon-toprow input[type="checkbox"]{
-  order:0!important;
-  margin-left:14px!important;
-  margin-right:10px!important;
-}
-.mm-bottom.mm-left .rm-subcontrol.mm-control-layers .rm-moon-toprow .rm-moon-mode{
-  order:1!important;
-  margin-left:0!important;
-  margin-right:0!important;
-}
 /* Moon/Mars lower panels: icon-mode switch left, all checkboxes in one right column. */
-.mm-bottom.mm-left .rm-subcontrol.mm-control-layers .rm-moon-toprow{
-  justify-content:flex-start!important;
-}
-.mm-bottom.mm-left .rm-subcontrol.mm-control-layers .rm-moon-toprow .rm-moon-mode{
-  order:0!important;
-  margin-left:0!important;
-  margin-right:0!important;
-}
 .mm-bottom.mm-left .rm-subcontrol.mm-control-layers .rm-moon-toprow input[type="checkbox"]{
   order:99!important;
   flex:0 0 auto!important;
@@ -1547,7 +1450,6 @@ body.rm-share-dialog-open .mm-top.mm-left .easy-button-button.rm-share-active .b
   min-width:0!important;
   flex:0 0 auto!important;
   margin-left:auto!important;
-  margin-right:0!important;
   padding:0!important;
 }
 .mm-bottom.mm-left .rm-subcontrol.mm-control-layers .rm-moon-toprow label input[type="checkbox"]{
@@ -1564,10 +1466,6 @@ body.rm-share-dialog-open .mm-top.mm-left .easy-button-button.rm-share-active .b
 .mm-top.mm-left .rm-mars-types .rm-sub-ico-img,
 .mm-bottom.mm-left .rm-moon-types .rm-sub-ico-img,
 .mm-bottom.mm-left .rm-mars-types .rm-sub-ico-img{
-  width:30px!important;
-  height:auto!important;
-  max-width:30px!important;
-  max-height:30px!important;
   object-fit:contain!important;
   vertical-align:middle!important;
   flex:0 0 auto!important;
@@ -1648,7 +1546,7 @@ body.z0 .rm-mw-lz5 .rm-mw-local-dot,body.z1 .rm-mw-lz5 .rm-mw-local-dot,body.z2 
 .rm-stars3d-marker .rm-stars3d-tip-sun{color:#ffd54a;font-weight:700;font-size:11.5px}
 .rm-stars3d-ringlab{position:absolute;left:0;top:0;transform:translate(-9999px,-9999px);color:#8b98b6;font:11px/1 Arial,sans-serif;pointer-events:none;z-index:1;text-shadow:0 0 4px #000}
 .rm-stars3d-pill-home{display:none}
-.rm-stars3d-mlab{position:absolute;left:0;top:0;transform:translate(-9999px,-9999px);color:#ffd54a;font:bold 11px/1 Arial,sans-serif;text-shadow:0 0 4px #000,0 0 8px #000;pointer-events:none;z-index:4;white-space:nowrap}
+.rm-stars3d-mlab{position:absolute;left:0;top:0;transform:translate(-9999px,-9999px);font:bold 11px/1 Arial,sans-serif;text-shadow:0 0 4px #000,0 0 8px #000;pointer-events:none;z-index:4;white-space:nowrap}
 .rm-stars3d-point{position:absolute;left:0;top:0;transform:translate(-9999px,-9999px);pointer-events:none;z-index:4}
 .rm-stars3d-locate{position:absolute;left:0;top:0;width:16px;height:16px;border-radius:50%;background:#236b38;border:3px solid #fff;box-sizing:content-box;box-shadow:0 0 8px rgba(0,0,0,.6);transform:translate(-9999px,-9999px);pointer-events:none;z-index:4}
 .rm-stars3d-point-dot{position:absolute;left:-4px;top:-4px;width:8px;height:8px;border-radius:50%;background:#ffd54a;box-shadow:0 0 6px #000}
@@ -1685,7 +1583,7 @@ body.rm-toptool-active .rm-stars3d-layer{cursor:crosshair}
   .mm-popup:not(.rm-coords-popup) img.rm-pop-photo,.mm-popup:not(.rm-coords-popup) img.rm-pop-img,.rm-countries-globe-popup:not(.rm-countries-globe-coords-popup) img.rm-pop-photo,.rm-countries-globe-popup:not(.rm-countries-globe-coords-popup) img.rm-pop-img{width:100%!important;height:auto!important;max-height:none!important;aspect-ratio:auto!important;object-fit:contain!important;border-radius:8px!important}
   .mm-popup:not(.rm-coords-popup) img.rm-pop-flag,.mm-popup:not(.rm-coords-popup) img.rm-pop-coat,.rm-countries-globe-popup:not(.rm-countries-globe-coords-popup) img.rm-pop-flag,.rm-countries-globe-popup:not(.rm-countries-globe-coords-popup) img.rm-pop-coat{max-width:100%!important;height:auto!important;max-height:none!important;object-fit:contain!important;margin:0!important}
 
-  .mm-popup:not(.rm-coords-popup):not(.rm-countries-globe-coords-popup):not(.rm-moon-globe-coords-popup):not(.rm-mars-globe-coords-popup) .mm-popup-tip{background:rgb(106,27,154)!important;transform:rotate(45deg) scale(1.5)!important;transform-origin:center center!important;box-shadow:none!important}
+  .mm-popup:not(.rm-coords-popup):not(.rm-countries-globe-coords-popup):not(.rm-moon-globe-coords-popup):not(.rm-mars-globe-coords-popup) .mm-popup-tip{background:rgb(106,27,154)!important;transform-origin:center center!important;box-shadow:none!important}
   .rm-countries-globe-popup:not(.rm-countries-globe-coords-popup):not(.rm-stars3d-coords):not(.rm-moon-globe-coords-popup):not(.rm-mars-globe-coords-popup):after{background:rgb(106,27,154)!important;transform:translateX(-50%) rotate(45deg) scale(1.5)!important;transform-origin:center center!important;box-shadow:none!important}
 
 }
@@ -1734,25 +1632,15 @@ body.rm-toptool-active .rm-stars3d-layer{cursor:crosshair}
 /* Country detail popup: keep flag and coat side by side at matching height. */
 .mm-popup:not(.rm-coords-popup) .rm-pop-ident,
 .rm-countries-globe-popup:not(.rm-countries-globe-coords-popup) .rm-pop-ident{
-  display:flex!important;
   flex-direction:row!important;
   flex-wrap:nowrap!important;
-  align-items:center!important;
   justify-content:flex-start!important;
-  gap:12px!important;
 }
 .mm-popup:not(.rm-coords-popup) .rm-pop-ident img.rm-pop-flag,
 .mm-popup:not(.rm-coords-popup) .rm-pop-ident img.rm-pop-coat,
 .rm-countries-globe-popup:not(.rm-countries-globe-coords-popup) .rm-pop-ident img.rm-pop-flag,
 .rm-countries-globe-popup:not(.rm-countries-globe-coords-popup) .rm-pop-ident img.rm-pop-coat{
-  height:56px!important;
-  max-height:56px!important;
-  width:auto!important;
-  max-width:calc(50% - 6px)!important;
-  object-fit:contain!important;
-  margin:0!important;
   align-self:center!important;
-  flex:0 1 auto!important;
 }
 
 /* Country detail popup: split flag/coat row into two equal halves. */
@@ -1760,19 +1648,6 @@ body.rm-toptool-active .rm-stars3d-layer{cursor:crosshair}
 .rm-countries-globe-popup:not(.rm-countries-globe-coords-popup) .rm-pop-ident{
   width:100%!important;
   gap:0!important;
-}
-.mm-popup:not(.rm-coords-popup) .rm-pop-ident img.rm-pop-flag,
-.mm-popup:not(.rm-coords-popup) .rm-pop-ident img.rm-pop-coat,
-.rm-countries-globe-popup:not(.rm-countries-globe-coords-popup) .rm-pop-ident img.rm-pop-flag,
-.rm-countries-globe-popup:not(.rm-countries-globe-coords-popup) .rm-pop-ident img.rm-pop-coat{
-  flex:0 0 50%!important;
-  width:50%!important;
-  min-width:50%!important;
-  max-width:50%!important;
-  height:82px!important;
-  max-height:82px!important;
-  object-fit:contain!important;
-  margin:0!important;
 }
 .mm-popup:not(.rm-coords-popup) .rm-pop-ident img.rm-pop-flag,
 .rm-countries-globe-popup:not(.rm-countries-globe-coords-popup) .rm-pop-ident img.rm-pop-flag{
@@ -1947,8 +1822,8 @@ body.solar .rm-solar-projection-docked{display:flex!important}
 }
 
 .rm-universe-object-icon{background:transparent;border:0}
-.rm-universe-object-icon span{display:block;position:absolute;left:50%;top:50%;width:6px;height:6px;transform:translate(-50%,-50%);border-radius:50%;background:#aeb8c7;border:1px solid rgba(255,255,255,.7);box-shadow:0 0 5px rgba(150,175,205,.55);transition:transform .12s ease,filter .12s ease}
-.rm-universe-object-icon:hover span,.rm-universe-object-icon:focus span{transform:translate(-50%,-50%) scale(1.45);filter:brightness(1.3)}
+.rm-universe-object-icon span{display:block;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;background:#aeb8c7;border:1px solid rgba(255,255,255,.7);box-shadow:0 0 5px rgba(150,175,205,.55);transition:transform .12s ease,filter .12s ease}
+.rm-universe-object-icon:hover span,.rm-universe-object-icon:focus span{transform:translate(-50%,-50%) scale(1.45);}
 .rm-universe-object-quasar span{background:#a995bd;box-shadow:0 0 5px rgba(169,149,189,.65)}
 
 /* Earth Capitals, National Flags and Coats: the marker owns hover and selection. */
@@ -1957,7 +1832,7 @@ body.solar .rm-solar-projection-docked{display:flex!important}
 .rm-earth-point-icon.rm-hovered:not(.rm-selected){animation:rm-earth-point-glint .84s ease-out both!important}
 img.mm-marker-icon.rm-earth-point-icon.rm-selected[src*="markers/flags/"],.rm-countries-globe-flag.rm-earth-point-icon.rm-selected img{background:#ffff00!important;border-radius:2px!important;box-shadow:0 0 0 5px #ffff00,0 2px 8px 7px rgba(255,215,0,.58)!important;filter:none!important}
 img.mm-marker-icon.rm-earth-point-icon.rm-selected[src*="markers/coats/"],.rm-countries-globe-coat.rm-earth-point-icon.rm-selected img{background:#ffff00!important;box-shadow:0 0 0 5px #ffff00,0 2px 8px 7px rgba(255,215,0,.58)!important;filter:none!important}
-img.mm-marker-icon.rm-earth-point-icon.rm-selected[src*="markers/gold.svg"]{background:radial-gradient(circle at center,#ffff00 0 55%,rgba(255,255,0,.88) 56%,transparent 66%)!important;border-radius:50%!important;box-shadow:none!important;filter:none!important}
+img.mm-marker-icon.rm-earth-point-icon.rm-selected[src*="markers/gold.svg"]{background:radial-gradient(circle at center,#ffff00 0 55%,rgba(255,255,0,.88) 56%,transparent 66%)!important;filter:none!important}
 .rm-countries-globe-capital.rm-earth-point-icon.rm-selected:before{background:#ffff00!important;border-color:#ffff00!important;box-shadow:0 0 0 1px #ffff00,0 1px 3px 1px rgba(255,215,0,.45)!important}
 @media (min-width:791px){body.rm-earth-point-selected .mm-popup:not(.rm-coords-popup) .mm-popup-tip-container,body.rm-earth-point-selected .rm-countries-globe-popup:not(.rm-countries-globe-coords-popup):after{display:none!important}}
 
@@ -1975,15 +1850,15 @@ img.mm-marker-icon.rm-earth-point-icon.rm-selected[src*="markers/gold.svg"]{back
 .rm-universe-object-galaxy-cluster span{background:#80a5ad;box-shadow:0 0 5px rgba(128,165,173,.6)}
 .rm-universe-object-star span{background:#d1bd83;box-shadow:0 0 5px rgba(209,189,131,.65)}
 .rm-universe-object-galaxy span{background:#889dc1;box-shadow:0 0 5px rgba(136,157,193,.65)}
-.rm-universe-object-tip.mm-tooltip{background:rgba(8,12,22,.9);border:1px solid rgba(180,195,220,.25);border-radius:3px;box-shadow:0 2px 8px rgba(0,0,0,.5);color:#e0e5ec;font-size:11px;font-weight:500;padding:4px 6px;white-space:nowrap}
+.rm-universe-object-tip.mm-tooltip{background:rgba(8,12,22,.9);border:1px solid rgba(180,195,220,.25);white-space:nowrap}
 .rm-universe-object-tip.mm-tooltip:before{border-top-color:rgba(8,12,22,.9)}
 
 /* Visible Universe objects: stable white rings, smaller than Laniakea. */
-.rm-universe-object-icon span{width:12px;height:12px;box-sizing:border-box;background:transparent !important;border:2px solid rgba(255,255,255,.94);box-shadow:0 0 3px #000,0 0 6px rgba(255,255,255,.45)}
+.rm-universe-object-icon span{box-sizing:border-box;background:transparent !important;border:2px solid rgba(255,255,255,.94);box-shadow:0 0 3px #000,0 0 6px rgba(255,255,255,.45)}
 .rm-universe-object-icon:hover span,.rm-universe-object-icon:focus span{transform:translate(-50%,-50%) scale(1.18);filter:none}
 
 /* High-contrast Universe rings on the bright cosmic-web background. */
-.rm-universe-object-icon span{width:18px !important;height:18px !important;background:rgba(0,0,0,.18) !important;border:3px solid #fff !important;box-shadow:0 0 0 2px rgba(0,0,0,.9),0 0 8px 2px rgba(0,0,0,.85),0 0 5px rgba(255,255,255,.8) !important}
+.rm-universe-object-icon span{width:18px !important;height:18px !important;background:rgba(0,0,0,.18) !important;box-shadow:0 0 0 2px rgba(0,0,0,.9),0 0 8px 2px rgba(0,0,0,.85),0 0 5px rgba(255,255,255,.8) !important}
 .rm-universe-object-icon:hover span,.rm-universe-object-icon:focus span{transform:translate(-50%,-50%) scale(1.12) !important}
 
 /* Unified selected-object treatment for all space maps: label only, no yellow cursor. */
@@ -1999,8 +1874,8 @@ img.mm-marker-icon.rm-earth-point-icon.rm-selected[src*="markers/gold.svg"]{back
 .rm-universe-object-icon span{background:#111!important;border:3px solid #fff!important;box-shadow:0 0 0 2px #000!important;filter:none!important}
 
 /* Static Universe labels: presentation-only, never participate in popup lifecycle. */
-.rm-universe-static-label-marker{background:transparent!important;border:0!important;pointer-events:none!important}
-.rm-universe-static-label{position:absolute;left:0;bottom:11px;transform:translateX(-50%);color:#cfd8ea;font:10.5px/1.05 Arial,sans-serif;font-weight:400;white-space:nowrap;opacity:1;text-shadow:0 0 4px #000,0 0 8px #000;pointer-events:none;user-select:none}
+.rm-universe-static-label-marker{background:transparent!important;border:0!important;}
+.rm-universe-static-label{position:absolute;left:0;bottom:11px;transform:translateX(-50%);color:#cfd8ea;font:10.5px/1.05 Arial,sans-serif;font-weight:400;white-space:nowrap;opacity:1;text-shadow:0 0 4px #000,0 0 8px #000;user-select:none}
 .rm-universe-static-label-laniakea{color:#ffd54a;font-size:11.5px;font-weight:700}
 
 /* Universe labels are clickable without adding popup or tooltip layers. */
@@ -2185,10 +2060,9 @@ img.mm-marker-icon.rm-earth-point-icon.rm-selected[src*="markers/gold.svg"]{back
 
 /* Compact projection and collision-safe mobile toolbar. */
 @media (max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
-  .mm-top.mm-left .rm-projection-docked{width:72px!important;min-width:72px!important;max-width:72px!important}
   .mm-top.mm-left .rm-projection-docked .rm-moon-mode-btn,
   .mm-top.mm-left .rm-projection-docked .rm-moon-mode-btn:first-child,
-  .mm-top.mm-left .rm-projection-docked .rm-moon-mode-btn:last-child{flex:0 0 35px!important;width:35px!important;min-width:35px!important;max-width:35px!important;gap:0!important;padding:0!important}
+  .mm-top.mm-left .rm-projection-docked .rm-moon-mode-btn:last-child{flex:0 0 35px!important;gap:0!important;padding:0!important}
   .mm-top.mm-left .rm-projection-docked .rm-moon-mode-btn::after{content:""!important;display:none!important}
 }
 @media (max-width:380px){
@@ -2605,9 +2479,9 @@ body .mm-container .mm-control-container :is(.mm-left,.mm-right) .mm-control-lay
 }
 #map#map#map#map .rm-maps-control.mm-control-layers>a.mm-control-layers-toggle{
   display:flex!important;position:relative!important;align-items:center!important;
-  width:max-content!important;min-width:0!important;max-width:none!important;
+  
   height:36px!important;min-height:36px!important;max-height:36px!important;
-  padding:0 12px 0 36px!important;margin:0!important;box-sizing:border-box!important;
+  margin:0!important;box-sizing:border-box!important;
   border:1px solid rgba(0,0,0,.3)!important;border-radius:6px!important;
   background:#f4f1e8!important;color:#111!important;font:13px Arial,sans-serif!important;
   text-indent:0!important;white-space:nowrap!important;box-shadow:0 2px 4px rgba(0,0,0,.32)!important;
@@ -2660,8 +2534,8 @@ body .mm-container .mm-control-container :is(.mm-left,.mm-right) .mm-control-lay
 /* A single 3D toggle reuses each map's existing projection actions. */
 @media (min-width:791px){
   #map#map>.rm-popup-docked{
-    position:absolute!important;left:auto!important;right:10px!important;top:52px!important;bottom:auto!important;
-    width:400px!important;max-width:400px!important;margin:0!important;transform:none!important;
+    position:absolute!important;
+    
     transition:none!important;z-index:1000!important;
   }
   #map#map>.rm-popup-docked .mm-popup-content-wrapper,
@@ -2723,10 +2597,6 @@ body .mm-container .mm-control-container :is(.mm-left,.mm-right) .mm-control-lay
 }
 
 /* moremaps.org keeps its normal brand label in every state. */
-#map#map#map#map .rm-maps-control.mm-control-layers>a.mm-control-layers-toggle,
-#map#map#map#map .rm-maps-control.mm-control-layers>a.mm-control-layers-toggle :is(span,b,strong){
-  font-weight:400!important;
-}
 
 /* Soft relief shared by the map's toolbar and panel buttons. */
 #map#map#map#map :is(
@@ -2862,7 +2732,6 @@ html[data-rm-arrow-flash="next"] #map#map#map .rm-pop .rm-pop-next,
   height:34px!important;min-height:34px!important;max-height:34px!important;
   box-sizing:border-box!important;flex:0 0 34px!important;padding:0!important;
  }
- #map#map#map#map#map#map#map .rm-projection-docked .rm-moon-mode-btn:last-child{display:flex!important;align-items:center!important;justify-content:center!important;gap:0!important;font-size:0!important;}
  #map#map#map#map#map#map#map .rm-projection-docked .rm-moon-mode-btn:last-child svg,
  #map#map#map#map#map#map#map .rm-projection-docked .rm-moon-mode-btn:last-child::after{display:none!important;}
  #map#map#map#map#map#map#map#map .rm-home-standalone .mm-control-zoomhome-home{position:relative!important;width:32px!important;min-width:32px!important;max-width:32px!important;height:32px!important;line-height:32px!important;padding:0!important;margin:0!important;}
@@ -2979,7 +2848,7 @@ img.mm-marker-icon.rm-space-2d-selected{border-radius:50%!important;outline:4px 
 @media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
  body.earth .pop-wrap[data-rm-type="country"] .rm-pop-col-media,
  body.earth .pop-wrap[data-rm-type="eez"] .rm-pop-col-media{
-  width:75%!important;min-width:0!important;justify-self:end!important;
+  min-width:0!important;justify-self:end!important;
   height:auto!important;aspect-ratio:1 / 1!important;
  }
 }
@@ -3017,7 +2886,7 @@ img.mm-marker-icon.rm-space-2d-selected{border-radius:50%!important;outline:4px 
 /* Narrow lightbox: title and image without descriptive text. */
 @media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){.rm-lightbox .lb-desc{display:none!important;}}
 
-@media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){.rm-lightbox.show .lb-frame::after{top:30px!important;right:-7px!important;}}
+@media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){}
 
 /* Consistent breathing room around narrow detail popup headers. */
 @media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
@@ -3043,7 +2912,7 @@ img.mm-marker-icon.rm-space-2d-selected{border-radius:50%!important;outline:4px 
 /* Shared vertical rhythm for detail titles, facts and descriptions. */
 #map#map#map .pop-wrap .rm-pop-head{padding-bottom:0!important;margin-bottom:14px!important;}
 #map#map#map .pop-wrap .rm-pop-col-text{gap:8px!important;}
-#map#map#map .pop-wrap .pop-desc{margin-top:12px!important;line-height:1.5!important;}
+#map#map#map .pop-wrap .pop-desc{line-height:1.5!important;}
 #map#map#map .pop-wrap .pop-desc p{margin-top:0!important;margin-bottom:10px!important;}
 #map#map#map .pop-wrap .pop-desc p:last-child{margin-bottom:0!important;}
 /* Preserve a readable pause between a Laniakea description and its compact fact lines. */
@@ -3067,8 +2936,8 @@ img.mm-marker-icon.rm-space-2d-selected{border-radius:50%!important;outline:4px 
 #map .rm-subcontrol :is(.rm-moon-filter-rows,.rm-mars-filter-rows) img[src*="markers/flags/"]{width:18px!important;max-width:18px!important;height:auto!important;margin-right:4px!important;}
 
 /* Keep the master toggle with the marker filters. */
-#map .rm-country-codes-control .rm-moon-toprow{display:flex!important;flex-wrap:wrap!important;row-gap:12px!important;}
-#map .rm-country-codes-control .rm-moon-toprow .rm-moon-silence-row{order:10!important;flex:0 0 100%!important;width:100%!important;position:static!important;padding:4px 0!important;margin:0!important;box-sizing:border-box!important;}
+#map .rm-country-codes-control .rm-moon-toprow{display:flex!important;row-gap:12px!important;}
+#map .rm-country-codes-control .rm-moon-toprow .rm-moon-silence-row{order:10!important;flex:0 0 100%!important;position:static!important;margin:0!important;box-sizing:border-box!important;}
 #map .rm-country-codes-control .rm-moon-silence-row .rm-lbl{display:block!important;}
 #map .rm-country-codes-control .rm-moon-toprow .rm-moon-silence-row{display:flex!important;align-items:center!important;justify-content:space-between!important;} #map .rm-country-codes-control .rm-moon-silence-row .rm-lbl{order:0!important;} #map .rm-country-codes-control .rm-moon-silence-row input{order:1!important;margin:0!important;position:static!important;}
 
@@ -3076,9 +2945,8 @@ img.mm-marker-icon.rm-space-2d-selected{border-radius:50%!important;outline:4px 
 
 @media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
  #map#map#map#map .mm-top.mm-left>.rm-share-control .button-state::after{content:""!important;display:none!important;}
- #map#map#map#map .mm-top.mm-left>.rm-share-control{right:5px!important;top:8px!important;width:34px!important;height:34px!important;}
+ #map#map#map#map .mm-top.mm-left>.rm-share-control{top:8px!important;width:34px!important;height:34px!important;}
  #map#map#map#map .mm-top.mm-left>.rm-share-control .easy-button-button{width:34px!important;min-width:34px!important;max-width:34px!important;height:34px!important;padding:0!important;}
- #map#map#map#map .mm-top.mm-left>.rm-tools-control{right:45px!important;top:8px!important;}
  body .rm-search-control{right:85px!important;top:8px!important;width:34px!important;}
  .rm-search-mobile-toggle{width:34px!important;height:34px!important;}
  #map#map#map#map .rm-share-control .button-state{font-size:0!important;width:34px!important;padding:0!important;}
@@ -3101,13 +2969,11 @@ img.mm-marker-icon.rm-space-2d-selected{border-radius:50%!important;outline:4px 
 
 /* Put the extra navigation clearance above the identity row, not below it. */
 @media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
-#map#map#map .pop-wrap:has(.rm-pop-ident:not(.rm-pop-ident-empty)) .rm-pop-col-media{padding-top:0!important;}
-#map#map#map .pop-wrap .rm-pop-ident:not(.rm-pop-ident-empty){padding-top:10px!important;}
 }
 @media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){#map#map#map .pop-wrap:has(.rm-pop-ident:not(.rm-pop-ident-empty)) .rm-pop-col-media{padding-top:10px!important;}#map#map#map .pop-wrap .rm-pop-ident:not(.rm-pop-ident-empty){padding-top:0!important;transform:translateY(10px)!important;}}
 
 /* Labeled Moon/Mars marker display modes. */
-#map#map#map .rm-country-codes-control .rm-moon-mode-btn[data-mode]{width:auto!important;min-width:0!important;max-width:none!important;padding:0 8px!important;white-space:nowrap!important;}
+#map#map#map .rm-country-codes-control .rm-moon-mode-btn[data-mode]{width:auto!important;min-width:0!important;max-width:none!important;white-space:nowrap!important;}
 
 /* Wide Countries/EEZ cards: put both national symbols together below the links. */
 @media(min-width:791px){
@@ -3250,9 +3116,6 @@ body:is(.moon,.mars,.stars,.milkyway,.local-group,.localgroup,.laniakea,.univers
 #map#map#map#map#map .rm-maps-control>.mm-control-layers-list{padding-top:8px!important;}
 
 /* Independent minimize buttons inside the two left-hand menu sheets. */
-#map#map#map#map#map .rm-countries-overlay-control>.mm-control-layers-list,
-#map#map#map#map#map .rm-country-codes-control>.mm-control-layers-list,
-#map#map#map#map#map .rm-mars-type-control>.mm-control-layers-list{padding-top:22px!important;}
 #map#map#map#map#map .rm-menu-minimize{
  position:absolute!important;top:3px!important;right:4px!important;left:auto!important;bottom:auto!important;
  display:flex!important;align-items:center!important;justify-content:center!important;
@@ -3289,25 +3152,19 @@ body:is(.moon,.mars,.stars,.milkyway,.local-group,.localgroup,.laniakea,.univers
 #map .mm-top.mm-left:has(.rm-tools-toggle[aria-expanded='true']){z-index:1100!important;}
 
 /* More functions belongs at the outer right, after Share. */
-#map#map#map#map#map#map#map#map#map#map#map#map .mm-top.mm-left>.rm-tools-control{right:10px!important;}
 #map#map#map#map#map#map#map#map#map#map#map#map .mm-top.mm-left>.rm-share-control{right:52px!important;}
 @media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
-#map#map#map#map#map#map#map#map#map#map#map#map .mm-top.mm-left>.rm-tools-control{right:5px!important;}
 #map#map#map#map#map#map#map#map#map#map#map#map .mm-top.mm-left>.rm-share-control{right:45px!important;}
 }
 /* Expanded overflow menu: a longer trigger and labeled rows to its left. */
-#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-toggle[aria-expanded='true']{height:34px!important;}
-#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel{top:45px!important;left:auto!important;right:0!important;width:170px!important;}
 #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel>.mm-control,
 #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel>.mm-control.mm-bar,
-#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel>.mm-control>.mm-bar{width:170px!important;min-width:170px!important;max-width:170px!important;height:36px!important;}
+#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel>.mm-control>.mm-bar{height:36px!important;}
 #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel>.mm-control :is(a,button){position:relative!important;width:100%!important;min-width:100%!important;max-width:100%!important;height:35px!important;}
 #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel>.mm-control .button-state{position:absolute!important;right:0!important;left:auto!important;top:0!important;width:34px!important;min-width:34px!important;max-width:34px!important;}
 #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel>.mm-control::after{content:attr(data-rm-tool-label);position:absolute;left:12px;top:0;height:35px;line-height:35px;font:400 13px/35px Arial,sans-serif;color:#111;pointer-events:none;z-index:2;white-space:nowrap;}
 #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel .mm-control-locate-location-arrow{position:absolute!important;right:8px!important;left:auto!important;top:9px!important;margin:0!important;}
 @media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
-#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-toggle[aria-expanded='true']{height:34px!important;}
-#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel{top:43px!important;}
 }
 #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel .mm-control-locate a::before{left:auto!important;right:6px!important;top:50%!important;transform:translateY(-50%)!important;}
 
@@ -3386,15 +3243,14 @@ body:is(.rm-toptool-active,.rm-coords-active) #map :is(.rm-universe2d-hit,.rm-st
 #map#map#map#map#map#map#map#map#map#map#map#map .mm-control-zoomhome-home::before{background-color:#111!important;}
 #map#map#map#map#map#map#map#map#map#map#map#map .mm-control-zoomhome-home.rm-home-flash{color:green!important;-webkit-text-fill-color:green!important;}
 #map#map#map#map#map#map#map#map#map#map#map#map .mm-control-zoomhome-home.rm-home-flash::before{background-color:green!important;}
-@media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel{top:44px!important;}}
-#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel{top:44px!important;}
+@media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){}
 
 /* More keeps its closed geometry and rounded border when expanded. */
 #map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-toggle[aria-expanded='true']{height:36px!important;border-radius:6px!important;}
-#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel{top:46px!important;border:1px solid rgba(0,0,0,.3)!important;border-radius:6px!important;overflow:hidden!important;box-sizing:border-box!important;background:#f4f1e8!important;}
+#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel{border:1px solid rgba(0,0,0,.3)!important;border-radius:6px!important;overflow:hidden!important;box-sizing:border-box!important;background:#f4f1e8!important;}
 #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel>.mm-control,#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel>.mm-control.mm-bar,#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel>.mm-control>.mm-bar{width:100%!important;min-width:100%!important;max-width:100%!important;border:0!important;border-radius:0!important;}
 #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel>.mm-control:not(:last-child){border-bottom:1px solid rgba(0,0,0,.3)!important;}
-@media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-toggle[aria-expanded='true']{height:34px!important;border-radius:4px!important;}#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel{top:44px!important;border-radius:4px!important;}}
+@media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-toggle[aria-expanded='true']{height:34px!important;border-radius:4px!important;}#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel{border-radius:4px!important;}}
 
 /* Keep the pointer consistent on all floating, marker-anchored 3D detail cards. */
   #map#map#map#map#map#map .rm-countries-globe-popup:is(.rm-moon-globe-popup,.rm-mars-globe-popup,.rm-stars3d-popup):not(.rm-popup-docked):not(.rm-stars3d-coords):not(.rm-moon-globe-coords-popup):not(.rm-mars-globe-coords-popup)::after{
@@ -3425,7 +3281,6 @@ body:is(.rm-toptool-active,.rm-coords-active) #map :is(.rm-universe2d-hit,.rm-st
 #map#map#map .rm-countries-overlay-control .rm-day-night-row label input[type="checkbox"]{grid-column:1!important;grid-row:2!important;justify-self:center!important;margin:0 0 2px!important;}
 #map#map#map .rm-countries-overlay-control .rm-clouds-row label input[type="checkbox"]{grid-column:2!important;grid-row:2!important;justify-self:center!important;margin:0 0 2px!important;}
 #map#map#map .rm-countries-overlay-control .rm-rotation-row input.rm-rotation-toggle{grid-column:3!important;grid-row:2!important;justify-self:center!important;margin:0 0 2px!important;}
-#map#map#map .rm-countries-overlay-control .rm-earth-toggle-icon{display:none!important;}
 #map#map#map .rm-countries-overlay-control .rm-rotation-row .rm-rotation-slider-tray{grid-column:1/-1!important;grid-row:3!important;display:flex!important;align-items:center!important;gap:5px!important;width:100%!important;height:0!important;min-width:0!important;max-height:0!important;box-sizing:border-box!important;overflow:hidden!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;transform:scaleX(0)!important;transform-origin:left center!important;opacity:0!important;visibility:hidden!important;pointer-events:none!important;transition:height .22s ease,max-height .22s ease,transform .22s ease,opacity .18s ease,visibility .22s!important;}
 #map#map#map .rm-countries-overlay-control .rm-rotation-row .rm-rotation-slider-tray.is-open{height:22px!important;max-height:24px!important;transform:scaleX(1)!important;opacity:1!important;visibility:visible!important;pointer-events:auto!important;padding:0!important;border-width:0!important;}
 #map#map#map .rm-countries-overlay-control .rm-rotation-slider-tray input.rm-rotation-speed{flex:1 1 auto!important;width:auto!important;min-width:24px!important;height:16px!important;margin:0!important;}
@@ -3468,7 +3323,6 @@ body:is(.rm-toptool-active,.rm-coords-active) #map :is(.rm-universe2d-hit,.rm-st
  #map#map#map .rm-popup-docked.rm-countries-globe-popup>div:not(.rm-countries-globe-popup-close)::-webkit-scrollbar{width:9px!important;}
  #map#map#map .rm-popup-docked.rm-countries-globe-popup>div:not(.rm-countries-globe-popup-close)::-webkit-scrollbar-track{background:#e9e9e9!important;border-radius:5px!important;}
  #map#map#map .rm-popup-docked.rm-countries-globe-popup>div:not(.rm-countries-globe-popup-close)::-webkit-scrollbar-thumb{background:#777!important;border:2px solid #e9e9e9!important;border-radius:5px!important;}
- #map#map#map>.rm-popup-docked.rm-popup-panel-scrolled>.mm-popup-close-button,#map#map#map>.rm-popup-docked.rm-popup-panel-scrolled>.rm-countries-globe-popup-close{right:-7px!important;}
 }
 
 #map#map#map .rm-countries-overlay-control .rm-earth-toggle-icon{display:inline-flex!important;align-items:center!important;justify-content:center!important;width:16px!important;height:16px!important;min-width:16px!important;flex:0 0 16px!important;}
@@ -3498,10 +3352,8 @@ body:is(.rm-toptool-active,.rm-coords-active) #map :is(.rm-universe2d-hit,.rm-st
 /* Keep the Earth Layers trigger reachable above its open panel and the top map menu. */
 #map#map#map .mm-bottom.mm-left .rm-countries-overlay-control.mm-control-layers-expanded{position:relative!important;z-index:1202!important;}
 #map#map#map .mm-bottom.mm-left .rm-countries-overlay-control>a.mm-control-layers-toggle{display:flex!important;position:relative!important;z-index:1203!important;visibility:visible!important;opacity:1!important;}
-#map:has(.mm-top.mm-left .rm-maps-control.mm-control-layers-expanded) .mm-bottom.mm-left{z-index:1201!important;}
 
 /* Hide the Earth Layers toggle while its panel is expanded; restore it when collapsed. */
-#map#map#map .mm-control-layers.rm-countries-overlay-control.mm-control-layers-expanded>a.mm-control-layers-toggle{display:none!important;visibility:hidden!important;pointer-events:none!important;}
 
 /* Expanded Earth Layers panel: 20px wider than Maps, with all overlay checkboxes on one shared right edge. */
 #map#map#map#map#map#map#map#map#map#map#map#map .mm-bottom.mm-left .rm-countries-overlay-control:not(.mm-control-layers-collapsed){
@@ -3514,15 +3366,15 @@ body.rm-ui-right #map#map#map#map#map#map#map#map#map#map#map#map .mm-bottom.mm-
  width:230px!important;min-width:230px!important;max-width:230px!important;padding-right:30px!important;box-sizing:border-box!important;
 }
 #map#map#map#map#map#map#map#map#map#map#map#map .mm-bottom.mm-left .rm-countries-overlay-control .mm-control-layers-list label{width:100%!important;box-sizing:border-box!important;}
-#map#map#map#map#map#map#map#map#map#map#map#map .mm-bottom.mm-left .rm-countries-overlay-control .rm-menu-minimize{top:29px!important;right:4px!important;left:auto!important;}
+#map#map#map#map#map#map#map#map#map#map#map#map .mm-bottom.mm-left .rm-countries-overlay-control .rm-menu-minimize{right:4px!important;left:auto!important;}
 #map#map#map#map#map#map#map#map#map#map#map#map .mm-bottom.mm-left .rm-countries-overlay-control .rm-countries-base-row{width:100%!important;box-sizing:border-box!important;}
 #map#map#map .mm-control-layers.rm-countries-overlay-control.mm-control-layers-expanded>a.mm-control-layers-toggle{display:none!important;visibility:hidden!important;pointer-events:none!important;}
 @media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
  #map#map#map#map#map#map#map#map#map#map#map#map .mm-bottom.mm-left .rm-countries-overlay-control:not(.mm-control-layers-collapsed){
-  width:calc(var(--rm-mobile-maps-width,116px) + 20px)!important;min-width:calc(var(--rm-mobile-maps-width,116px) + 20px)!important;max-width:calc(var(--rm-mobile-maps-width,116px) + 20px)!important;padding-right:30px!important;
+  padding-right:30px!important;
  }
  #map#map#map#map#map#map#map#map#map#map#map#map .mm-bottom.mm-left .rm-countries-overlay-control:not(.mm-control-layers-collapsed)>.mm-control-layers-list{
-  width:calc(var(--rm-mobile-maps-width,116px) + 20px)!important;min-width:calc(var(--rm-mobile-maps-width,116px) + 20px)!important;max-width:calc(var(--rm-mobile-maps-width,116px) + 20px)!important;padding-right:30px!important;
+  padding-right:30px!important;
  }
 }
 /* Keep the expanded Earth Layers panel and its map previews at desktop size on phones. */
@@ -3560,7 +3412,7 @@ body.rm-ui-right #map#map#map#map#map#map#map#map#map#map#map#map .mm-bottom.mm-
  overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;
 }
 #map .mm-top.mm-left .rm-maps-control .rm-integrated-earth-layers{
- position:static!important;display:block!important;flex:0 0 100%!important;order:initial!important;
+ position:static!important;flex:0 0 100%!important;order:initial!important;
  width:100%!important;min-width:0!important;max-width:100%!important;height:auto!important;min-height:0!important;
  margin:10px 0 0!important;padding:10px 0 0!important;box-sizing:border-box!important;
  border:0!important;border-top:1px solid rgba(0,0,0,.18)!important;border-radius:0!important;
@@ -3593,11 +3445,9 @@ body.rm-ui-right #map#map#map#map#map#map#map#map#map#map#map#map .mm-bottom.mm-
 }
 
 /* Keep the bottom-left scale below the expanded, scrollable More Maps panel. */
-#map:has(.mm-top.mm-left .rm-maps-control.mm-control-layers-expanded) .mm-bottom.mm-left{z-index:999!important;}
 
 /* Give the expanded panel the original Earth controls width and keep their arrow inside. */
 #map .mm-top.mm-left .rm-maps-control.mm-control-layers-expanded>.mm-control-layers-list{width:230px!important;min-width:230px!important;max-width:calc(100vw - 20px)!important;}
-#map#map#map .rm-maps-control .rm-integrated-earth-layers .rm-earth-basemap-strip{width:calc(100% - 38px)!important;max-width:calc(100% - 38px)!important;}
 #map#map#map .rm-maps-control .rm-integrated-earth-layers .rm-earth-basemap-strip>.rm-earth-basemaps-grid{width:100%!important;min-width:0!important;max-width:100%!important;}
 @media(max-width:480px){
  #map .mm-top.mm-left .rm-maps-control.mm-control-layers-expanded>.mm-control-layers-list{width:min(230px,calc(100vw - 20px))!important;min-width:min(230px,calc(100vw - 20px))!important;max-width:calc(100vw - 20px)!important;}
@@ -3732,9 +3582,9 @@ body:not(.earth) #map .rm-earth-type-control{display:none!important;}
 
 /* Moon/Mars keep Night and Rotation in a dedicated Earth-style lower panel. */
 body:not(.earth):not(.moon):not(.mars) #map .rm-planet-lighting-control{display:none!important;}
-#map .mm-bottom.mm-left .rm-planet-lighting-control{position:fixed!important;left:5px!important;right:auto!important;top:auto!important;bottom:20px!important;z-index:1202!important;width:210px!important;min-width:210px!important;max-width:210px!important;background:#f4f1e8!important;border:1px solid rgba(0,0,0,.18)!important;border-radius:16px!important;box-shadow:0 10px 24px rgba(0,0,0,.24)!important;box-sizing:border-box!important;overflow:visible!important;}
+#map .mm-bottom.mm-left .rm-planet-lighting-control{position:fixed!important;left:5px!important;right:auto!important;top:auto!important;bottom:20px!important;z-index:1202!important;background:#f4f1e8!important;border:1px solid rgba(0,0,0,.18)!important;border-radius:16px!important;box-shadow:0 10px 24px rgba(0,0,0,.24)!important;box-sizing:border-box!important;overflow:visible!important;}
 body.rm-ui-right #map .mm-bottom.mm-left .rm-planet-lighting-control{left:auto!important;right:5px!important;}
-#map .mm-bottom.mm-left .rm-planet-lighting-control>.mm-control-layers-list{position:absolute!important;left:0!important;right:auto!important;bottom:42px!important;top:auto!important;width:210px!important;min-width:210px!important;max-width:210px!important;max-height:min(46vh,340px)!important;overflow:auto!important;padding:15px 12px!important;background:#f4f1e8!important;box-sizing:border-box!important;border:1px solid rgba(0,0,0,.18)!important;border-radius:16px!important;box-shadow:0 10px 24px rgba(0,0,0,.24)!important;}
+#map .mm-bottom.mm-left .rm-planet-lighting-control>.mm-control-layers-list{position:absolute!important;left:0!important;right:auto!important;bottom:42px!important;top:auto!important;max-height:min(46vh,340px)!important;overflow:auto!important;padding:15px 12px!important;background:#f4f1e8!important;box-sizing:border-box!important;border:1px solid rgba(0,0,0,.18)!important;border-radius:16px!important;box-shadow:0 10px 24px rgba(0,0,0,.24)!important;}
 #map .mm-bottom.mm-left .rm-planet-lighting-control>.mm-control-layers-toggle{display:flex!important;align-items:center!important;justify-content:flex-start!important;width:210px!important;min-width:210px!important;max-width:210px!important;height:36px!important;min-height:36px!important;padding:0 12px 0 40px!important;box-sizing:border-box!important;background-position:12px center!important;color:#111!important;font:13px Arial,sans-serif!important;white-space:nowrap!important;}
 #map .mm-bottom.mm-left .rm-planet-lighting-control>.mm-control-layers-toggle:before{content:none!important;}
 #map .rm-planet-lighting-control .rm-planet-options{display:block!important;width:100%!important;margin:0!important;padding:0!important;border:0!important;box-sizing:border-box!important;}
@@ -3764,51 +3614,50 @@ body.mars #map .rm-planet-lighting-control .rm-clouds-row{display:none!important
 
 /* Earth: keep one lighting block and the background thumbnails directly below it. */
 body.earth #map#map#map#map#map#map .mm-bottom.mm-left .rm-earth-basemaps-control{
- position:fixed!important;left:5px!important;right:auto!important;top:auto!important;bottom:80px!important;
- width:210px!important;min-width:210px!important;max-width:210px!important;height:58px!important;min-height:58px!important;max-height:58px!important;
+ position:fixed!important;left:5px!important;right:auto!important;top:auto!important;
+ 
  margin:0!important;padding:0!important;overflow:visible!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;z-index:1300!important;
 }
 body.earth #map#map#map#map#map#map .rm-earth-basemaps-control>a.mm-control-layers-toggle{display:none!important;visibility:hidden!important;pointer-events:none!important;}
 body.earth #map#map#map#map#map#map .rm-earth-basemaps-control>.rm-ctl-close{display:none!important;}
 body.earth #map#map#map#map#map#map .rm-earth-basemaps-control>.mm-control-layers-list{
  display:block!important;position:static!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;
- width:210px!important;min-width:210px!important;max-width:210px!important;height:58px!important;max-height:none!important;
+ max-height:none!important;
  margin:0!important;padding:0!important;overflow:visible!important;background:transparent!important;border:0!important;box-shadow:none!important;pointer-events:none!important;
 }
-body.earth #map#map#map#map#map#map .rm-earth-basemaps-control .rm-earth-basemap-strip{width:160px!important;height:58px!important;overflow:visible!important;padding:0!important;pointer-events:auto!important;}
-body.earth #map#map#map#map#map#map .rm-earth-basemaps-control .rm-earth-basemaps-grid{width:132px!important;grid-template-columns:repeat(2,60px)!important;gap:0!important;}
+body.earth #map#map#map#map#map#map .rm-earth-basemaps-control .rm-earth-basemap-strip{overflow:visible!important;padding:0!important;pointer-events:auto!important;}
+body.earth #map#map#map#map#map#map .rm-earth-basemaps-control .rm-earth-basemaps-grid{grid-template-columns:repeat(2,60px)!important;}
 body.earth #map#map#map#map#map#map .rm-earth-basemaps-control .rm-earth-basemap-more-toggle{right:-22px!important;z-index:1400!important;}
 body.earth #map#map#map#map#map#map .rm-earth-basemaps-control .rm-earth-basemap-more-tray{
  position:fixed!important;display:none!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;
- width:420px!important;grid-template-columns:repeat(6,60px)!important;gap:2px!important;overflow:visible!important;z-index:1401!important;
+ width:420px!important;grid-template-columns:repeat(6,60px)!important;overflow:visible!important;z-index:1401!important;
 }
 body.earth #map#map#map#map#map#map .rm-earth-basemap-strip.is-more-open .rm-earth-basemap-more-tray{display:grid!important;}
 
 /* Earth layer switches live above Night/Clouds/Rotation in the lower-left card. */
 body:not(.earth) #map .rm-earth-layer-choices{display:none!important;}
 body.earth #map#map#map#map#map#map .rm-planet-lighting-control>.mm-control-layers-list{
- display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:0!important;
+ display:flex!important;flex-direction:column!important;align-items:stretch!important;
  width:210px!important;min-width:210px!important;max-width:210px!important;height:auto!important;min-height:0!important;max-height:none!important;
- margin:0!important;padding:8px 10px 10px!important;box-sizing:border-box!important;overflow:visible!important;
- background:#f4f1e8!important;border:1px solid #c8c3b6!important;border-radius:7px!important;box-shadow:0 1px 4px rgba(0,0,0,.24)!important;
+ margin:0!important;box-sizing:border-box!important;overflow:visible!important;
+ background:#f4f1e8!important;border:1px solid #c8c3b6!important;
 }
 body.earth #map#map#map#map#map#map .rm-planet-lighting-control .rm-earth-layer-choices{
- position:static!important;display:block!important;flex:0 0 auto!important;order:0!important;
- width:100%!important;min-width:0!important;max-width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;
+ position:static!important;flex:0 0 auto!important;order:0!important;
+ width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;
  margin:0 0 8px!important;padding:0!important;overflow:visible!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;
 }
 body.earth #map#map#map#map#map#map .rm-planet-lighting-control .rm-earth-layer-choices{
- display:flex!important;flex-direction:column!important;gap:4px!important;
+ display:flex!important;flex-direction:column!important;
 }
 body.earth #map#map#map#map#map#map .rm-earth-layer-choices :is(.rm-countries-base-row,.rm-countries-eez-row,.rm-countries-capitals-row,.rm-countries-flags-row,.rm-countries-coats-row){
- display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:8px!important;
- width:100%!important;min-height:28px!important;height:28px!important;margin:0!important;padding:3px 8px!important;
- box-sizing:border-box!important;border:0!important;border-radius:5px!important;background:#e8e5dc!important;
- color:#202020!important;font:13px/20px Arial,Helvetica,sans-serif!important;white-space:nowrap!important;cursor:pointer!important;
+ align-items:center!important;justify-content:flex-start!important;gap:8px!important;
+ width:100%!important;margin:0!important;
+ box-sizing:border-box!important;border:0!important;background:#e8e5dc!important;
+ font:13px/20px Arial,Helvetica,sans-serif!important;white-space:nowrap!important;cursor:pointer!important;
  transition:background-color .12s ease,color .12s ease!important;
 }
 body.earth #map#map#map#map#map#map .rm-earth-layer-choices :is(.rm-countries-base-row,.rm-countries-eez-row,.rm-countries-capitals-row,.rm-countries-flags-row,.rm-countries-coats-row):hover{background:#ded9ca!important;}
-body.earth #map#map#map#map#map#map .rm-earth-layer-choices :is(.rm-countries-base-row,.rm-countries-eez-row,.rm-countries-capitals-row,.rm-countries-flags-row,.rm-countries-coats-row):has(input[type="checkbox"]:checked){background:#a8e69a!important;color:#10220d!important;font-weight:600!important;}
 body.earth #map#map#map#map#map#map .rm-earth-layer-choices input[type="checkbox"]{
  position:absolute!important;width:1px!important;height:1px!important;margin:0!important;padding:0!important;
  opacity:0!important;pointer-events:none!important;clip:rect(0,0,0,0)!important;transform:none!important;accent-color:transparent!important;
@@ -3821,7 +3670,7 @@ body.earth #map#map#map#map#map#map .mm-top.mm-left:has(.rm-maps-control.mm-cont
 
 /* Moon/Mars bottom switches: fixed three-column row, including flat views. */
 body.moon #map#map#map#map#map#map#map .rm-planet-lighting-control .rm-planet-options .rm-planet-lighting-controls,
-body.mars #map#map#map#map#map#map#map .rm-planet-lighting-control .rm-planet-options .rm-planet-lighting-controls{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;grid-template-rows:18px 18px 24px!important;column-gap:4px!important;row-gap:2px!important;align-items:center!important;width:100%!important;height:68px!important;min-height:68px!important;max-height:68px!important;overflow:hidden!important;margin:0!important;padding:6px 0 0!important;background:#e8e8e8!important;border-radius:4px!important;box-sizing:border-box!important;}
+body.mars #map#map#map#map#map#map#map .rm-planet-lighting-control .rm-planet-options .rm-planet-lighting-controls{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;grid-template-rows:18px 18px 24px!important;column-gap:4px!important;row-gap:2px!important;align-items:center!important;width:100%!important;height:68px!important;min-height:68px!important;max-height:68px!important;overflow:hidden!important;margin:0!important;background:#e8e8e8!important;border-radius:4px!important;box-sizing:border-box!important;}
 body.moon #map#map#map#map#map#map#map .rm-planet-lighting-control .rm-planet-options .rm-clouds-row,
 body.mars #map#map#map#map#map#map#map .rm-planet-lighting-control .rm-planet-options .rm-clouds-row{display:contents!important;margin:0!important;padding:0!important;border:0!important;}
 body.moon #map#map#map#map#map#map#map .rm-planet-lighting-control .rm-planet-options .rm-clouds-row label,
@@ -3846,15 +3695,9 @@ body.moon #map#map#map#map#map#map#map .rm-planet-lighting-control .rm-planet-op
 body.mars #map#map#map#map#map#map#map .rm-planet-lighting-control .rm-planet-options .rm-planet-lighting-controls:has(.rm-planet-rotation[hidden]) .rm-planet-night-row label>span{grid-column:2!important;}
 body.moon #map#map#map#map#map#map#map .rm-planet-lighting-control .rm-planet-options .rm-planet-lighting-controls:has(.rm-planet-rotation[hidden]) .rm-planet-night-row label input[type="checkbox"],
 body.mars #map#map#map#map#map#map#map .rm-planet-lighting-control .rm-planet-options .rm-planet-lighting-controls:has(.rm-planet-rotation[hidden]) .rm-planet-night-row label input[type="checkbox"]{grid-column:2!important;}
-body.moon #map#map#map#map#map#map#map .rm-planet-lighting-control .rm-planet-options .rm-planet-lighting-controls:has(.rm-planet-rotation[hidden]) .rm-planet-night-row label,
-body.mars #map#map#map#map#map#map#map .rm-planet-lighting-control .rm-planet-options .rm-planet-lighting-controls:has(.rm-planet-rotation[hidden]) .rm-planet-night-row label{display:contents!important;}
 /* Trim the unnecessary top inset above the Moon/Mars switches. */
 body.moon #map#map#map#map#map#map#map .mm-bottom.mm-left .rm-planet-lighting-control>.mm-control-layers-list,
 body.mars #map#map#map#map#map#map#map .mm-bottom.mm-left .rm-planet-lighting-control>.mm-control-layers-list{padding:0 10px 10px!important;}
-body.moon #map#map#map#map#map#map#map .rm-planet-lighting-control .rm-planet-options,
-body.mars #map#map#map#map#map#map#map .rm-planet-lighting-control .rm-planet-options{margin:0!important;padding:0!important;}
-body.moon #map#map#map#map#map#map#map .rm-planet-lighting-control .rm-planet-lighting-controls,
-body.mars #map#map#map#map#map#map#map .rm-planet-lighting-control .rm-planet-lighting-controls{margin:0!important;padding:0!important;}
 /* The planet controls place the multiplier beside the track; reserve its space here too. */
 body.moon #map#map#map#map#map#map#map .rm-planet-lighting-control .rm-planet-options .rm-planet-lighting-controls{padding:0!important;}
 body.mars #map#map#map#map#map#map#map .rm-planet-lighting-control .rm-planet-options .rm-planet-lighting-controls{padding:0!important;}
@@ -3915,8 +3758,8 @@ body.mars #map#map#map#map#map#map#map .rm-planet-lighting-control .rm-planet-op
 #map#map#map .rm-earth-basemap-more-tray::-webkit-scrollbar{height:8px!important;}
 #map#map#map .rm-earth-basemap-more-tray::-webkit-scrollbar-track{background:#e8e8e8!important;}
 #map#map#map .rm-earth-basemap-more-tray::-webkit-scrollbar-thumb{background:#777!important;border-radius:4px!important;}
-body.earth #map#map#map#map#map#map .rm-earth-basemap-strip.is-more-open>.rm-earth-basemap-more-tray{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:stretch!important;grid-template-columns:none!important;grid-auto-flow:column!important;grid-auto-columns:58px!important;gap:0!important;height:58px!important;overflow-x:auto!important;overflow-y:hidden!important;overscroll-behavior-x:contain!important;}
-body.earth #map#map#map#map#map#map .rm-earth-basemap-more-tray>.rm-earth-basemap-thumb{display:block!important;flex:0 0 58px!important;width:58px!important;min-width:58px!important;max-width:58px!important;height:58px!important;aspect-ratio:auto!important;}
+body.earth #map#map#map#map#map#map .rm-earth-basemap-strip.is-more-open>.rm-earth-basemap-more-tray{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:stretch!important;grid-template-columns:none!important;grid-auto-flow:column!important;grid-auto-columns:58px!important;overflow-x:auto!important;overscroll-behavior-x:contain!important;}
+body.earth #map#map#map#map#map#map .rm-earth-basemap-more-tray>.rm-earth-basemap-thumb{flex:0 0 58px!important;}
 
 
 /* Earth: show each lower-left layer switch as its own pill, without a shared card. */
@@ -3926,12 +3769,12 @@ body.earth #map#map#map#map#map#map .rm-planet-lighting-control>.mm-control-laye
 }
 body.earth #map#map#map#map#map#map .rm-planet-lighting-control .rm-earth-layer-choices{gap:5px!important;margin-bottom:4px!important;}
 body.earth #map#map#map#map#map#map .rm-earth-layer-choices :is(.rm-countries-base-row,.rm-countries-eez-row,.rm-countries-capitals-row,.rm-countries-flags-row,.rm-countries-coats-row){
- width:max-content!important;min-width:154px!important;max-width:210px!important;height:30px!important;min-height:30px!important;
+ height:30px!important;min-height:30px!important;
  padding:4px 11px!important;border-radius:999px!important;background:rgba(33,42,40,.88)!important;
- color:#111!important;box-shadow:0 1px 4px rgba(0,0,0,.35)!important;font-weight:500!important;
+ box-shadow:0 1px 4px rgba(0,0,0,.35)!important;font-weight:500!important;
 }
 body.earth #map#map#map#map#map#map .rm-earth-layer-choices :is(.rm-countries-base-row,.rm-countries-eez-row,.rm-countries-capitals-row,.rm-countries-flags-row,.rm-countries-coats-row):hover{background:rgba(22,31,29,.96)!important;}
-body.earth #map#map#map#map#map#map .rm-earth-layer-choices :is(.rm-countries-base-row,.rm-countries-eez-row,.rm-countries-capitals-row,.rm-countries-flags-row,.rm-countries-coats-row):has(input[type="checkbox"]:checked){background:#a8e69a!important;color:#10220d!important;font-weight:600!important;}
+body.earth #map#map#map#map#map#map .rm-earth-layer-choices :is(.rm-countries-base-row,.rm-countries-eez-row,.rm-countries-capitals-row,.rm-countries-flags-row,.rm-countries-coats-row):has(input[type="checkbox"]:checked){font-weight:600!important;}
 
 /* Refine Earth layer pills: size each to its label and keep unchecked items legible. */
 #map#map#map#map#map#map body.earth .rm-planet-lighting-control .rm-earth-layer-choices{
@@ -4124,12 +3967,12 @@ body.earth #map#map#map#map#map#map .rm-earth-basemaps-control .rm-earth-basemap
 }
 body.earth #map#map#map#map#map#map .rm-earth-basemap-strip .rm-earth-basemap-thumb,
 body.earth #map#map#map#map#map#map .rm-earth-basemap-more-tray>.rm-earth-basemap-thumb{
- position:relative!important;display:block!important;box-sizing:border-box!important;
+ position:relative!important;display:block!important;
  flex:0 0 64px!important;width:64px!important;min-width:64px!important;max-width:64px!important;
  height:84px!important;min-height:84px!important;max-height:84px!important;aspect-ratio:auto!important;
- padding:0!important;border:1px solid #dadce0!important;border-radius:8px!important;overflow:hidden!important;
- background-color:#111!important;background-position:center 1px!important;background-size:58px 58px!important;background-repeat:no-repeat!important;
- box-shadow:0 1px 3px rgba(60,64,67,.28)!important;transition:transform .12s ease,box-shadow .12s ease,border-color .12s ease!important;
+ padding:0!important;border:1px solid #dadce0!important;overflow:hidden!important;
+ background-position:center 1px!important;background-size:58px 58px!important;background-repeat:no-repeat!important;
+ transition:transform .12s ease,box-shadow .12s ease,border-color .12s ease!important;
 }
 body.earth #map#map#map#map#map#map .rm-earth-basemap-strip .rm-earth-basemap-thumb:hover,
 body.earth #map#map#map#map#map#map .rm-earth-basemap-more-tray>.rm-earth-basemap-thumb:hover{
@@ -4149,10 +3992,6 @@ body.earth #map#map#map#map#map#map .rm-earth-basemap-more-tray>.rm-earth-basema
  border-radius:6px 6px 0 0!important;background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(0,0,0,.02) 65%,rgba(0,0,0,.12))!important;
  pointer-events:none!important;
 }
-body.earth #map#map#map#map#map#map .rm-earth-basemap-strip .rm-earth-basemap-thumb-blank::before,
-body.earth #map#map#map#map#map#map .rm-earth-basemap-more-tray>.rm-earth-basemap-thumb-blank::before{
- background:none!important;
-}
 body.earth #map#map#map#map#map#map .rm-earth-basemap-strip .rm-earth-basemap-thumb-label,
 body.earth #map#map#map#map#map#map .rm-earth-basemap-more-tray>.rm-earth-basemap-thumb-label{
  position:absolute!important;left:1px!important;right:1px!important;top:auto!important;bottom:1px!important;z-index:2!important;
@@ -4164,7 +4003,7 @@ body.earth #map#map#map#map#map#map .rm-earth-basemap-more-tray>.rm-earth-basema
 }
 body.earth #map#map#map#map#map#map .rm-earth-basemap-strip .rm-earth-basemap-thumb.is-active .rm-earth-basemap-thumb-label,
 body.earth #map#map#map#map#map#map .rm-earth-basemap-more-tray>.rm-earth-basemap-thumb.is-active .rm-earth-basemap-thumb-label{
- border-top-color:#b8e6b8!important;background:palegreen!important;color:#111!important;
+ border-top-color:#b8e6b8!important;background:palegreen!important;
 }
 body.earth #map#map#map#map#map#map .rm-earth-basemap-strip .rm-earth-basemap-thumb::after,
 body.earth #map#map#map#map#map#map .rm-earth-basemap-more-tray>.rm-earth-basemap-thumb::after{
@@ -4172,11 +4011,6 @@ body.earth #map#map#map#map#map#map .rm-earth-basemap-more-tray>.rm-earth-basema
 }
 
 /* Match the blank preview to Earth's dark-blue ocean background. */
-body.earth #map#map#map#map#map#map .rm-earth-basemap-strip .rm-earth-basemap-thumb-blank,
-body.earth #map#map#map#map#map#map .rm-earth-basemap-more-tray>.rm-earth-basemap-thumb-blank{
- background-image:none!important;
- background-color:#071a2b!important;
-}
 body.earth #map#map#map#map#map#map .rm-earth-basemap-strip .rm-earth-basemap-thumb-blank.is-active,
 body.earth #map#map#map#map#map#map .rm-earth-basemap-more-tray>.rm-earth-basemap-thumb-blank.is-active{
  background-color:#071a2b!important;
@@ -4193,11 +4027,6 @@ body.earth #map .rm-earth-basemap-thumb-blank::before{background:none!important;
 /* Do not fade the entire globe picker; disabled alternatives are faded individually above. */
 body.earth #map .rm-earth-basemaps-control.rm-globe-base-locked{opacity:1!important;filter:none!important;}
 /* The later grid styling deliberately clears backgrounds; restore the Blank swatch at matching specificity. */
-body.earth #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-earth-basemap-strip .rm-earth-basemap-thumb-blank,
-body.earth #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-earth-basemap-more-tray>.rm-earth-basemap-thumb-blank,
-body.earth #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-earth-basemaps-grid>.rm-earth-basemap-thumb-blank{
- background-color:#071a2b!important;background-image:none!important;opacity:1!important;filter:none!important;
-}
 body.earth #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-earth-basemaps-grid>.rm-earth-basemap-thumb-blank::before{background:none!important;opacity:1!important;}
 body.earth #map#map#map#map#map#map .rm-earth-basemaps-control .rm-earth-basemap-more-tray{
  height:84px!important;min-height:84px!important;grid-template-rows:84px!important;grid-auto-rows:84px!important;grid-auto-columns:64px!important;gap:4px!important;
@@ -4346,7 +4175,7 @@ body.earth #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#
 body.earth #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-earth-basemap-more-tray>.rm-earth-basemap-thumb,
 body.earth #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-earth-basemaps-grid>.rm-earth-basemap-thumb{
  border:0!important;border-radius:0!important;background-color:transparent!important;box-shadow:none!important;
- background-position:center top!important;transition:filter .14s ease!important;
+ transition:filter .14s ease!important;
 }
 
 body.earth #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-earth-basemap-strip .rm-earth-basemap-thumb:hover,
@@ -4368,19 +4197,19 @@ body.earth #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#
 body.earth #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-earth-basemap-strip .rm-earth-basemap-thumb-label,
 body.earth #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-earth-basemap-more-tray>.rm-earth-basemap-thumb .rm-earth-basemap-thumb-label,
 body.earth #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-earth-basemaps-grid>.rm-earth-basemap-thumb .rm-earth-basemap-thumb-label{
- left:0!important;right:0!important;bottom:0!important;height:20px!important;padding:1px 3px!important;
- border:0!important;border-radius:0!important;background:rgba(5,19,31,.84)!important;color:#111!important;
- font:600 9px/10px Arial,Helvetica,sans-serif!important;text-shadow:0 1px 2px rgba(0,0,0,.75)!important;
+ 
+ border:0!important;background:rgba(5,19,31,.84)!important;
+ 
  backdrop-filter:blur(3px)!important;box-shadow:none!important;
 }
 
 body.earth #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-earth-basemap-strip .rm-earth-basemap-thumb.is-active .rm-earth-basemap-thumb-label,
 body.earth #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-earth-basemap-more-tray>.rm-earth-basemap-thumb.is-active .rm-earth-basemap-thumb-label,
-body.earth #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-earth-basemaps-grid>.rm-earth-basemap-thumb.is-active .rm-earth-basemap-thumb-label{background:rgba(5,37,22,.9)!important;color:#f0fff3!important;border:0!important;}
+body.earth #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-earth-basemaps-grid>.rm-earth-basemap-thumb.is-active .rm-earth-basemap-thumb-label{background:rgba(5,37,22,.9)!important;border:0!important;}
 
 body.earth #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-earth-basemap-strip .rm-earth-basemap-thumb.is-active::after,
 body.earth #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-earth-basemap-more-tray>.rm-earth-basemap-thumb.is-active::after,
-body.earth #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-earth-basemaps-grid>.rm-earth-basemap-thumb.is-active::after{content:''!important;display:block!important;position:absolute!important;z-index:4!important;left:0!important;right:0!important;bottom:0!important;height:3px!important;background:#62df7e!important;border:0!important;border-radius:0!important;box-shadow:none!important;pointer-events:none!important;}
+body.earth #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-earth-basemaps-grid>.rm-earth-basemap-thumb.is-active::after{position:absolute!important;z-index:4!important;left:0!important;right:0!important;bottom:0!important;height:3px!important;background:#62df7e!important;border:0!important;border-radius:0!important;box-shadow:none!important;pointer-events:none!important;}
 
 @media(max-width:499px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
 body.earth #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-earth-basemap-strip .rm-earth-basemap-thumb::before,
@@ -4405,7 +4234,7 @@ body.earth #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#
 body.earth #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-earth-basemap-strip .rm-earth-basemap-thumb.is-active .rm-earth-basemap-thumb-label,
 body.earth #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-earth-basemap-more-tray>.rm-earth-basemap-thumb.is-active .rm-earth-basemap-thumb-label,
 body.earth #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-earth-basemaps-grid>.rm-earth-basemap-thumb.is-active .rm-earth-basemap-thumb-label{
- border-color:#a7cbaa!important;background:#dff4e2!important;color:#174826!important;-webkit-text-fill-color:#174826!important;
+ background:#dff4e2!important;
 }
 @media(max-width:499px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
  body.earth #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-earth-basemap-strip .rm-earth-basemap-thumb-label,
@@ -4587,17 +4416,17 @@ body.rm-ui-right #map .rm-lighting-icon-group .rm-lighting-icon-item .rm-lightin
   overflow:visible!important;transform:none!important;z-index:2!important;
 }
 #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel>.rm-search-control .rm-search-mobile-toggle{
-  position:relative!important;display:flex!important;align-items:center!important;justify-content:flex-end!important;flex:0 0 35px!important;
+  position:relative!important;align-items:center!important;justify-content:flex-end!important;flex:0 0 35px!important;
   width:100%!important;min-width:100%!important;max-width:100%!important;height:35px!important;margin:0!important;padding:0 8px!important;
   border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;z-index:1!important;
 }
 #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel>.rm-search-control .rm-search-form{
-  position:relative!important;inset:auto!important;display:none!important;grid-template-columns:minmax(0,1fr) 34px!important;column-gap:0!important;
-  width:100%!important;min-width:100%!important;max-width:100%!important;height:36px!important;margin:4px 0 0!important;transform:none!important;
+  position:relative!important;inset:auto!important;
+  min-width:100%!important;max-width:100%!important;transform:none!important;
 }
 #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel>.rm-search-control.is-mobile-open .rm-search-form{display:grid!important;}
 #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel>.rm-search-control .rm-search-submit{
-  width:34px!important;min-width:34px!important;max-width:34px!important;height:34px!important;min-height:34px!important;
+  min-height:34px!important;
 }
 #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel>.rm-search-control .rm-search-panel{
   position:static!important;inset:auto!important;width:100%!important;min-width:100%!important;max-width:100%!important;margin:4px 0 0!important;
@@ -4745,7 +4574,7 @@ body.rm-ui-right #map .rm-lighting-icon-group .rm-lighting-icon-item .rm-lightin
 /* Wide country and EEZ cards keep facts and description together, then show the photo below. */
 @media (min-width:791px){
  #map#map#map :is(.mm-popup,.rm-countries-globe-popup) .pop-wrap:is([data-rm-type="country"],[data-rm-type="eez"]) .rm-pop-main:has(>.rm-pop-col-media){
-  display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;gap:10px!important;width:100%!important;
+  display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;width:100%!important;
  }
  #map#map#map :is(.mm-popup,.rm-countries-globe-popup) .pop-wrap:is([data-rm-type="country"],[data-rm-type="eez"]) .rm-pop-main>.rm-pop-col-text{order:1!important;width:100%!important;min-width:0!important;}
  #map#map#map :is(.mm-popup,.rm-countries-globe-popup) .pop-wrap:is([data-rm-type="country"],[data-rm-type="eez"]) .rm-pop-main>.rm-pop-col-media{order:2!important;align-self:stretch!important;width:100%!important;height:auto!important;max-width:none!important;min-width:0!important;flex:0 0 auto!important;display:block!important;margin:0!important;padding:0!important;overflow:hidden!important;border-radius:6px!important;}
@@ -4900,19 +4729,16 @@ img.mm-marker-icon.rm-earth-point-icon.rm-selected[src*="markers/gold.svg"]{
    Keep extracted controls hidden until ui.js has moved them into the menu. */
 @media (min-width:1200px){
   #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .mm-top.mm-left:not(.rm-tools-ready) :is(.rm-search-control,.rm-share-control,.mm-control-locate,.rm-ui-bar-control,.easy-button-container:has(.rm-topcoords),.easy-button-container:has(.rm-topmeasure)){visibility:hidden!important;opacity:0!important;pointer-events:none!important;}
-  #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .mm-top.mm-left>.rm-tools-control{position:fixed!important;top:10px!important;left:auto!important;right:10px!important;z-index:1250!important;width:36px!important;height:36px!important;}
   #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-toggle[aria-expanded='true']{height:36px!important;border-radius:6px!important;}
-  #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel{display:flex!important;top:0!important;left:auto!important;right:42px!important;width:220px!important;min-width:220px!important;max-width:min(220px,calc(100vw - 120px))!important;max-height:calc(100dvh - 60px)!important;padding-top:82px!important;box-sizing:border-box!important;flex-direction:column!important;align-items:stretch!important;gap:0!important;overflow-x:hidden!important;overflow-y:auto!important;}
-  #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel>.mm-control{position:relative!important;inset:auto!important;display:flex!important;flex:0 0 36px!important;width:220px!important;min-width:220px!important;max-width:220px!important;height:36px!important;min-height:36px!important;max-height:36px!important;margin:0!important;overflow:visible!important;}
-  #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel>.rm-search-control{position:absolute!important;inset:auto 0 auto auto!important;top:0!important;right:0!important;z-index:3!important;flex:0 0 36px!important;width:220px!important;min-width:220px!important;max-width:220px!important;height:36px!important;}
-  #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel>.rm-ui-bar-control{position:absolute!important;top:42px!important;right:-42px!important;display:flex!important;flex:0 0 170px!important;width:170px!important;min-width:170px!important;max-width:170px!important;height:36px!important;}
+  #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel{max-width:min(220px,calc(100vw - 120px))!important;padding-top:82px!important;box-sizing:border-box!important;overflow-x:hidden!important;overflow-y:auto!important;}
+  #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel>.rm-search-control{position:absolute!important;inset:auto 0 auto auto!important;top:0!important;right:0!important;z-index:3!important;flex:0 0 36px!important;}
+  #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel>.rm-ui-bar-control{flex:0 0 170px!important;}
   #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel>.rm-ui-bar-control::after{content:'Hide UI'!important;display:block!important;position:absolute!important;left:12px!important;top:0!important;height:35px!important;line-height:35px!important;font:400 13px/35px Arial,sans-serif!important;color:#111!important;pointer-events:none!important;z-index:2!important;white-space:nowrap!important;}
 }
 /* Wide tools: a search field and icon-only actions left of the ellipsis.
    Place the standalone Hide UI icon directly beneath the ellipsis. */
 @media (min-width:1200px){
-  #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .mm-top.mm-left>.rm-tools-control{position:fixed!important;top:10px!important;left:auto!important;right:10px!important;width:36px!important;height:36px!important;z-index:1250!important;}
-  #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel{position:absolute!important;top:0!important;left:auto!important;right:42px!important;display:flex!important;flex-direction:row!important;align-items:center!important;gap:4px!important;width:max-content!important;min-width:0!important;max-width:calc(100vw - 120px)!important;height:36px!important;max-height:none!important;margin:0!important;padding:0!important;overflow:visible!important;}
+  #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel{max-width:calc(100vw - 120px)!important;max-height:none!important;}
   #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel>.mm-control{position:relative!important;inset:auto!important;display:flex!important;flex:0 0 36px!important;width:36px!important;min-width:36px!important;max-width:36px!important;height:36px!important;min-height:36px!important;max-height:36px!important;margin:0!important;overflow:visible!important;}
   #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel>.rm-search-control{flex:0 0 220px!important;width:220px!important;min-width:220px!important;max-width:220px!important;height:36px!important;}
   #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel>.rm-search-control .rm-search-form{display:grid!important;grid-template-columns:minmax(0,1fr) 34px!important;gap:0!important;width:100%!important;height:36px!important;margin:0!important;}
@@ -4928,18 +4754,14 @@ img.mm-marker-icon.rm-earth-point-icon.rm-selected[src*="markers/gold.svg"]{
   #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel>.easy-button-container:has(.rm-topcoords) .easy-button-button,
   #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel>.easy-button-container:has(.rm-topmeasure) .easy-button-button,
   #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel>.rm-ui-bar-control .easy-button-button{flex:0 0 34px!important;width:34px!important;min-width:34px!important;max-width:34px!important;height:34px!important;}
-  #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel>.rm-ui-bar-control{position:absolute!important;top:42px!important;right:-42px!important;display:flex!important;flex:0 0 36px!important;width:36px!important;min-width:36px!important;max-width:36px!important;height:36px!important;}
+  #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel>.rm-ui-bar-control{top:42px!important;right:-42px!important;}
 }@media (min-width:1200px){
   #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel>.mm-control.mm-bar,
   #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel>.mm-control>.mm-bar{display:flex!important;flex:0 0 36px!important;width:36px!important;min-width:36px!important;max-width:36px!important;height:36px!important;min-height:36px!important;max-height:36px!important;}
   #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel>.mm-control:not(.rm-search-control) :is(a,button,.button-state){flex:0 0 34px!important;width:34px!important;min-width:34px!important;max-width:34px!important;height:34px!important;min-height:34px!important;max-height:34px!important;}
 }@media (min-width:1200px){
-  #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel>.rm-tools-earth-lighting{display:none!important;}
-  #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel>.mm-language-switch{display:flex!important;flex:0 0 46px!important;width:46px!important;min-width:46px!important;max-width:46px!important;height:36px!important;justify-content:center!important;gap:2px!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;}
-  #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel>.mm-language-switch>span{display:none!important;}
-  #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel>.mm-language-switch>a{display:flex!important;flex:0 0 22px!important;width:22px!important;min-width:22px!important;max-width:22px!important;height:34px!important;align-items:center!important;justify-content:center!important;margin:0!important;padding:0!important;}
-  #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel>.mm-language-switch>a>span{display:none!important;}
-  #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel>.mm-language-switch>a>svg{flex:0 0 18px!important;width:18px!important;height:12px!important;}
+  #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel>.mm-language-switch{flex:0 0 46px!important;}
+  #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel>.mm-language-switch>a{flex:0 0 22px!important;}
 }
 /* Wide screens keep the main actions as separate buttons; the ellipsis opens secondary controls. */
 @media (min-width:1200px){
@@ -4948,8 +4770,7 @@ img.mm-marker-icon.rm-earth-point-icon.rm-selected[src*="markers/gold.svg"]{
   #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-quickbar>.mm-control{position:relative!important;inset:auto!important;display:flex!important;flex:0 0 36px!important;width:36px!important;min-width:36px!important;max-width:36px!important;height:34px!important;min-height:34px!important;max-height:34px!important;margin:0!important;padding:0!important;border:0!important;border-radius:6px!important;background:transparent!important;box-shadow:none!important;overflow:visible!important;}
   #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-quickbar>.mm-control.mm-bar,
   #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-quickbar>.mm-control>.mm-bar{display:flex!important;flex:0 0 36px!important;width:36px!important;min-width:36px!important;max-width:36px!important;height:36px!important;min-height:36px!important;max-height:36px!important;border:1px solid rgba(0,0,0,.3)!important;border-radius:6px!important;background:#f4f1e8!important;box-shadow:0 1px 5px rgba(0,0,0,.5)!important;overflow:hidden!important;}
-  #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-quickbar>.rm-search-control{flex:0 0 176px!important;width:176px!important;min-width:176px!important;max-width:176px!important;height:36px!important;border:1px solid rgba(0,0,0,.3)!important;border-radius:6px!important;background:#f4f1e8!important;box-shadow:0 2px 4px rgba(0,0,0,.32)!important;overflow:hidden!important;}
-  #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-quickbar>.rm-search-control .rm-search-form{display:grid!important;grid-template-columns:minmax(0,1fr) 34px!important;gap:0!important;width:100%!important;height:34px!important;margin:0!important;}
+  #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-quickbar>.rm-search-control{flex:0 0 176px!important;width:176px!important;min-width:176px!important;max-width:176px!important;height:36px!important;border:1px solid rgba(0,0,0,.3)!important;border-radius:6px!important;background:#f4f1e8!important;box-shadow:0 2px 4px rgba(0,0,0,.32)!important;}
   #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-quickbar>.rm-search-control .rm-search-input{display:block!important;min-width:0!important;width:100%!important;height:34px!important;box-sizing:border-box!important;}
   #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-quickbar>.rm-search-control .rm-search-submit{display:grid!important;flex:0 0 34px!important;width:34px!important;min-width:34px!important;max-width:34px!important;height:34px!important;border-left:1px solid rgba(0,0,0,.2)!important;border-radius:0!important;}
   #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-quickbar>.rm-search-control .rm-search-mobile-toggle{display:none!important;}
@@ -4958,7 +4779,7 @@ img.mm-marker-icon.rm-earth-point-icon.rm-selected[src*="markers/gold.svg"]{
   #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-quickbar>.rm-share-control .button-state:before{left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;width:18px!important;height:18px!important;}
   #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .mm-top.mm-left>.rm-tools-control{position:fixed!important;top:10px!important;right:10px!important;left:auto!important;z-index:1250!important;width:36px!important;height:36px!important;}
   #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel{position:absolute!important;top:42px!important;right:0!important;left:auto!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:0!important;width:170px!important;min-width:170px!important;max-width:min(170px,calc(100vw - 24px))!important;height:auto!important;max-height:calc(100dvh - 60px)!important;margin:0!important;padding:4px!important;overflow:visible!important;border:1px solid rgba(0,0,0,.3)!important;border-radius:6px!important;background:#f4f1e8!important;box-shadow:0 2px 8px rgba(0,0,0,.35)!important;}
-  #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel>.rm-ui-bar-control{position:relative!important;inset:auto!important;display:flex!important;flex:0 0 36px!important;width:160px!important;min-width:160px!important;max-width:160px!important;height:36px!important;margin:0!important;border:0!important;border-radius:4px!important;background:#f4f1e8!important;box-shadow:none!important;}
+  #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel>.rm-ui-bar-control{inset:auto!important;display:flex!important;flex:0 0 36px!important;width:160px!important;min-width:160px!important;max-width:160px!important;height:36px!important;margin:0!important;border:0!important;border-radius:4px!important;background:#f4f1e8!important;box-shadow:none!important;}
   #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel>.rm-ui-bar-control .easy-button-button.rm-ui-toggle{display:flex!important;flex:0 0 160px!important;width:160px!important;min-width:160px!important;max-width:160px!important;height:36px!important;justify-content:flex-start!important;background:#f4f1e8!important;}
   #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel>.rm-ui-bar-control .easy-button-button.rm-ui-toggle .button-state{justify-content:flex-start!important;width:160px!important;height:34px!important;padding-left:40px!important;background-position:11px center!important;}
   #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel>.rm-ui-bar-control:after{content:'Hide UI'!important;display:block!important;position:absolute!important;left:40px!important;top:0!important;height:36px!important;line-height:36px!important;color:#111!important;font:400 13px/36px Arial,sans-serif!important;pointer-events:none!important;white-space:nowrap!important;}
@@ -4972,8 +4793,6 @@ img.mm-marker-icon.rm-earth-point-icon.rm-selected[src*="markers/gold.svg"]{
   #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel[hidden]{display:none!important;}
   #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-quickbar>.rm-search-control{position:relative!important;inset:auto!important;top:auto!important;right:auto!important;bottom:auto!important;left:auto!important;transform:none!important;}
   #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-quickbar>.rm-search-control .rm-search-form{position:relative!important;inset:auto!important;top:auto!important;right:auto!important;bottom:auto!important;left:auto!important;display:grid!important;grid-template-columns:minmax(0,1fr) 34px!important;gap:0!important;width:100%!important;min-width:100%!important;max-width:100%!important;height:34px!important;margin:0!important;transform:none!important;}
-  #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-quickbar>.rm-search-control .rm-search-panel{position:absolute!important;top:40px!important;right:auto!important;bottom:auto!important;left:0!important;}
-  #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-quickbar>.rm-search-control .rm-search-panel[hidden]{display:none!important;}
 }@media (min-width:1200px){
   #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-quickbar>.rm-search-control{order:0!important;}
   #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-quickbar>.rm-share-control{order:1!important;}
@@ -4986,7 +4805,7 @@ img.mm-marker-icon.rm-earth-point-icon.rm-selected[src*="markers/gold.svg"]{
 /* Fix the wide menu icon, English flag and search suggestions. */
 @media (min-width:1200px){
   #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel>.rm-ui-bar-control .easy-button-button.rm-ui-toggle .button-state{position:relative!important;background-image:none!important;}
-  #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel>.rm-ui-bar-control .easy-button-button.rm-ui-toggle .button-state:before{content:''!important;display:block!important;position:absolute!important;left:11px!important;right:auto!important;top:50%!important;bottom:auto!important;width:18px!important;height:18px!important;transform:translateY(-50%)!important;background:#202020!important;-webkit-mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M2%2012s3.7-7%2010-7%2010%207%2010%207-3.7%207-10%207-10-7-10-7z%22%2F%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%223%22%2F%3E%3Cpath%20d%3D%22M3%203l18%2018%22%2F%3E%3C%2Fsvg%3E")!important;mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M2%2012s3.7-7%2010-7%2010%207%2010%207-3.7%207-10%207-10-7-10-7z%22%2F%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%223%22%2F%3E%3Cpath%20d%3D%22M3%203l18%2018%22%2F%3E%3C%2Fsvg%3E")!important;-webkit-mask-position:center!important;mask-position:center!important;-webkit-mask-repeat:no-repeat!important;mask-repeat:no-repeat!important;-webkit-mask-size:18px 18px!important;mask-size:18px 18px!important;}
+  #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel>.rm-ui-bar-control .easy-button-button.rm-ui-toggle .button-state:before{position:absolute!important;left:11px!important;right:auto!important;top:50%!important;bottom:auto!important;width:18px!important;height:18px!important;transform:translateY(-50%)!important;background:#202020!important;-webkit-mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M2%2012s3.7-7%2010-7%2010%207%2010%207-3.7%207-10%207-10-7-10-7z%22%2F%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%223%22%2F%3E%3Cpath%20d%3D%22M3%203l18%2018%22%2F%3E%3C%2Fsvg%3E")!important;mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M2%2012s3.7-7%2010-7%2010%207%2010%207-3.7%207-10%207-10-7-10-7z%22%2F%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%223%22%2F%3E%3Cpath%20d%3D%22M3%203l18%2018%22%2F%3E%3C%2Fsvg%3E")!important;-webkit-mask-position:center!important;mask-position:center!important;-webkit-mask-repeat:no-repeat!important;mask-repeat:no-repeat!important;-webkit-mask-size:18px 18px!important;mask-size:18px 18px!important;}
   #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-quickbar>.rm-search-control{overflow:visible!important;}
   #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-quickbar>.rm-search-control .rm-search-panel{position:absolute!important;top:40px!important;right:auto!important;bottom:auto!important;left:0!important;z-index:1400!important;width:300px!important;max-width:min(300px,calc(100vw - 20px))!important;margin:0!important;overflow:hidden!important;border:1px solid rgba(0,0,0,.24)!important;border-radius:8px!important;background:rgba(255,255,255,.99)!important;box-shadow:0 6px 18px rgba(0,0,0,.26)!important;}
   #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-quickbar>.rm-search-control .rm-search-panel[hidden]{display:none!important;}
@@ -5001,16 +4820,16 @@ img.mm-marker-icon.rm-earth-point-icon.rm-selected[src*="markers/gold.svg"]{
 
 /* Fill the 36px quickbar height with the full search control. */
 @media (min-width:1200px){
-  #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-quickbar>.rm-search-control .rm-search-form{height:36px!important;min-height:36px!important;margin:0!important;align-self:stretch!important;box-sizing:border-box!important;}
+  #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-quickbar>.rm-search-control .rm-search-form{margin:0!important;align-self:stretch!important;}
   #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-quickbar>.rm-search-control .rm-search-input{height:34px!important;min-height:34px!important;max-height:34px!important;align-self:stretch!important;box-sizing:border-box!important;}
-  #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-quickbar>.rm-search-control .rm-search-submit{height:36px!important;min-height:36px!important;align-self:stretch!important;box-sizing:border-box!important;}
+  #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-quickbar>.rm-search-control .rm-search-submit{box-sizing:border-box!important;}
 }
 
 /* Match Search's action button and icon sizing to the other quickbar controls. */
 @media (min-width:1200px){
   #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-quickbar>.rm-search-control{box-shadow:0 2px 4px rgba(0,0,0,.32)!important;}
   #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-quickbar>.rm-search-control .rm-search-form{grid-template-columns:minmax(0,1fr) 36px!important;}
-  #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-quickbar>.rm-search-control .rm-search-submit{flex:0 0 36px!important;width:36px!important;min-width:36px!important;max-width:36px!important;height:36px!important;min-height:36px!important;margin:0!important;padding:0!important;display:grid!important;place-items:center!important;box-shadow:none!important;border-radius:0 5px 5px 0!important;}
+  #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-quickbar>.rm-search-control .rm-search-submit{flex:0 0 36px!important;margin:0!important;padding:0!important;display:grid!important;place-items:center!important;box-shadow:none!important;}
   #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-quickbar>.rm-search-control .rm-search-input{margin:0!important;box-shadow:none!important;}
   #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-quickbar>.mm-control:not(.rm-search-control) .mm-bar{display:flex!important;align-items:center!important;justify-content:center!important;}
   #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-quickbar>.mm-control:not(.rm-search-control) :is(a,button,.button-state){display:flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;padding:0!important;line-height:1!important;}
@@ -5214,12 +5033,11 @@ img.mm-marker-icon.rm-earth-point-icon.rm-selected[src*="markers/gold.svg"]{
 /* Dock Earth lighting icons above Countries inside the narrow More Maps menu. */
 @media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
  body.earth #map .rm-planet-lighting-control>.mm-control-layers-list>.rm-lighting-icon-group.rm-lighting-icon-menu-row{
-  position:relative!important;z-index:auto!important;inset:auto!important;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:4px!important;
+  position:relative!important;z-index:auto!important;inset:auto!important;display:flex!important;flex-direction:row!important;justify-content:center!important;
   width:100%!important;min-width:0!important;max-width:100%!important;height:36px!important;margin:0 0 5px!important;padding:0 4px 4px!important;box-sizing:border-box!important;overflow:visible!important;
   border:0!important;border-bottom:1px solid rgba(54,65,51,.18)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;
  }
  body.earth #map .rm-planet-lighting-control>.mm-control-layers-list>.rm-lighting-icon-group.rm-lighting-icon-menu-row>.rm-lighting-icon-item{flex:0 0 28px!important;width:28px!important;height:30px!important;}
- body.earth #map .rm-planet-lighting-control>.mm-control-layers-list>.rm-lighting-icon-group.rm-lighting-icon-menu-row>.rm-lighting-icon-item:has(.rm-lighting-icon-night){flex-basis:62px!important;width:62px!important;}
  body.earth #map .rm-planet-lighting-control>.mm-control-layers-list>.rm-lighting-icon-group.rm-lighting-icon-menu-row .rm-lighting-icon-item:not(:last-child)>.rm-lighting-icon-button::after{top:5px!important;right:auto!important;bottom:5px!important;left:auto!important;width:1px!important;height:auto!important;}
  body.earth #map:has(.rm-maps-control.mm-control-layers-expanded) .rm-planet-lighting-control>.mm-control-layers-list>.rm-lighting-icon-group .rm-lighting-day-time{display:none!important;}
 }
@@ -5408,9 +5226,9 @@ body:is(.earth,.countries,.eez,.flags,.coats) #map#map#map#map#map#map#map#map :
 @media(min-width:791px) and (min-height:521px), (min-width:1101px){
  #map#map#map#map#map#map#map#map#map#map .rm-popup-docked .pop-wrap .rm-pop{box-sizing:border-box!important;padding:52px 20px 24px!important;}
  #map#map#map#map#map#map#map#map#map#map .rm-popup-docked .pop-wrap .rm-pop-head{margin:0 0 16px!important;padding-bottom:0!important;}
- #map#map#map#map#map#map#map#map#map#map .rm-popup-docked .pop-wrap .rm-pop-head .pop-title{font-family:Arial,Helvetica,sans-serif!important;font-size:21px!important;line-height:1.25!important;font-weight:400!important;letter-spacing:-.3px!important;color:#202b34!important;margin:0!important;}
+ #map#map#map#map#map#map#map#map#map#map .rm-popup-docked .pop-wrap .rm-pop-head .pop-title{font-family:Arial,Helvetica,sans-serif!important;margin:0!important;}
  #map#map#map#map#map#map#map#map#map#map .rm-popup-docked .pop-wrap .rm-pop-unified{gap:20px!important;}
- #map#map#map#map#map#map#map#map#map#map .rm-popup-docked .pop-wrap .rm-pop-unified>.rm-pop-col-text{gap:8px!important;justify-content:flex-start!important;margin:0!important;padding:0!important;font-size:14px!important;line-height:1.5!important;color:#333!important;}
+ #map#map#map#map#map#map#map#map#map#map .rm-popup-docked .pop-wrap .rm-pop-unified>.rm-pop-col-text{justify-content:flex-start!important;font-size:14px!important;line-height:1.5!important;color:#333!important;}
  #map#map#map#map#map#map#map#map#map#map .rm-popup-docked .pop-wrap .rm-pop-unified>.rm-pop-col-text :is(p,.pop-row,.pop-link,.pop-links){margin:0!important;padding:0!important;min-height:0!important;font-size:inherit!important;line-height:inherit!important;}
  #map#map#map#map#map#map#map#map#map#map .rm-popup-docked .pop-wrap .rm-pop-unified>.rm-pop-col-text .pop-links{gap:8px!important;}
  #map#map#map#map#map#map#map#map#map#map .rm-popup-docked .pop-wrap .rm-pop-unified>.rm-pop-col-text .official{margin:12px 0 4px!important;font-size:11px!important;line-height:1.4!important;}
