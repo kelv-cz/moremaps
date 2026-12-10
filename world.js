@@ -1771,10 +1771,10 @@ function rmInit_countries_globe() {
       } catch (_eCountryBorders) {
         try { ctx.restore(); } catch (_eRestore) {}
       }
-    }    function makeGlobeHighlightTexture() {
+    }    function makeGlobeHighlightTexture(maxWidth) {
       var canvas = document.createElement("canvas");
-      canvas.width = 8192;
-      canvas.height = 4096;
+      canvas.width = maxWidth || 8192;
+      canvas.height = canvas.width / 2;
       var ctx = canvas.getContext("2d");
       var texture = new THREE.CanvasTexture(canvas);
       texture.colorSpace = THREE.SRGBColorSpace || texture.colorSpace;
@@ -2069,6 +2069,18 @@ function rmInit_countries_globe() {
         backSphere.renderOrder = 1;
         this._backGlobeMaterial = backSphere.material;
         this._group.add(backSphere);
+        // A selected-only mask on the inner surface. Render it over the faint
+        // far-side polygons, but beneath every near-side country and border.
+        this._rearSelection = null;
+        this._rearSelectionFeature = null;
+        this._rearSelectionSphere = new THREE.Mesh(globeGeometry, new THREE.MeshBasicMaterial({
+          map: null, color: 0xffffff, transparent: true, opacity: 0.40,
+          side: THREE.BackSide, depthWrite: false, depthTest: false, alphaTest: 0.01
+        }));
+        this._rearSelectionSphere.renderOrder = 1.5;
+        this._rearSelectionSphere.raycast = function () {};
+        this._rearSelectionSphere.visible = false;
+        this._group.add(this._rearSelectionSphere);
         var sphere = new THREE.Mesh(
           globeGeometry,
           new THREE.MeshBasicMaterial({
@@ -2286,7 +2298,29 @@ function rmInit_countries_globe() {
         if(!this._hitIndex||this._hitIndexSourceData!==this._sourceData){this._hitIndex=buildHitIndex(this._sourceData);this._hitIndexSourceData=this._sourceData;}
         return this._hitIndex;
       },
+      _syncRearSelection: function () {
+        var mesh = this._rearSelectionSphere, feature = this._selectedFeature;
+        if (!mesh) return;
+        // Only Blank already exposes the reverse side; opaque maps stay opaque.
+        var show = !!(feature && this._globeBackOpacity() > 0 && this._globeFillOpacity() > 0);
+        if (!show) { mesh.visible = false; return; }
+        if (!this._rearSelection) {
+          var maxWidth = Math.min(4096, this._renderer.capabilities.maxTextureSize || 4096);
+          this._rearSelection = makeGlobeHighlightTexture(maxWidth);
+          mesh.material.map = this._rearSelection.texture;
+          mesh.material.needsUpdate = true;
+        }
+        if (this._rearSelectionFeature !== feature) {
+          var ctx = this._rearSelection.ctx;
+          ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+          drawGlobeHighlightFeature(ctx, feature, '#FFF48A', 0, '#FFF48A', true);
+          this._rearSelection.texture.needsUpdate = true;
+          this._rearSelectionFeature = feature;
+        }
+        mesh.visible = true;
+      },
       _syncCountryRaster: function () {
+        this._syncRearSelection();
         var front=this._frontGlobeMaterial,back=this._backGlobeMaterial;
         if(!front||!back)return;
         var style=this._baseKey==="blank"?"blank":"outline",visible=!this._emptyBaseVisible&&this._globeFillOpacity()>0;
@@ -3193,6 +3227,7 @@ function rmInit_countries_globe() {
       },
       _updateHighlight: function () {
         try {
+          this._syncRearSelection();
           if(!this._selectedFeature&&!this._hoverFeature){
             this._highlightSelectedKey=this._highlightHoverKey="";
             if(this._highlightSphere)this._highlightSphere.material.visible=false;
