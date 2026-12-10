@@ -1888,7 +1888,7 @@ function rmInit_countries_globe() {
         map.getContainer().appendChild(this._container);
         RMCore.DomEvent.disableClickPropagation(this._container);
         RMCore.DomEvent.disableScrollPropagation(this._container);
-        this._renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: "low-power" });
+        this._renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, stencil: true, powerPreference: "low-power" });
         try { window.__rmEarthGlobeMaxTextureSize = this._renderer.capabilities.maxTextureSize || 4096; } catch (_eTextureLimit) {}
         this._renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
         this._renderer.setClearColor(0x071a2b, 1);
