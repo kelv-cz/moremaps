@@ -2381,6 +2381,12 @@ function rmInit_countries_globe() {
         this._syncRearSelection();
         var front=this._frontGlobeMaterial,back=this._backGlobeMaterial;
         if(!front||!back)return;
+        if(this._iconMode==='flags'&&window.rmEarthFlagFill?.active()&&window.rmEarthFlagFill?.ready()){
+          front.visible=back.visible=false;
+          if(this._countryLinesSphere)this._countryLinesSphere.visible=false;
+          if(this._highlightSphere)this._highlightSphere.material.visible=false;
+          return;
+        }
         var style=this._baseKey==="blank"?"blank":"outline",visible=!this._emptyBaseVisible&&this._globeFillOpacity()>0;
         var backOpacity=this._globeBackOpacity();
         if(style==="outline"&&this.__rmVectorBordersActive){
