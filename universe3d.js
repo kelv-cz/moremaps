@@ -62,6 +62,8 @@
   };
 
   window.rmSpace3dAddZoom = function (scene, popup, feature) {
+    // Flat scenes have their own zoom-to-object handler; never attach a 3D camera handler.
+    if (!scene || scene._flat || scene._camera?.isOrthographicCamera) return false;
     try {
       var wrap = popup && popup.querySelector('.pop-wrap[data-rm-space]');
       var arrows = wrap && wrap.querySelector('.rm-pop-arrows');
@@ -77,7 +79,7 @@
       button.__rmSpace3dZoomBound = true;
       button.addEventListener('pointerdown', function (event) { event.stopPropagation(); });
       function fit() {
-        if (scene._popup !== popup || !scene._container || !scene._camera) return;
+        if (scene._flat || scene._camera?.isOrthographicCamera || scene._popup !== popup || !scene._container || !scene._camera) return;
         var key = String(wrap.getAttribute('data-rm-space') || '').toLowerCase();
         if (key === 'earth') return;
         var cr = scene._container.getBoundingClientRect(), pr = popup.getBoundingClientRect();
@@ -1332,7 +1334,7 @@
         try {
           window.rmUniversePopupLayout && window.rmUniversePopupLayout(this, pop);
         } catch (e) {}
-        try { window.rmSpace3dAddZoom && window.rmSpace3dAddZoom(this, pop, f); } catch (e) {}
+        try { if (!this._flat && window.rmSpace3dAddZoom) window.rmSpace3dAddZoom(this, pop, f); } catch (e) {}
         var self = this;
         close.addEventListener("click", function (ev) {
           try {
