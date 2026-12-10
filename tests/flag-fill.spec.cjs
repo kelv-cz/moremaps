@@ -5,16 +5,19 @@ for(const globe of [false,true])for(const narrow of [false,true]){
   test.setTimeout(240000);
   await page.setViewportSize(narrow?{width:390,height:844}:{width:1440,height:900});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
-  await expect.poll(async()=>{try{return (await (await page.request.get(base+'/earth',{headers:{'Cache-Control':'no-cache'}})).text()).includes('20261210-flag-active-1')}catch{return false}},{timeout:120000}).toBe(true);
+  await expect.poll(async()=>{try{return (await (await page.request.get(base+'/earth',{headers:{'Cache-Control':'no-cache'}})).text()).includes('20261210-flag-fast-1')}catch{return false}},{timeout:120000}).toBe(true);
   await page.goto(base+'/earth?lat=48&lng=12&z=4&v='+(globe?'1-':'')+'33-5',{waitUntil:'domcontentloaded'});
   const fill=page.locator('.rm-flag-fill-toggle');
   if(narrow){const layers=page.getByRole('button',{name:'Map layers',exact:true});await expect(layers).toBeVisible({timeout:30000});await layers.click();}
   await expect(fill).toBeVisible({timeout:30000});
   const b=await fill.boundingBox(),r=await page.locator('.rm-earth-layer-choices .rm-countries-flags-row').boundingBox();
   expect(b.x).toBeGreaterThanOrEqual(r.x+r.width-2);expect(Math.abs(b.y-r.y)).toBeLessThan(12);
-  await fill.click();await expect(fill).toHaveAttribute('aria-pressed','true');
+  expect(b.height).toBeGreaterThanOrEqual(28);
+  const started=Date.now();await fill.click();await expect(fill).toHaveAttribute('aria-pressed','true');
   await expect.poll(()=>page.evaluate(()=>window.rmEarthFlagFill?.stats().ready),{timeout:90000}).toBe(true);
   const ratios=await page.evaluate(()=>{const api=window.rmEarthFlagFill,results=[];for(const [w,h] of [[5,100],[100,5],[40,40]])for(const c of [1,.5,.2]){const r=api.coverRect(0,0,w,h,3,2,c);results.push(Math.abs(r.w*c/r.h-1.5)<1e-10&&r.w>=w-1e-8&&r.h>=h-1e-8);}return results;});expect(ratios.every(Boolean)).toBe(true);
+  const firstReadyMs=Date.now()-started;
+  await expect.poll(()=>page.evaluate(()=>window.rmEarthFlagFill.stats().assetsReady),{timeout:90000}).toBe(true);
   const stats=await page.evaluate(()=>window.rmEarthFlagFill.stats());expect(stats.loaded).toBeGreaterThan(150);
   console.log('Flag asset stats',JSON.stringify(stats));
   const rendered=()=>page.evaluate(globe=>{
@@ -60,9 +63,13 @@ for(const globe of [false,true])for(const narrow of [false,true]){
   if(globe)await expect.poll(rendered).toBeFalsy();
   await fill.click();await expect.poll(rendered,{timeout:20000}).toBeTruthy();
   expect(await page.evaluate(()=>window.rmEarthFlagFill.revision())).toBe(stable);
+  const reloading=Date.now();
+  await page.addInitScript(()=>{window.__flagFlash=[];let appeared=false;let begin=performance.now();function watch(){const b=document.querySelector('.rm-flag-fill-toggle');if(b){const visible=!!b.getClientRects().length&&getComputedStyle(b).visibility!=='hidden';if(visible)appeared=true;else if(appeared)window.__flagFlash.push('Fill disappeared');}const active=new URLSearchParams(location.search).get('v')?.split('-').includes('55');if(active&&Array.from(document.querySelectorAll('.rm-countries-globe-flag,.rm-earth-flat-marker:not(.rm-city-marker):not(.rm-countries-base-label):not(.rm-eez-base-label)')).some(e=>e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden'))window.__flagFlash.push('Floating flag visible');if(performance.now()-begin<20000)requestAnimationFrame(watch);}requestAnimationFrame(watch);});
   await page.reload({waitUntil:'domcontentloaded'});
   await expect.poll(()=>page.evaluate(()=>window.rmEarthFlagFill?.active()&&window.rmEarthFlagFill?.ready()),{timeout:90000}).toBe(true);
   await expect.poll(rendered,{timeout:20000}).toBeTruthy();
+  const warmReadyMs=Date.now()-reloading;console.log('Flag fill timing',JSON.stringify({globe,narrow,firstReadyMs,warmReadyMs}));
+  expect(await page.evaluate(()=>window.__flagFlash||[])).toEqual([]);
   expect(errors).toEqual([]);
  });
 }
