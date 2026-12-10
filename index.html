@@ -21,7 +21,7 @@
   if(/^(|earth|countries|eez|flags|coats)$/.test(key||'')){
     var globe=ids.includes('1')||ids.includes('8');
     var urls=['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js','data/countries.js?v=20261208-countries-en-1'];
-    if(!globe)urls=urls.concat(['space3d-measure.js?v=20261018-native-host-1','universe3d.js?v=20261209-mobile-fit-13','universe2d.js?v=20261209-popup-smooth-23','native-tiles.js?v=20261209-switch-cache-2','earth-flat2d.js?v=20261210-shared-marker-size-3']);
+    if(!globe)urls=urls.concat(['space3d-measure.js?v=20261018-native-host-1','universe3d.js?v=20261209-mobile-fit-13','universe2d.js?v=20261209-popup-smooth-23','native-tiles.js?v=20261209-switch-cache-2','earth-flat2d.js?v=20261210-eez-active-label-1']);
     window.rmPreloadPlanetScripts(urls);
     // Only preconnect to the selected external raster provider. The clean
     // homepage uses local low-zoom OSM tiles and needs no external tile host.
@@ -178,7 +178,7 @@ if(typeof json_coats==='undefined'){var json_coats={type:'FeatureCollection',nam
 <script defer src="globe.js?v=20261210-osm-z5-1"></script>
 <script defer src="measure.js?v=20261118-visible-universe-domain-1"></script>
 <script defer src="independent-space-views.js?v=20261118-visible-universe-domain-1"></script>
-<script defer src="lazy.js?v=20261210-shared-marker-size-3"></script>
+<script defer src="lazy.js?v=20261210-eez-active-label-1"></script>
 <script defer src="routes.js?v=20261209-planet-grid-1"></script>
 
 <script defer src="titles.js?v=20261118-visible-universe-domain-1"></script>
