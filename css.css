@@ -5453,3 +5453,13 @@ body:is(.earth,.countries,.eez,.flags,.coats) #map#map#map#map#map#map#map#map :
  #map#map#map#map#map#map#map#map#map#map .rm-popup-docked .pop-wrap .rm-pop:has(>.rm-pop-unified>.rm-pop-col-media img:not(.rm-pop-flag):not(.rm-pop-coat))>.rm-pop-unified>.rm-pop-col-media :is(.rm-pop-inline-image,a:has(>img:not(.rm-pop-flag):not(.rm-pop-coat))){box-sizing:border-box!important;border:0!important;background:transparent!important;line-height:0!important;}
  #map#map#map#map#map#map#map#map#map#map .rm-popup-docked .pop-wrap .rm-pop:has(>.rm-pop-unified>.rm-pop-col-media img:not(.rm-pop-flag):not(.rm-pop-coat))>.rm-pop-unified>.rm-pop-col-media img:not(.rm-pop-flag):not(.rm-pop-coat){box-sizing:border-box!important;border:0!important;padding:0!important;}
 }
+
+/* Desktop artwork: eliminate the outer panel hairline and image edge seam. */
+@media(min-width:791px) and (min-height:521px), (min-width:1101px){
+ #map#map#map#map#map#map#map#map#map#map#map#map > .rm-popup-docked:has(.rm-pop-col-media img:not(.rm-pop-flag):not(.rm-pop-coat)){border-left:0!important;}
+ #map#map#map#map#map#map#map#map#map#map#map#map > .rm-popup-docked:has(.rm-pop-col-media img:not(.rm-pop-flag):not(.rm-pop-coat)) :is(.mm-popup-content-wrapper,.mm-popup-content,.mm-popup-scrolled,.pop-wrap){border-left:0!important;}
+ #map#map#map#map#map#map#map#map#map#map#map#map > .rm-popup-docked:has(.rm-pop-col-media img:not(.rm-pop-flag):not(.rm-pop-coat)).rm-countries-globe-popup>div:not(.rm-countries-globe-popup-close){border-left:0!important;padding-left:0!important;}
+ #map#map#map#map#map#map#map#map#map#map#map#map > .rm-popup-docked:has(.rm-pop-col-media img:not(.rm-pop-flag):not(.rm-pop-coat)) .rm-pop-unified>.rm-pop-col-media{align-items:stretch!important;justify-content:flex-start!important;background:#080808!important;}
+ #map#map#map#map#map#map#map#map#map#map#map#map > .rm-popup-docked:has(.rm-pop-col-media img:not(.rm-pop-flag):not(.rm-pop-coat)) .rm-pop-unified>.rm-pop-col-media :is(.rm-pop-inline-image,a:has(>img:not(.rm-pop-flag):not(.rm-pop-coat))){display:block!important;box-sizing:border-box!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important;border:0!important;background:transparent!important;}
+ #map#map#map#map#map#map#map#map#map#map#map#map > .rm-popup-docked:has(.rm-pop-col-media img:not(.rm-pop-flag):not(.rm-pop-coat)) .rm-pop-unified>.rm-pop-col-media img:not(.rm-pop-flag):not(.rm-pop-coat){display:block!important;box-sizing:border-box!important;width:100%!important;max-width:none!important;border:0!important;outline:0!important;transform:scale(1.012);transform-origin:center;}
+}
