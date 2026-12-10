@@ -112,3 +112,40 @@ body:is(.earth,.countries,.eez,.flags,.coats) #map#map#map#map :is(
  color:#202b34!important;font-weight:400!important;
  -webkit-text-stroke:6px #ffff00!important;
 }
+
+/* One crisp selection casing on every native astronomy marker. The inner
+   diameter belongs to the underlying object; the casing is always 1/7/1 CSS px.
+   Earth and planetary image markers already use this same variable. */
+#map#map#map .rm-stars3d-marker.rm-space3d-selected:not(.rm-universe2d-cmb-ring){
+ z-index:100000!important;opacity:1!important;overflow:visible!important;
+}
+#map#map#map .rm-stars3d-marker.rm-space3d-selected:not(.rm-planet-flat-marker):not(.rm-universe2d-cmb-ring):not(:has(>.rm-stars-flat-selection))::after{
+ content:""!important;display:block!important;position:absolute!important;
+ left:50%!important;top:50%!important;right:auto!important;bottom:auto!important;
+ width:var(--rm-active-object-diameter,22px)!important;height:var(--rm-active-object-diameter,22px)!important;
+ box-sizing:border-box!important;transform:translate(-50%,-50%)!important;
+ border:0!important;border-radius:50%!important;background:transparent!important;
+ box-shadow:var(--rm-point-casing)!important;filter:none!important;pointer-events:none!important;z-index:0!important;
+}
+/* Universe 2D paints its own solid dot; do not draw a second ring over it. */
+#map#map#map .rm-universe2d-symbols .rm-stars3d-marker.rm-space3d-selected::after,
+#map#map#map .rm-stars2d-scene .rm-stars3d-marker.rm-space3d-selected::after{
+ display:none!important;content:none!important;
+}
+#map#map#map .rm-stars3d-marker.rm-space3d-selected>.rm-stars-flat-selection{
+ border:0!important;box-shadow:var(--rm-point-casing)!important;filter:none!important;
+}
+#map#map#map .rm-stars3d-marker.rm-space3d-selected>.rm-stars3d-tip{
+ z-index:100001!important;
+}
+/* Native flags remain rectangular, including the 2D planet mode. */
+#map#map#map#map#map#map#map .rm-planet-flat-marker.rm-space3d-selected :is(.rm-moon-flag-marker,.rm-mars-flag-marker) img,
+#map#map#map#map#map#map#map :is(.rm-moon-globe-marker,.rm-mars-globe-marker).rm-globe-selected :is(.rm-moon-flag-marker,.rm-mars-flag-marker) img{
+ border-radius:1px!important;box-shadow:var(--rm-point-casing)!important;
+}
+#map#map#map#map#map#map#map :is(.rm-moon-globe-marker,.rm-mars-globe-marker).rm-globe-selected>img{
+ border-radius:50%!important;outline:none!important;box-shadow:var(--rm-point-casing)!important;filter:none!important;
+}
+#map#map#map :is(.rm-moon-globe-marker,.rm-mars-globe-marker).rm-globe-selected::after{
+ content:none!important;display:none!important;
+}

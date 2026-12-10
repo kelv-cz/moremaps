@@ -431,7 +431,7 @@
       this._activeFeature=f||null;
       if(key==='universe'){this.__rmUniverseLabelLayoutViewKey=null;this.__rmUniversePanLayoutKeepOnce=false;}
       var colors=this._dots&&this._dots.geometry.getAttribute('color');
-      (this._markers||[]).forEach(function(marker,index){var active=!!f&&marker.__rmFeature===f,home=/^Laniakea/.test(marker.__rmFeature.properties.name);marker.classList.toggle('rm-space3d-selected',active);if(/^(stars|milkyway|localgroup|laniakea|universe)$/.test(key))syncSpaceActiveTip(marker,active);if(colors)colors.setXYZ(index,active?1:home?.66:1,active?1:home?.94:1,active?0:home?.69:1);});
+      (this._markers||[]).forEach(function(marker,index){var active=!!f&&marker.__rmFeature===f,home=/^Laniakea/.test(marker.__rmFeature.properties.name);marker.classList.toggle('rm-space3d-selected',active);if(/^(stars|milkyway|localgroup|laniakea|universe)$/.test(key))syncSpaceActiveTip(marker,active);if(colors)colors.setXYZ(index,home?.66:1,home?.94:1,home?.69:1);});
       if(colors)colors.needsUpdate=true;
       this._dirty=true;
     },

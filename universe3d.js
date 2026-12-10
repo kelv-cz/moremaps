@@ -1424,7 +1424,7 @@
     return true;
   };
   var universeStyle=document.createElement('style');
-  universeStyle.textContent='#map#map#map#map .rm-universe-compact::after{content:""!important;display:block!important;position:absolute;left:50%!important;bottom:-10px!important;width:20px!important;height:20px!important;background:#fff!important;border:0!important;border-radius:0!important;transform:translateX(-50%) rotate(45deg)!important;box-shadow:3px 3px 8px rgba(0,0,0,.12)!important;pointer-events:none;}#map .rm-universe-scene:not(.rm-universe2d-scene) .rm-stars3d-marker.rm-space3d-selected::after{width:22px;height:22px;border-width:3px!important;}#map .rm-universe-scene:not(.rm-universe2d-scene){touch-action:none;}';
+  universeStyle.textContent='#map#map#map#map .rm-universe-compact::after{content:""!important;display:block!important;position:absolute;left:50%!important;bottom:-10px!important;width:20px!important;height:20px!important;background:#fff!important;border:0!important;border-radius:0!important;transform:translateX(-50%) rotate(45deg)!important;box-shadow:3px 3px 8px rgba(0,0,0,.12)!important;pointer-events:none;}#map .rm-universe-scene:not(.rm-universe2d-scene){touch-action:none;}';
   document.head.appendChild(universeStyle);
 
   window.RMUniverseScene = Universe3D;

@@ -657,7 +657,7 @@
           var markerBody = this._markers[i].__rmBody,selected=!!this._activeFeature&&markerBody===this._activeFeature;
           this._markers[i].classList.toggle('rm-space3d-selected',selected);syncSolarActiveTip(this._markers[i],selected);
           if (markerBody && markerBody.kind === "moon" && !moonLabelsVisible && !selected) this._markers[i].style.display = "none";
-          else this._projectOne(this._markers[i], w, h, true);
+          else {this._projectOne(this._markers[i], w, h, true);if(selected&&markerBody&&markerBody.__mesh){var holder=markerBody.__mesh.holder,centre=this.__rmSelectionCentre||(this.__rmSelectionCentre=new THREE.Vector3()),edge=this.__rmSelectionEdge||(this.__rmSelectionEdge=new THREE.Vector3()),right=this.__rmSelectionRight||(this.__rmSelectionRight=new THREE.Vector3());centre.copy(markerBody.v).applyMatrix4(this._group.matrixWorld);right.setFromMatrixColumn(this._camera.matrixWorld,0).normalize();edge.copy(centre).addScaledVector(right,Math.abs(holder.scale.x));centre.project(this._camera);edge.project(this._camera);var diameter=Math.max(12,Math.abs(edge.x-centre.x)*w)+'px',style=this._markers[i].style;if(style.getPropertyValue('--rm-active-object-diameter')!==diameter)style.setProperty('--rm-active-object-diameter',diameter);}}
         }
         for (i = 0; i < this._ringLabels.length; i++) this._projectOne(this._ringLabels[i], w, h, false);
         if (this._locateEl) this._projectOne(this._locateEl, w, h, false);
