@@ -391,3 +391,13 @@ body.rm-ui-hidden .rm-search-control {
 .rm-search-control.is-mobile-open .rm-search-form{display:grid!important}
 .rm-search-control .rm-search-panel{position:fixed;top:102px;left:auto;right:10px;width:min(320px,calc(100vw - 20px));margin:0}
 @media(max-width:340px){.rm-search-control .rm-search-form{top:98px}.rm-search-control .rm-search-panel{top:144px}}
+
+/* Search must sit above both docked details and the mobile popup pane.
+   Raise the ancestor stacking context, not only the result list. */
+body:not(.rm-lightbox-open) #map#map#map#map#map#map#map .mm-top.mm-left:has(.rm-search-control:focus-within, .rm-search-panel:not([hidden]), .rm-tools-panel:not([hidden]) .rm-search-control) {
+  z-index: 4000 !important;
+}
+body:not(.rm-lightbox-open) > .rm-search-control:focus-within,
+body:not(.rm-lightbox-open) > .rm-search-control:has(.rm-search-panel:not([hidden])) {
+  z-index: 4000 !important;
+}
