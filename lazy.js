@@ -172,7 +172,7 @@ var rmFeatureCodeForBasemap = (function() {
     'Moon': planet.concat(['moon-flat2d.js' + version]),
     'Mars': planet.concat(['mars-flat2d.js' + version]),
     'Solar System': ['solar3d.js?v=20261210-solar-active-moon-style-29'].concat(flat, ['solar-flat2d.js?v=20261210-solar-active-moon-style-29']),
-    'Nearest Stars': ['stars3d.js?v=20261210-space-active-labels-30'].concat(flat, ['stars-flat2d.js?v=20261209-space-fast-1']),
+    'Nearest Stars': ['stars3d.js?v=20261210-stellar-photospheres-32'].concat(flat, ['stars-flat2d.js?v=20261209-space-fast-1']),
     'Milky Way': ['milkyway3d.js?v=20261210-space-active-labels-30'].concat(flat, ['milkyway2d.js?v=20261209-space-fast-1']),
     'Local Galaxies': ['localgroup3d.js?v=20261210-space-active-labels-30'].concat(flat, ['localgroup2d.js?v=20261209-space-fast-1']),
     'Laniakea Supercluster': ['laniakea3d.js?v=20261210-space-active-labels-30'].concat(flat, ['laniakea2d.js?v=20261209-space-fast-1']),
