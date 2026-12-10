@@ -624,11 +624,9 @@
         var wantsGlobe = idsGlobe.indexOf("1") !== -1;
         var wantsEezGlobe = wantsGlobe && idsGlobe.indexOf("3") !== -1;
         var globeLayer =
-          wantsEezGlobe && typeof window !== "undefined" && window.layer_eez_globe
-            ? window.layer_eez_globe
-            : typeof window !== "undefined"
-              ? window.layer_countries_globe
-              : null;
+          typeof window !== "undefined"
+            ? (wantsEezGlobe ? window.layer_eez_globe : window.layer_countries_globe)
+            : null;
         var globeRouteKey = wantsEezGlobe ? "eez" : "countries";
         var iconRouteMode = idsGlobe.indexOf("6") !== -1 ? "coats" : idsGlobe.indexOf("5") !== -1 ? "flags" : "";
         // A 3D URL must never fall through to the hidden flat-map marker
@@ -1411,9 +1409,18 @@
           __rmEarthGlobeIconRoute = p.key === "earth" && __rmEarthRouteIds.indexOf("1") !== -1 &&
             (__rmEarthRouteIds.indexOf("5") !== -1 || __rmEarthRouteIds.indexOf("6") !== -1);
         } catch (_eEarthIconRoute) {}
+        var areaIds = String(new URLSearchParams(urlSearchAtStart).get("v") || "").split("-");
+        var earthAreaRoute = p.key === "earth" && (areaIds.includes("3") || !areaIds.some(function(id){return /^(4|5|6)$/.test(id);}));
+        var earthAreaKind = areaIds.includes("3") ? "eez" : "countries";
+        var earthAreaGlobe = areaIds.includes("1");
+        var earthRoutePath = location.pathname;
         (function openPopupRetry(tries) {
           if (applyGeneration !== rmApplyGeneration) return;
           if (!lyr || !map) return;
+          if (earthAreaRoute && location.pathname !== earthRoutePath) return;
+          if (earthAreaRoute && window.__rmCountriesLayerStateSettled === false && tries > 0) {
+            setTimeout(function(){openPopupRetry(tries-1);},120);return;
+          }
           try {
             var popup = lyr.getPopup ? lyr.getPopup() : null;
             var hasPopup = !!popup;
@@ -1429,6 +1436,10 @@
             var onMap = false;
             try {
               onMap = !!lyr._map || (map.hasLayer && map.hasLayer(lyr));
+              if(earthAreaRoute){
+                var areaScene = earthAreaGlobe ? (earthAreaKind === "eez" ? window.layer_eez_globe : window.layer_countries_globe) : window.layer_earth_2d;
+                onMap=!!(areaScene && areaScene._container && areaScene._container.isConnected && map.hasLayer(areaScene));
+              }
             } catch (_e0) {
               onMap = false;
             }
@@ -1457,6 +1468,14 @@
                   routePopupOpened = ll ? lyr.openPopup(ll) : lyr.openPopup();
                 }
               } catch (_e1) { routePopupOpened = false; }
+              if (earthAreaRoute) {
+                var owner=earthAreaGlobe?(earthAreaKind==="eez"?window.layer_eez_globe:window.layer_countries_globe):window.layer_earth_2d;
+                var actual=owner&&(earthAreaGlobe?owner._selectedFeature:owner._activeFeature);
+                if(!owner || !owner._popup || !owner._popup.isConnected || actual!==lyr.feature){
+                  if(tries>0)setTimeout(function(){openPopupRetry(tries-1);},120);
+                  return;
+                }
+              }
               if (lyr.__rmEarthIconRoute && routePopupOpened !== true) {
                 if (tries > 0) setTimeout(function () { openPopupRetry(tries - 1); }, 120);
                 return;
@@ -1475,6 +1494,7 @@
                   (function tryOpenLb(tries) {
                     setTimeout(function () {
                       try {
+                        if(earthAreaRoute && (applyGeneration !== rmApplyGeneration || !new URLSearchParams(location.search || "").has(mode) || location.pathname !== earthRoutePath || document.querySelector(".rm-lightbox.show")))return;
                         var src = "";
                         var earthLbKind = "";
                         try {
@@ -1950,7 +1970,7 @@
             }
           } catch (_e2) {}
           if (tries <= 0) return;
-          if (lyr.__rmEarthCapitalRoute) {
+          if (earthAreaRoute || lyr.__rmEarthCapitalRoute) {
             setTimeout(function () { openPopupRetry(tries - 1); }, 120);
           } else if (__rmEarthGlobeIconRoute) {
             setTimeout(function () { openPopupRetry(tries - 1); }, 120);
@@ -1959,7 +1979,7 @@
               openPopupRetry(tries - 1);
             });
           }
-        })(lyr.__rmEarthCapitalRoute ? 180 : __rmEarthGlobeIconRoute ? 180 : p.key === "earth" ? 120 : 60);
+        })(earthAreaRoute || lyr.__rmEarthCapitalRoute ? 180 : __rmEarthGlobeIconRoute ? 180 : p.key === "earth" ? 120 : 60);
       }
       try {
         if (typeof window !== "undefined" && typeof window.rmEnsureBasemapData === "function") {
