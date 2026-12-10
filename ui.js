@@ -4702,7 +4702,7 @@ function createCustomIcon(e, t) {
   var queued = false;
   function sync() {
     queued = false;
-    var wide = root.clientWidth > 790;
+    var wide = root.clientWidth > 790 && !window.matchMedia('(orientation:landscape) and (max-height:520px) and (max-width:1100px)').matches;
     root.querySelectorAll(".mm-popup,.rm-countries-globe-popup").forEach(function (popup) {
       // A docked popup is a direct map child: keep its selection gestures
       // away from Leaflet's drag handler without cancelling browser selection.
