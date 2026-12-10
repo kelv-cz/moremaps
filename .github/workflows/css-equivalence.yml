@@ -1,0 +1,24 @@
+name: Moremaps CSS equivalence
+on:
+  push:
+    branches:
+      - css-component-consolidation-20261210
+    paths:
+      - css.css
+      - tests/css-equivalence.cjs
+      - .github/workflows/css-equivalence.yml
+  workflow_dispatch:
+jobs:
+  css-equivalence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save playwright-core@1.56.1
+      - run: git show HEAD^:css.css > /tmp/moremaps-before.css
+      - run: node tests/css-equivalence.cjs /tmp/moremaps-before.css css.css
