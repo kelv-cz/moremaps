@@ -633,7 +633,7 @@
         for (i = 0; i < this._markers.length; i++) {
           var m = this._markers[i];
           if ((m.__rmLz || 3) > lzMax && !m.classList.contains('rm-space3d-selected')) {
-            m.style.display = "none";
+            if(m.style.display!=="none")m.style.display = "none";
             continue;
           }
           this._projectOne(m, w, h, true);
@@ -760,6 +760,7 @@
       this._raf = requestAnimationFrame(function () {
         self._animate();
       });
+      if(document.hidden){this._mwLastTick=0;return;}
       if(this._mwRotation){var delta=mwDelta(this);if(!this._drag)this._rotY=(this._rotY+delta)%(2*Math.PI);}
       if (!this._mwRotation && window.rmAstronomyNeedsRender && !window.rmAstronomyNeedsRender(this)) return;
       try {
@@ -771,14 +772,14 @@
         // lz zoom gates as their labels so the Sun's neighbours don't pile up
         var minS = 0.011 * this._dist,
           lzMax = this._lzMax();
-        if (this._featureSprites)
+        if (this._featureSprites && (!window.rmAstroScaleChanged || window.rmAstroScaleChanged(this,'milkyway',this._featureSprites,lzMax)))
           for (var i = 0; i < this._featureSprites.length; i++) {
             var sp = this._featureSprites[i];
             sp.visible = (sp.__rmLz || 3) <= lzMax;
             var s = Math.max(sp.__rmSize, 0.8 * minS);
             sp.scale.set(s, s, 1);
           }
-        if(this._mwGridEnabled)mwGridLabels(this._mwGrid,Math.max(.00001,this._dist*28/Math.max(1,this._container.clientHeight)));
+        if(this._mwGridEnabled&&(!window.rmAstroScaleChanged||window.rmAstroScaleChanged(this,'mwGrid',this._mwGrid,this._container.clientHeight)))mwGridLabels(this._mwGrid,Math.max(.00001,this._dist*28/Math.max(1,this._container.clientHeight)));
         this._renderer.render(this._scene, this._camera);
         this.__rmProjectedAfterRender=true;try{this._projectMarkers();}finally{this.__rmProjectedAfterRender=false;}
       } catch (e) {}
