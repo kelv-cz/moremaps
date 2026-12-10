@@ -31,7 +31,7 @@ function layoutCityLabels(scene){
   if(!mr.width||!mr.height||!tr.width||!tr.height)return;
   var size=Math.min(mr.width,mr.height),radius=size*18/64,cx=mr.left+mr.width/2-origin.left,cy=mr.top+mr.height/2-origin.top;
   if(cx+radius<0||cx-radius>w||cy+radius<0||cy-radius>h)return;
-  items.push({key:window.rmEarthCapitalLabelKey(marker.__rmFeature),label:tip,x:cx,y:cy,tw:tr.width,th:tr.height,radius:radius,size:size,selected:marker.classList.contains('rm-earth-selected-label'),index:index});
+  items.push({key:window.rmEarthCapitalLabelKey(marker.__rmFeature),name:marker.__rmFeature.properties.name,label:tip,x:cx,y:cy,tw:tr.width,th:tr.height,radius:radius,size:size,selected:marker.classList.contains('rm-earth-selected-label'),index:index});
  });
  window.rmEarthLayoutCapitalLabels(scene,items,w,h);
 }window.rmEarthSurfaceDistance=function(a,b){var x=Math.atan(Math.sinh(-a.z*D)),y=Math.atan(Math.sinh(-b.z*D)),dl=(b.x-a.x)*D,q=Math.sin((y-x)/2)**2+Math.cos(x)*Math.cos(y)*Math.sin(dl/2)**2;return 6371*Math.acos(Math.max(-1,Math.min(1,1-2*q)));};
