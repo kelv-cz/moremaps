@@ -39,7 +39,7 @@
     var tray=document.createElement('div');tray.className='rm-rotation-slider-tray';tray.setAttribute('aria-label','Rotation speed controls');tray.append(slider,valueBox);
     row.append(label,input,tray);cloud.insertAdjacentElement('afterend',row);
     RMCore.DomEvent.disableClickPropagation(row);RMCore.DomEvent.disableScrollPropagation(row);
-    input.addEventListener('change',function(){enabled=input.checked;writeState();last=performance.now();controls();});
+    input.addEventListener('change',function(){enabled=input.checked;writeState();last=performance.now();controls();updateTick();});
     slider.addEventListener('input',function(){tick();speed=Math.max(1,Math.min(2000,Number(slider.value)));writeState();controls();});
     value.addEventListener('input',function(){if(!/^\d+$/.test(value.value))return;tick();speed=Math.max(1,Math.min(2000,Number(value.value)));writeState();controls();});
     value.addEventListener('blur',function(){value.value=String(speed);controls();});
@@ -62,13 +62,14 @@
   globes().forEach(function(g){
    if(g._drag||!isFinite(g._rotY))return;
    // Increasing the sphere's Y angle moves its surface west-to-east.
-   g._rotY+=speed*rate*elapsed;
+   g._rotY+=speed*rate*elapsed;g.__rmGlobeTilesDirty=true;
   });
  }
  var tickTimer=0,controlsTimer=0;
+ function updateTick(){if(tickTimer){clearInterval(tickTimer);tickTimer=0;}last=performance.now();if(enabled&&!document.hidden)tickTimer=setInterval(tick,33);}
  function stopTimers(){if(tickTimer)clearInterval(tickTimer);if(controlsTimer)clearInterval(controlsTimer);tickTimer=controlsTimer=0;}
- function startTimers(){if(document.hidden)return;if(!tickTimer)tickTimer=setInterval(tick,50);if(!controlsTimer)controlsTimer=setInterval(controls,500);}
- map.on('layeradd layerremove baselayerchange rmroute',controls);window.addEventListener('rm-earth-globe-options',controls);window.addEventListener('popstate',function(){readState();last=performance.now();controls();});
+ function startTimers(){if(document.hidden)return;if(!tickTimer&&enabled)updateTick();if(!controlsTimer)controlsTimer=setInterval(controls,500);}
+ map.on('layeradd layerremove baselayerchange rmroute',controls);window.addEventListener('rm-earth-globe-options',controls);window.addEventListener('popstate',function(){readState();last=performance.now();controls();updateTick();});
  document.addEventListener('visibilitychange',function(){last=performance.now();if(document.hidden)stopTimers();else{startTimers();controls();}});
  startTimers();controls();
 })();
