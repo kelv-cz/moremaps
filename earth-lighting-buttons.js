@@ -101,7 +101,7 @@
   });
   group.appendChild(mobileToggle);
   document.addEventListener('pointerdown', function (event) {
-    if (mobileExpanded && compactMedia.matches && !group.contains(event.target) && !event.target.closest('.rm-weather-timeline')) {
+    if (mobileExpanded && compactMedia.matches && !group.contains(event.target) && !event.target.closest('.rm-weather-timeline,.rm-satellite-filters')) {
       mobileExpanded = false;
       sync();
     }
@@ -499,6 +499,7 @@
       if (key === 'rotation') syncRotationProxy(button, input, available && input.checked);
     });
     if (positionGroup()) group.style.visibility = '';
+    window.rmEarthSatellites?.updateFilters();
   }
   document.addEventListener('change', function (event) {
     if (event.target && event.target.matches('.rm-day-night-row input,.rm-clouds-row input,.rm-precipitation-row input,.rm-rotation-row input,.rm-planet-night-row input,.rm-planet-rotation-toggle')) sync();
