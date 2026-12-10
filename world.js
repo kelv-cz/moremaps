@@ -4972,6 +4972,14 @@ function rmInit_countries_globe() {
           var h = Math.max(1, rect.height);
           var z = cameraToUrlZoom(this._zoom);
           if (window.rmUpdateEarthCountryDetail) window.rmUpdateEarthCountryDetail(this, z);
+          if(this._emptyBaseVisible||this._iconMode||this._capitalsVisible){
+            if(this.__rmHiddenCountryLabels!==this._labels){
+              this._labels.forEach(function(item){item.el.style.display="none";});
+              this.__rmHiddenCountryLabels=this._labels;
+            }
+            return;
+          }
+          this.__rmHiddenCountryLabels=null;
           var occupied = [];
           var selectedKey=this._selectedFeature?rmCountryFeatureKey(this._selectedFeature):"";
           var selectedName=String(this._selectedFeature?.properties?.name||"");
@@ -5027,6 +5035,14 @@ function rmInit_countries_globe() {
           var rect = this._renderer.domElement.getBoundingClientRect();
           var w = Math.max(1, rect.width);
           var h = Math.max(1, rect.height);
+          if(!this._capitalsVisible){
+            if(this.__rmHiddenCapitalLabels!==this._capitalLabels||this.__rmHiddenCapitalCount!==this._capitalLabels.length){
+              this._capitalLabels.forEach(function(item){item.el.style.display="none";if(item.labelEl)item.labelEl.style.setProperty("visibility","hidden","important");});
+              this.__rmHiddenCapitalLabels=this._capitalLabels;this.__rmHiddenCapitalCount=this._capitalLabels.length;
+            }
+            return;
+          }
+          this.__rmHiddenCapitalLabels=null;
           var cityZoom = this._equivalentFlatZoom(h);
           var cityIconSize = window.rmEarthMarkerSize('capitals',cityZoom);
           var cityScale = cityIconSize / 64;
@@ -5117,6 +5133,14 @@ function rmInit_countries_globe() {
           var w = Math.max(1, rect.width);
           var h = Math.max(1, rect.height);
           var z = this._equivalentFlatZoom(h);
+          if(!this._iconMode){
+            if(this.__rmHiddenIconLabels!==this._iconLabels||this.__rmHiddenIconCount!==this._iconLabels.length){
+              this._iconLabels.forEach(function(item){item.el.style.display="none";});
+              this.__rmHiddenIconLabels=this._iconLabels;this.__rmHiddenIconCount=this._iconLabels.length;
+            }
+            return;
+          }
+          this.__rmHiddenIconLabels=null;
           var size=window.rmEarthMarkerSize(this._iconMode,z);
           this._group.updateMatrixWorld(true);
           for (var i = 0; i < this._iconLabels.length; i++) {
