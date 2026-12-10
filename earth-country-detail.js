@@ -229,6 +229,8 @@ window.rmUpdateEarthCountryDetail=function(g,z){
   var visible=!g._emptyBaseVisible&&g._globeFillOpacity()>0;
   var enabled=visible&&String(g._baseKey||'').toLowerCase()!=='blank';
   var flagFill=g._iconMode==='flags'&&!!window.rmEarthFlagFill?.active()&&!!window.rmEarthFlagFill?.ready();
+  // The atlas already includes country borders; do not build normal country vector meshes behind it, even while loading.
+  if(g._iconMode==='flags'&&window.rmEarthFlagFill?.active())enabled=false;
   var selected=flagFill?g.__rmFlagFillSelected:enabled?g._selectedFeature:null;
   var data=g._sourceData,land=g._isEez?window.json_countries:null;
   // Blank EEZ uses a dedicated screen-space national boundary layer above
@@ -278,7 +280,7 @@ window.rmUpdateEarthCountryDetail=function(g,z){
     if(g.__countryDetail)g.__countryDetail.mesh.visible=false;
     if(g._countryLinesSphere)g._countryLinesSphere.visible=false;
    }
-   return enabled;
+   return enabled||flagFill;
   }catch(e){if(state){if(state.group)state.group.visible=false;if(state.selection)state.selection.visible=false;}return false;}
  };
 })();
