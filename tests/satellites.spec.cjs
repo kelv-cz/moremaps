@@ -1,0 +1,31 @@
+const {test,expect}=require('@playwright/test');
+const base='https://www.moremaps.org';
+for(const globe of [false,true])for(const narrow of [false,true]){
+ test('live satellites '+(globe?'3D':'2D')+' '+(narrow?'mobile':'desktop'),async({page},info)=>{
+  test.setTimeout(240000);
+  await page.setViewportSize(narrow?{width:390,height:844}:{width:1440,height:900});
+  const errors=[],logs=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.text().includes('Moremaps satellites'))logs.push(m.text());});
+  await expect.poll(async()=>{try{return (await (await page.request.get(base+'/earth',{headers:{'Cache-Control':'no-cache'}})).text()).includes('20261210-satellites-1')}catch{return false}},{timeout:120000}).toBe(true);
+  await page.goto(base+'/earth?z=2&lat=35&lng=15&v='+(globe?'1-':'')+'33-37',{waitUntil:'domcontentloaded'});
+  const icon=page.locator('.rm-lighting-icon-satellite');
+  if(narrow){const mobile=page.locator('.rm-lighting-mobile-toggle');await expect(mobile).toBeVisible({timeout:30000});await mobile.click();}
+  await expect(icon).toBeVisible({timeout:30000});await icon.click();
+  const stats=()=>page.evaluate(()=>window.rmEarthSatellites?.stats());
+  try{
+   await expect.poll(async()=>{const s=await stats();return !!s?.ready&&s.count>1000&&s.drawn>20},{timeout:90000}).toBe(true);
+   await expect(icon).toHaveAttribute('aria-pressed','true');
+   expect(new URL(page.url()).searchParams.get('v').split('-')).toContain('56');
+   console.log('Satellite stats',JSON.stringify(await stats()));
+   const image=page.locator('.rm-earth-satellites');
+   await expect(image).toBeVisible();
+   const snapshot=()=>image.evaluate(e=>{const p=e.getContext('2d').getImageData(0,0,e.width,e.height).data;let hash=2166136261;for(let i=3;i<p.length;i+=4)hash=Math.imul(hash^p[i],16777619)>>>0;return hash;});
+   const before=await snapshot();await expect.poll(snapshot,{timeout:15000}).not.toBe(before);
+   await info.attach('satellites',{body:await page.screenshot(),contentType:'image/png'});
+   await page.reload({waitUntil:'domcontentloaded'});
+   await expect.poll(async()=>{const s=await stats();return !!s?.ready&&s.drawn>20},{timeout:90000}).toBe(true);
+   if(narrow){const mobile=page.locator('.rm-lighting-mobile-toggle');await expect(mobile).toBeVisible();await mobile.click();}
+   await icon.click();await expect(image).toHaveCount(0);expect((await stats()).ready).toBe(false);
+   expect(errors).toEqual([]);
+  }finally{console.log('Satellite diagnostics',JSON.stringify({stats:await stats(),errors,logs}));}
+ });
+}
