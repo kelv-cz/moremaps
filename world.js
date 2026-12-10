@@ -3395,6 +3395,7 @@ function rmInit_countries_globe() {
       },
       _showPopup: function (feature, clientX, clientY, lon, lat, routeRestore, preserveCamera) {
         try {
+          window.rmEarthSatellites?.close();
           this._closePopup(false);
           this._setSelectedFeature(feature);
           var popupFeatureCenter = (!isFinite(Number(lon)) || !isFinite(Number(lat))) && this._featureCenter ? this._featureCenter(feature) : null;
@@ -3920,6 +3921,7 @@ function rmInit_countries_globe() {
       },
       _showIconPopup: function (item, clientX, clientY) {
         try {
+          window.rmEarthSatellites?.close();
           this._closePopup();
           try {
             if (window.rmEarthPointSelection && item && item.el)
@@ -4142,6 +4144,7 @@ function rmInit_countries_globe() {
       },
       _showCapitalPopup: function (item, clientX, clientY) {
         try {
+          window.rmEarthSatellites?.close();
           this._closePopup();
           this._activeCapitalItem=item;
           if(item&&item.el)window.rmEarthCapitalSelection(item.el,true);
