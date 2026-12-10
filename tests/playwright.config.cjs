@@ -1,0 +1,1 @@
+module.exports = { testDir: '.', outputDir: '../test-results', use: { browserName: 'chromium', screenshot: 'only-on-failure', trace: 'retain-on-failure', launchOptions: { args: ['--enable-unsafe-swiftshader'] } } };
