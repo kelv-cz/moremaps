@@ -1,0 +1,29 @@
+name: Moremaps projection stability
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/moremaps-projection.yml'
+      - 'tests/projection-stability.spec.cjs'
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tests
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save @playwright/test@1.56.1
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test tests/projection-stability.spec.cjs --workers=2 --reporter=html,line --config=tests/playwright.config.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: projection-stability-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
