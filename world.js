@@ -11,7 +11,7 @@ window.rmEarthCapitalSymbol=function(size){
  var svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
  svg.setAttribute('viewBox','0 0 64 64');svg.setAttribute('aria-hidden','true');
  svg.setAttribute('class','rm-capital-vector-symbol');
- svg.innerHTML='<circle cx="32" cy="32" r="15" fill="none" stroke="#000" stroke-opacity=".58" stroke-width="6"/><circle cx="32" cy="32" r="15" fill="none" stroke="#fff" stroke-width="2.5"/>';
+ svg.innerHTML='<circle class="rm-capital-dot" cx="32" cy="32" r="16.5" fill="#fff" stroke="#26343d" stroke-width="3"/><g class="rm-capital-focus" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M8 20V8H20 M44 8H56V20 M56 44V56H44 M20 56H8V44" stroke="#26343d" stroke-width="5"/><path d="M8 20V8H20 M44 8H56V20 M56 44V56H44 M20 56H8V44" stroke="#ffff00" stroke-width="3.5"/></g>';
  svg.style.cssText='display:block;pointer-events:none;flex:none';
  window.rmEarthResizeCapitalSymbol(svg,size);return svg;
 };
@@ -4973,13 +4973,16 @@ function rmInit_countries_globe() {
             if (!label) continue;
             item.labelEl = label;
             var x = (v.x * 0.5 + 0.5) * w, y = (-v.y * 0.5 + 0.5) * h;
-            if (!item._capitalLabelWidth) {
+            var selected=item.el.classList.contains("rm-selected") || item.el.classList.contains("rm-earth-selected-label");
+            if (!item._capitalLabelWidth || item._capitalLabelSelected!==selected) {
+              if(measureContext)measureContext.font=(selected?"700 ":"400 ")+"12px Arial, Helvetica, sans-serif";
               var measuredWidth = measureContext ? measureContext.measureText(label.textContent || "").width : 0;
               item._capitalLabelWidth = measuredWidth > 0 ? Math.ceil(measuredWidth) : 0;
               item._capitalLabelHeight = 15;
+              item._capitalLabelSelected=selected;
             }
             var tw = item._capitalLabelWidth || label.offsetWidth || 28, th = item._capitalLabelHeight || 16;
-            items.push({item:item,label:label,x:x,y:y,tw:tw,th:th,radius:cityRingRadius,selected:item.el.classList.contains("rm-selected") || item.el.classList.contains("rm-earth-selected-label"),hovered:item.el.matches(":hover,:focus-visible"),index:i});
+            items.push({item:item,label:label,x:x,y:y,tw:tw,th:th,radius:selected?26.5*cityScale:cityRingRadius,selected:selected,hovered:item.el.matches(":hover,:focus-visible"),index:i});
           }
           var symbolGrid = this._capitalCollisionSymbolGrid || (this._capitalCollisionSymbolGrid = Object.create(null));
           var occupiedGrid = this._capitalCollisionOccupiedGrid || (this._capitalCollisionOccupiedGrid = Object.create(null));
