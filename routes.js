@@ -2442,23 +2442,12 @@ function rmMergeEarthLayerIds(current, owned, selected) {
                       y.removeLayer(window.layer_moon);
                   } catch (e) {}
                   P(function (e) {
+                    // Ignore a late library load after the user has left this projection.
+                    if (!a() || b !== "globe" || !e) return;
                     try {
-                      !e || !y.addLayer || (y.hasLayer && y.hasLayer(e)) || y.addLayer(e);
+                      !y.addLayer || (y.hasLayer && y.hasLayer(e)) || y.addLayer(e);
                     } catch (e) {}
-                    try {
-                      e &&
-                        "function" == typeof e._restoreFromUrlSoon &&
-                        (setTimeout(function () {
-                          try {
-                            e._restoreFromUrlSoon();
-                          } catch (e) {}
-                        }, 250),
-                        setTimeout(function () {
-                          try {
-                            e._restoreFromUrlSoon();
-                          } catch (e) {}
-                        }, 1e3));
-                    } catch (e) {}
+                    // The globe's onAdd owns deep-link restoration; do not start parallel retries.
                   });
                 } else {
                   try {
@@ -3701,23 +3690,12 @@ function rmMergeEarthLayerIds(current, owned, selected) {
                       y.removeLayer(window.layer_mars);
                   } catch (e) {}
                   P(function (e) {
+                    // Ignore a late library load after the user has left this projection.
+                    if (!a() || b !== "globe" || !e) return;
                     try {
-                      !e || !y.addLayer || (y.hasLayer && y.hasLayer(e)) || y.addLayer(e);
+                      !y.addLayer || (y.hasLayer && y.hasLayer(e)) || y.addLayer(e);
                     } catch (e) {}
-                    try {
-                      e &&
-                        "function" == typeof e._restoreFromUrlSoon &&
-                        (setTimeout(function () {
-                          try {
-                            e._restoreFromUrlSoon();
-                          } catch (e) {}
-                        }, 250),
-                        setTimeout(function () {
-                          try {
-                            e._restoreFromUrlSoon();
-                          } catch (e) {}
-                        }, 1e3));
-                    } catch (e) {}
+                    // The globe's onAdd owns deep-link restoration; do not start parallel retries.
                   });
                 } else {
                   try {
@@ -4689,10 +4667,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
                 }
               });
               if (changedInputs.length) changedInputs.forEach(function (input) { input.dispatchEvent(new Event("change", { bubbles: true })); });
-              else if (selectedChoice) {
-                var selectedInput = inputs.find(function (input) { return String(input.getAttribute("data-id") || "") === selectedChoice; });
-                if (selectedInput) selectedInput.dispatchEvent(new Event("change", { bubbles: true }));
-              }
+              // Unchanged thematic selection is already applied by the projection controller.
             }
             var urlKeyById = {"31":"physical","32":"photo","33":"osm","34":"night","35":"dark","36":"blank","39":"rail","41":"hot","42":"weather","45":"openfreemap","46":"macrostrat","47":"openinframap","48":"soilgrids","49":"koppen","50":"worldcover"};
             var key = "";
@@ -4708,16 +4683,21 @@ function rmMergeEarthLayerIds(current, owned, selected) {
             var wasGlobe = oldIds.indexOf("1") !== -1 || oldIds.indexOf("8") !== -1;
             var globe = !wasGlobe;
             var token = ++rmProjectionBaseSyncToken;
+            var baseSynced = false;
             function syncProjectionBase() {
               try {
-                if (token !== rmProjectionBaseSyncToken) return;
+                if (token !== rmProjectionBaseSyncToken || !t()) return;
                 var params = new URLSearchParams(location.search || "");
                 var keep = oldIds.filter(function (id) { return id && id !== "1" && id !== "2" && id !== "8" && choiceIds.indexOf(id) === -1 && !/^(31|32|33|34|35|36|39|41|42|43|44|45|46|47|48|49|50|51)$/.test(id); });
                 var next = (globe ? ["1"] : []).concat([baseId], selectedChoice ? [selectedChoice] : [], keep);
                 var seen = {};
                 next = next.filter(function (id) { if (seen[id]) return false; seen[id] = true; return true; });
-                params.set("v", next.join("-"));
-                history.replaceState(null, "", location.pathname + "?" + params.toString() + (location.hash || ""));
+                var nextValue = next.join("-");
+                var currentIds = String(params.get("v") || "").split("-").filter(Boolean);
+                if (baseSynced && currentIds.length === next.length && next.every(function(id){return currentIds.indexOf(id)!==-1;})) return;
+                params.set("v", nextValue);
+                if (currentIds.join("-") !== nextValue) history.replaceState(null, "", location.pathname + "?" + params.toString() + (location.hash || ""));
+                baseSynced = true;
                 window.__rmEarthBaseKey = key;
                 window.__rmCountriesBaseKey = key;
                 localStorage.setItem("rm_earth_base_v2", baseId);
@@ -7149,7 +7129,7 @@ window.rmPersistSpaceYears=function(min,max,from,to){
   var staticBasemaps = { physical: 1, photo: 1, night: 1, dark: 1, topo: 1, soilgrids: 1 };
 
   function isActive(button) {
-    return button.classList.contains('is-active') || button.getAttribute('aria-pressed') === 'true';
+    return button.classList.contains('is-active');
   }
 
   function sceneLayerName(button) {
@@ -7166,7 +7146,8 @@ window.rmPersistSpaceYears=function(min,max,from,to){
       return moonMars && /mars/i.test(moonMars.getAttribute('aria-label') || '') ? 'layer_mars_globe' : 'layer_moon_globe';
     }
     if (button.matches('[data-proj="globe"]')) return 'layer_mars_globe';
-    var routeKey = String(location.pathname || '').replace(/\/+$/, '').split('/').pop().toLowerCase();
+    var identity = window.RMRouteIdentity && window.RMRouteIdentity.resolve(location.href);
+    var routeKey = identity && identity.key || String(location.pathname || '').replace(/^\/cz(?=\/|$)/, '').split('/')[1];
     var spaceLayers = {
       solar: 'layer_solar_3d',
       stars: 'layer_stars_3d',
@@ -7222,7 +7203,9 @@ window.rmPersistSpaceYears=function(min,max,from,to){
         state.lastFrame = frame;
         state.renderedFrames++;
       }
-      return state.renderedFrames >= 2;
+      // Demand-rendered scenes can be ready after just one frame.
+      if (frame > 0) state.readyTicks++; else state.readyTicks = 0;
+      return state.renderedFrames >= 2 || state.readyTicks >= 2;
     }
     state.readyTicks++;
     return state.readyTicks >= 4;
@@ -7238,11 +7221,13 @@ window.rmPersistSpaceYears=function(min,max,from,to){
   function start(button) {
     button.classList.remove('rm-projection-pressing');
     if (isActive(button) || pending.has(button)) return;
-    var state = { readyTicks: 0, renderedFrames: 0, lastFrame: null, timer: 0 };
+    var identity = window.RMRouteIdentity && window.RMRouteIdentity.resolve(location.href);
+    var state = { readyTicks: 0, renderedFrames: 0, lastFrame: null, timer: 0, route: identity && identity.key, started: Date.now() };
     pending.set(button, state);
     button.classList.add('rm-projection-loading');
     state.timer = setInterval(function () {
-      if (!button.isConnected) {
+      var current = window.RMRouteIdentity && window.RMRouteIdentity.resolve(location.href);
+      if (!button.isConnected || state.route && current && current.key !== state.route || Date.now() - state.started > 20000) {
         finish(button, state);
         return;
       }
@@ -7256,26 +7241,6 @@ window.rmPersistSpaceYears=function(min,max,from,to){
     }, 100);
   }
 
-  document.addEventListener('pointerdown', function (event) {
-    var button = event.target && event.target.closest ? event.target.closest(threeDSelector) : null;
-    if (button && !isActive(button) && !pending.has(button)) button.classList.add('rm-projection-pressing');
-  }, true);
-  document.addEventListener('pointerup', function (event) {
-    var button = event.target && event.target.closest ? event.target.closest(threeDSelector) : null;
-    document.querySelectorAll(threeDSelector + '.rm-projection-pressing').forEach(function (pressed) {
-      if (pressed !== button) pressed.classList.remove('rm-projection-pressing');
-    });
-  }, true);
-  document.addEventListener('pointercancel', function () {
-    document.querySelectorAll(threeDSelector + '.rm-projection-pressing').forEach(function (button) {
-      button.classList.remove('rm-projection-pressing');
-    });
-  }, true);
-  document.addEventListener('keydown', function (event) {
-    if (event.repeat || event.key !== 'Enter' && event.key !== ' ') return;
-    var button = event.target && event.target.closest ? event.target.closest(threeDSelector) : null;
-    if (button && !isActive(button) && !pending.has(button)) button.classList.add('rm-projection-pressing');
-  }, true);
   document.addEventListener('click', function (event) {
     var target = event.target && event.target.closest ? event.target : null;
     var button = target && target.closest(threeDSelector);
