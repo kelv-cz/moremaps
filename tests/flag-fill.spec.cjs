@@ -74,6 +74,9 @@ for(const globe of [false,true])for(const narrow of [false,true]){
 
   await info.attach('flags',{body:await page.screenshot(),contentType:'image/png'});
   const stable=await page.evaluate(()=>window.rmEarthFlagFill.revision());await page.waitForTimeout(1200);expect(await page.evaluate(()=>window.rmEarthFlagFill.revision())).toBe(stable);
+  // Selecting and closing a detail can close the mobile layers drawer.
+  if(narrow&&!await fill.isVisible())await page.getByRole('button',{name:'Map layers',exact:true}).click();
+  await expect(fill).toBeVisible({timeout:10000});
   await fill.click();await expect(fill).toHaveAttribute('aria-pressed','false');
   if(globe)await expect.poll(rendered).toBeFalsy();
   await fill.click();await expect.poll(rendered,{timeout:20000}).toBeTruthy();
