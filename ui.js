@@ -309,13 +309,29 @@ function rmNavigationPolygonAnchor(layer){
       var i = n ? n.querySelector(".lb-frame") : null;
       i && i.__rmLbOnKey && (document.removeEventListener("keydown", i.__rmLbOnKey, !0), (i.__rmLbOnKey = null));
     } catch (e) {}
-    if (n && window.__rmLbSelectedPolygon) { var selectedPolygon = window.__rmLbSelectedPolygon; window.__rmLbSelectedPolygon = null; setTimeout(function(){ try { if(window.rmSelectLayer) window.rmSelectLayer(selectedPolygon); } catch(e){} },0); }
     if(n){
-      if(n.__rmLbEnsureDetail)n.__rmLbEnsureDetail();
+      try{if(n.__rmLbEnsureDetail)n.__rmLbEnsureDetail();}catch(_err){}
       n.__rmLbClosed=true;
       if(n.__rmLbWatch)clearInterval(n.__rmLbWatch);
       n.remove();
+      if(window.__rmLbSelectedPolygon){var selectedPolygon=window.__rmLbSelectedPolygon;window.__rmLbSelectedPolygon=null;setTimeout(function(){try{if(window.rmSelectLayer)window.rmSelectLayer(selectedPolygon);}catch(_err){}},0);}
+      if(!a&&n.__rmLbEnsureDetail){
+        var closedPath=location.pathname, cancelled=false, until=Date.now()+2400;
+        function cancelRecovery(ev){if(!ev||ev.isTrusted||ev.type==="popstate")cancelled=true;}
+        document.addEventListener("pointerdown",cancelRecovery,true);
+        document.addEventListener("keydown",cancelRecovery,true);
+        window.addEventListener("popstate",cancelRecovery);
+        function verifyPanelAfterClose(){
+          if(cancelled||Date.now()>=until||location.pathname!==closedPath||document.querySelector(".rm-lightbox")){
+            document.removeEventListener("pointerdown",cancelRecovery,true);document.removeEventListener("keydown",cancelRecovery,true);window.removeEventListener("popstate",cancelRecovery);return;
+          }
+          try{n.__rmLbEnsureDetail(true);closedPath=location.pathname;}catch(_err){}
+          setTimeout(verifyPanelAfterClose,180);
+        }
+        setTimeout(verifyPanelAfterClose,180);
+      }
     }
+    if(!a)window.__rmLbRouteRestorePending=false;
     try {
       document && document.body && document.body.classList.remove("rm-lightbox-open");
     } catch (e) {}
@@ -1226,8 +1242,8 @@ function rmNavigationPolygonAnchor(layer){
               } catch (_eCityLightboxNav) {}
             }
             // The currently displayed item is the only one the repair loop may restore.
-            lightboxRoot.__rmLbEnsureDetail=function(){
-              if(lightboxRoot.__rmLbClosed||location.pathname.split("/").filter(Boolean)[0]!==lbMapKey)return;
+            lightboxRoot.__rmLbEnsureDetail=function(panelOnly){
+              if((lightboxRoot.__rmLbClosed&&!panelOnly)||location.pathname.split("/").filter(Boolean)[0]!==lbMapKey)return;
               var item=u[d];if(!item)return;
               if(!lbDetailPanel(item,c,a)){
                 try {
@@ -1236,7 +1252,7 @@ function rmNavigationPolygonAnchor(layer){
                   }else if(window.rmOpenAstroDetail)window.rmOpenAstroDetail(a,item.id);
                 }catch(_err){}
               }
-              if(lbMode){
+              if(lbMode&&!panelOnly){
                 var params=new URLSearchParams(location.search||"");
                 if(!params.has(lbMode)) {params.delete("lb");params.delete("lbf");params.delete("lbc");params.set(lbMode,"");history.replaceState(history.state,"",location.pathname+"?"+params.toString().replace(new RegExp("(^|&)"+lbMode+"=(?=&|$)"),"$1"+lbMode)+location.hash);}
               }
@@ -1405,11 +1421,14 @@ function rmNavigationPolygonAnchor(layer){
       } catch (_eRestoreEarthLb) {}
     }
     window.rmRestoreLightboxFromPopup=restore;
-    observer = new MutationObserver(restore);
-    observer.observe(document.documentElement, { childList: true, subtree: true });
-    interval = setInterval(restore, 80);
-    timeout = setTimeout(stop, 75000);
-    restore();
+    var bootParams=new URLSearchParams(location.search||"");
+    if(bootParams.has("lb")||bootParams.has("lbf")||bootParams.has("lbc")){
+      observer = new MutationObserver(restore);
+      observer.observe(document.documentElement, { childList: true, subtree: true });
+      interval = setInterval(restore, 120);
+      timeout = setTimeout(stop, 75000);
+      restore();
+    }
   })();
   document.addEventListener(
     "click",
