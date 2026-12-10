@@ -199,8 +199,6 @@ body.z4 .rm-localgroup-tip-major.mm-tooltip,body.z5 .rm-localgroup-tip-major.mm-
 .rm-countries-globe-locate-point{position:absolute;display:none;width:18px;height:18px;transform:translate(-50%,-50%);border:3px solid #fff;border-radius:999px;background:#236b38;box-shadow:0 0 0 2px rgba(35,107,56,.35),0 2px 8px #0008;box-sizing:border-box}
 #map .rm-countries-globe-label,#map .leaflet-tooltip.rm-sphere-country-label{font-weight:400!important;font-size:12px!important}#map .rm-countries-globe-label.rm-earth-selected-label,#map .leaflet-tooltip.rm-sphere-country-label.rm-earth-selected-label{font-weight:700!important;font-size:12px!important;background:#ffff00!important;color:#111!important;padding:1px 3px!important;border-radius:2px!important}.rm-countries-globe-label{position:absolute;color:#000;font:12px/1 Arial,sans-serif;font-weight:400!important;text-align:center;text-shadow:-1px 0 0 #fff,1px 0 0 #fff,0 -1px 0 #fff,0 1px 0 #fff,-1px -1px 0 #fff,1px -1px 0 #fff,-1px 1px 0 #fff,1px 1px 0 #fff;transform:translate(-50%,-50%);white-space:unset;max-width:90px;padding:2px;background:transparent;border:0;box-shadow:none;opacity:1}
 .rm-countries-globe-capital{position:absolute;z-index:2;color:#fff;font:10px/1 Arial,sans-serif;font-weight:400;text-shadow:0 1px 2px #000,0 0 2px #000;transform:translate(-9px,-50%);white-space:nowrap;max-width:150px;padding:4px 4px 4px 24px;background:transparent;border:0;box-shadow:none;opacity:1;pointer-events:auto;cursor:pointer}
-.rm-countries-globe-capital:before{content:'';position:absolute;left:0;top:50%;width:18px;height:18px;margin-top:-9px;border:2px solid #eee;border-radius:50%;background:rgba(0,0,0,.12);box-sizing:border-box;box-shadow:0 1px 3px #0008}
-.rm-countries-globe-capital:hover:before{border-color:#fff;background:rgba(255,255,255,.16)}
 .rm-countries-globe-icon{position:absolute;display:block;transform:translate(-50%,-50%);filter:drop-shadow(0 1px 2px rgba(255,255,255,.75)) drop-shadow(0 1px 3px rgba(0,0,0,.65));opacity:.98;pointer-events:auto;cursor:pointer}
 .rm-countries-globe-icon img{display:block;object-fit:contain;max-width:none}
 .rm-countries-globe-flag img{width:28px;height:auto;border-radius:2px}
@@ -4916,9 +4914,6 @@ body.earth #map#map#map#map#map#map .rm-countries-globe-capital.rm-earth-point-i
   font-weight:700!important;
 }
 
-/* Match 3D city rings to the flat map: dark outer stroke, white inner ring, transparent center. */
-body.earth #map .rm-countries-globe-capital:before{width:18px;height:18px;border:2px solid #fff;background:transparent;box-shadow:0 0 0 3px rgba(0,0,0,.7),0 1px 3px #0008}
-
 /* Keep 3D city markers aligned with the zoom-scaled 2D city symbols. */
 #map#map#map .rm-countries-globe-capital{
   transform:translate(var(--rm-city-anchor-offset,-16px),-50%)!important;
@@ -4950,21 +4945,6 @@ body.earth #map .rm-countries-globe-capital:before{width:18px;height:18px;border
   pointer-events:auto!important;
   cursor:pointer!important;
   transform:translateY(-50%);
-}
-#map#map#map .rm-countries-globe-capital:before{
-  left:var(--rm-city-ring-left,7px)!important;
-  width:var(--rm-city-ring-size,18px)!important;
-  height:var(--rm-city-ring-size,18px)!important;
-  margin-top:var(--rm-city-ring-center-offset,-9px)!important;
-  border:var(--rm-city-ring-border,.75px) solid #fff!important;
-  background:transparent!important;
-  box-shadow:0 0 0 var(--rm-city-ring-overhang,1.75px) rgba(0,0,0,.7),0 1px 3px #0008!important;
-}
-#map#map#map#map#map#map#map .rm-countries-globe-capital.rm-earth-point-icon.rm-selected:before{
-  background:transparent!important;
-  border-color:#ffff00!important;
-  box-shadow:0 0 0 var(--rm-city-ring-overhang,1.75px) #ffff00!important;
-  filter:drop-shadow(0 0 3px #ffff00) drop-shadow(0 0 8px rgba(255,220,0,.98)) drop-shadow(0 0 16px rgba(255,180,0,.82))!important;
 }
 #map#map#map#map#map#map#map .rm-countries-globe-capital.rm-earth-point-icon.rm-selected{
   background:transparent!important;
@@ -5415,3 +5395,6 @@ body.earth #map .rm-countries-globe-capital:before{width:18px;height:18px;border
 #map .rm-countries-globe-capital.rm-capital-vector:is(.rm-selected,.rm-earth-selected-label)>svg.rm-capital-vector-symbol{
   filter:drop-shadow(0 0 3px #ffff00) drop-shadow(0 0 8px rgba(255,220,0,.98)) drop-shadow(0 0 16px rgba(255,180,0,.82))!important;
 }
+
+/* Never paint a legacy pseudo-element ring on top of a capital SVG. */
+#map#map#map#map#map#map#map#map#map .rm-countries-globe-capital::before{content:none!important;display:none!important;}
