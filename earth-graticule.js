@@ -649,7 +649,8 @@
     if(earthInfo.night.hidden===night)earthInfo.night.hidden=!night;
     if(earthInfo.extra.hidden===!!extra)earthInfo.extra.hidden=!extra;
     earthInfo.updateExtra(extra);
-    earthInfo.panel.dataset.compactLegend=terrain?'terrain':night?'night':temp?'temp':geology?'geology':soil?'soil':climate?'climate':extra==='rail'?'rail':'';
+    const compactLegend=terrain?'terrain':night?'night':temp?'temp':geology?'geology':soil?'soil':climate?'climate':extra==='rail'?'rail':'';
+    if(earthInfo.panel.dataset.compactLegend!==compactLegend)earthInfo.panel.dataset.compactLegend=compactLegend;
 
     if(earthInfo.facts.hidden===dimensions)earthInfo.facts.hidden=!dimensions;
   }
@@ -725,9 +726,17 @@
 
   // RAF only manages visibility, the dimensions panel and flat planet grids.
   // The 3D overlay is painted in the same frame as the globe itself.
-  function globeFrame() {
+  let lastInfoFrame=-Infinity, lastInfoPath='', lastInfoSearch='';
+  function globeFrame(now) {
     requestAnimationFrame(globeFrame);
-    if(document.hidden||(!active()&&!globeCanvas&&!earthFacts&&!lastPlanetFlat&&!earthInfo&&!(bodyKind()==='earth'&&(climateActive()||soilActive()||landActive()||geologyActive()||tempActive()||terrainActive()||nightActive()||extraActive()))))return;
+    if(document.hidden)return;
+    // The WebGL grid is painted in afterGlobeRender. Only flat planet grids
+    // require per-frame polling. Static legends need work on URL changes,
+    // or a low-frequency check for a newly attached scene.
+    const path=location.pathname,search=location.search;
+    if(!lastPlanetFlat && path===lastInfoPath && search===lastInfoSearch && now-lastInfoFrame<100)return;
+    lastInfoFrame=now;lastInfoPath=path;lastInfoSearch=search;
+    if(!active()&&!globeCanvas&&!earthFacts&&!lastPlanetFlat&&!earthInfo&&!(bodyKind()==='earth'&&(climateActive()||soilActive()||landActive()||geologyActive()||tempActive()||terrainActive()||nightActive()||extraActive())))return;
     try { syncGlobe(); } catch (error) {
       if (!globeFrame.warned) { globeFrame.warned=true; console.warn('Earth graticule:',error); }
     }
