@@ -47,9 +47,19 @@
  }
  function image(feature){return records.get(featureCodes.get(feature))||null;}
  function flagFeature(feature){if(!feature)return null;var p=feature.properties||{},c=featureCodes.get(feature)||code(p.s_flags||p.flag||p.code2),k=keys(p),fs=window.json_flags?.features||[];return fs.find(f=>{var q=f.properties||{};return keys(q).some(x=>k.includes(x));})||fs.find(f=>{var q=f.properties||{};return c&&code(q.s_flags||q.flag||q.code2)===c;})||null;}
- function fillPath(ctx,feature,path,x0,y0,x1,y1){var img=image(feature),w=x1-x0,h=y1-y0;if(!(w>0&&h>0))return false;
+ // Cover the polygon using one uniform scale, never independently stretch
+ // width and height. For the globe atlas, longitude texels represent fewer
+ // physical metres at high latitudes; compensate in the local tangent plane.
+ function coverRect(x0,y0,x1,y1,iw,ih,longitudeScale){
+  var w=x1-x0,h=y1-y0,c=longitudeScale||1;
+  if(!(w>0&&h>0&&iw>0&&ih>0&&c>0))return null;
+  var scale=Math.max(w*c/iw,h/ih),dw=iw*scale/c,dh=ih*scale;
+  return {x:x0+(w-dw)/2,y:y0+(h-dh)/2,w:dw,h:dh};
+ }
+ function fillPath(ctx,feature,path,x0,y0,x1,y1,longitudeScale){var img=image(feature),w=x1-x0,h=y1-y0;if(!(w>0&&h>0))return false;
   ctx.save();ctx.clip(path,'evenodd');ctx.globalAlpha=1;
-  if(img)ctx.drawImage(img,x0,y0,w,h);else{ctx.fillStyle='#b9b8ad';ctx.fillRect(x0,y0,w,h);}
+  if(img){var r=coverRect(x0,y0,x1,y1,img.naturalWidth,img.naturalHeight,longitudeScale);if(r)ctx.drawImage(img,r.x,r.y,r.w,r.h);}
+  else{ctx.fillStyle='#b9b8ad';ctx.fillRect(x0,y0,w,h);}
   ctx.restore();return !!img;
  }
  function makeAtlas(width){
@@ -62,7 +72,7 @@
     if(!poly.length||!poly[0].length)return;
     var path=new Path2D(),min=Infinity,max=-Infinity,top=Infinity,bottom=-Infinity,anchor=poly[0][0][0];
     poly.forEach(ring=>{var prev=anchor,lastLat=ring[0][1];ring.forEach((v,i)=>{var lon=Number(v[0]),lat=Number(v[1]),pole=Math.abs(lon-prev)>359&&Math.abs(lat)>85&&Math.abs(lastLat)>85;if(!pole){while(lon-prev>180)lon-=360;while(lon-prev< -180)lon+=360;}prev=lon;lastLat=lat;var x=(lon+180)*width/360,y=(90-lat)*h/180;if(i)path.lineTo(x,y);else path.moveTo(x,y);min=Math.min(min,x);max=Math.max(max,x);top=Math.min(top,y);bottom=Math.max(bottom,y);});path.closePath();});
-    for(var dx of [-width,0,width]){if(max+dx<0||min+dx>width)continue;ctx.save();ctx.translate(dx,0);fillPath(ctx,f,path,min,top,max,bottom);ctx.strokeStyle='#626262';ctx.lineWidth=1.1;ctx.lineJoin='round';ctx.stroke(path);ctx.restore();}
+    for(var dx of [-width,0,width]){if(max+dx<0||min+dx>width)continue;ctx.save();ctx.translate(dx,0);var latitude=90-((top+bottom)/2)*180/h,longitudeScale=Math.max(.12,Math.cos(latitude*Math.PI/180));fillPath(ctx,f,path,min,top,max,bottom,longitudeScale);ctx.strokeStyle='#626262';ctx.lineWidth=1.1;ctx.lineJoin='round';ctx.stroke(path);ctx.restore();}
    });
   });
   return c;
@@ -101,6 +111,6 @@
   entries.forEach((e,g)=>{if(!globes.includes(g))drop(g,e);});globes.forEach(syncGlobe);
  }
  function schedule(){if(!frame)frame=requestAnimationFrame(sync);}
- window.rmEarthFlagFill={active:active,ready:()=>ready,revision:()=>revision,image:image,flagFeature:flagFeature,fillPath:fillPath,syncGlobe:syncGlobe,stats:()=>({ready:ready,loaded:Array.from(records.values()).filter(Boolean).length,missing:Array.from(records.values()).filter(x=>!x).length,atlasWidth:atlasWidth})};
+ window.rmEarthFlagFill={active:active,ready:()=>ready,revision:()=>revision,image:image,flagFeature:flagFeature,coverRect:coverRect,fillPath:fillPath,syncGlobe:syncGlobe,stats:()=>({ready:ready,loaded:Array.from(records.values()).filter(Boolean).length,missing:Array.from(records.values()).filter(x=>!x).length,atlasWidth:atlasWidth})};
  window.addEventListener('popstate',schedule);window.addEventListener('rm-earth-globe-options',schedule);document.addEventListener('change',schedule);window.addEventListener('resize',schedule);setInterval(schedule,500);schedule();
 })();
