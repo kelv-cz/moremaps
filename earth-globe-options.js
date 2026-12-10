@@ -203,7 +203,7 @@
    filters=document.createElement('div');filters.className='rm-satellite-filters';filters.setAttribute('role','group');filters.setAttribute('aria-label','Satellite types');
    filters.style.cssText='position:absolute;width:156px;box-sizing:border-box;padding:5px 7px;background:#f5f2e9;color:#292e28;border:1px solid #99978c;border-radius:6px;box-shadow:0 2px 6px #0004;z-index:1002;font:11px/1.3 Arial,sans-serif;pointer-events:auto;';
    var heading=document.createElement('div');heading.textContent='Satellites';heading.style.cssText='font-weight:bold;margin:0 0 3px;';filters.appendChild(heading);
-   ['Starlink','Navigation','Geostationary','ISS / Tiangong','Other'].forEach((label,k)=>{
+   ['Starlink','Navigation','Geostationary','Space Stations','Other'].forEach((label,k)=>{
     var row=document.createElement('label');row.style.cssText='display:flex;align-items:center;gap:5px;min-height:23px;cursor:pointer;white-space:nowrap;';
     var cb=document.createElement('input');cb.type='checkbox';cb.style.cssText='margin:0;accent-color:#527f50;width:14px;height:14px;flex:none;';cb.setAttribute('aria-label',label);cb.dataset.satelliteType=String(k);
     var dot=document.createElement('i');dot.style.cssText='width:8px;height:8px;border-radius:50%;flex:none;background:'+lightColors[k];
@@ -233,7 +233,7 @@
   'use strict';
   var sat,rows=[],timer=0,lastCatalogue=0,fetching=false,chosen=-1,stopped=false,lastAttempt=0,mask=31,step=5000,R=6378.137,D=180/Math.PI;
   var url='https://raw.githubusercontent.com/kelv-cz/moremaps/moremaps-satellite-cache/active.json';
-  function category(name,mean){if(/^(ISS\b|TIANGONG\b|CSS\b)/i.test(name))return 3;if(/^STARLINK/i.test(name))return 0;if(/GPS|NAVSTAR|GALILEO|GLONASS|COSMOS.*GLONASS|BEIDOU|QZSS|IRNSS/i.test(name))return 1;if(Math.abs(mean-1.0027)<.025)return 2;return 4;}
+  function category(name,mean,id){if(id===25544||id===48274)return 3;if(/^STARLINK/i.test(name))return 0;if(/GPS|NAVSTAR|GALILEO|GLONASS|COSMOS.*GLONASS|BEIDOU|QZSS|IRNSS/i.test(name))return 1;if(Math.abs(mean-1.0027)<.025)return 2;return 4;}
   async function catalogue(){
    if(fetching||stopped)return;fetching=true;lastAttempt=Date.now();
    try{
@@ -241,7 +241,7 @@
     var c=await response.json();if(!Array.isArray(c.rows)||c.rows.length<1000||!Number.isFinite(c.updated)||!Array.isArray(c.fields))throw Error('Incomplete catalogue');
     if(c.updated===lastCatalogue&&rows.length)return;
     var next=[];
-    c.rows.forEach(r=>{try{var o=Object.fromEntries(c.fields.map((k,i)=>[k,r[i]])),s=sat.json2satrec(o);if(!s||!Number.isFinite(s.no)||s.error)return;next.push({name:String(r[0]),id:r[1],rec:s,category:category(String(r[0]),Number(o.MEAN_MOTION)),period:86400/Number(o.MEAN_MOTION)});}catch(e){}});
+    c.rows.forEach(r=>{try{var o=Object.fromEntries(c.fields.map((k,i)=>[k,r[i]])),s=sat.json2satrec(o);if(!s||!Number.isFinite(s.no)||s.error)return;next.push({name:String(r[0]),id:r[1],rec:s,category:category(String(r[0]),Number(o.MEAN_MOTION),Number(r[1])),period:86400/Number(o.MEAN_MOTION)});}catch(e){}});
     if(next.length<1000)throw Error('Too few valid orbital records');
     var oldId=rows[chosen]?.id;rows=next;chosen=rows.findIndex(r=>r.id===oldId);lastCatalogue=c.updated;
     postMessage({type:'catalogue',names:rows.map(r=>[r.name,r.id,r.period]),classes:rows.map(r=>r.category),updated:c.updated,selected:chosen});
@@ -277,30 +277,43 @@
   if(worker)return;
   try{
    var blob=new Blob(['('+orbitWorker.toString()+')();'],{type:'text/javascript'}),url=URL.createObjectURL(blob);worker=new Worker(url);URL.revokeObjectURL(url);
-   worker.onmessage=e=>{var m=e.data;if(m.type==='catalogue'){names=m.names;classes=m.classes;categoryCounts=[0,0,0,0,0];classes.forEach(k=>categoryCounts[k]++);stats.count=names.length;stats.updated=m.updated;selected=m.selected;orbit=null;setStatus('Satellites · '+names.length.toLocaleString('en-US')+' · '+new Date(m.updated).toISOString().slice(0,16).replace('T',' ')+' UTC');attribute(true);}else if(m.type==='positions')frame=m;else if(m.type==='orbit'&&m.index===selected)orbit=m.data;else if(m.type==='error'){console.warn('Moremaps satellites:',m.message);setStatus(m.retained?'Satellites · previous orbital data':'Satellites · data unavailable');}};
+   worker.onmessage=e=>{var m=e.data;if(m.type==='catalogue'){names=m.names;classes=m.classes;categoryCounts=[0,0,0,0,0];classes.forEach(k=>categoryCounts[k]++);stats.count=names.length;stats.updated=m.updated;selected=m.selected;orbit=null;setStatus('Satellites · '+names.length.toLocaleString('en-US')+' · '+new Date(m.updated).toISOString().slice(0,16).replace('T',' ')+' UTC');attribute(true);var wanted=Number(new URLSearchParams(location.search).get('sat'));if(wanted){var found=names.findIndex(r=>r[1]===wanted);if(found>=0)selectSatellite(found,true);}}else if(m.type==='positions')frame=m;else if(m.type==='orbit'&&m.index===selected)orbit=m.data;else if(m.type==='error'){console.warn('Moremaps satellites:',m.message);setStatus(m.retained?'Satellites · previous orbital data':'Satellites · data unavailable');}};
    worker.onerror=e=>{console.warn('Moremaps satellites worker:',e.message);setStatus('Satellites · calculation unavailable');};
    setStatus('Satellites · loading orbital data');worker.postMessage({type:'start',mask:mask});
   }catch(e){setStatus('Satellites · worker unavailable');}
  }
  function removeCanvas(){if(owner){owner._container?.removeEventListener('pointerdown',pointerDown,true);window.removeEventListener('pointermove',trackPointer,true);owner._container?.removeEventListener('click',click,true);}canvas?.remove();canvas=ctx=owner=null;picked=[];drawn=0;drawnCounts=[0,0,0,0,0];}
- function close(){selected=-1;orbit=null;panel?.remove();panel=null;worker?.postMessage({type:'orbit',index:-1});}
- function stop(){if(raf)cancelAnimationFrame(raf);raf=0;worker?.terminate();worker=null;frame=null;names=[];classes=[];close();removeCanvas();attribute(false);stats={count:0,updated:0};setStatus('Satellites');}
+ function close(keepUrl){selected=-1;orbit=null;panel?.remove();panel=null;worker?.postMessage({type:'orbit',index:-1});if(keepUrl!==true){var q=new URLSearchParams(location.search);if(q.has('sat')){q.delete('sat');history.replaceState(history.state,'',location.pathname+(q.toString()?'?'+q.toString():'')+location.hash);}}}
+ function stop(){if(raf)cancelAnimationFrame(raf);raf=0;worker?.terminate();worker=null;frame=null;names=[];classes=[];close(active());removeCanvas();attribute(false);stats={count:0,updated:0};setStatus('Satellites');}
  function init(g){removeCanvas();owner=g;canvas=document.createElement('canvas');canvas.className='rm-earth-satellites';canvas.setAttribute('aria-hidden','true');canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;';g._container.appendChild(canvas);ctx=canvas.getContext('2d');g._container.addEventListener('pointerdown',pointerDown,true);window.addEventListener('pointermove',trackPointer,true);g._container.addEventListener('click',click,true);}
  function pointerDown(e){lastPointer={x:e.clientX,y:e.clientY,id:e.pointerId,dragged:false};}
  function trackPointer(e){if(lastPointer&&e.pointerId===lastPointer.id&&Math.hypot(e.clientX-lastPointer.x,e.clientY-lastPointer.y)>5)lastPointer.dragged=true;}
+ function stationName(i){return names[i]?.[1]===25544?'ISS':names[i]?.[1]===48274?'Tiangong':null;}
+ function selectSatellite(index,restore){if(!names[index]||!(mask&(1<<(classes[index]??4))))return false;var g=layer();if(g?._popup){if(g._closePopupAndUrl)g._closePopupAndUrl();else if(g._closePopupToBase)g._closePopupToBase();else g._closePopup?.();}selected=index;orbit=null;worker?.postMessage({type:'orbit',index:index});if(!restore){var q=new URLSearchParams(location.search);q.set('sat',String(names[index][1]));history.replaceState(history.state,'',location.pathname+'?'+q.toString()+location.hash);}showDetail();return true;}
  function click(e){
   if(owner?._dragMoved||lastPointer?.dragged)return;
   if(!active()||!canvas||e.target.closest?.('button,input,select,a,.rm-countries-globe-popup,.rm-satellite-detail,.rm-lighting-icon-group,.mm-control')||window.rmMeasureTopIsOn?.()||window.rmCoordsTopIsOn?.()||!lastPointer||Math.hypot(e.clientX-lastPointer.x,e.clientY-lastPointer.y)>5)return;
   var rect=canvas.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top,best=-1,dist=25;
-  for(var p of picked){if(!(mask&(1<<(classes[p[0]]??4))))continue;var d=(x-p[1])**2+(y-p[2])**2;if(d<dist){dist=d;best=p[0];}}
-  if(best<0)return;e.preventDefault();e.stopImmediatePropagation();selected=best;orbit=null;worker?.postMessage({type:'orbit',index:best});showDetail();
+  for(var p of picked){if(!(mask&(1<<(classes[p[0]]??4))))continue;var d=(x-p[1])**2+(y-p[2])**2;if(stationName(p[0])&&d<169){best=p[0];break;}if(d<dist){dist=d;best=p[0];}}
+  if(best<0)return;e.preventDefault();e.stopImmediatePropagation();selectSatellite(best,false);
  }
  function showDetail(){
   if(!names[selected])return;
-  if(!panel){panel=document.createElement('div');panel.className='rm-satellite-detail';panel.style.cssText='position:absolute;left:8px;top:75px;z-index:1100;max-width:230px;padding:8px 10px;background:#f4f1e8;color:#202922;border:1px solid #0005;border-radius:6px;box-shadow:0 2px 6px #0004;font:12px/1.5 Arial,sans-serif;pointer-events:auto;';panel.innerHTML='<button type="button" aria-label="Close satellite detail" style="float:right;border:0;background:transparent;cursor:pointer;font-size:17px">×</button><strong data-name></strong><div data-info></div><div style="font-size:10px">CelesTrak · calculated orbit</div>';panel.querySelector('button').onclick=close;root.appendChild(panel);['pointerdown','click','wheel','dblclick'].forEach(t=>panel.addEventListener(t,e=>e.stopPropagation()));}
-  panel.querySelector('[data-name]').textContent=names[selected][0];
+  if(!panel){panel=document.createElement('div');panel.className='rm-countries-globe-popup rm-no-click-ring rm-satellite-detail';
+   var closeButton=document.createElement('button');closeButton.type='button';closeButton.className='rm-countries-globe-popup-close';closeButton.setAttribute('aria-label','Close detail');closeButton.textContent='×';closeButton.onclick=e=>{e.stopPropagation();close();};
+   var body=document.createElement('div');body.innerHTML='<div class="pop-wrap" data-rm-type="satellite"><div class="rm-pop"><div class="rm-pop-head"><div class="pop-title" data-name></div></div><div class="rm-pop-main rm-pop-unified"><div class="rm-pop-description-block"><div class="pop-desc" data-desc></div></div><div class="rm-pop-col rm-pop-col-text"><div class="pop-row">NORAD ID: <strong data-id></strong></div><div class="pop-row">Altitude: <strong data-height>—</strong></div><div class="pop-row">Speed: <strong data-speed>—</strong></div><div class="pop-row">Orbital period: <strong data-period></strong></div><div class="pop-row">Latitude: <strong data-lat>—</strong></div><div class="pop-row">Longitude: <strong data-lon>—</strong></div><div class="pop-row"><a href="https://celestrak.org/" target="_blank" rel="noopener">CelesTrak</a> · SGP4</div></div></div><div class="arrows rm-pop-arrows rm-pop-share-only"><button type="button" class="rm-pop-arrow rm-pop-share" aria-label="Share" title="Share"><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4m-6.8 7 6.8 4"/></svg></button></div></div></div>';
+   panel.append(closeButton,body);root.appendChild(panel);['pointerdown','mousedown','touchstart','click','dblclick','wheel'].forEach(t=>panel.addEventListener(t,e=>e.stopPropagation()));
+   window.rmCompactPopupCardLayout?.(root,panel,{width:340});window.rmSyncMobileDetailNow?.();
+  }
+  var n=stationName(selected),row=names[selected];
+  panel.querySelector('[data-name]').textContent=n==='ISS'?'International Space Station (ISS)':n==='Tiangong'?'Tiangong Space Station':row[0];
+  panel.querySelector('[data-desc]').textContent=n==='ISS'?'International crewed research station in low Earth orbit.':n==='Tiangong'?'China’s crewed research station in low Earth orbit.':['Starlink communications satellite.','Navigation satellite.','Satellite in a near-geostationary orbit.','Space station.','Earth-orbiting satellite.'][classes[selected]??4];
+  panel.querySelector('[data-id]').textContent=row[1];panel.querySelector('[data-period]').textContent=Math.round(row[2]/60)+' min';detailUpdate();
  }
- function detailUpdate(){if(!panel||!names[selected]||!frame)return;var i=selected*7,h=frame.a[i+5],v=frame.a[i+6];panel.querySelector('[data-info]').textContent='NORAD '+names[selected][1]+' · '+(Number.isFinite(h)?Math.round(h).toLocaleString('en-US')+' km altitude':'')+' · '+(Number.isFinite(v)?v.toFixed(2)+' km/s':'')+' · '+Math.round(names[selected][2]/60)+' min period';}
+ function detailUpdate(){if(!panel||!names[selected]||!frame)return;var i=selected*7,a=frame.a;
+  function put(key,v){var el=panel.querySelector('[data-'+key+']');if(el&&el.textContent!==v)el.textContent=v;}
+  put('height',Number.isFinite(a[i+5])?Math.round(a[i+5]).toLocaleString('en-US')+' km':'—');put('speed',Number.isFinite(a[i+6])?a[i+6].toFixed(2)+' km/s':'—');put('lat',Number.isFinite(a[i+4])?a[i+4].toFixed(2)+'°':'—');put('lon',Number.isFinite(a[i+3])?a[i+3].toFixed(2)+'°':'—');
+ }
  function draw(g){
   if(g!==owner||!canvas?.isConnected)init(g);if(!ctx||!frame)return;
   var w=g._container.clientWidth,h=g._container.clientHeight;if(!w||!h)return;
@@ -324,12 +337,14 @@
   for(var i=0,j=0;i<a.length;i+=7,j++){if(!(mask&(1<<(classes[j]??4))))continue;if(!Number.isFinite(a[i])||!Number.isFinite(b[i]))continue;var x=a[i]+(b[i]-a[i])*f,y=a[i+1]+(b[i+1]-a[i+1])*f,z=a[i+2]+(b[i+2]-a[i+2])*f,lon=((a[i+3]+(((b[i+3]-a[i+3]+540)%360)-180)*f+540)%360)-180,lat=a[i+4]+(b[i+4]-a[i+4])*f,q=project(x,y,z,lon,lat);if(!q)continue;var row=[j,q[0],q[1]];groups[classes[j]??4].push(row);picked.push(row);}
   var dark=window.rmEarthGlobeOptions?.get(40)||['blank','dark','night','photo','rail'].includes(g._baseKey||g._earthBase);
   var palette=dark?colors:lightColors;drawnCounts=groups.map(list=>list.length);
-  groups.forEach((list,k)=>{ctx.beginPath();var radius=k===3?3.5:1.55;for(var q of list){ctx.moveTo(q[1]+radius,q[2]);ctx.arc(q[1],q[2],radius,0,2*Math.PI);}ctx.fillStyle=palette[k];ctx.globalAlpha=k===0?.8:.93;ctx.fill();});ctx.globalAlpha=1;
-  var item=picked.find(q=>q[0]===selected);if(item){ctx.strokeStyle='#ffdc00';ctx.lineWidth=2;ctx.beginPath();ctx.arc(item[1],item[2],6,0,2*Math.PI);ctx.stroke();}drawn=picked.length;detailUpdate();
+  groups.forEach((list,k)=>{if(k===3)return;ctx.beginPath();var radius=k===3?3.5:1.55;for(var q of list){ctx.moveTo(q[1]+radius,q[2]);ctx.arc(q[1],q[2],radius,0,2*Math.PI);}ctx.fillStyle=palette[k];ctx.globalAlpha=k===0?.8:.93;ctx.fill();});ctx.globalAlpha=1;
+  // Station symbols and labels sit above ordinary satellite points.
+  for(var q of groups[3]){var x=q[1],y=q[2],name=stationName(q[0]);ctx.save();ctx.translate(x,y);ctx.lineWidth=1.5;ctx.strokeStyle='#15242d';ctx.fillStyle='#ff6969';ctx.fillRect(-13,-6,9,12);ctx.fillRect(4,-6,9,12);ctx.strokeRect(-13,-6,9,12);ctx.strokeRect(4,-6,9,12);ctx.fillStyle='#fff';ctx.fillRect(-4,-3,8,6);ctx.strokeRect(-4,-3,8,6);ctx.strokeStyle='#fff';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-13,0);ctx.lineTo(13,0);ctx.stroke();ctx.font='bold 12px Arial';ctx.textAlign='center';ctx.textBaseline='bottom';ctx.lineWidth=3;ctx.strokeStyle='#122531';ctx.strokeText(name,0,-9);ctx.fillStyle='#fff';ctx.fillText(name,0,-9);ctx.restore();}
+  var item=picked.find(q=>q[0]===selected);if(item){ctx.strokeStyle='#ffdc00';ctx.lineWidth=2;ctx.beginPath();ctx.arc(item[1],item[2],stationName(selected)?17:6,0,2*Math.PI);ctx.stroke();}drawn=picked.length;detailUpdate();
  }
  function tick(now){raf=0;if(!active()||document.hidden)return;var g=layer();if(g&&frame&&now-stamp>=50){stamp=now;draw(g);}else if(!g&&owner)removeCanvas();raf=requestAnimationFrame(tick);}
  function sync(){var on=active();updateFilters();if(on!==activeState){activeState=on;signal();}if(!on||document.hidden){if(worker||canvas||raf)stop();return;}start();if(!raf)raf=requestAnimationFrame(tick);}
  function toggle(){if(!earth())return;var q=new URLSearchParams(location.search),ids=(q.get('v')||'').split('-').filter(x=>x&&x!==ID);if(!active())ids.push(ID);if(ids.length)q.set('v',ids.join('-'));else q.delete('v');history.replaceState(history.state,'',location.pathname+(q.toString()?'?'+q.toString():'')+location.hash);sync();window.dispatchEvent(new Event('rm-earth-globe-options'));}
  window.rmEarthSatellites={available:earth,active:active,toggle:toggle,status:()=>status,stats:()=>({count:stats.count,updated:stats.updated,drawn:drawn,selected:selected,ready:!!frame,mask:mask,categories:categoryCounts.slice(),drawnCategories:drawnCounts.slice()}),close:close,updateFilters:updateFilters,setMask:setMask};
- map.on('layeradd layerremove baselayerchange rmroute',sync);window.addEventListener('rm-earth-globe-options',sync);window.addEventListener('popstate',sync);document.addEventListener('visibilitychange',sync);sync();
+ map.on('layeradd layerremove baselayerchange rmroute',sync);window.addEventListener('rm-earth-globe-options',sync);window.addEventListener('popstate',sync);document.addEventListener('visibilitychange',sync);document.addEventListener('keydown',e=>{if(e.key==='Escape'&&panel&&!document.querySelector('.rm-lightbox'))close();});sync();
 })();
