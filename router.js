@@ -1351,9 +1351,35 @@
           }
         }
       } catch (_eZ0) {}
-      var __rmMaxTries = p.key === "earth" ? 600 : 240;
-      var __rmSpaceGlobeRetry = (p.key === "moon" || p.key === "mars") && new URLSearchParams(urlSearchAtStart).get("g") === "1";
-      if (__rmSpaceGlobeRetry) __rmMaxTries = 250;
+      // Network and WebGL startup are not measured in animation frames.
+      var __rmMaxTries = p.key === "earth" ? 600 : 250;
+      var __rmRestoreDeadline = Date.now() + __rmMaxTries * 120;
+      var __rmRestorePath = location.pathname;
+      var __rmRestoreStarted = false;
+      function __rmRouteStillWanted() {
+        return applyGeneration === rmApplyGeneration && location.pathname === __rmRestorePath;
+      }
+      function __rmRouteDetailVisible(props, opened) {
+        var root = map && map.getContainer ? map.getContainer() : document.getElementById("map");
+        if (!root) return false;
+        var expected = [__rmSlugDec, props && props.id, props && props.s_id, props && props.seq,
+          props && props.code2, props && props.iso2, props && props.name,
+          opened && opened.featureRef && opened.featureRef.id].filter(function(v){return v != null && String(v).trim();});
+        var ids = expected.map(rmNormalizeSlug);
+        var panels = root.querySelectorAll(".pop-wrap[data-rm-id]");
+        for (var i=0;i<panels.length;i++) {
+          var wrap=panels[i], panel=wrap.closest(".mm-popup,.rm-countries-globe-popup");
+          if(!panel || !panel.isConnected) continue;
+          var id=wrap.getAttribute("data-rm-id"), title=wrap.querySelector(".pop-title");
+          var candidates=[rmNormalizeSlug(id),rmSlugForFeature(p.key,{id:id,name:id}),
+            rmNormalizeSlug(title&&title.textContent)];
+          if(!candidates.some(function(v){return v&&ids.indexOf(v)!==-1;}))continue;
+          var rect=panel.getBoundingClientRect(), style=getComputedStyle(panel);
+          if(style.display!=="none" && style.visibility!=="hidden" && rect.width>0 && rect.height>0 &&
+            rect.right>0 && rect.bottom>0 && rect.left<window.innerWidth && rect.top<window.innerHeight) return true;
+        }
+        return false;
+      }
       function __rmTryOpenSpaceSceneHost() {
         try {
           var spaceKeys = ["solar", "moon", "mars", "stars", "milkyway", "local-group", "laniakea", "universe"];
@@ -1368,24 +1394,23 @@
           if (!adapter || !adapter.details || typeof adapter.details.open !== "function") return false;
           if (typeof adapter.isActive === "function" && !adapter.isActive()) return false;
           var opened = window.RMSceneHost.openDetail(owner, { id: __rmSlugDec, slug: __rmSlugDec }, { source: "route" });
-          if (!opened || opened.status !== "opened") return false;
+          if (!opened || opened.status !== "opened" || !__rmRouteDetailVisible(null, opened)) return false;
           rmSetTitle(name, rmDeslugify(p.slug));
           rmLog("open.sceneHost", { key: p.key, projection: owner.projection, slug: __rmSlugDec, status: opened.status });
           return true;
         } catch (_eSpaceSceneHostRoute) { return false; }
       }
       function __rmTryOpenBySlug(tries) {
-        if (applyGeneration !== rmApplyGeneration) return;
+        if (!__rmRouteStillWanted()) return;
+        if (!q.lb_key && __rmRouteDetailVisible()) return;
         var lyr = findFeatureLayerBySlug(p.key, __rmSlugDec);
         if (tries === 80 || tries === 40 || tries === 10 || tries === 0)
           rmLog("open.try", { key: p.key, slug: __rmSlugDec, tries: tries, hasLayer: !!lyr });
         if (!lyr) {
           if (__rmTryOpenSpaceSceneHost()) return;
           if (tries > 0) {
-            if (__rmSpaceGlobeRetry) setTimeout(function () { __rmTryOpenBySlug(tries - 1); }, 120);
-            else requestAnimationFrame(function () {
-              __rmTryOpenBySlug(tries - 1);
-            });
+            if (Date.now() < __rmRestoreDeadline) setTimeout(function () { __rmTryOpenBySlug(tries - 1); }, 120);
+            else rmLog("open.timeout", {key:p.key,slug:__rmSlugDec});
           } else {
             rmLog("open.fail", { key: p.key, slug: __rmSlugDec });
             try {
@@ -1415,7 +1440,7 @@
         var earthAreaGlobe = areaIds.includes("1");
         var earthRoutePath = location.pathname;
         (function openPopupRetry(tries) {
-          if (applyGeneration !== rmApplyGeneration) return;
+          if (!__rmRouteStillWanted() || Date.now() >= __rmRestoreDeadline) return;
           if (!lyr || !map) return;
           if (earthAreaRoute && location.pathname !== earthRoutePath) return;
           if (earthAreaRoute && window.__rmCountriesLayerStateSettled === false && tries > 0) {
@@ -1475,6 +1500,13 @@
                   if(tries>0)setTimeout(function(){openPopupRetry(tries-1);},120);
                   return;
                 }
+              }
+              if (!q.lb_key && !__rmRouteDetailVisible(lyr.feature && lyr.feature.properties)) {
+                if (tries > 0) setTimeout(function () {
+                  if (!__rmRouteStillWanted()) return;
+                  if (!__rmRouteDetailVisible(lyr.feature && lyr.feature.properties)) __rmTryOpenBySlug(__rmMaxTries);
+                }, 120);
+                return;
               }
               if (lyr.__rmEarthIconRoute && routePopupOpened !== true) {
                 if (tries > 0) setTimeout(function () { openPopupRetry(tries - 1); }, 120);
@@ -1975,12 +2007,17 @@
           } else if (__rmEarthGlobeIconRoute) {
             setTimeout(function () { openPopupRetry(tries - 1); }, 120);
           } else {
-            requestAnimationFrame(function () {
-              openPopupRetry(tries - 1);
-            });
+            setTimeout(function () { openPopupRetry(tries - 1); }, 120);
           }
-        })(earthAreaRoute || lyr.__rmEarthCapitalRoute ? 180 : __rmEarthGlobeIconRoute ? 180 : p.key === "earth" ? 120 : 60);
+        })(__rmMaxTries);
       }
+      function __rmStartRestore() {
+        if (__rmRestoreStarted || !__rmRouteStillWanted()) return;
+        __rmRestoreStarted = true;
+        __rmTryOpenBySlug(__rmMaxTries);
+      }
+      // A late or lost loader callback must not leave the URL with no detail.
+      setTimeout(__rmStartRestore, 1200);
       try {
         if (typeof window !== "undefined" && typeof window.rmEnsureBasemapData === "function") {
           rmLog("ensureData", { name: name });
@@ -1998,15 +2035,15 @@
               window.rmEnsureCoatsData(function () {
                 if (applyGeneration !== rmApplyGeneration) return;
                 rmLog("ensureCoats.done", { slug: __rmSlugDec });
-                __rmTryOpenBySlug(__rmMaxTries);
+                __rmStartRestore();
               });
-            } else __rmTryOpenBySlug(__rmMaxTries);
+            } else __rmStartRestore();
           });
         } else {
-          __rmTryOpenBySlug(__rmMaxTries);
+          __rmStartRestore();
         }
       } catch (_e6) {
-        __rmTryOpenBySlug(__rmMaxTries);
+        __rmStartRestore();
       }
     }
   }
