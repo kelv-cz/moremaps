@@ -119,7 +119,7 @@ body:is(.earth,.countries,.eez,.flags,.coats) #map#map#map#map :is(
 #map#map#map .rm-stars3d-marker.rm-space3d-selected:not(.rm-universe2d-cmb-ring){
  z-index:100000!important;opacity:1!important;overflow:visible!important;
 }
-#map#map#map .rm-stars3d-marker.rm-space3d-selected:not(.rm-planet-flat-marker):not(.rm-universe2d-cmb-ring):not(:has(>.rm-stars-flat-selection))::after{
+#map#map#map .rm-stars3d-marker.rm-space3d-selected:not(.rm-planet-flat-marker):not(.rm-universe2d-cmb-ring):not(.rm-universe2d-symbols *):not(:has(>.rm-stars-flat-selection))::after{
  content:""!important;display:block!important;position:absolute!important;
  left:50%!important;top:50%!important;right:auto!important;bottom:auto!important;
  width:var(--rm-active-object-diameter,22px)!important;height:var(--rm-active-object-diameter,22px)!important;
