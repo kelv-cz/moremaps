@@ -6,6 +6,7 @@
   if (!root) return;
 
   var icons = {
+    weather: '<circle cx="12" cy="12" r="8"/><path d="m10 8 6 4-6 4z"/>',
     night: '<path d="M19.2 15.1A7.8 7.8 0 0 1 8.9 4.8 8 8 0 1 0 19.2 15.1Z"/><path d="m17.1 4.3.5 1.3 1.4.5-1.4.5-.5 1.4-.5-1.4-1.4-.5 1.4-.5.5-1.3ZM20.1 10.1l.35.9 1 .35-1 .35-.35 1-.35-1-1-.35 1-.35.35-.9Z"/>',
     wind: '<path d="M3 8h13a2.5 2.5 0 1 0-2.5-2.5M2 12h18a2.5 2.5 0 1 1-2.5 2.5M4 16h9a2.5 2.5 0 1 1-2.5 2.5"/>',
     clouds: '<path d="M5.2 18h13a3.1 3.1 0 0 0 .3-6.2A5.5 5.5 0 0 0 8 8.4 4.5 4.5 0 0 0 5.2 18Z"/>',
@@ -15,7 +16,7 @@
     day: '<circle cx="8.5" cy="12" r="3"/><path d="M8.5 4v1.6m0 12.8V20M2 12h1.6m9.8 0H15m-11.1-5.1L5 8m7 8 1.1 1.1m0-10.2L12 8m-7 8-1.1 1.1M17 9.5l4 2.5-4 2.5z"/>',
     dayPause: '<circle cx="8.5" cy="12" r="3"/><path d="M8.5 4v1.6m0 12.8V20M2 12h1.6m9.8 0H15m-11.1-5.1L5 8m7 8 1.1 1.1m0-10.2L12 8m-7 8-1.1 1.1M17 9v6m3-6v6"/>'
   };
-  var labels = { night: 'Night', clouds: 'Clouds', precipitation: document.documentElement.lang === 'cs' ? 'Srážky' : 'Precipitation', wind: document.documentElement.lang === 'cs' ? 'Vítr' : 'Wind', graticule: document.documentElement.lang === 'cs' ? 'Zeměpisná síť' : 'Graticule', rotation: 'Rotation' };
+  var labels = { night: 'Night', weather:'Weather playback', clouds: 'Clouds', precipitation: document.documentElement.lang === 'cs' ? 'Srážky' : 'Precipitation', wind: document.documentElement.lang === 'cs' ? 'Vítr' : 'Wind', graticule: document.documentElement.lang === 'cs' ? 'Zeměpisná síť' : 'Graticule', rotation: 'Rotation' };
   var group = document.createElement('div');
   group.className = 'rm-lighting-icon-group';
   group.setAttribute('role', 'group');
@@ -34,8 +35,9 @@
     button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + icons[key] + '</svg>';
     button.addEventListener('click', function () {
       var input = findInput(key);
-      if (!button.disabled && (input || key === 'graticule' || key === 'wind')) {
-        if (key === 'wind') window.rmEarthWind.toggle();
+      if (!button.disabled && (input || key === 'graticule' || key === 'wind' || key === 'weather')) {
+        if (key === 'weather'){var w=window.rmEarthWeather;if(w.isOpen())w.close();else w.open();}
+        else if (key === 'wind') window.rmEarthWind.toggle();
         else if (key === 'graticule') window.rmEarthGraticule.toggle();
         else input.click();
       }
@@ -63,7 +65,6 @@
   function menuLabels(){var year=new Date().getUTCFullYear(),p=window.rmEarthNightDayPlayback,seconds=p&&p.getYearDuration?p.getYearDuration():2000;return [['day','24 hours · 24 s'],['rolling','Next 12 months · '+seconds+' s'],['current','Calendar year '+year+' · '+seconds+' s'],['next','Calendar year '+(year+1)+' · '+seconds+' s'],['interval',year+'–'+(year+1)+' · '+(seconds*2)+' s']];}
   function updatePeriodLabels(){menuLabels().forEach(function(option,i){playbackMenu.children[i].textContent=option[1];});}
   menuLabels().forEach(function(option){var b=document.createElement('button');b.type='button';b.dataset.period=option[0];b.textContent=option[1];b.style.cssText='display:block;width:100%;text-align:left;padding:7px 8px;background:transparent;color:inherit;border:0;border-radius:3px;white-space:nowrap;cursor:pointer;font:inherit;';b.addEventListener('mouseenter',function(){b.style.background='#dedfd0';});b.addEventListener('mouseleave',function(){b.style.background='transparent';});b.addEventListener('click',function(event){event.stopPropagation();var playback=window.rmEarthNightDayPlayback;showPlaybackMenu(false);if(playback){if(playback.start)playback.start(option[0]);else if(option[0]==='day')playback.toggle();}sync();});playbackMenu.appendChild(b);});
-  var weatherButton=document.createElement('button');weatherButton.type='button';weatherButton.textContent='Weather · −24h / +7 days';weatherButton.style.cssText='display:block;width:100%;text-align:left;padding:7px 8px;background:transparent;color:inherit;border:0;border-top:1px solid #ccc9bd;cursor:pointer;font:inherit;white-space:nowrap;';weatherButton.addEventListener('click',function(e){e.stopPropagation();showPlaybackMenu(false);window.rmEarthWeather?.open();sync();});playbackMenu.appendChild(weatherButton);
   var speedRow=document.createElement('label');speedRow.style.cssText='display:block;border-top:1px solid #ccc9bd;margin-top:3px;padding:7px 8px 3px;';
   var speedLabel=document.createElement('span');speedLabel.style.cssText='display:block;font-weight:bold;margin-bottom:5px;';speedLabel.textContent='Year duration: 2000 s';
   var speedSlider=document.createElement('input');speedSlider.type='range';speedSlider.min='60';speedSlider.max='3000';speedSlider.step='10';speedSlider.value='2000';speedSlider.setAttribute('aria-label','Year playback duration in seconds');speedSlider.style.cssText='display:block;width:100%;margin:0;accent-color:#527f50;';
@@ -76,7 +77,7 @@
   dayButton.addEventListener('click', function (event) {
     event.stopPropagation();var playback = window.rmEarthNightDayPlayback;
     if (!playback || dayButton.disabled) return;
-    updateSpeedControl();var night=findInput('night'),nightOn=!!(night&&night.checked);menuLabels().forEach(function(option,i){playbackMenu.children[i].hidden=!nightOn;playbackMenu.children[i].style.display=nightOn?'block':'none';});speedRow.hidden=!nightOn;speedRow.style.display=nightOn?'block':'none';weatherButton.hidden=!(window.rmEarthWeather?.available()||window.rmEarthWeather?.isOpen());weatherButton.style.display=weatherButton.hidden?'none':'block';stopButton.hidden=!playback.isPlaying()&&!playback.getDate();showPlaybackMenu(playbackMenu.hidden);
+    updateSpeedControl();stopButton.hidden=!playback.isPlaying()&&!playback.getDate();showPlaybackMenu(playbackMenu.hidden);
     sync();
   });
   document.addEventListener('pointerdown',function(event){if(!playbackMenu.hidden&&!playbackMenu.contains(event.target)&&!dayButton.contains(event.target))showPlaybackMenu(false);},true);
@@ -123,7 +124,7 @@
     return match ? match[1] : null;
   }
   function findInput(key) {
-    if (key === 'wind') return null;
+    if (key === 'wind'||key==='weather') return null;
     if (key === 'graticule') return null;
     var kind = mapKind();
     if (kind === 'earth') {
@@ -152,11 +153,12 @@
     });
   }
   function isAvailable(input, key) {
+    if(key==='weather')return mapKind()==='earth'&&!!window.rmEarthWeather?.available();
     if(key==='wind')return mapKind()==='earth'&&!!window.rmEarthWind?.available();
     if (key === 'graticule') return !!window.rmEarthGraticule?.available();
     if (key === 'day') {
       var night = findInput('night');
-      return (isEarthFlat2D() || isEarthGlobe3D()) && (!!(night && night.checked && window.rmEarthNightDayPlayback)||!!window.rmEarthWeather?.available()||!!window.rmEarthWeather?.isOpen());
+      return (isEarthFlat2D() || isEarthGlobe3D()) && !!(night && night.checked && window.rmEarthNightDayPlayback);
     }
     if (!input) return false;
     if (key === 'rotation') {
@@ -357,7 +359,7 @@
     group.classList.add('rm-lighting-real-rows');
     group.style.removeProperty('height');
     if(!desktopRows.length){
-      [['night'],['clouds','precipitation','wind'],['graticule','rotation']].forEach(function(keys){
+      [['night'],['clouds','precipitation','wind'],['weather'],['graticule','rotation']].forEach(function(keys){
         var row=document.createElement('div');row.className='rm-lighting-real-row';group.insertBefore(row,mobileToggle);
         keys.forEach(function(key){var item=group.querySelector('.rm-lighting-icon-'+key).parentNode;row.appendChild(item);});
         desktopRows.push(row);
@@ -472,7 +474,7 @@
       var key = button.dataset.control;
       var input = key === 'day' ? null : findInput(key);
       var available = isAvailable(input, key);
-      var active = key === 'day' ? !!(window.rmEarthNightDayPlayback && window.rmEarthNightDayPlayback.isPlaying()) : !!(available && (key === 'wind' ? window.rmEarthWind.active() : key === 'graticule' ? window.rmEarthGraticule.active() : input && input.checked));
+      var active = key === 'day' ? !!(window.rmEarthNightDayPlayback && window.rmEarthNightDayPlayback.isPlaying()) : !!(available && (key === 'weather' ? window.rmEarthWeather.isOpen() : key === 'wind' ? window.rmEarthWind.active() : key === 'graticule' ? window.rmEarthGraticule.active() : input && input.checked));
       button.hidden = !available;
       if (key !== 'day') button.parentNode.hidden = !available;
       button.disabled = !available;
