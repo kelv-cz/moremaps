@@ -103,6 +103,10 @@ function rmNavigationPolygonAnchor(layer){
     }
   };
   window.__rmEnsureProjectionDock();
+  // Never paint a placeholder and the actual projection control simultaneously.
+  var projectionStyle = document.createElement('style');
+  projectionStyle.textContent = '#map .rm-projection-docked:has(> .rm-moon-projection-mode, > .rm-countries-spheres-mode) > .rm-projection-early-placeholder{display:none!important;} #map .rm-projection-docked .rm-moon-mode-btn{transition:none!important;}';
+  document.head.appendChild(projectionStyle);
 })();
 
 /* Compact, keyboard-accessible toolbar for the map utility controls. */
