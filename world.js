@@ -36,12 +36,27 @@ window.rmEarthCapitalSelection=function(marker,selected){
  marker.classList.toggle('rm-capital-active',selected);
  var dot=svg.querySelector('.rm-capital-dot');
  if(dot){
-  var areaStyle=window.rmEarthActiveAreaStyle,fill=selected?areaStyle.yellow:'#fff';
-  dot.setAttribute('fill',fill);dot.style.setProperty('fill',fill,'important');
-  // Stroke is painted underneath the fill: exactly one CSS pixel outside
-  // the yellow disk, independent of the SVG's zoom-dependent dimensions.
-  var outline={stroke:selected?areaStyle.dark:'#26343d','stroke-width':selected?2*areaStyle.edge:3,'vector-effect':selected?'non-scaling-stroke':'none','paint-order':selected?'stroke fill':'normal'};
+  var areaStyle=window.rmEarthActiveAreaStyle;
+  // Preserve the original white disk. Add a separate, fixed-width halo
+  // outside its radius: dark 1px / yellow 7px / dark 1px.
+  ['rm-capital-halo-outer','rm-capital-halo-yellow'].forEach(function(cls,i){
+   var ring=svg.querySelector('.'+cls);
+   if(!selected){if(ring)ring.remove();return;}
+   if(!ring){
+    ring=document.createElementNS('http://www.w3.org/2000/svg','circle');
+    var attrs={class:cls,cx:32,cy:32,r:16.5,fill:'none','vector-effect':'non-scaling-stroke'};
+    Object.keys(attrs).forEach(function(k){ring.setAttribute(k,attrs[k]);});
+    svg.insertBefore(ring,dot);
+   }
+   var color=i?areaStyle.yellow:areaStyle.dark,width=2*(areaStyle.band+(i?1:2)*areaStyle.edge);
+   ring.setAttribute('stroke',color);ring.setAttribute('stroke-width',width);
+   ring.style.setProperty('fill','none','important');ring.style.setProperty('stroke',color,'important');
+   ring.style.setProperty('stroke-width',String(width),'important');ring.style.setProperty('vector-effect','non-scaling-stroke','important');
+  });
+  var outline={fill:'#fff',stroke:selected?areaStyle.dark:'#26343d','stroke-width':selected?2*areaStyle.edge:3,'vector-effect':selected?'non-scaling-stroke':'none','paint-order':selected?'stroke fill':'normal'};
   Object.keys(outline).forEach(function(prop){dot.setAttribute(prop,outline[prop]);dot.style.setProperty(prop,String(outline[prop]),'important');});
+  svg.style.setProperty('overflow','visible','important');
+  marker.style.setProperty('overflow','visible','important');
  }
  [marker,svg].forEach(function(el){['filter','box-shadow','animation'].forEach(function(prop){el.style.setProperty(prop,'none','important');});});
  marker.style.setProperty('background','transparent','important');
