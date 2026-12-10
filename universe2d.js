@@ -285,6 +285,7 @@
       this._onDown=function(e){
         if(e.button && e.button!==0)return;
         self._popupFitFlight=null;
+        if(cfg.pointerDown)cfg.pointerDown.call(self,e);
         el.focus({preventScroll:true});
         self._points.set(e.pointerId,{x:e.clientX,y:e.clientY});el.setPointerCapture(e.pointerId);
         self._dragMoved=false;
@@ -322,6 +323,7 @@
           else if(window.rmCoordsTopIsOn&&rmCoordsTopIsOn())self._coordsShow(v);
           else if(!(cfg.pickFeature&&cfg.pickFeature.call(self,v,e)))self._closePopupToBase();
         }
+        if(cfg.pointerUp)cfg.pointerUp.call(self,e);
         self._drag=null;self._dirty=true;
       };
       this._onWheel=function(e){if(e.target.closest('.rm-countries-globe-popup'))return;e.preventDefault();var r=el.getBoundingClientRect();self._zoomAt(self._flatZoom+(e.deltaY>0?-1:1),e.clientX-r.left,e.clientY-r.top);self._syncUrl();};
