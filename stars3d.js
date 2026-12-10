@@ -75,13 +75,70 @@
       .trim();
   }
 
-  function starColor(type) {
-    var t = String(type || "").toLowerCase();
-    if (t.indexOf("brown") !== -1) return "#c98a5a";
-    if (t.indexOf("red dwarf") !== -1) return "#ff8a5c";
-    if (t.indexOf("orange") !== -1) return "#ffbf70";
-    if (t.indexOf("yellow") !== -1) return "#ffe9a8";
-    return "#dfe8ff";
+  // Catalog diameters are in km. Display radii are deliberately compressed:
+  // a true light-year scale would make even Sirius invisible at map zoom.
+  function starProfile(p) {
+    var t = String(p.type || "").toLowerCase(), n = String(p.name || "").trim().toLowerCase();
+    var spectral = String(p.spectral_type || p.spectral_class || p.spectrum || "").trim().toUpperCase();
+    var color = "#fff1df", ratio = 1, glow = .35, grain = .75;
+    if (/white dwarf/.test(t)) { color = "#dbe9ff"; ratio = .013; glow = .21; grain = .18; }
+    else if (/brown dwarf/.test(t)) { color = "#b65936"; ratio = .10; glow = .12; grain = .5; }
+    else if (/red dwarf/.test(t) || /^M[0-9]/.test(spectral)) { color = "#ff9a61"; ratio = .25; glow = .26; grain = 1; }
+    else if (/orange|k-type/.test(t) || /^K[0-9]/.test(spectral)) { color = "#ffce91"; ratio = .7; glow = .33; }
+    else if (/blue|b-type|o-type/.test(t) || /^[OB][0-9]/.test(spectral)) { color = "#b8d5ff"; ratio = 3; glow = .54; grain = .45; }
+    else if (/white|a-type/.test(t) || /^A[0-9]/.test(spectral)) { color = "#e3edff"; ratio = 1.8; glow = .46; grain = .5; }
+    else if (/yellow-white|f-type|subgiant/.test(t) || /^F[0-9]/.test(spectral)) { color = "#fff5e7"; ratio = 1.4; glow = .42; }
+    else if (/yellow|g-type/.test(t) || /^G[0-9]/.test(spectral)) { color = "#ffe4b2"; ratio = 1; }
+    if (n === "sun") { color = "#ffe4b2"; ratio = 1; glow = .4; grain = .9; }
+    var raw = p.diameter_km != null && p.diameter_km !== "" ? p.diameter_km : p.size;
+    var km = Number(String(raw == null ? "" : raw).replace(/[,\s]/g, ""));
+    if (isFinite(km) && km > 0) ratio = km / 1392700;
+    var radius = Math.max(.19, Math.min(1.05, .64 * Math.pow(ratio, .28)));
+    var seed = 0;
+    for (var i = 0; i < n.length; i++) seed = (seed * 31 + n.charCodeAt(i)) % 997;
+    return {color:color, radius:radius, glow:glow, grain:grain, seed:seed / 17};
+  }
+
+  // Self-emitting spherical photosphere. Object-space granulation stays fixed
+  // on the surface as the camera orbits; limb darkening gives a real 3D edge.
+  function makeStarSurface(profile) {
+    return new THREE.ShaderMaterial({
+      uniforms:{
+        uColor:{value:new THREE.Color(profile.color)},
+        uSeed:{value:profile.seed},
+        uGrain:{value:profile.grain}
+      },
+      vertexShader:[
+        "varying vec3 vLocal; varying vec3 vNormal; varying vec3 vView;",
+        "void main(){",
+        " vLocal=position; vNormal=normalize(normalMatrix*normal);",
+        " vec4 mv=modelViewMatrix*vec4(position,1.0); vView=-mv.xyz;",
+        " gl_Position=projectionMatrix*mv;",
+        "}"
+      ].join("\n"),
+      fragmentShader:[
+        "uniform vec3 uColor; uniform float uSeed; uniform float uGrain;",
+        "varying vec3 vLocal; varying vec3 vNormal; varying vec3 vView;",
+        "float hash3(vec3 p){p=fract(p*0.3183099+vec3(.11,.37,.73));p*=17.0;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}",
+        "float noise3(vec3 p){",
+        " vec3 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);",
+        " return mix(mix(mix(hash3(i),hash3(i+vec3(1.,0.,0.)),f.x),mix(hash3(i+vec3(0.,1.,0.)),hash3(i+vec3(1.,1.,0.)),f.x),f.y),",
+        " mix(mix(hash3(i+vec3(0.,0.,1.)),hash3(i+vec3(1.,0.,1.)),f.x),mix(hash3(i+vec3(0.,1.,1.)),hash3(i+vec3(1.,1.,1.)),f.x),f.y),f.z);",
+        "}",
+        "void main(){",
+        " vec3 q=normalize(vLocal)+vec3(uSeed,uSeed*.73,uSeed*.31);",
+        " float a=noise3(q*9.0), b=noise3(q*37.0), c=noise3(q*81.0);",
+        " float detail=.55*a+.32*b+.13*c;",
+        " float granule=smoothstep(.22,.72,detail);",
+        " float mu=max(0.0,dot(normalize(vNormal),normalize(vView)));",
+        " float limb=.42+.58*pow(mu,.55);",
+        " float brightness=(.82+uGrain*(granule-.35)*.48)*limb;",
+        " vec3 hot=mix(uColor,vec3(1.0),.14*granule*mu);",
+        " gl_FragColor=vec4(clamp(hot*brightness,0.0,1.0),1.0);",
+        "}"
+      ].join("\n"),
+      depthTest:true, depthWrite:true, transparent:false
+    });
   }
 
   function makeGlowTexture(inner, outer) {
@@ -248,36 +305,38 @@
           ),
         );
       }
-      // stems + stars
+      // Catalog stars: genuine meshes with a separate soft optical halo.
       var stems = [];
-      var starTex = makeGlowTexture("rgba(255,255,255,1)", "rgba(255,255,255,0.55)");
+      var starTex = makeGlowTexture("rgba(255,255,255,0.72)", "rgba(255,255,255,0.22)");
+      var sphere = new THREE.SphereGeometry(1, 24, 16);
       var feats = this._features();
-      this._starSprites = [];
+      this._starModels = [];
+      var hasSun = false;
+      function addStar(layer, p, x, y, z) {
+        var profile = starProfile(p);
+        var body = new THREE.Mesh(sphere, makeStarSurface(profile));
+        body.position.set(x,y,z);
+        body.scale.setScalar(profile.radius);
+        g.add(body);
+        var halo = new THREE.Sprite(new THREE.SpriteMaterial({
+          map:starTex, color:new THREE.Color(profile.color), opacity:profile.glow,
+          transparent:true, depthTest:true, depthWrite:false, blending:THREE.AdditiveBlending
+        }));
+        halo.position.copy(body.position);
+        halo.scale.set(profile.radius*6,profile.radius*6,1);
+        g.add(halo);
+        layer._starModels.push({body:body,halo:halo,radius:profile.radius});
+      }
       for (var k = 0; k < feats.length; k++) {
         var p = feats[k].properties || {};
         if (!p.p3) continue;
-        var e = Number(p.p3[0]) || 0,
-          n = Number(p.p3[1]) || 0,
-          h = Number(p.p3[2]) || 0;
-        var x = e,
-          y = h,
-          z = -n;
+        var x = Number(p.p3[0]) || 0, y = Number(p.p3[2]) || 0, z = -(Number(p.p3[1]) || 0);
         var isSun = "sun" === String(p.name || "").trim().toLowerCase();
-        if (!isSun) {
-          stems.push(x, 0, z, x, y, z);
-          var m = new THREE.SpriteMaterial({
-            map: starTex,
-            color: new THREE.Color(starColor(p.type)),
-            transparent: true,
-            depthWrite: false,
-          });
-          var sp = new THREE.Sprite(m);
-          sp.position.set(x, y, z);
-          sp.scale.set(1.5, 1.5, 1);
-          g.add(sp);
-          this._starSprites.push(sp);
-        }
+        if (isSun) hasSun = true;
+        else stems.push(x,0,z,x,y,z);
+        addStar(this,p,x,y,z);
       }
+      if (!hasSun) addStar(this,{name:"Sun",type:"Yellow dwarf",size:1392700},0,0,0);
       var sg = new THREE.BufferGeometry();
       sg.setAttribute("position", new THREE.Float32BufferAttribute(stems, 3));
       g.add(
@@ -286,16 +345,6 @@
           new THREE.LineBasicMaterial({ color: 0x5a6a8c, transparent: true, opacity: 0.35 }),
         ),
       );
-      // Sun
-      var sunGlow = new THREE.Sprite(
-        new THREE.SpriteMaterial({
-          map: makeGlowTexture("rgba(255,250,225,1)", "rgba(255,205,110,0.5)"),
-          transparent: true,
-          depthWrite: false,
-        }),
-      );
-      sunGlow.scale.set(4.5, 4.5, 1);
-      g.add(sunGlow);
     },
     refreshMarkers: function () {
       try {
@@ -521,9 +570,15 @@
         this._group.rotation.y = this._rotY;
         this._camera.position.set(0, 0, this._dist);
         this._camera.lookAt(0, 0, 0);
-        var sc = Math.max(0.6, this._dist / 55);
-        if (this._starSprites)
-          for (var i = 0; i < this._starSprites.length; i++) this._starSprites[i].scale.set(1.5 * sc, 1.5 * sc, 1);
+        // Mild zoom compensation keeps tiny dwarfs legible without making
+        // the stars constant-size sprites. Positions and distances are unchanged.
+        var sc = Math.max(.8, Math.sqrt(this._dist / 82));
+        if (this._starModels)
+          for (var i = 0; i < this._starModels.length; i++) {
+            var model = this._starModels[i], radius = model.radius * sc;
+            model.body.scale.setScalar(radius);
+            model.halo.scale.set(radius*6,radius*6,1);
+          }
         this._renderer.render(this._scene, this._camera);
         this.__rmProjectedAfterRender=true;try{this._projectMarkers();}finally{this.__rmProjectedAfterRender=false;}
       } catch (e) {}
