@@ -1,0 +1,46 @@
+name: Moremaps NOAA cloud cache
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '25 2,8,14,20 * * *'
+  push:
+    paths:
+      - 'tests/build-cloud-cache.py'
+      - '.github/workflows/weather-cloud-cache.yml'
+permissions:
+  contents: write
+concurrency:
+  group: moremaps-noaa-cloud-cache
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install 'eccodes>=2.40,<3' 'numpy>=2,<3'
+      - name: Fetch and validate all cloud frames
+        run: python tests/build-cloud-cache.py "${RUNNER_TEMP}/cloud-cache"
+      - name: Publish only generated cloud cache branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          branch=moremaps-weather-cloud-cache
+          old=$(git ls-remote origin "refs/heads/$branch" | cut -f1)
+          if [[ -n "$old" ]]; then
+            git fetch --no-tags --depth=1 origin "$branch"
+            git show FETCH_HEAD:README.md | grep -Fxq 'Generated Moremaps NOAA GFS cloud cache. One byte per 1-degree cell, north to south, longitude 0 to 359. Do not edit.'
+          fi
+          # Never modify main or the VPS deployment allowlist. Keep only the rolling generated cache.
+          cd "$RUNNER_TEMP/cloud-cache"
+          git init -q
+          git config user.name "Moremaps weather cache"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -- README.md manifest.json *.bin
+          git commit -qm "Publish verified NOAA cloud frames"
+          cd "$GITHUB_WORKSPACE"
+          git fetch --quiet "$RUNNER_TEMP/cloud-cache" HEAD
+          git push --force-with-lease="refs/heads/$branch:$old" origin "FETCH_HEAD:refs/heads/$branch"
