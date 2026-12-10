@@ -4278,14 +4278,8 @@ function rmInit_countries_globe() {
                 true,
               );
             })(item);
-            out.push({
-              el: item.el,
-              labelEl: item.labelEl,
-              lon: item.lon,
-              lat: item.lat,
-              feature: item.feature,
-              properties: item.properties,
-            });
+            // Keep the exact item used by the click handler, not a shallow copy.
+            out.push(item);
           }
         } catch (_e) {}
         return out;
@@ -5002,7 +4996,15 @@ function rmInit_countries_globe() {
             if (!label) continue;
             item.labelEl = label;
             var x = (v.x * 0.5 + 0.5) * w, y = (-v.y * 0.5 + 0.5) * h;
-            var selected=!!this._popup && this._activeCapitalItem===item;
+            // A popup can be restored before the asynchronous label batches
+            // finish; its temporary item may differ from the rendered item.
+            // Compare catalogue features, not wrapper object identity.
+            var activeCapital=this._activeCapitalItem;
+            var selected=!!this._popup && !!activeCapital &&
+              (activeCapital.feature===item.feature ||
+               (activeCapital.lon===item.lon && activeCapital.lat===item.lat &&
+                this._capitalSlug(activeCapital.properties)===this._capitalSlug(item.properties)));
+            if(selected && activeCapital!==item)this._activeCapitalItem=item;
             window.rmEarthCapitalSelection(item.el,selected);
             item.el.style.zIndex=selected?"100000":String(Math.round(y));
             if (!item._capitalLabelWidth || item._capitalLabelSelected!==selected) {
