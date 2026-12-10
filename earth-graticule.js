@@ -66,6 +66,9 @@
     if (ids.length) url.searchParams.set('v', ids.join('-'));
     else url.searchParams.delete('v');
     history.replaceState(history.state, '', url.pathname + url.search + url.hash);
+    const flat=currentFlat();if(flat){flat._dirty=true;draw(flat);}
+    const globe=currentGlobe();if(globe)globe.__rmGlobeTilesDirty=true;
+    syncGlobe();
   }
 
   function degrees(value, positive, negative, precision = 4) {
@@ -517,6 +520,7 @@
   // The 3D overlay is painted in the same frame as the globe itself.
   function globeFrame() {
     requestAnimationFrame(globeFrame);
+    if(document.hidden||(!active()&&!globeCanvas&&!earthFacts&&!lastPlanetFlat))return;
     try { syncGlobe(); } catch (error) {
       if (!globeFrame.warned) { globeFrame.warned=true; console.warn('Earth graticule:',error); }
     }
