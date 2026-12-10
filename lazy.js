@@ -169,7 +169,7 @@ function rmEnsureBasemapData(a, r) {
 var rmFeatureCodeForBasemap = (function() {
   var version = '?v=20261129-earth-horizontal-wrap-1';
   var tileVersion = '?v=20261209-switch-cache-2';
-  var flat = ['universe3d.js?v=20261210-astro-performance-1', 'universe2d.js?v=20261210-distance-grid-35'];
+  var flat = ['universe3d.js?v=20261210-astro-performance-1', 'universe2d.js?v=20261210-neutral-markers-1'];
   var planet = flat.concat(['native-tiles.js' + tileVersion, 'planet-flat2d.js?v=20261210-fixed-planet-labels-28']);
   var earth = flat.concat(['native-tiles.js' + tileVersion, 'earth-flat2d.js?v=20261210-area-route-13']);
   var plans = {
@@ -182,7 +182,7 @@ var rmFeatureCodeForBasemap = (function() {
     'Milky Way': ['milkyway3d.js?v=20261210-astro-performance-1'].concat(flat, ['milkyway2d.js?v=20261210-milkyway-grid-rotation-33']),
     'Local Galaxies': ['localgroup3d.js?v=20261210-astro-performance-1'].concat(flat, ['localgroup2d.js?v=20261210-local-galaxies-grid-34']),
     'Laniakea Supercluster': ['laniakea3d.js?v=20261210-astro-performance-1'].concat(flat, ['laniakea2d.js?v=20261209-space-fast-1']),
-    'Universe': ['universe3d.js?v=20261210-astro-performance-1', 'universe2d.js?v=20261210-distance-grid-35', 'hyperion-explorer.js?v=20261207-hst-1', 'saraswati-explorer.js?v=20261207-whl-1', 'shapley-explorer.js?v=20261207-cds-1', 'sloan-explorer.js?v=20261207-sdss-1', 'coma-explorer.js?v=20261207-coma-explorer-1', 'perseus-pisces-explorer.js?v=20261207-perseus-pisces-explorer-1', 'universe-catalog-explorer.js?v=20261207-laniakea-named-objects-2']
+    'Universe': ['universe3d.js?v=20261210-astro-performance-1', 'universe2d.js?v=20261210-neutral-markers-1', 'hyperion-explorer.js?v=20261207-hst-1', 'saraswati-explorer.js?v=20261207-whl-1', 'shapley-explorer.js?v=20261207-cds-1', 'sloan-explorer.js?v=20261207-sdss-1', 'coma-explorer.js?v=20261207-coma-explorer-1', 'perseus-pisces-explorer.js?v=20261207-perseus-pisces-explorer-1', 'universe-catalog-explorer.js?v=20261207-laniakea-named-objects-2']
   };
   return function(name) {
     var urls = Object.prototype.hasOwnProperty.call(plans, name) ? plans[name] : null;
