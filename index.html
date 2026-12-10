@@ -23,7 +23,7 @@
     var globe=ids.includes('1')||ids.includes('8');
     var urls=['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js','data/countries.js?v=20261208-countries-en-1'];
     if(ids.includes('3'))urls.push('data/zones.js?v=20261130-eez-wiki-link-1');
-    if(!globe)urls=urls.concat(['space3d-measure.js?v=20261018-native-host-1','universe3d.js?v=20261210-space-arrow-center-1','universe2d.js?v=20261210-fixed-label-anchor-1','native-tiles.js?v=20261209-switch-cache-2','earth-flat2d.js?v=20261210-flag-render-fast-2']);
+    if(!globe)urls=urls.concat(['space3d-measure.js?v=20261018-native-host-1','universe3d.js?v=20261210-space-arrow-center-1','universe2d.js?v=20261210-fixed-label-anchor-1','native-tiles.js?v=20261209-switch-cache-2','earth-flat2d.js?v=20261210-satellite-detail-1']);
     window.rmPreloadPlanetScripts(urls);
     // Start the first local Earth tiles in parallel with the renderer, not
     // after its script chain executes. Only use a known OSM camera/provider.
@@ -210,7 +210,7 @@ window.__rmCountriesDataReady=false;
 if(typeof json_coats==='undefined'){var json_coats={type:'FeatureCollection',name:'coats',features:[]};}
 </script>
 <script defer src="earth2d.js?v=20261209-vector-cache-1"></script>
-<script defer src="world.js?v=20261210-globe-drag-1"></script>
+<script defer src="world.js?v=20261210-satellite-detail-1"></script>
 <script defer src="earth-country-detail.js?v=20261210-flag-render-fast-2"></script>
 <script defer src="space.js?v=20261210-fixed-planet-labels-28"></script>
 <script defer src="planet2d.js?v=20261018-native-host-1"></script>
@@ -232,7 +232,7 @@ if(typeof json_coats==='undefined'){var json_coats={type:'FeatureCollection',nam
 function gtag(){dataLayer.push(arguments)}window.dataLayer=window.dataLayer||[],gtag("js",new Date),gtag("config","G-KDYRXM7D01");
 </script>
 <script defer src="support.js?v=20261018-native-host-1"></script>
-<script defer src="earth-globe-options.js?v=20261210-satellite-filters-up-1"></script>
+<script defer src="earth-globe-options.js?v=20261210-satellite-detail-1"></script>
 <script defer src="earth-clouds.js?v=20261210-cloud-cache-1"></script>
 <script defer src="earth-precipitation.js?v=20261210-weather-timeline-1"></script>
 <script defer src="earth-atmosphere.js?v=20261018-native-host-1"></script>
