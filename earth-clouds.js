@@ -415,8 +415,17 @@
    });}catch(e){last=e;}
   }throw last;
  }
+ async function cachedCloud(time,signal){
+  var date=new Date(time),key=date.toISOString().slice(0,13).replace(/[-T]/g,''),url='https://raw.githubusercontent.com/kelv-cz/moremaps/moremaps-weather-cloud-cache/'+key+'.bin';
+  var r=await fetch(url,{mode:'cors',signal:signal,cache:'no-cache'});if(!r.ok)throw Error('Cloud cache HTTP '+r.status);
+  var data=new Uint8Array(await r.arrayBuffer());if(data.length!==65160||data.some(v=>v>100))throw Error('Invalid NOAA cloud cache');
+  return {[names[2]]:Float32Array.from(data)};
+ }
  async function modelField(kind,time,signal){
   var last;
+  if(kind==='cloud'){
+   try{return await limited(signal,s=>cachedCloud(time,s));}catch(e){last=e;console.warn('Moremaps GFS cloud cache:',e.message);}
+  }
   if(kind!=='cloud'){
    try{
     var a=await erddapFrame(time,kind==='wind'?['ugrd10m','vgrd10m']:['pratesfc'],signal);
