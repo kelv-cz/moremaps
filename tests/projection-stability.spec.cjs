@@ -1,6 +1,6 @@
 const { test, expect } = require('@playwright/test');
 const base = process.env.BASE_URL || 'https://www.moremaps.org';
-const version = '20261210-projection-stable-1';
+const version = '20261210-regression-fix-1';
 const maps = ['earth','moon','mars','solar','stars','milkyway','local-group','laniakea','universe'];
 const sceneNames = ['layer_countries_globe','layer_eez_globe','layer_earth_globe','layer_moon_globe','layer_mars_globe','layer_solar_3d','layer_stars_3d','layer_milkyway_3d','layer_localgroup_3d','layer_laniakea_3d','layer_universe_3d'];
 function query(key, mode) {
@@ -33,7 +33,9 @@ for(const key of maps) for(const narrow of [false,true]) {
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
     const get=()=>page.evaluate(snapshot,sceneNames);
     const ready=async(mode)=>{
+      try{
       await expect.poll(async()=>{const s=await get();return s.key===key&&s.mode===mode&&s.controls===1&&s.active===(mode==='3d')&&!s.loading&&(mode==='3d'?s.attached.length===1&&s.drawn:s.attached.length===0)},{timeout:30000}).toBe(true);
+      }catch(e){const state=await get();console.error('Projection failed',key,narrow,mode,JSON.stringify(state));await info.attach('projection-state',{body:JSON.stringify({expected:mode,state,url:page.url()},null,2),contentType:'application/json'});throw e;}
     };
     const stable=async(mode)=>{
       const samples=await page.evaluate(({source,names})=>new Promise(resolve=>{
