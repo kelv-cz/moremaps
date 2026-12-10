@@ -76,7 +76,7 @@
   dayButton.addEventListener('click', function (event) {
     event.stopPropagation();var playback = window.rmEarthNightDayPlayback;
     if (!playback || dayButton.disabled) return;
-    updateSpeedControl();var night=findInput('night'),nightOn=!!(night&&night.checked);menuLabels().forEach(function(option,i){playbackMenu.children[i].hidden=!nightOn;});speedRow.hidden=!nightOn;weatherButton.hidden=!(window.rmEarthWeather?.available()||window.rmEarthWeather?.isOpen());stopButton.hidden=!playback.isPlaying()&&!playback.getDate();showPlaybackMenu(playbackMenu.hidden);
+    updateSpeedControl();var night=findInput('night'),nightOn=!!(night&&night.checked);menuLabels().forEach(function(option,i){playbackMenu.children[i].hidden=!nightOn;playbackMenu.children[i].style.display=nightOn?'block':'none';});speedRow.hidden=!nightOn;speedRow.style.display=nightOn?'block':'none';weatherButton.hidden=!(window.rmEarthWeather?.available()||window.rmEarthWeather?.isOpen());weatherButton.style.display=weatherButton.hidden?'none':'block';stopButton.hidden=!playback.isPlaying()&&!playback.getDate();showPlaybackMenu(playbackMenu.hidden);
     sync();
   });
   document.addEventListener('pointerdown',function(event){if(!playbackMenu.hidden&&!playbackMenu.contains(event.target)&&!dayButton.contains(event.target))showPlaybackMenu(false);},true);
