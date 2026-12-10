@@ -220,7 +220,7 @@
   if(!anchor?.getClientRects().length){filters.hidden=true;return;}filters.hidden=false;
   var r=anchor.getBoundingClientRect(),base=root.getBoundingClientRect(),right=r.right+7+156>base.right;
   filters.style.left=Math.max(4,(right?r.left-163:r.right+7)-base.left)+'px';
-  filters.style.top=Math.max(4,Math.min(r.top-base.top,base.height-filters.offsetHeight-5))+'px';
+  filters.style.top=Math.max(4,Math.min(r.bottom-base.top-filters.offsetHeight,base.height-filters.offsetHeight-5))+'px';
  }
  var credit='Satellite orbits: <a href="https://celestrak.org/" target="_blank" rel="noopener">CelesTrak</a> · SGP4';
  function earth(){return /^\/(?:cz\/)?(?:earth|countries|eez|flags|coats)(?:\/|$)/.test(location.pathname)||location.pathname==='/'||location.pathname==='/cz/';}
