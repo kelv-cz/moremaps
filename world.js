@@ -1838,10 +1838,18 @@ function rmInit_countries_globe() {
             for (var cp = 0; cp < clippedPolys.length; cp++) drawPoly(clippedPolys[cp]);
           }
           ctx.restore();
-        } else if (geom.type === "Polygon") drawPoly(geom.coordinates);
-        else if (geom.type === "MultiPolygon") {
-          var polys = geom.coordinates || [];
-          for (var p0 = 0; p0 < polys.length; p0++) drawPoly(polys[p0]);
+        } else {
+          // The selected band's full stroke is clipped to its interior.
+          // Leave the non-selection highlight behavior unchanged.
+          if (String(color).toUpperCase() === "#FFFF00") {
+            traceGeometry(geom);
+            ctx.clip("evenodd");
+          }
+          if (geom.type === "Polygon") drawPoly(geom.coordinates);
+          else if (geom.type === "MultiPolygon") {
+            var polys = geom.coordinates || [];
+            for (var p0 = 0; p0 < polys.length; p0++) drawPoly(polys[p0]);
+          }
         }
         ctx.restore();
       } catch (_e) {}
@@ -3146,7 +3154,7 @@ function rmInit_countries_globe() {
         var height = this._container ? this._container.clientHeight : 800;
         var fov = this._camera ? this._camera.fov : 38;
         var pixelsPerRadian = height / (2 * Math.tan(fov * Math.PI / 360) * Math.max(.05, this._zoom - 1));
-        return 4 * this._highlight.canvas.width / (2 * Math.PI * pixelsPerRadian);
+        return 14 * this._highlight.canvas.width / (2 * Math.PI * pixelsPerRadian);
       },
       _updateHighlight: function () {
         try {
