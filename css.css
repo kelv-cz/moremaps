@@ -5392,3 +5392,11 @@ body:is(.earth,.countries,.eez,.flags,.coats) #map#map#map#map#map#map#map#map :
 
 /* Fixed local coordinates keep each icon centered in its own Tetris cell. */
 #map#map .rm-lighting-icon-group.rm-lighting-tetris>.rm-lighting-icon-item>.rm-lighting-icon-button:not(.rm-lighting-icon-day){position:relative!important;inset:auto!important;transform:none!important;translate:none!important;justify-content:center!important;align-items:center!important;margin:0!important;}
+
+/* Real lighting rows: each row owns its background; no detached silhouette. */
+#map#map .rm-lighting-icon-group.rm-lighting-real-rows:not([hidden]){display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:flex-start!important;gap:0!important;width:max-content!important;height:auto!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;pointer-events:none!important;}
+#map#map .rm-lighting-icon-group.rm-lighting-real-rows>.rm-lighting-real-row{display:flex!important;flex:none!important;align-items:center!important;justify-content:flex-start!important;gap:0!important;width:max-content!important;height:32px!important;box-sizing:border-box!important;margin:0!important;padding:0 1px!important;border:1px solid rgba(54,65,51,.34)!important;border-radius:6px!important;background:#f5f2e9!important;box-shadow:0 2px 5px rgba(0,0,0,.2)!important;pointer-events:auto!important;}
+#map#map .rm-lighting-icon-group.rm-lighting-real-rows>.rm-lighting-real-row[hidden]{display:none!important;}
+#map#map .rm-lighting-real-row>.rm-lighting-icon-item:not([hidden]){display:block!important;position:relative!important;inset:auto!important;transform:none!important;translate:none!important;flex:0 0 26px!important;width:26px!important;height:30px!important;margin:0!important;padding:0!important;}
+#map#map .rm-lighting-real-row>.rm-lighting-icon-item>.rm-lighting-icon-button:not(.rm-lighting-icon-day){position:relative!important;inset:auto!important;transform:none!important;translate:none!important;margin:0!important;justify-content:center!important;align-items:center!important;}
+#map#map .rm-lighting-real-row>.rm-lighting-icon-item>.rm-lighting-icon-button:not(.rm-lighting-icon-day)::after{content:none!important;}
