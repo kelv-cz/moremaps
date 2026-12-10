@@ -1,0 +1,16 @@
+name: Earth country data audit
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/earth-data-audit.yml'
+      - 'tests/earth-data-audit.cjs'
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tests
+      - run: node tests/earth-data-audit.cjs
