@@ -1341,25 +1341,33 @@ function rmInit_countries_globe() {
         return Math.max(GLOBE_ZOOM_MIN, Math.min(10, Math.round((GLOBE_CAMERA_FAR - cameraZ) / 0.35)));
       return Math.max(11, Math.min(GLOBE_ZOOM_MAX, 10 + Math.round((GLOBE_CAMERA_Z10 - cameraZ) / 0.15)));
     }
+    var rmGlobeBaseQuery = null, rmGlobeBaseCached = "";
     function countriesGlobeBaseFromUrl() {
+      // The URL's overlay IDs are the only input to explicit basemap selection.
+      // Avoid reparsing the complete camera query during every drag/render.
       try {
-        var ids = String(new URLSearchParams(location.search || "").get("v") || "").split("-");
-        if (ids.indexOf("32") !== -1) return "photo";
-        if (ids.indexOf("33") !== -1) return "osm";
-        if (ids.indexOf("34") !== -1) return "night";
-        if (ids.indexOf("35") !== -1) return "dark";
-        if (ids.indexOf("36") !== -1) return "blank";
-        if (ids.indexOf("39") !== -1) return "rail";
-        if (ids.indexOf("41") !== -1) return "hot";
-        if (ids.indexOf("46") !== -1) return "macrostrat";
-        if (ids.indexOf("47") !== -1) return "openinframap";
-        if (ids.indexOf("48") !== -1) return "soilgrids";
+        var match = /(?:^|[?&])v=([^&]*)/.exec(location.search || "");
+        var raw = match ? decodeURIComponent(match[1]) : "";
+        if (raw === rmGlobeBaseQuery && rmGlobeBaseCached) return rmGlobeBaseCached;
+        rmGlobeBaseQuery = raw;
+        rmGlobeBaseCached = "";
+        var ids = raw.split("-");
+        if (ids.indexOf("32") !== -1) return rmGlobeBaseCached = "photo";
+        if (ids.indexOf("33") !== -1) return rmGlobeBaseCached = "osm";
+        if (ids.indexOf("34") !== -1) return rmGlobeBaseCached = "night";
+        if (ids.indexOf("35") !== -1) return rmGlobeBaseCached = "dark";
+        if (ids.indexOf("36") !== -1) return rmGlobeBaseCached = "blank";
+        if (ids.indexOf("39") !== -1) return rmGlobeBaseCached = "rail";
+        if (ids.indexOf("41") !== -1) return rmGlobeBaseCached = "hot";
+        if (ids.indexOf("46") !== -1) return rmGlobeBaseCached = "macrostrat";
+        if (ids.indexOf("47") !== -1) return rmGlobeBaseCached = "openinframap";
+        if (ids.indexOf("48") !== -1) return rmGlobeBaseCached = "soilgrids";
 
-        if (ids.indexOf("49") !== -1) return "koppen";
-        if (ids.indexOf("45") !== -1) return "openfreemap";
-        if (ids.indexOf("43") !== -1 || ids.indexOf("51") !== -1) return "osm";
-        if (ids.indexOf("42") !== -1) return "weather";
-        if (ids.indexOf("31") !== -1) return "physical";
+        if (ids.indexOf("49") !== -1) return rmGlobeBaseCached = "koppen";
+        if (ids.indexOf("45") !== -1) return rmGlobeBaseCached = "openfreemap";
+        if (ids.indexOf("43") !== -1 || ids.indexOf("51") !== -1) return rmGlobeBaseCached = "osm";
+        if (ids.indexOf("42") !== -1) return rmGlobeBaseCached = "weather";
+        if (ids.indexOf("31") !== -1) return rmGlobeBaseCached = "physical";
       } catch (_eUrlBase) {}
       try {
         var saved = String(localStorage.getItem("rm_countries_bg_v1") || "");
@@ -3540,15 +3548,21 @@ function rmInit_countries_globe() {
               }
             } catch (_eCentroid) {}
           }
-          var idx = this._ensureHitIndex();
-          for (var i = 0; i < idx.length; i++) {
-            if (!idx[i] || idx[i].feature !== feature || !idx[i].bbox) continue;
-            var b = idx[i].bbox;
-            return {
-              lon: (Number(b.minLng) + Number(b.maxLng)) / 2,
-              lat: (Number(b.minLat) + Number(b.maxLat)) / 2,
-            };
+          // The spatial hit index is an array of cells, not a feature list.
+          // Compute only this geometry's largest component, without indexing
+          // the entire world or falling back to the erroneous 0,0.
+          if(!this.__rmFeatureCenters)this.__rmFeatureCenters=new WeakMap();
+          if(feature&&this.__rmFeatureCenters.has(feature))return this.__rmFeatureCenters.get(feature);
+          var g=feature&&feature.geometry,polys=g&&(g.type==="Polygon"?[g.coordinates]:g.type==="MultiPolygon"?g.coordinates:[])||[];
+          var best=null,bestSize=-1;
+          for(var pi=0;pi<polys.length;pi++){
+            var ring=polys[pi]&&polys[pi][0]||[],minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
+            for(var ri=0;ri<ring.length;ri++){var x=Number(ring[ri][0]),y=Number(ring[ri][1]);if(!isFinite(x)||!isFinite(y))continue;minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y);}
+            if(minX>maxX||minY>maxY)continue;
+            var size=(maxX-minX)*(maxY-minY)*Math.max(.01,Math.cos((minY+maxY)*Math.PI/360));
+            if(size>bestSize){bestSize=size;best={lon:(minX+maxX)/2,lat:(minY+maxY)/2};}
           }
+          if(best){this.__rmFeatureCenters.set(feature,best);return best;}
         } catch (_e) {}
         return { lon: 0, lat: 0 };
       },
@@ -4910,13 +4924,6 @@ function rmInit_countries_globe() {
       _updateToolOverlay: function () {
         try {
           if (!this._toolLayer || !this._toolSvg || !this._coordsToolEl) return;
-          var rect =
-            this._renderer && this._renderer.domElement ? this._renderer.domElement.getBoundingClientRect() : null;
-          var w = rect ? Math.max(1, rect.width) : 1;
-          var h = rect ? Math.max(1, rect.height) : 1;
-          this._toolSvg.setAttribute("viewBox", "0 0 " + w + " " + h);
-          this._toolSvg.setAttribute("width", String(w));
-          this._toolSvg.setAttribute("height", String(h));
           var coordsOn = false;
           try {
             coordsOn = typeof window.rmCoordsTopIsOn === "function" && window.rmCoordsTopIsOn();
@@ -4925,6 +4932,19 @@ function rmInit_countries_globe() {
           try {
             measureOn = typeof window.rmMeasureTopIsOn === "function" && window.rmMeasureTopIsOn();
           } catch (_eM0) {}
+          // No SVG layout reads, attribute writes, geometry or tooltip work
+          // when all tools are off. Run cleanup once after an active tool.
+          var toolsIdle = !coordsOn && !measureOn && !this._locateLatLng;
+          if(toolsIdle && this.__rmIdleToolLayer === this._toolLayer) return;
+          this.__rmIdleToolLayer = null;
+          var rect = this._renderer && this._renderer.domElement ? this._renderer.domElement.getBoundingClientRect() : null;
+          var w = rect ? Math.max(1, rect.width) : 1, h = rect ? Math.max(1, rect.height) : 1;
+          if(this.__rmToolSvgW!==w||this.__rmToolSvgH!==h||this.__rmToolSvgOwner!==this._toolSvg){
+            this.__rmToolSvgW=w;this.__rmToolSvgH=h;this.__rmToolSvgOwner=this._toolSvg;
+            this._toolSvg.setAttribute("viewBox", "0 0 " + w + " " + h);
+            this._toolSvg.setAttribute("width", String(w));
+            this._toolSvg.setAttribute("height", String(h));
+          }
           this._setTopToolExclusive(coordsOn || measureOn);
           var coordsLl = null;
           try {
@@ -5059,6 +5079,7 @@ function rmInit_countries_globe() {
               if (this._measureTooltipEl.innerHTML !== tooltipHtml) this._measureTooltipEl.innerHTML = tooltipHtml;
             } else this._measureTooltipEl.style.display = "none";
           }
+          if(toolsIdle)this.__rmIdleToolLayer=this._toolLayer;
         } catch (_e) {}
       },
       setLocateLatLng: function (latlng) {
