@@ -4520,7 +4520,20 @@ function rmInit_countries_globe() {
         return z >= minimum;
       },
       _isGlobeLabelFront: function (v) {
-        return !!(v && v.z > 0.18);
+        // Perspective visibility: a surface point is visible only when the
+        // camera lies above its tangent plane, not merely in its hemisphere.
+        var d=Number(this._camera && this._camera.position.z)||3.1;
+        return !!(v && d*v.z > v.lengthSq()+1e-6);
+      },
+      _equivalentFlatZoom: function (height) {
+        // Compare actual Mercator pixels per radian at the globe view center.
+        // Earth flat uses a 256px world at z0; globe URL zoom is unrelated.
+        var d=Number(this._camera && this._camera.position.z)||3.1;
+        var fov=Number(this._camera && this._camera.fov)||38;
+        var focal=Math.max(1,height)/(2*Math.tan(fov*Math.PI/360));
+        var latitudeScale=Math.max(.087,Math.abs(Math.cos(this._rotX||0)));
+        var worldPixels=2*Math.PI*focal*latitudeScale/Math.max(.05,d-1);
+        return Math.max(0,Math.round(Math.log2(worldPixels/256)));
       },
       _labelVector: function (lon, lat) {
         var phi = ((Number(lon) + 180) * Math.PI) / 180;
@@ -4893,7 +4906,7 @@ function rmInit_countries_globe() {
           var rect = this._renderer.domElement.getBoundingClientRect();
           var w = Math.max(1, rect.width);
           var h = Math.max(1, rect.height);
-          var cityZoom = cameraToUrlZoom(this._zoom);
+          var cityZoom = this._equivalentFlatZoom(h);
           var cityIconSize = cityZoom >= 8 ? 64 : cityZoom >= 6 ? 48 : 32;
           var cityScale = cityIconSize / 64;
           var cityRingRadius = 18 * cityScale;
@@ -4906,7 +4919,7 @@ function rmInit_countries_globe() {
               var measureCanvas = document.createElement("canvas");
               measureContext = measureCanvas.getContext("2d");
               if (measureContext) {
-                measureContext.font = "10px Arial, sans-serif";
+                measureContext.font = "12px Arial, Helvetica, sans-serif";
                 this._capitalLabelMeasureContext = measureContext;
               }
             } catch (_eMeasure) {}
@@ -4951,7 +4964,7 @@ function rmInit_countries_globe() {
             if (!item._capitalLabelWidth) {
               var measuredWidth = measureContext ? measureContext.measureText(label.textContent || "").width : 0;
               item._capitalLabelWidth = measuredWidth > 0 ? Math.ceil(measuredWidth) : 0;
-              item._capitalLabelHeight = 10;
+              item._capitalLabelHeight = 15;
             }
             var tw = item._capitalLabelWidth || label.offsetWidth || 28, th = item._capitalLabelHeight || 16;
             items.push({item:item,label:label,x:x,y:y,tw:tw,th:th,radius:cityRingRadius,selected:item.el.classList.contains("rm-selected") || item.el.classList.contains("rm-earth-selected-label"),hovered:item.el.matches(":hover,:focus-visible"),index:i});
