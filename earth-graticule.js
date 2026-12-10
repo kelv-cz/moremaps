@@ -462,7 +462,7 @@
   function tempActive(){climateActive();return tempEnabled;}
   function terrainActive(){climateActive();return terrainEnabled;}
   function nightActive(){climateActive();return nightEnabled;}
-  function extraActive(){climateActive();return extraBase==='basic'||extraBase==='blank'?'':extraBase;}
+  function extraActive(){climateActive();return ['basic','blank','dark'].includes(extraBase)?'':extraBase;}
   function makeEarthInfo(root){
     const wrapper=document.createElement('div');wrapper.className='rm-earth-map-info';
     const panel=document.createElement('section');panel.className='rm-earth-map-info-panel';panel.id='rm-earth-map-info-panel';panel.hidden=true;
@@ -554,27 +554,28 @@
     const ticks=document.createElement('div');ticks.className='rm-earth-relief-ticks';
     reliefStops.slice().reverse().forEach(([m])=>{const tick=document.createElement('span');tick.textContent=m.toLocaleString(czech?'cs-CZ':'en-US')+(m===6000?'+':'');ticks.appendChild(tick);});
     scale.appendChild(ticks);terrain.appendChild(scale);
-    const terrainNote=document.createElement('div');terrainNote.className='rm-earth-geology-note';terrainNote.textContent=czech?'Odstíny se mění podle stínování reliéfu.':'Relief shading may change the displayed colors.';terrain.appendChild(terrainNote);
-    const terrainCredit=document.createElement('a');terrainCredit.href='https://github.com/der-stefan/OpenTopoMap/blob/master/mapnik/relief_color_text_file.txt';terrainCredit.target='_blank';terrainCredit.rel='noopener';terrainCredit.textContent='OpenTopoMap · SRTM · CC BY-SA';terrainCredit.className='rm-earth-climate-credit';terrain.appendChild(terrainCredit);
     // The rendered NASA night imagery is not a calibrated radiance layer.
     // Explain visible light qualitatively, without inventing numerical thresholds.
     const night=document.createElement('section');night.className='rm-earth-night-legend';night.hidden=true;
     const nightTitle=document.createElement('h3');nightTitle.textContent=czech?'Země v noci':'Earth at Night';night.appendChild(nightTitle);
     const nightGraphic=document.createElement('div');nightGraphic.className='rm-earth-night-graphic';
     nightGraphic.setAttribute('aria-hidden','true');
-    const ns='http://www.w3.org/2000/svg',sky=document.createElementNS(ns,'svg');sky.setAttribute('viewBox','0 0 240 36');sky.setAttribute('width','240');sky.setAttribute('height','36');
-    // A deterministic illustrative light pattern, increasingly concentrated
-    // from isolated lights to a bright urban cluster. It is not satellite data.
-    for(let i=0;i<180;i++){
-      const x=(i*67.37)%240,y=5+(i*19.73)%26,density=x/240;
-      if(((i*43.13)%100)/100>0.04+density*density*.88)continue;
-      const dot=document.createElementNS(ns,'circle');dot.setAttribute('cx',x.toFixed(2));dot.setAttribute('cy',y.toFixed(2));dot.setAttribute('r',(.45+density*1.1*((i%5+1)/5)).toFixed(2));dot.setAttribute('fill',density>.78?'#fff5ce':density>.4?'#ebd093':'#b7b7aa');dot.setAttribute('opacity',(.45+density*.5).toFixed(2));sky.appendChild(dot);
+    // Compact illustrative coastal scene: dark sea, blue land and warm city lights.
+    // This is a qualitative legend, not a calibrated radiance measurement.
+    const ns='http://www.w3.org/2000/svg',sky=document.createElementNS(ns,'svg');
+    sky.setAttribute('viewBox','0 0 180 92');sky.setAttribute('width','180');sky.setAttribute('height','92');
+    const coast='M76 0 L180 0 180 92 62 92 Q69 80 82 75 Q92 69 83 61 Q72 54 88 47 Q99 40 86 31 Q66 24 76 16 Q85 8 76 0Z';
+    sky.innerHTML='<defs><linearGradient id="rmNightLand" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#1b304f"/><stop offset="1" stop-color="#10213a"/></linearGradient><radialGradient id="rmNightCity"><stop stop-color="#ffecb3" stop-opacity=".85"/><stop offset=".32" stop-color="#e2b65d" stop-opacity=".4"/><stop offset="1" stop-color="#b58d45" stop-opacity="0"/></radialGradient><clipPath id="rmNightCoast"><path d="'+coast+'"/></clipPath></defs><rect width="180" height="92" fill="#060b20"/><path d="'+coast+'" fill="url(#rmNightLand)" stroke="#34506b" stroke-width=".6"/><g clip-path="url(#rmNightCoast)"><ellipse cx="104" cy="39" rx="26" ry="24" fill="url(#rmNightCity)"/><ellipse cx="145" cy="69" rx="13" ry="11" fill="url(#rmNightCity)"/><path d="M92 29 Q114 40 140 16 M103 40 Q121 52 146 69 M108 38 Q136 36 178 45 M105 44 Q105 66 83 91" stroke="#dfbd79" stroke-width=".65" opacity=".48" fill="none"/></g>';
+    const lights=document.createElementNS(ns,'g');lights.setAttribute('clip-path','url(#rmNightCoast)');
+    let seed=137;function rand(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;}
+    for(let i=0;i<145;i++){
+      const city=i<100,cx=city?104:145,cy=city?39:69,angle=rand()*Math.PI*2,r=Math.sqrt(rand())*(city?22:10);
+      const dot=document.createElementNS(ns,'circle');dot.setAttribute('cx',(cx+Math.cos(angle)*r).toFixed(2));dot.setAttribute('cy',(cy+Math.sin(angle)*r*.8).toFixed(2));dot.setAttribute('r',(.25+rand()*.65).toFixed(2));dot.setAttribute('fill',rand()>.42?'#fff1c8':'#d7ad62');dot.setAttribute('opacity',(.45+rand()*.55).toFixed(2));lights.appendChild(dot);
     }
-    nightGraphic.appendChild(sky);night.appendChild(nightGraphic);
+    for(let i=0;i<32;i++){const dot=document.createElementNS(ns,'circle');dot.setAttribute('cx',(102+rand()*76).toFixed(2));dot.setAttribute('cy',(rand()*92).toFixed(2));dot.setAttribute('r','.38');dot.setAttribute('fill','#bfa97e');dot.setAttribute('opacity','.55');lights.appendChild(dot);}
+    sky.appendChild(lights);nightGraphic.appendChild(sky);night.appendChild(nightGraphic);
     const nightLabels=document.createElement('div');nightLabels.className='rm-earth-night-labels';
-    (czech?['Málo světel','Rozptýlená','Intenzivní']:['Few lights','Scattered','Intense']).forEach(name=>{const el=document.createElement('span');el.textContent=name;nightLabels.appendChild(el);});night.appendChild(nightLabels);
-    const nightNote=document.createElement('div');nightNote.className='rm-earth-geology-note';nightNote.textContent=czech?'Viditelné noční osvětlení. Jas je orientační, nikoli měření hustoty obyvatel ani světelného znečištění.':'Visible nighttime lights. Illustrative brightness, not a quantitative measure of population or light pollution.';night.appendChild(nightNote);
-    const nightCredit=document.createElement('a');nightCredit.href='https://earthobservatory.nasa.gov/';nightCredit.target='_blank';nightCredit.rel='noopener';nightCredit.textContent='NASA Earth Observatory';nightCredit.className='rm-earth-climate-credit';night.appendChild(nightCredit);
+    (czech?['Moře','Město','Pevnina']:['Sea','City','Land']).forEach(name=>{const el=document.createElement('span');el.textContent=name;nightLabels.appendChild(el);});night.appendChild(nightLabels);
     // Railway colors from OpenRailwayMap-CartoCSS standard.mss.
     // The other basemaps are illustrative keys, not classified raster data.
     const extra=document.createElement('section');extra.className='rm-earth-extra-legend';extra.hidden=true;
@@ -624,8 +625,8 @@
         else symbol.style.background=color;
         const label=document.createElement('span');label.textContent=czech?cs:en;row.append(symbol,label);extra.appendChild(row);
       });
-      const note=document.createElement('div');note.className='rm-earth-geology-note';note.textContent=data.note[czech?1:0];extra.appendChild(note);
-      if(data.credit){const a=document.createElement('a');a.className='rm-earth-climate-credit';a.textContent=data.credit[0];a.href=data.credit[1];a.target='_blank';a.rel='noopener';extra.appendChild(a);}
+      if(kind!=='photo'){const note=document.createElement('div');note.className='rm-earth-geology-note';note.textContent=data.note[czech?1:0];extra.appendChild(note);}
+      if(kind!=='photo'&&data.credit){const a=document.createElement('a');a.className='rm-earth-climate-credit';a.textContent=data.credit[0];a.href=data.credit[1];a.target='_blank';a.rel='noopener';extra.appendChild(a);}
     }
     panel.append(legend,soil,land,geology,temp,terrain,night,extra,facts);
     const button=document.createElement('button');button.type='button';button.className='rm-earth-map-info-toggle';button.title=czech?'Legenda a rozměry Země':'Map legend and Earth dimensions';button.setAttribute('aria-label',button.title);button.setAttribute('aria-controls',panel.id);button.setAttribute('aria-expanded','false');
@@ -652,6 +653,7 @@
     if(earthInfo.night.hidden===night)earthInfo.night.hidden=!night;
     if(earthInfo.extra.hidden===!!extra)earthInfo.extra.hidden=!extra;
     earthInfo.updateExtra(extra);
+    earthInfo.panel.dataset.compactLegend=dimensions?'':terrain?'terrain':night?'night':extra==='photo'?'photo':'';
     if(temp&&!earthInfo.panel.hidden)earthInfo.loadTemp();
     if(soil&&!earthInfo.panel.hidden)earthInfo.loadSoil();
     if(earthInfo.facts.hidden===dimensions)earthInfo.facts.hidden=!dimensions;
@@ -741,6 +743,10 @@
 #map>.rm-earth-map-info .rm-earth-map-info-toggle.is-active{background:#a8e69a;color:#17612a}
 #map>.rm-earth-map-info .rm-earth-map-info-toggle svg{width:24px;height:24px;display:block}
 #map>.rm-earth-map-info .rm-earth-map-info-panel{pointer-events:auto;box-sizing:border-box;width:min(290px,calc(100vw - 24px));max-height:calc(100dvh - 180px);overflow:auto;overscroll-behavior:contain;background:#f8f6f0;border:1px solid #0004;border-radius:7px;box-shadow:0 3px 14px #0004;padding:12px}
+#map>.rm-earth-map-info .rm-earth-map-info-panel:is([data-compact-legend='terrain'],[data-compact-legend='photo']){width:max-content;max-width:calc(100vw - 24px);padding:10px}
+#map>.rm-earth-map-info .rm-earth-map-info-panel[data-compact-legend='night']{width:min(180px,calc(100vw - 24px));padding:10px}
+#map>.rm-earth-map-info .rm-earth-map-info-panel[data-compact-legend='photo'] .rm-earth-extra-row{grid-template-columns:26px max-content;gap:6px;margin:4px 0}
+#map>.rm-earth-map-info .rm-earth-map-info-panel[data-compact-legend='terrain'] h3{white-space:nowrap}
 #map>.rm-earth-map-info [hidden]{display:none!important}
 #map>.rm-earth-map-info h3{margin:0 0 9px;font:700 12px/1.3 Arial,sans-serif;letter-spacing:.5px;text-transform:uppercase}
 #map>.rm-earth-map-info h4{margin:8px 0 4px;font:700 11px/1.3 Arial,sans-serif}
