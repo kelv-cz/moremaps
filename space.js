@@ -50,7 +50,9 @@ function rmDeclutterPlanetGlobeLabels(layer, kind) {
       if(marker.style.display==='none'){
         tip.style.setProperty('visibility','hidden','important');tip.dataset.rmLabelSuppressed='1';return;
       }
+      var selected=marker.classList.contains('rm-globe-selected');
       var locked=marker.__rmPlanetGlobeLabelLayout;
+      if(locked && (locked.selected!==selected || selected)){locked=null;marker.__rmPlanetGlobeLabelLayout=null;}
       if(locked){
         tip.style.setProperty('left',locked.left,'important');tip.style.setProperty('top',locked.top,'important');
         tip.style.setProperty('right','auto','important');tip.style.setProperty('bottom','auto','important');tip.style.setProperty('transform','none','important');
@@ -70,15 +72,15 @@ function rmDeclutterPlanetGlobeLabels(layer, kind) {
     });
     var markerBoxes=items.map(function(item){return{left:item.left,right:item.left+item.mw,top:item.top,bottom:item.top+item.mh};});
     // Selection changes marker styling, not the stable order used to place labels.
-    items.sort(function(a,b){var d=Math.hypot(a.x-width/2,a.y-height/2)-Math.hypot(b.x-width/2,b.y-height/2);return d||a.index-b.index;});
+    items.sort(function(a,b){if(a.selected!==b.selected)return a.selected?-1:1;var d=Math.hypot(a.x-width/2,a.y-height/2)-Math.hypot(b.x-width/2,b.y-height/2);return d||a.index-b.index;});
     items.forEach(function(item){
       var tip=item.tip,marker=item.marker,gap=9,positions=[
         [item.x-item.tw/2,item.top-gap-item.th],[item.left+item.mw+gap,item.y-item.th/2],[item.left-gap-item.tw,item.y-item.th/2],[item.x-item.tw/2,item.top+item.mh+gap],
         [item.left+item.mw+gap,item.top-gap-item.th],[item.left-gap-item.tw,item.top-gap-item.th],[item.left+item.mw+gap,item.top+item.mh+gap],[item.left-gap-item.tw,item.top+item.mh+gap]
       ],chosen=null,selectedFallback=false,limit=small?(kind==='moon'?9:11):40;
-      if(marker.matches(':hover,:focus-visible')){
+      if(!item.selected&&marker.matches(':hover,:focus-visible')){
         var wasSuppressed=tip.dataset.rmLabelSuppressed==='1',hoverBox=tip.getBoundingClientRect();
-        marker.__rmPlanetGlobeLabelLayout={left:(hoverBox.left-item.left)+'px',top:(hoverBox.top-item.top)+'px',hidden:wasSuppressed};
+        marker.__rmPlanetGlobeLabelLayout={left:(hoverBox.left-item.left)+'px',top:(hoverBox.top-item.top)+'px',hidden:wasSuppressed,selected:item.selected};
         if(!wasSuppressed){tip.style.setProperty('visibility','visible','important');if(hoverBox.width&&hoverBox.height)occupied.push({left:hoverBox.left,right:hoverBox.right,top:hoverBox.top,bottom:hoverBox.bottom});}
         return;
       }
@@ -95,11 +97,15 @@ function rmDeclutterPlanetGlobeLabels(layer, kind) {
           if(sb.left>=safe.left&&sb.right<=safe.right&&sb.top>=safe.top&&sb.bottom<=safe.bottom){chosen={x:sx,y:sy,box:sb};selectedFallback=true;break;}
         }
       }
+      if(!chosen&&item.selected){
+        var sx=Math.max(safe.left,Math.min(safe.right-item.tw,item.x-item.tw/2)),sy=Math.max(safe.top,Math.min(safe.bottom-item.th,item.top-gap-item.th));
+        chosen={x:sx,y:sy,box:{left:sx,right:sx+item.tw,top:sy,bottom:sy+item.th}};selectedFallback=true;
+      }
       if(!chosen){
-        marker.__rmPlanetGlobeLabelLayout={left:'0px',top:'0px',hidden:true};
+        marker.__rmPlanetGlobeLabelLayout={left:'0px',top:'0px',hidden:true,selected:item.selected};
         tip.style.setProperty('visibility','hidden','important');tip.dataset.rmLabelSuppressed='1';return;
       }
-      marker.__rmPlanetGlobeLabelLayout={left:(chosen.x-item.left)+'px',top:(chosen.y-item.top)+'px',hidden:false};
+      marker.__rmPlanetGlobeLabelLayout={left:(chosen.x-item.left)+'px',top:(chosen.y-item.top)+'px',hidden:false,selected:item.selected};
       tip.style.setProperty('visibility','visible','important');delete tip.dataset.rmLabelSuppressed;
       tip.style.setProperty('left',(chosen.x-item.left)+'px','important');tip.style.setProperty('top',(chosen.y-item.top)+'px','important');
       tip.style.setProperty('right','auto','important');tip.style.setProperty('bottom','auto','important');tip.style.setProperty('transform','none','important');if(!selectedFallback)occupied.push(chosen.box);
