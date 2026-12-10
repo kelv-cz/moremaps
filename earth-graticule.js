@@ -768,8 +768,6 @@
       parallel(sign*data.polarLimit,gold,true);parallel(-sign*data.polarLimit,blue,true);
     }
     marker(data.longitude,data.declination,gold,czech?'Slunce v zenitu':'Sun overhead');
-    const anti=((data.longitude+360)%360)-180;
-    marker(anti,-data.declination,blue,czech?'Nadir Slunce':'Sun opposite');
   }
   window.addEventListener('rm-earth-night-day-playback',()=>{if(!window.rmEarthNightDayPlayback?.getGuides?.())clearSeasonGuides();else{const g=currentGlobe(),f=currentFlat();if(g)drawSeasonGuides(g,true);else if(f)drawSeasonGuides(f,false);}});
 
