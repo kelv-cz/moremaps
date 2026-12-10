@@ -46,12 +46,14 @@
  }
  async function loadImage(c){
   var cache=await openFlagCache();
-  for(var ext of ['svg','png']){
+  if(cache)for(var ext of ['svg','png']){
    var url='/markers/flags/'+c+'.'+ext+'?flagv='+flagAssetVersion;
-   if(cache)try{
-    var cached=await cache.match(url);
+   try{var cached=await cache.match(url);
     if(cached){var fromCache=await decodeFlag(url,await cached.blob());if(fromCache){assetHits++;return fromCache;}await cache.delete(url);}
    }catch(e){}
+  }
+  for(var ext of ['svg','png']){
+   var url='/markers/flags/'+c+'.'+ext+'?flagv='+flagAssetVersion;
    var response=null,controller=new AbortController(),timer=setTimeout(()=>controller.abort(),7000);
    try{response=await fetch(url,{cache:'force-cache',signal:controller.signal});if(response.ok){
     var blob=await response.blob(),img=await decodeFlag(url,blob);
