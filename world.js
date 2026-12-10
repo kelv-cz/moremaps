@@ -3766,7 +3766,7 @@ function rmInit_countries_globe() {
         } catch (_e) {}
         return false;
       },
-      _openIconPopupForFeature: function (feature) {
+      _openIconPopupForFeature: function (feature, centerForNavigation) {
         try {
           if (!feature || !this._iconMode) return false;
           var p = feature.properties || {};
@@ -3793,7 +3793,7 @@ function rmInit_countries_globe() {
           var stored = null;
           try {
             var storedRaw = slug ? sessionStorage.getItem("rm_globe_view:countries:" + slugifyGlobe(slug)) : "";
-            stored = storedRaw ? JSON.parse(storedRaw) : null;
+            stored = !centerForNavigation && storedRaw ? JSON.parse(storedRaw) : null;
           } catch (_eStoredIconView) {
             stored = null;
           }
@@ -3819,7 +3819,8 @@ function rmInit_countries_globe() {
             if (isFinite(Number(stored.z))) this._zoom = urlZoomToCamera(Number(stored.z));
             return true;
           }
-          var center = this._featureCenter ? this._featureCenter(feature) : null;
+          if(centerForNavigation)delete item.__rmStoredView;
+          var center = centerForNavigation ? {lon:item.lon,lat:item.lat} : this._featureCenter ? this._featureCenter(feature) : null;
           var lon = center && isFinite(Number(center.lon)) ? Number(center.lon) : Number(item.lon || 0);
           var lat = center && isFinite(Number(center.lat)) ? Number(center.lat) : Number(item.lat || 0);
           try {
@@ -8020,10 +8021,18 @@ try {
       );
       var ids = String(new URLSearchParams(location.search || "").get("v") || "").split("-");
       var layer = ids.includes("3") ? window.layer_eez_globe : window.layer_countries_globe;
-      // Capital navigation (city-* IDs) — _openCapitalPopupForFeature uses wrong rotation formula, fix after
+      // Popup arrows select the next actual marker in the active icon layer.
+      if(popup && layer && window.map && map.hasLayer(layer) && layer._iconMode){
+        var iconSource=layer._iconMode==="coats"?window.json_coats:window.json_flags;
+        var iconItems=(iconSource&&iconSource.features||[]).filter(function(f){return f.geometry&&f.geometry.type==="Point";}).map(function(f){var p=f.properties||{};return {feature:f,id:String(window.rmCountriesNavData.pickId(p)||""),name:String(window.rmCountriesNavData.pickName(p)||p.name||"")};}).filter(function(x){return x.id;});
+        iconItems.sort(function(a,b){return a.name.toLowerCase().localeCompare(b.name.toLowerCase())||a.id.localeCompare(b.id);});
+        var iconIndex=iconItems.findIndex(function(x){return x.id===String(id);});
+        if(iconIndex>=0){var nextIcon=iconItems[(iconIndex+(dir<0?-1:1)+iconItems.length)%iconItems.length];if(layer._openIconPopupForFeature(nextIcon.feature,true)){layer._syncUrl(true);layer.__rmGlobeTilesDirty=true;return;}}
+      }
+      // Capital navigation uses the actual city point, not a stored camera.
       if (
         popup &&
-        layer &&
+        layer && window.map && map.hasLayer(layer) &&
         String(id || "").indexOf("city-") === 0 &&
         document.querySelector(".rm-countries-globe-capital-popup") &&
         layer._openCapitalPopupForFeature &&
@@ -8060,8 +8069,8 @@ try {
               nxt.feature.geometry && nxt.feature.geometry.coordinates ? nxt.feature.geometry.coordinates : [];
             var cLon = Number(coords[0]) || 0,
               cLat = Number(coords[1]) || 0;
-            layer._openCapitalPopupForFeature(nxt.feature);
-            // _openCapitalPopupForFeature sets _rotY=-lon*π/180 (no -π/2 offset); fix to match countries/flags/coats formula
+            if(!layer._openCapitalPopupForFeature(nxt.feature,false))return;
+            // Preserve the city center and publish the exact camera.
             layer._rotY = -Math.PI / 2 - (cLon * Math.PI) / 180;
             layer._rotX = Math.max(-1.35, Math.min(1.35, (cLat * Math.PI) / 180));
             if (layer._group) {
@@ -8069,6 +8078,7 @@ try {
               layer._group.rotation.y = layer._rotY;
               if (layer._group.updateMatrixWorld) layer._group.updateMatrixWorld(true);
             }
+            layer._syncUrl(true);layer.__rmGlobeTilesDirty=true;
             return;
           }
         }
@@ -8103,8 +8113,9 @@ try {
                 layer._group.updateMatrixWorld && layer._group.updateMatrixWorld(true);
               }
             }
-            if (layer._iconMode && layer._openIconPopupForFeature) layer._openIconPopupForFeature(feature);
+            if (layer._iconMode && layer._openIconPopupForFeature) layer._openIconPopupForFeature(feature,true);
             else if (layer._openFeaturePopup) layer._openFeaturePopup(feature, {});
+            layer._syncUrl(true);layer.__rmGlobeTilesDirty=true;
             return;
           }
         }
