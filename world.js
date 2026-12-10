@@ -3046,7 +3046,7 @@ function rmInit_countries_globe() {
               var polys = geometry && (geometry.type === "Polygon" ? [geometry.coordinates] : geometry.type === "MultiPolygon" ? geometry.coordinates : []);
               if (this._rearSelectionSphere && this._rearSelectionSphere.visible &&
                   polys && polys.some(function(poly){return inPoly(rear.lng,rear.lat,poly);})) f = selected;
-              else f = findCountryAt(index, rear.lng, rear.lat);
+              else f = null; // Non-selected rear polygons are decorative and never interactive.
               if (f) return { feature: f, lon: rear.lng, lat: rear.lat, rear: true };
             }
           }
