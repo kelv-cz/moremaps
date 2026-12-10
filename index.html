@@ -92,6 +92,11 @@
 <link rel="stylesheet" href="css.css?v=20261210-lightbox-recheck-56" />
 <link rel="stylesheet" href="astro-labels.css?v=20261210-active-balanced-9">
 <link rel="stylesheet" href="search.css?v=20261020-icon-search-share-1" />
+<style id="rm-map-menu-stacking">
+/* The expanded map selector must cover the lower lighting controls, not vice versa. */
+#map#map#map#map#map#map#map .mm-top.mm-left:has(.rm-maps-control.mm-control-layers-expanded){z-index:2201!important;}
+#map#map:has(.mm-top.mm-left .rm-maps-control.mm-control-layers-expanded) > .rm-lighting-icon-group{z-index:1000!important;}
+</style>
 <script>
 (function(){var route=window.RMRouteIdentity&&window.RMRouteIdentity.resolve(location.href);if(route&&route.key!=="earth"&&route.projection==="2d"){var q=new URLSearchParams(location.search);if(route.key==="laniakea"&&Number(q.get("lat"))===0&&Number(q.get("lng"))===0&&Number(q.get("z"))===4){q.set("z","3");history.replaceState(history.state,"",location.pathname+"?"+q.toString()+location.hash);}window[route.key==="moon"?"__rmMoonFlatBoot":route.key==="mars"?"__rmMarsFlatBoot":route.key==="solar"?"__rmSolarFlatBoot":route.key==="stars"?"__rmStarsFlatBoot":route.key==="milkyway"?"__rmMilkyWayFlatBoot":route.key==="local-group"?"__rmLocalGroupFlatBoot":route.key==="laniakea"?"__rmLaniakeaFlatBoot":"__rmUniverseFlatBoot"]={lat:q.get("lat"),lng:q.get("lng"),z:q.get("z")};}})();
 (function(){try{if((location.pathname==='/'||location.pathname==='')&&!location.search&&!location.hash){window.__rmCleanRootEntry=true;history.replaceState(null,'','/earth?v=33-37')}}catch(e){}})();
