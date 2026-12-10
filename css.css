@@ -5394,3 +5394,7 @@ body:is(.earth,.countries,.eez,.flags,.coats) #map#map#map#map#map#map#map#map :
 #map#map#map#map#map#map :is(.rm-moon-flat-marker,.rm-moon-globe-marker) :is(.rm-stars3d-tip,.rm-moon-globe-tip){top:calc(100% + 10px)!important;bottom:auto!important;}
 /* Solar active label uses the identical typography and yellow casing as Moon. */
 #map#map#map#map#map#map :is(.rm-solar2d-scene,.rm-solar3d-layer) .rm-stars3d-marker.rm-space3d-selected .rm-stars3d-tip{background:transparent!important;color:#202b34!important;-webkit-text-fill-color:#202b34!important;-webkit-text-stroke:4px #ffff00!important;paint-order:stroke fill!important;text-shadow:none!important;font:700 12px/1.2 Arial,Helvetica,sans-serif!important;border:0!important;padding:0!important;box-shadow:none!important;opacity:1!important;visibility:visible!important;}
+
+/* Shared active astronomy labels: same casing as Moon and Solar. */
+#map#map#map#map#map#map .rm-stars3d-marker.rm-space3d-selected:not(.rm-planet-flat-marker) .rm-stars3d-tip{background:transparent!important;color:#202b34!important;-webkit-text-fill-color:#202b34!important;-webkit-text-stroke:4px #ffff00!important;paint-order:stroke fill!important;text-shadow:none!important;font:700 12px/1.2 Arial,Helvetica,sans-serif!important;border:0!important;padding:0!important;box-shadow:none!important;opacity:1!important;visibility:visible!important;}
+#map#map .rm-universe2d-cmb-ring.rm-space3d-selected .rm-stars3d-tip{display:block!important;}
