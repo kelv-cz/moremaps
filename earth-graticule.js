@@ -451,6 +451,7 @@
   // Beck et al. (2023), official GloH2O legend.txt, CC BY 4.0.
   const climateClasses=[["Af","Tropical, rainforest",[0,0,255]],["Am","Tropical, monsoon",[0,120,255]],["Aw","Tropical, savannah",[70,170,250]],["BWh","Arid, desert, hot",[255,0,0]],["BWk","Arid, desert, cold",[255,150,150]],["BSh","Arid, steppe, hot",[245,165,0]],["BSk","Arid, steppe, cold",[255,220,100]],["Csa","Temperate, dry summer, hot summer",[255,255,0]],["Csb","Temperate, dry summer, warm summer",[200,200,0]],["Csc","Temperate, dry summer, cold summer",[150,150,0]],["Cwa","Temperate, dry winter, hot summer",[150,255,150]],["Cwb","Temperate, dry winter, warm summer",[100,200,100]],["Cwc","Temperate, dry winter, cold summer",[50,150,50]],["Cfa","Temperate, no dry season, hot summer",[200,255,80]],["Cfb","Temperate, no dry season, warm summer",[100,255,80]],["Cfc","Temperate, no dry season, cold summer",[50,200,0]],["Dsa","Cold, dry summer, hot summer",[255,0,255]],["Dsb","Cold, dry summer, warm summer",[200,0,200]],["Dsc","Cold, dry summer, cold summer",[150,50,150]],["Dsd","Cold, dry summer, very cold winter",[150,100,150]],["Dwa","Cold, dry winter, hot summer",[170,175,255]],["Dwb","Cold, dry winter, warm summer",[90,120,220]],["Dwc","Cold, dry winter, cold summer",[75,80,180]],["Dwd","Cold, dry winter, very cold winter",[50,0,135]],["Dfa","Cold, no dry season, hot summer",[0,255,255]],["Dfb","Cold, no dry season, warm summer",[55,200,255]],["Dfc","Cold, no dry season, cold summer",[0,125,125]],["Dfd","Cold, no dry season, very cold winter",[0,70,95]],["ET","Polar, tundra",[178,178,178]],["EF","Polar, frost",[102,102,102]]];
   let earthInfo=null,infoOpen=false,climateQuery=null,climateEnabled=false;
+  const infoCompact=window.matchMedia('(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px)');
   function climateActive(){
     if(climateQuery!==location.search){climateQuery=location.search;climateEnabled=(new URLSearchParams(climateQuery).get('v')||'').split('-').includes('49');}
     return climateEnabled;
@@ -479,13 +480,15 @@
     panel.append(legend,facts);
     const button=document.createElement('button');button.type='button';button.className='rm-earth-map-info-toggle';button.title=czech?'Legenda a rozměry Země':'Map legend and Earth dimensions';button.setAttribute('aria-label',button.title);button.setAttribute('aria-controls',panel.id);button.setAttribute('aria-expanded','false');
     button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="4" height="4" rx=".7" fill="#418bc2"/><rect x="3" y="10" width="4" height="4" rx=".7" fill="#df9e42"/><rect x="3" y="16" width="4" height="4" rx=".7" fill="#6ba66a"/><path d="M11 6h10M11 12h10M11 18h10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" fill="none"/></svg>';
-    function show(open){infoOpen=open;panel.hidden=!open;button.setAttribute('aria-expanded',String(open));button.classList.toggle('is-active',open);}
+    function show(open){infoOpen=infoCompact.matches&&!!open;panel.hidden=infoCompact.matches&&!infoOpen;button.hidden=!infoCompact.matches;button.setAttribute('aria-expanded',String(!panel.hidden));button.classList.toggle('is-active',infoOpen);}
     button.addEventListener('click',e=>{e.stopPropagation();show(!infoOpen);});
     wrapper.addEventListener('keydown',e=>{if(e.key==='Escape'&&infoOpen){e.stopPropagation();show(false);button.focus();}});
     ['pointerdown','pointerup','mousedown','mouseup','touchstart','touchend','dblclick','wheel','click'].forEach(type=>wrapper.addEventListener(type,e=>e.stopPropagation(),{passive:true}));
     wrapper.append(panel,button);root.appendChild(wrapper);show(infoOpen);
-    return {wrapper,panel,legend};
+    return {wrapper,panel,legend,show};
   }
+  infoCompact.addEventListener('change',()=>{infoOpen=false;earthInfo?.show(false);});
+  document.addEventListener('pointerdown',event=>{if(infoCompact.matches&&infoOpen&&earthInfo&&!earthInfo.wrapper.contains(event.target))earthInfo.show(false);},true);
   function syncEarthInfo(kind,on){
     const climate=kind==='earth'&&climateActive(),wanted=kind==='earth'&&(climate||on),root=window.map?.getContainer?.();
     if(!wanted||!root){if(earthInfo){earthInfo.wrapper.remove();earthInfo=null;}infoOpen=false;return;}
