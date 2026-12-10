@@ -1001,6 +1001,7 @@ function rmNavigationPolygonAnchor(layer){
                   if (c) {
                     try {
                       if (window.rmOpenEarthDetail && window.rmOpenEarthDetail(e)) return;
+                      if (window.rmOpenEarthGlobeDetail && window.rmOpenEarthGlobeDetail(e)) return;
                     } catch (_eEarthLightboxSync) {}
                     try {
                       var t = p;
@@ -1758,6 +1759,13 @@ function rmNavigationPolygonAnchor(layer){
       }),
       (window.rmCountriesNavData.getRootLayer = function () {
         try {
+          var ids=String(new URLSearchParams(location.search || "").get("v") || "").split("-");
+          var area=ids.includes("3")?"eez":!ids.some(function(id){return /^(4|5|6)$/.test(id);})?"countries":"";
+          if(area && /^\/(earth|countries|eez)(\/|$)/.test(location.pathname)){
+            return (ids.includes("1")?(area==="eez"?window.layer_eez_globe:window.layer_countries_globe):(area==="eez"?window.layer_eez_map:window.layer_staty_1)) || null;
+          }
+        } catch (_eAreaRoot) {}
+        try {
           for (
             var e = window.map || null,
               t = [
@@ -1976,6 +1984,8 @@ function rmNavigationPolygonAnchor(layer){
             }
           }
           var u = (function () {
+              var activeRoot=window.rmCountriesNavData.getRootLayer();
+              if(activeRoot && activeRoot.__rmEarthKind && /^(eez|countries)$/.test(activeRoot.__rmEarthKind))return activeRoot;
               function e(e) {
                 try {
                   if (!e || !e._layers) return !1;
@@ -2156,7 +2166,7 @@ function rmNavigationPolygonAnchor(layer){
                     r = "";
                   try {
                     "function" == typeof window.rmSlugForFeature &&
-                      (r = String(window.rmSlugForFeature("countries", t) || "").trim());
+                      (r = String(window.rmSlugForFeature(u && u.__rmEarthKind === "eez" ? "eez" : "countries", t) || "").trim());
                   } catch (e) {
                     r = "";
                   }
