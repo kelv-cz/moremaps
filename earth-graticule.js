@@ -531,7 +531,7 @@
     });
     // Official temperature gradient used in WeatherAPI's own tmp2m demo.
     const temp=document.createElement('section');temp.className='rm-earth-temp-legend';temp.hidden=true;
-    const tempTitle=document.createElement('h3');tempTitle.textContent=czech?'Teplota (°C)':'Temperature (°C)';temp.appendChild(tempTitle);
+    const tempTitle=document.createElement('h3');tempTitle.textContent=czech?'Teplota (°C, přibl.)':'Temperature (°C, approx.)';temp.appendChild(tempTitle);
     // Rebuild the provider's horizontal color ramp as a readable vertical key.
     // Tick values are approximate, inferred from the previous raster legend.
     const tempScale=document.createElement('div');tempScale.className='rm-earth-relief-layout rm-earth-temp-layout';
@@ -548,7 +548,7 @@
     relief.style.background='linear-gradient(to top,'+reliefStops.map(([m,c],i)=>c+' '+(i/(reliefStops.length-1)*100)+'%').join(',')+')';
     const scale=document.createElement('div');scale.className='rm-earth-relief-layout';scale.appendChild(relief);
     const ticks=document.createElement('div');ticks.className='rm-earth-relief-ticks rm-earth-terrain-ticks';
-    reliefStops.slice().reverse().forEach(([m])=>{const tick=document.createElement('span');tick.textContent=m.toLocaleString(czech?'cs-CZ':'en-US')+(m===6000?'+':'');if(m<0)tick.title=czech?'Orientační hloubka':'Approximate depth';ticks.appendChild(tick);});
+    reliefStops.slice().reverse().forEach(([m])=>{const tick=document.createElement('span');tick.textContent=m.toLocaleString(czech?'cs-CZ':'en-US')+(m===6000?'+':'');if(m<0){tick.textContent='≈ '+tick.textContent;tick.title=czech?'Orientační hloubka':'Approximate depth';}ticks.appendChild(tick);});
     scale.appendChild(ticks);terrain.appendChild(scale);
     // The rendered NASA night imagery is not a calibrated radiance layer.
     // Explain visible light qualitatively, without inventing numerical thresholds.
@@ -742,14 +742,13 @@
 #map>.rm-earth-map-info .rm-earth-map-info-panel[data-compact-legend='night']{width:min(180px,calc(100vw - 24px));padding:10px}
 #map>.rm-earth-map-info .rm-earth-map-info-panel[data-compact-legend='rail'] .rm-earth-extra-row{grid-template-columns:26px max-content;gap:6px;margin:4px 0}
 #map>.rm-earth-map-info .rm-earth-map-info-panel[data-compact-legend='terrain'] h3{white-space:nowrap}
-#map>.rm-earth-map-info .rm-earth-geology-row{grid-template-columns:12px max-content max-content;gap:6px}
 #map>.rm-earth-map-info .rm-earth-geology-age{text-align:right}
 #map>.rm-earth-map-info .rm-earth-soil-legend .rm-earth-land-row{grid-template-columns:12px max-content;gap:5px}
 #map>.rm-earth-map-info .rm-earth-climate-group .rm-earth-climate-row{grid-template-columns:12px 26px max-content;gap:4px}
-#map>.rm-earth-map-info .rm-earth-terrain-ticks{height:220px}
+#map>.rm-earth-map-info .rm-earth-relief-ticks.rm-earth-terrain-ticks{height:220px}
 #map>.rm-earth-map-info .rm-earth-temp-layout{padding:9px 0}
-#map>.rm-earth-map-info .rm-earth-temp-ticks{position:relative;width:28px;height:176px}
-#map>.rm-earth-map-info .rm-earth-temp-ticks span{position:absolute;transform:translateY(-50%);white-space:nowrap}
+#map>.rm-earth-map-info .rm-earth-relief-ticks.rm-earth-temp-ticks{position:relative;width:28px;height:176px}
+#map>.rm-earth-map-info .rm-earth-relief-ticks.rm-earth-temp-ticks span{position:absolute;transform:translateY(-50%);white-space:nowrap}
 #map>.rm-earth-map-info [hidden]{display:none!important}
 #map>.rm-earth-map-info h3{margin:0 0 9px;font:700 12px/1.3 Arial,sans-serif;letter-spacing:.5px;text-transform:uppercase}
 #map>.rm-earth-map-info h4{margin:8px 0 4px;font:700 11px/1.3 Arial,sans-serif}
@@ -774,7 +773,9 @@
 #map>.rm-earth-map-info .rm-earth-relief-ticks span{position:relative}
 #map>.rm-earth-map-info .rm-earth-relief-ticks span:before{content:'';position:absolute;left:-8px;top:50%;width:5px;border-top:1px solid #657067}
 #map>.rm-earth-map-info .rm-earth-land-row{grid-template-columns:12px 1fr}
-#map>.rm-earth-map-info .rm-earth-geology-row{grid-template-columns:12px 1fr auto}
+#map>.rm-earth-map-info .rm-earth-geology-legend{display:grid;grid-template-columns:12px max-content max-content;column-gap:6px}
+#map>.rm-earth-map-info .rm-earth-geology-legend h3{grid-column:1/-1}
+#map>.rm-earth-map-info .rm-earth-geology-row{grid-column:1/-1;grid-template-columns:subgrid;gap:6px}
 #map>.rm-earth-map-info .rm-earth-geology-age{color:#5c6861;font-size:10px;font-variant-numeric:tabular-nums;white-space:nowrap}
 #map>.rm-earth-map-info .rm-earth-geology-note{font-size:10px;margin-top:8px;color:#5c6861}
 #map>.rm-earth-map-info :is(.rm-earth-soil-legend,.rm-earth-temp-legend) img{display:block;max-width:100%;height:auto;background:#fff;border-radius:3px}
