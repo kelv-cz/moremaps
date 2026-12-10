@@ -450,10 +450,10 @@
 
   // Beck et al. (2023), official GloH2O legend.txt, CC BY 4.0.
   const climateClasses=[["Af","Tropical, rainforest",[0,0,255]],["Am","Tropical, monsoon",[0,120,255]],["Aw","Tropical, savannah",[70,170,250]],["BWh","Arid, desert, hot",[255,0,0]],["BWk","Arid, desert, cold",[255,150,150]],["BSh","Arid, steppe, hot",[245,165,0]],["BSk","Arid, steppe, cold",[255,220,100]],["Csa","Temperate, dry summer, hot summer",[255,255,0]],["Csb","Temperate, dry summer, warm summer",[200,200,0]],["Csc","Temperate, dry summer, cold summer",[150,150,0]],["Cwa","Temperate, dry winter, hot summer",[150,255,150]],["Cwb","Temperate, dry winter, warm summer",[100,200,100]],["Cwc","Temperate, dry winter, cold summer",[50,150,50]],["Cfa","Temperate, no dry season, hot summer",[200,255,80]],["Cfb","Temperate, no dry season, warm summer",[100,255,80]],["Cfc","Temperate, no dry season, cold summer",[50,200,0]],["Dsa","Cold, dry summer, hot summer",[255,0,255]],["Dsb","Cold, dry summer, warm summer",[200,0,200]],["Dsc","Cold, dry summer, cold summer",[150,50,150]],["Dsd","Cold, dry summer, very cold winter",[150,100,150]],["Dwa","Cold, dry winter, hot summer",[170,175,255]],["Dwb","Cold, dry winter, warm summer",[90,120,220]],["Dwc","Cold, dry winter, cold summer",[75,80,180]],["Dwd","Cold, dry winter, very cold winter",[50,0,135]],["Dfa","Cold, no dry season, hot summer",[0,255,255]],["Dfb","Cold, no dry season, warm summer",[55,200,255]],["Dfc","Cold, no dry season, cold summer",[0,125,125]],["Dfd","Cold, no dry season, very cold winter",[0,70,95]],["ET","Polar, tundra",[178,178,178]],["EF","Polar, frost",[102,102,102]]];
-  let earthInfo=null,infoOpen=false,climateQuery=null,climateEnabled=false,soilEnabled=false,landEnabled=false,geologyEnabled=false,tempEnabled=false,terrainEnabled=false,nightEnabled=false;
+  let earthInfo=null,infoOpen=false,climateQuery=null,climateEnabled=false,soilEnabled=false,landEnabled=false,geologyEnabled=false,tempEnabled=false,terrainEnabled=false,nightEnabled=false,extraBase='';
   const infoCompact=window.matchMedia('(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px)');
   function climateActive(){
-    if(climateQuery!==location.search){climateQuery=location.search;const ids=(new URLSearchParams(climateQuery).get('v')||'').split('-');climateEnabled=ids.includes('49')&&!ids.includes('50');soilEnabled=ids.includes('48')&&!ids.includes('49')&&!ids.includes('50');landEnabled=ids.includes('50');geologyEnabled=ids.includes('46')&&!ids.some(id=>['47','48','49','50'].includes(id));tempEnabled=ids.includes('42')&&!ids.some(id=>['45','46','47','48','49','50'].includes(id));terrainEnabled=ids.includes('31')&&!ids.some(id=>['32','33','34','35','36','39','41','42','45','46','47','48','49','50'].includes(id));nightEnabled=ids.includes('34')&&!ids.some(id=>['32','33','39','41','42','45','46','47','48','49','50'].includes(id));}
+    if(climateQuery!==location.search){climateQuery=location.search;const ids=(new URLSearchParams(climateQuery).get('v')||'').split('-');climateEnabled=ids.includes('49')&&!ids.includes('50');soilEnabled=ids.includes('48')&&!ids.includes('49')&&!ids.includes('50');landEnabled=ids.includes('50');geologyEnabled=ids.includes('46')&&!ids.some(id=>['47','48','49','50'].includes(id));tempEnabled=ids.includes('42')&&!ids.some(id=>['45','46','47','48','49','50'].includes(id));terrainEnabled=ids.includes('31')&&!ids.some(id=>['32','33','34','35','36','39','41','42','45','46','47','48','49','50'].includes(id));nightEnabled=ids.includes('34')&&!ids.some(id=>['32','33','39','41','42','45','46','47','48','49','50'].includes(id));const selected=['50','49','48','47','46','45','42','41','39','32','33','34','35','36','31'].find(id=>ids.includes(id));extraBase=({'39':'rail','32':'photo','33':'basic','35':'dark','36':'blank'})[selected]||'';}
     return climateEnabled;
   }
   function soilActive(){climateActive();return soilEnabled;}
@@ -462,6 +462,7 @@
   function tempActive(){climateActive();return tempEnabled;}
   function terrainActive(){climateActive();return terrainEnabled;}
   function nightActive(){climateActive();return nightEnabled;}
+  function extraActive(){climateActive();return extraBase;}
   function makeEarthInfo(root){
     const wrapper=document.createElement('div');wrapper.className='rm-earth-map-info';
     const panel=document.createElement('section');panel.className='rm-earth-map-info-panel';panel.id='rm-earth-map-info-panel';panel.hidden=true;
@@ -574,7 +575,59 @@
     (czech?['Málo světel','Rozptýlená','Intenzivní']:['Few lights','Scattered','Intense']).forEach(name=>{const el=document.createElement('span');el.textContent=name;nightLabels.appendChild(el);});night.appendChild(nightLabels);
     const nightNote=document.createElement('div');nightNote.className='rm-earth-geology-note';nightNote.textContent=czech?'Viditelné noční osvětlení. Jas je orientační, nikoli měření hustoty obyvatel ani světelného znečištění.':'Visible nighttime lights. Illustrative brightness, not a quantitative measure of population or light pollution.';night.appendChild(nightNote);
     const nightCredit=document.createElement('a');nightCredit.href='https://earthobservatory.nasa.gov/';nightCredit.target='_blank';nightCredit.rel='noopener';nightCredit.textContent='NASA Earth Observatory';nightCredit.className='rm-earth-climate-credit';night.appendChild(nightCredit);
-    panel.append(legend,soil,land,geology,temp,terrain,night,facts);
+    // Railway colors from OpenRailwayMap-CartoCSS standard.mss.
+    // The other basemaps are illustrative keys, not classified raster data.
+    const extra=document.createElement('section');extra.className='rm-earth-extra-legend';extra.hidden=true;
+    const extraData={
+      rail:{title:['Railways','Železnice'],rows:[
+        ['#ff0c00','High-speed line','Vysokorychlostní trať','line'],
+        ['#ff8100','Main line','Hlavní trať','line'],
+        ['#c4b600','Branch line','Vedlejší trať','line'],
+        ['#000000','Unclassified railway','Nespecifikovaná trať','line'],
+        ['#c0da00','Narrow gauge','Úzkokolejka','line'],
+        ['#87491d','Industrial line','Průmyslová trať','line'],
+        ['#70584d','Disused track','Nepoužívaná trať','line'],
+        ['#7f6a62','Abandoned track','Opuštěná trať','dash'],
+        ['#000000','Under construction','Ve výstavbě','dash'],
+        ['#d877b8','Tram','Tramvaj','line'],
+        ['#0300c3','Subway','Metro','line'],
+        ['#00bd14','Light rail','Lehká železnice','line']
+      ],note:['Track types and usage. More details appear as you zoom in.','Druhy a využití tratí. Další podrobnosti při přiblížení.'],credit:['OpenRailwayMap / OpenStreetMap','https://github.com/OpenRailwayMap/OpenRailwayMap-CartoCSS/blob/master/standard.mss']},
+      basic:{title:['Basic Map','Základní mapa'],rows:[
+        ['#aad3df','Water','Voda','area'],['#cdebb0','Woodland and vegetation','Lesy a vegetace','area'],['#e8e5e1','Built-up areas','Zástavba','area'],['#f7cd83','Major roads','Hlavní silnice','line'],['#ffffff','Local roads','Místní silnice','road'],['#777777','Railways','Železnice','dash']
+      ],note:['Typical map symbols; detail and colors vary with zoom.','Typické mapové značky; podrobnosti a barvy závisí na přiblížení.'],credit:['OpenStreetMap contributors','https://www.openstreetmap.org/copyright']},
+      dark:{title:['Dark Map','Tmavá mapa'],rows:[
+        ['#111e29','Water','Voda','area'],['#304035','Vegetation','Vegetace','area'],['#45454b','Built-up areas','Zástavba','area'],['#a8a6a0','Road network','Silniční síť','line'],['#bcbcbc','Place names','Místní názvy','text']
+      ],note:['Illustrative tones for low-light viewing; the 2D and 3D styles differ.','Orientační odstíny pro tmavé zobrazení; styly 2D a 3D se liší.'],credit:['OpenStreetMap / CARTO / Protomaps','https://www.openstreetmap.org/copyright']},
+      photo:{title:['Satellite','Satelitní mapa'],rows:[
+        ['linear-gradient(135deg,#102f47,#24678b,#4d9196)','Water','Vodní plochy','area'],
+        ['linear-gradient(135deg,#223d24,#54753d,#9caa61)','Vegetation','Vegetace','area'],
+        ['linear-gradient(135deg,#ae976a,#dec68b,#927d68)','Bare ground and desert','Holý povrch a pouště','area'],
+        ['repeating-linear-gradient(45deg,#a4a39c 0 3px,#6c6d6c 3px 5px,#d2ccbd 5px 8px)','Built-up surfaces','Zastavěné plochy','area'],
+        ['linear-gradient(135deg,#b7d1dc,#ffffff)','Snow and ice','Sníh a led','area']
+      ],note:['Typical natural-color appearance, not a land-cover classification.','Typické přirozené barvy, nikoli klasifikace krajinného pokryvu.'],credit:['Esri World Imagery','https://www.esri.com/']},
+      blank:{title:['Blank Map','Prázdná mapa'],rows:[
+        ['#071a2b','No basemap imagery','Bez podkladové mapy','area'],
+        ['#ffff00','Selected feature','Vybraný objekt','selection']
+      ],note:['A clean canvas for your chosen map layers. Only enabled overlays are shown.','Čistý podklad pro vybrané mapové vrstvy. Zobrazují se jen zapnuté vrstvy.']}
+    };
+    let extraKind='';
+    function updateExtra(kind){
+      if(kind===extraKind)return;extraKind=kind;extra.replaceChildren();if(!extraData[kind])return;
+      const data=extraData[kind],h=document.createElement('h3');h.textContent=data.title[czech?1:0];extra.appendChild(h);
+      data.rows.forEach(([color,en,cs,type])=>{
+        const row=document.createElement('div');row.className='rm-earth-extra-row';
+        const symbol=document.createElement('span');symbol.className='rm-earth-extra-symbol rm-earth-extra-'+type;
+        if(type==='text'){symbol.textContent='Aa';symbol.style.color='#555';}
+        else if(type==='line'||type==='dash'||type==='road'){symbol.style.borderTopColor=color;}
+        else if(type==='selection'){symbol.style.borderColor=color;}
+        else symbol.style.background=color;
+        const label=document.createElement('span');label.textContent=czech?cs:en;row.append(symbol,label);extra.appendChild(row);
+      });
+      const note=document.createElement('div');note.className='rm-earth-geology-note';note.textContent=data.note[czech?1:0];extra.appendChild(note);
+      if(data.credit){const a=document.createElement('a');a.className='rm-earth-climate-credit';a.textContent=data.credit[0];a.href=data.credit[1];a.target='_blank';a.rel='noopener';extra.appendChild(a);}
+    }
+    panel.append(legend,soil,land,geology,temp,terrain,night,extra,facts);
     const button=document.createElement('button');button.type='button';button.className='rm-earth-map-info-toggle';button.title=czech?'Legenda a rozměry Země':'Map legend and Earth dimensions';button.setAttribute('aria-label',button.title);button.setAttribute('aria-controls',panel.id);button.setAttribute('aria-expanded','false');
     button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="4" height="4" rx=".7" fill="#418bc2"/><rect x="3" y="10" width="4" height="4" rx=".7" fill="#df9e42"/><rect x="3" y="16" width="4" height="4" rx=".7" fill="#6ba66a"/><path d="M11 6h10M11 12h10M11 18h10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" fill="none"/></svg>';
     function show(open){infoOpen=infoCompact.matches&&!!open;panel.hidden=infoCompact.matches&&!infoOpen;button.hidden=!infoCompact.matches;button.setAttribute('aria-expanded',String(!panel.hidden));button.classList.toggle('is-active',infoOpen);}
@@ -582,12 +635,12 @@
     wrapper.addEventListener('keydown',e=>{if(e.key==='Escape'&&infoOpen){e.stopPropagation();show(false);button.focus();}});
     ['pointerdown','pointerup','mousedown','mouseup','touchstart','touchend','dblclick','wheel','click'].forEach(type=>wrapper.addEventListener(type,e=>e.stopPropagation(),{passive:true}));
     wrapper.append(panel,button);root.appendChild(wrapper);show(infoOpen);
-    return {wrapper,panel,legend,soil,land,geology,temp,terrain,night,facts,show,loadSoil,loadTemp};
+    return {wrapper,panel,legend,soil,land,geology,temp,terrain,night,extra,updateExtra,facts,show,loadSoil,loadTemp};
   }
   infoCompact.addEventListener('change',()=>{infoOpen=false;earthInfo?.show(false);});
   document.addEventListener('pointerdown',event=>{if(infoCompact.matches&&infoOpen&&earthInfo&&!earthInfo.wrapper.contains(event.target))earthInfo.show(false);},true);
   function syncEarthInfo(kind,on){
-    const climate=kind==='earth'&&climateActive(),soil=kind==='earth'&&soilActive(),land=kind==='earth'&&landActive(),geology=kind==='earth'&&geologyActive(),temp=kind==='earth'&&tempActive(),terrain=kind==='earth'&&terrainActive(),night=kind==='earth'&&nightActive(),dimensions=kind==='earth'&&on&&!!currentGlobe(),wanted=climate||soil||land||geology||temp||terrain||night||dimensions,root=window.map?.getContainer?.();
+    const climate=kind==='earth'&&climateActive(),soil=kind==='earth'&&soilActive(),land=kind==='earth'&&landActive(),geology=kind==='earth'&&geologyActive(),temp=kind==='earth'&&tempActive(),terrain=kind==='earth'&&terrainActive(),night=kind==='earth'&&nightActive(),extra=kind==='earth'?extraActive():'',dimensions=kind==='earth'&&on&&!!currentGlobe(),wanted=climate||soil||land||geology||temp||terrain||night||extra||dimensions,root=window.map?.getContainer?.();
     if(!wanted||!root){if(earthInfo){earthInfo.wrapper.remove();earthInfo=null;}infoOpen=false;return;}
     if(!earthInfo||earthInfo.wrapper.parentNode!==root){earthInfo?.wrapper.remove();earthInfo=makeEarthInfo(root);}
     if(earthInfo.legend.hidden===climate)earthInfo.legend.hidden=!climate;
@@ -597,6 +650,8 @@
     if(earthInfo.temp.hidden===temp)earthInfo.temp.hidden=!temp;
     if(earthInfo.terrain.hidden===terrain)earthInfo.terrain.hidden=!terrain;
     if(earthInfo.night.hidden===night)earthInfo.night.hidden=!night;
+    if(earthInfo.extra.hidden===!!extra)earthInfo.extra.hidden=!extra;
+    earthInfo.updateExtra(extra);
     if(temp&&!earthInfo.panel.hidden)earthInfo.loadTemp();
     if(soil&&!earthInfo.panel.hidden)earthInfo.loadSoil();
     if(earthInfo.facts.hidden===dimensions)earthInfo.facts.hidden=!dimensions;
@@ -675,7 +730,7 @@
   // The 3D overlay is painted in the same frame as the globe itself.
   function globeFrame() {
     requestAnimationFrame(globeFrame);
-    if(document.hidden||(!active()&&!globeCanvas&&!earthFacts&&!lastPlanetFlat&&!earthInfo&&!(bodyKind()==='earth'&&(climateActive()||soilActive()||landActive()||geologyActive()||tempActive()||terrainActive()||nightActive()))))return;
+    if(document.hidden||(!active()&&!globeCanvas&&!earthFacts&&!lastPlanetFlat&&!earthInfo&&!(bodyKind()==='earth'&&(climateActive()||soilActive()||landActive()||geologyActive()||tempActive()||terrainActive()||nightActive()||extraActive()))))return;
     try { syncGlobe(); } catch (error) {
       if (!globeFrame.warned) { globeFrame.warned=true; console.warn('Earth graticule:',error); }
     }
@@ -692,7 +747,15 @@
 #map>.rm-earth-map-info .rm-earth-climate-row{display:grid;grid-template-columns:12px 30px 1fr;gap:5px;align-items:center;margin:3px 0;font-size:11px}
 #map>.rm-earth-map-info .rm-earth-climate-swatch{display:block;width:11px;height:11px;border:1px solid #0003;border-radius:2px;box-sizing:border-box}
 #map>.rm-earth-map-info .rm-earth-climate-credit{display:block;font-size:10px;color:#52735e;margin-top:8px}
-#map>.rm-earth-map-info .rm-earth-map-info-panel:has(:is(.rm-earth-climate-legend,.rm-earth-soil-legend,.rm-earth-land-legend,.rm-earth-geology-legend,.rm-earth-temp-legend,.rm-earth-terrain-legend,.rm-earth-night-legend):not([hidden]))>.rm-earth-info-dimensions{border-top:1px solid #0002;margin-top:12px;padding-top:12px}
+#map>.rm-earth-map-info .rm-earth-map-info-panel:has(:is(.rm-earth-climate-legend,.rm-earth-soil-legend,.rm-earth-land-legend,.rm-earth-geology-legend,.rm-earth-temp-legend,.rm-earth-terrain-legend,.rm-earth-night-legend,.rm-earth-extra-legend):not([hidden]))>.rm-earth-info-dimensions{border-top:1px solid #0002;margin-top:12px;padding-top:12px}
+#map>.rm-earth-map-info .rm-earth-extra-row{display:grid;grid-template-columns:28px 1fr;gap:8px;align-items:center;margin:5px 0;font-size:11px}
+#map>.rm-earth-map-info .rm-earth-extra-symbol{display:block;width:26px;height:13px;box-sizing:border-box}
+#map>.rm-earth-map-info .rm-earth-extra-area{border:1px solid #0003;border-radius:2px}
+#map>.rm-earth-map-info :is(.rm-earth-extra-line,.rm-earth-extra-dash,.rm-earth-extra-road){height:0;border-top:3px solid;margin:6px 0}
+#map>.rm-earth-map-info .rm-earth-extra-dash{border-top-style:dashed}
+#map>.rm-earth-map-info .rm-earth-extra-road{outline:1px solid #888}
+#map>.rm-earth-map-info .rm-earth-extra-text{font-weight:bold;text-align:center}
+#map>.rm-earth-map-info .rm-earth-extra-selection{width:17px;height:17px;border:4px solid;border-radius:50%;box-shadow:0 0 0 1px #65634d,inset 0 0 0 1px #65634d;margin-left:4px}
 #map>.rm-earth-map-info .rm-earth-night-graphic{background:#080e21;border-radius:4px;overflow:hidden;border:1px solid #0003}
 #map>.rm-earth-map-info .rm-earth-night-graphic svg{display:block;width:100%;height:auto}
 #map>.rm-earth-map-info .rm-earth-night-labels{display:flex;justify-content:space-between;gap:4px;margin-top:5px;font-size:10px;font-weight:600}
