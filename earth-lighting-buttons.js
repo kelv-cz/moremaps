@@ -293,16 +293,26 @@
   function layoutDesktopIcons(compact) {
     group.classList.toggle('rm-lighting-tetris', !compact);
     var items = Array.from(group.querySelectorAll('.rm-lighting-icon-item'));
-    items.forEach(function(item){item.style.removeProperty('grid-row');item.style.removeProperty('grid-column');});
-    if (compact) return;
+    items.forEach(function(item){['grid-row','grid-column','left','top','right','bottom','transform','translate'].forEach(function(prop){item.style.removeProperty(prop);});});
+    if (compact) {group.style.removeProperty('height');return;}
     var rows = [['night'], ['clouds','precipitation'], ['graticule','rotation']].map(function(keys){
       return keys.map(function(key){return group.querySelector('.rm-lighting-icon-'+key)?.parentNode;}).filter(function(item){return item&&!item.hidden;});
     }).filter(function(row){return row.length;});
-    rows.forEach(function(row,y){row.forEach(function(item,x){item.style.setProperty('grid-row',String(y+1),'important');item.style.setProperty('grid-column',String(x+1),'important');});});
     if(!rows.length)return;
     var widths=rows.map(function(row){return row.length===2?56:30;});
     var width=Math.max.apply(null,widths),height=rows.length*30+4;
+    group.style.setProperty('display','block','important');
+    group.style.setProperty('height',height+'px','important');
     group.style.setProperty('--rm-lighting-tetris-width',width+'px');
+    rows.forEach(function(row,y){row.forEach(function(item,x){
+      item.style.setProperty('position','absolute','important');
+      item.style.setProperty('left',(2+x*26)+'px','important');
+      item.style.setProperty('top',(2+y*30)+'px','important');
+      item.style.setProperty('right','auto','important');
+      item.style.setProperty('bottom','auto','important');
+      item.style.setProperty('transform','none','important');
+      item.style.setProperty('translate','none','important');
+    });});
     var pts=[[.5,.5],[widths[0]-.5,.5]];
     for(var i=1;i<widths.length;i++){
       if(widths[i]!==widths[i-1]){var y=2+i*30;pts.push([widths[i-1]-.5,y],[widths[i]-.5,y]);}
