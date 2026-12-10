@@ -57,7 +57,7 @@
   });
  }
  function tick(){
-  var now=performance.now(),elapsed=now-last;last=now;
+  var now=performance.now(),elapsed=Math.max(0,Math.min(100,now-last));last=now;
   if(!enabled||document.hidden)return;
   globes().forEach(function(g){
    if(g._drag||!isFinite(g._rotY))return;
@@ -66,10 +66,12 @@
   });
  }
  var tickTimer=0,controlsTimer=0;
- function updateTick(){if(tickTimer){clearInterval(tickTimer);tickTimer=0;}last=performance.now();if(enabled&&!document.hidden)tickTimer=setInterval(tick,33);}
- function stopTimers(){if(tickTimer)clearInterval(tickTimer);if(controlsTimer)clearInterval(controlsTimer);tickTimer=controlsTimer=0;}
- function startTimers(){if(document.hidden)return;if(!tickTimer&&enabled)updateTick();if(!controlsTimer)controlsTimer=setInterval(controls,500);}
- map.on('layeradd layerremove baselayerchange rmroute',controls);window.addEventListener('rm-earth-globe-options',controls);window.addEventListener('popstate',function(){readState();last=performance.now();controls();updateTick();});
+ function frame(){tickTimer=0;if(!enabled||document.hidden||!globes().length)return;tick();tickTimer=requestAnimationFrame(frame);}
+ function updateTick(){if(tickTimer){cancelAnimationFrame(tickTimer);tickTimer=0;}last=performance.now();if(enabled&&!document.hidden&&globes().length)tickTimer=requestAnimationFrame(frame);}
+ function syncTick(){if(!enabled||document.hidden||!globes().length){if(tickTimer)cancelAnimationFrame(tickTimer);tickTimer=0;}else if(!tickTimer)updateTick();}
+ function stopTimers(){if(tickTimer)cancelAnimationFrame(tickTimer);if(controlsTimer)clearInterval(controlsTimer);tickTimer=controlsTimer=0;}
+ function startTimers(){if(document.hidden)return;if(!tickTimer&&enabled)updateTick();if(!controlsTimer)controlsTimer=setInterval(function(){controls();syncTick();},500);}
+ map.on('layeradd layerremove baselayerchange rmroute',function(){controls();syncTick();});window.addEventListener('rm-earth-globe-options',function(){controls();syncTick();});window.addEventListener('popstate',function(){readState();last=performance.now();controls();updateTick();});
  document.addEventListener('visibilitychange',function(){last=performance.now();if(document.hidden)stopTimers();else{startTimers();controls();}});
  startTimers();controls();
 })();
