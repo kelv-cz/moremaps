@@ -372,7 +372,7 @@ function rmNavigationPolygonAnchor(layer){
   }
   function n(e, n, i, o) {
     // Several startup restorers may reach the same lightbox. Do not reset its cursor.
-    if(document.querySelector(".rm-lightbox"))return;
+    if(document.querySelector(".rm-lightbox")){window.__rmLbNavPending=null;return;}
     a(!0);
     var l = document.createElement("div");
     l.className = "rm-lightbox";
@@ -403,15 +403,13 @@ function rmNavigationPolygonAnchor(layer){
         ((d.innerHTML = m), (d.style.display = ""));
       }
     } catch (e) {}
+    var attachLbNav;
     try {
-      function attachLbNav(t) {
+      attachLbNav=function(t) {
         if(lightboxRoot.__rmLbClosed)return;
         null == t && (t = 250);
         var r = lbSeed;
-        if(!r||!r.id){
-          if(t>0&&lightboxRoot.isConnected)setTimeout(function(){attachLbNav(t-1);},120);
-          return;
-        }
+        if(!r||!r.id)return;
         if (r && r.id) {
           var a = String(r.space || "")
             .trim()
@@ -1344,7 +1342,7 @@ function rmNavigationPolygonAnchor(layer){
     try {
       setTimeout(function () {
         try {
-          if(!lightboxRoot.__rmLbClosed)attachLbNav();
+          if(!lightboxRoot.__rmLbClosed&&attachLbNav)attachLbNav();
         } catch (e) {}
       }, 0);
     } catch (e) {}
