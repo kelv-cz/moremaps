@@ -5417,3 +5417,15 @@ body:is(.earth,.countries,.eez,.flags,.coats) #map#map#map#map#map#map#map#map :
  #map#map#map#map#map#map#map#map#map#map .rm-popup-docked .pop-wrap .rm-pop-unified>.rm-pop-description-block p:last-child{margin-bottom:0!important;}
  #map#map#map#map#map#map#map#map#map#map .rm-popup-docked .pop-wrap .rm-pop-unified>.rm-pop-col-media{gap:8px!important;}
 }
+
+/* Desktop detail cards: artwork first, title immediately beneath it.
+   Flatten only the layout wrapper, retaining the shared markup and mobile order. */
+@media(min-width:791px) and (min-height:521px), (min-width:1101px){
+ #map#map#map#map#map#map#map#map#map#map .rm-popup-docked .pop-wrap .rm-pop:has(>.rm-pop-unified>.rm-pop-col-media img){display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;gap:0!important;}
+ #map#map#map#map#map#map#map#map#map#map .rm-popup-docked .pop-wrap .rm-pop:has(>.rm-pop-unified>.rm-pop-col-media img)>.rm-pop-unified{display:contents!important;}
+ #map#map#map#map#map#map#map#map#map#map .rm-popup-docked .pop-wrap .rm-pop:has(>.rm-pop-unified>.rm-pop-col-media img)>.rm-pop-unified>.rm-pop-col-media{order:-3!important;margin:0 0 16px!important;}
+ #map#map#map#map#map#map#map#map#map#map .rm-popup-docked .pop-wrap .rm-pop:has(>.rm-pop-unified>.rm-pop-col-media img)>.rm-pop-head{order:-2!important;margin:0 0 12px!important;}
+ #map#map#map#map#map#map#map#map#map#map .rm-popup-docked .pop-wrap .rm-pop:has(>.rm-pop-unified>.rm-pop-col-media img)>.rm-pop-unified>.rm-pop-description-block{order:-1!important;margin:0 0 20px!important;}
+ #map#map#map#map#map#map#map#map#map#map .rm-popup-docked .pop-wrap .rm-pop:has(>.rm-pop-unified>.rm-pop-col-media img)>.rm-pop-unified>.rm-pop-col-text{order:0!important;}
+ #map#map#map#map#map#map#map#map#map#map .rm-popup-docked .pop-wrap .rm-pop:has(>.rm-pop-unified>.rm-pop-col-media img)>.rm-pop-arrows{position:absolute!important;}
+}
