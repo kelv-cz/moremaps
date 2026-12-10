@@ -3915,6 +3915,8 @@ function rmInit_countries_globe() {
           };
           var p = item && item.properties ? item.properties : {};
           var mode = item && item.mode === "coats" ? "coats" : "flags";
+          this.__rmFlagFillSelected=mode==="flags"?(window.rmEarthFlagFill?.countryFeature(p)||null):null;
+          this.__rmGlobeTilesDirty=true;
           var type = mode === "coats" ? "coat" : "flag";
           var q = Object.assign({}, p, {
             type: type,
@@ -4394,6 +4396,7 @@ function rmInit_countries_globe() {
         return false;
       },
       _closePopup: function (clearSelected) {
+        if(this.__rmFlagFillSelected){this.__rmFlagFillSelected=null;this.__rmGlobeTilesDirty=true;}
         if(this._activeCapitalItem){window.rmEarthCapitalSelection(this._activeCapitalItem.el,false);this._activeCapitalItem=null;}
         try {
           if (this._popup && this._popup.__rmEarthCompactObserver) this._popup.__rmEarthCompactObserver.disconnect();
