@@ -375,12 +375,14 @@
   }
   // Lay out controls in real rows, with their own backgrounds. No absolute
   // icon coordinates or separate SVG silhouette that can drift from the icons.
-  var desktopRows=[];
+  var desktopRows=[],compactPair=null;
   function layoutDesktopIcons(compact) {
     var items=Array.from(group.querySelectorAll('.rm-lighting-icon-item')).filter(function(item){return !weatherBlock.contains(item);});
     if(compact){
       if(desktopRows.length){items.forEach(function(item){group.insertBefore(item,mobileToggle);});group.insertBefore(weatherBlock,group.querySelector('.rm-lighting-icon-graticule').parentNode);desktopRows.forEach(function(row){if(row!==weatherBlock)row.remove();});desktopRows=[];}
       weatherBlock.classList.remove('rm-lighting-real-row');
+      if(!compactPair){compactPair=document.createElement('div');compactPair.className='rm-lighting-grid-satellite-pair';compactPair.style.cssText='display:flex;flex:none;gap:0;align-items:center;width:max-content;height:30px';group.insertBefore(compactPair,group.querySelector('.rm-lighting-icon-graticule').parentNode);['graticule','satellite'].forEach(function(key){compactPair.appendChild(group.querySelector('.rm-lighting-icon-'+key).parentNode);});}
+      compactPair.style.display=mobileExpanded&&Array.from(compactPair.children).some(function(item){return !item.hidden;})?'flex':'none';
       group.classList.remove('rm-lighting-tetris','rm-lighting-real-rows');
       group.style.removeProperty('height');
       return;
@@ -389,12 +391,13 @@
     group.classList.add('rm-lighting-real-rows');
     group.style.removeProperty('height');
     if(!desktopRows.length){
-      [['night'],['weather'],['graticule'],['rotation'],['satellite']].forEach(function(keys){
+      [['night'],['weather'],['graticule','satellite'],['rotation']].forEach(function(keys){
         if(keys[0]==='weather'){weatherBlock.classList.add('rm-lighting-real-row');group.insertBefore(weatherBlock,mobileToggle);desktopRows.push(weatherBlock);return;}
         var row=document.createElement('div');row.className='rm-lighting-real-row'+(keys[0]==='night'?' rm-lighting-night-row':'');group.insertBefore(row,mobileToggle);
         keys.forEach(function(key){var item=group.querySelector('.rm-lighting-icon-'+key).parentNode;row.appendChild(item);});
         desktopRows.push(row);
       });
+      if(compactPair){compactPair.remove();compactPair=null;}
     }
     var visibleRows=desktopRows.filter(function(row){
       var count=row===weatherBlock?(weatherKeys.some(function(key){return !group.querySelector('.rm-lighting-icon-'+key).parentNode.hidden;})?2:0):Array.from(row.children).filter(function(item){return !item.hidden;}).length;
@@ -428,7 +431,7 @@
       else item.style.removeProperty('display');
       if (compact) {
         item.style.setProperty('width', '26px', 'important');
-        item.style.setProperty('flex', '0 0 30px', 'important');
+        item.style.setProperty('flex', compactPair&&compactPair.contains(item)?'0 0 26px':'0 0 30px', 'important');
         item.style.setProperty('position', 'relative', 'important');
       } else {
         item.style.removeProperty('width');
