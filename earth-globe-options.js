@@ -294,6 +294,19 @@
  function loadStarlinkModels(){if(starlinkCatalogue||starlinkLoading||Date.now()-starlinkLastAttempt<60000)return;starlinkLastAttempt=Date.now();
   starlinkLoading=fetch('https://raw.githubusercontent.com/kelv-cz/moremaps/moremaps-starlink-catalog/starlink-types.json',{cache:'default'}).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json();}).then(data=>{if(!data.rows||Object.keys(data.rows).length<9000)throw Error('Incomplete model catalogue');starlinkCatalogue=data.rows;if(active()&&panel&&classes[selected]===0&&starlinkModel(names[selected]))showDetail();}).catch(e=>console.warn('Moremaps Starlink models:',e.message)).finally(()=>{starlinkLoading=null;});
  }
+ var otherCatalogue=null,otherLoading=null,otherLastAttempt=0;
+ var otherModels={
+  oneweb:['OneWeb ARROW','OneWeb broadband satellite. AI-generated representative illustration of the original ARROW platform.','https://www.airbus.com/en/newsroom/press-releases/2024-01-airbus-announces-purchase-of-eutelsat-onewebs-stake-in-satellite'],
+  kuiper:['Amazon Leo (Kuiper)','Broadband satellite. Simplified schematic of the reported trapezoidal body in stowed configuration; exact deployed layout is not public.','https://arstechnica.com/space/2025/05/we-finally-know-a-little-more-about-amazons-super-secret-satellites/'],
+  qianfan:['Qianfan','Broadband satellite. Simplified schematic of the reported flat spacecraft bus; component layout is approximate.','https://www.raumfahrtkalender.de/uebersichten/nutzlasten/nutzlast/25140'],
+  flock:['Flock (3U CubeSat)','Earth observation satellite. Simplified Dove-family schematic; individual equipment and artwork may differ.','https://docs.planet.com/data/imagery/planetscope/'],
+  iridium:['Iridium NEXT (EliteBus)','Mobile communications satellite. Simplified schematic of the EliteBus platform.','https://www.thalesaleniaspace.com/en/press-releases/iridiumr-next-constellation-built-thales-alenia-space-now-completely-deployed-orbit']
+ };
+ function otherFamily(row){return /^(ONEWEB|KUIPER|QIANFAN|FLOCK|IRIDIUM)(?=[\s\-0-9]|$)/i.exec(String(row?.[0]||''))?.[1]?.toLowerCase()||null;}
+ function otherModel(row){var family=otherFamily(row),record=family&&otherCatalogue?.[String(row?.[1])+':'+family];return record?.[1]===family&&Object.hasOwn(otherModels,family)?{family:family,info:otherModels[family]}:null;}
+ function loadOtherModels(){if(otherCatalogue||otherLoading||Date.now()-otherLastAttempt<60000)return;otherLastAttempt=Date.now();
+  otherLoading=fetch('https://raw.githubusercontent.com/kelv-cz/moremaps/moremaps-starlink-catalog/other-models.json',{cache:'default'}).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json();}).then(data=>{if(!data.rows||Object.keys(data.rows).length<1400)throw Error('Incomplete model catalogue');otherCatalogue=data.rows;if(active()&&panel&&otherModel(names[selected]))showDetail();}).catch(e=>console.warn('Moremaps spacecraft models:',e.message)).finally(()=>{otherLoading=null;});
+ }
  function stationName(i){return names[i]?.[1]===25544?'ISS':names[i]?.[1]===48274?'Tiangong':null;}
  function selectSatellite(index,restore){if(!names[index]||!(mask&(1<<(classes[index]??4))))return false;var g=layer();if(g?._popup&&g._popup!==panel){if(g._closePopupAndUrl)g._closePopupAndUrl();else if(g._closePopupToBase)g._closePopupToBase();else g._closePopup?.();}selected=index;orbit=null;worker?.postMessage({type:'orbit',index:index});if(!restore){var q=new URLSearchParams(location.search);q.set('sat',String(names[index][1]));history.replaceState(history.state,'',location.pathname+'?'+q.toString()+location.hash);}showDetail();return true;}
  function click(e){
@@ -332,6 +345,12 @@
   if(model)facts='<div class="pop-row"><span>Model: <strong>'+model[0]+'</strong></span></div>'+facts+'<div class="pop-row"><span><a class="pop-link" href="https://planet4589.org/space/gcat/" target="_blank" rel="noopener">GCAT · Jonathan C. McDowell</a> (CC BY 4.0)</span></div>';
   var src=n?'https://raw.githubusercontent.com/kelv-cz/moremaps/moremaps-station-images/images/satellites/'+(n==='ISS'?'iss':'tiangong')+'-generated.jpg':model?'https://raw.githubusercontent.com/kelv-cz/moremaps/moremaps-station-images/images/satellites/starlink-'+model[1]+'-generated.jpg':'';
   if(model)desc='Starlink '+model[0]+' communications satellite. Illustration of the spacecraft model.';
+  var other=!n&&!model?otherModel(row):null;
+  if(!n&&!model&&otherFamily(row)&&!otherCatalogue)loadOtherModels();
+  if(other){
+   facts='<div class="pop-row"><span>Model: <strong>'+other.info[0]+'</strong></span></div>'+facts+'<div class="pop-row"><span><a class="pop-link" href="https://planet4589.org/space/gcat/" target="_blank" rel="noopener">GCAT · Jonathan C. McDowell</a> (CC BY 4.0) · <a class="pop-link" href="'+other.info[2]+'" target="_blank" rel="noopener">Design reference</a></span></div>';
+   src='https://raw.githubusercontent.com/kelv-cz/moremaps/moremaps-station-images/images/satellites/'+other.family+'-generated.jpg';desc=other.info[1];
+  }
   var body=Array.from(panel.children).find(el=>el.tagName==='DIV'),closeButton=panel.querySelector('.rm-countries-globe-popup-close');
   if(closeButton&&closeButton.parentNode!==panel)panel.insertBefore(closeButton,body);
   body.innerHTML=window.rmUniversalPopupHtml({type:'satellite',id:row[1],name:name,desc:desc,img:src,__rm_nav:'satellites',__rm_facts_html:facts});
