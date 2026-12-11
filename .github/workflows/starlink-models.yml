@@ -1,0 +1,72 @@
+name: Refresh Starlink model catalogue
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '43 5 * * *'
+  push:
+    branches: [main]
+    paths: ['.github/workflows/starlink-models.yml']
+permissions:
+  contents: write
+concurrency:
+  group: starlink-model-catalogue
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: moremaps-starlink-catalog
+      - name: Fetch and validate GCAT model records
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import collections, csv, io, json, re, urllib.request, pathlib
+          root = 'https://planet4589.org/space/gcat/tsv/cat/'
+          models = {
+              'starlink': 'v1', 'starlink v1': 'v1',
+              'starlink 1.0': 'v1', 'starlink v1.0': 'v1',
+              'starlink 1.0v2': 'v1', 'starlink v1.0v2': 'v1',
+              'starlink visorsat': 'v1', 'starlink v1.5': 'v15',
+              'starlink 1.5': 'v15', 'starlink v2m': 'v2m',
+              'starlink v2mo': 'v2mo', 'starlink v2md': 'v2md',
+              'starlink v3': 'v3'
+          }
+          records = {}
+          unknown = collections.Counter()
+          for filename in ['satcat.tsv', 'satcat070k.tsv', 'satcat100k.tsv', 'satcat700M.tsv']:
+              request = urllib.request.Request(root + filename, headers={'User-Agent':'Moremaps GCAT model catalogue (daily)'})
+              with urllib.request.urlopen(request, timeout=90) as response:
+                  data = response.read().decode('utf-8-sig')
+              lines = data.splitlines()
+              header = next(i for i, line in enumerate(lines) if 'Satcat\t' in line and 'Bus\t' in line)
+              reader = csv.DictReader([lines[header].lstrip('# ')] + [l for l in lines[header+1:] if not l.startswith('#')], delimiter='\t')
+              for raw in reader:
+                  row = {str(k).strip(): str(v or '').strip() for k,v in raw.items() if k is not None}
+                  name = re.fullmatch(r'Starlink\s+(\d+)', row.get('Name',''), re.I)
+                  norad = row.get('Satcat','')
+                  if not name or not norad.isdecimal(): continue
+                  bus = row.get('Bus','')
+                  model = models.get(bus.lower())
+                  if not model:
+                      unknown[bus] += 1
+                      continue
+                  record = [name.group(1), model]
+                  if norad in records and records[norad] != record:
+                      raise ValueError(f'Conflicting GCAT records for {norad}')
+                  records[norad] = record
+          counts = collections.Counter(row[1] for row in records.values())
+          print('Models:', counts, 'Unknown bus labels:', unknown)
+          if len(records) < 9000 or not {'v1','v15','v2m','v2mo','v2md','v3'}.issubset(counts):
+              raise ValueError('Incomplete GCAT catalogue; retaining last successful version')
+          pathlib.Path('starlink-types.json').write_text(json.dumps({'source':'Jonathan C. McDowell, GCAT (CC BY 4.0), https://planet4589.org/space/gcat/','rows':records}, separators=(',',':'), sort_keys=True), encoding='utf-8')
+          PY
+      - name: Publish catalogue only if changed
+        run: |
+          git add starlink-types.json
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Refresh GCAT Starlink model catalogue'
+          git push origin HEAD:moremaps-starlink-catalog
