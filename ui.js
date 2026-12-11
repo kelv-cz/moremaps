@@ -5510,3 +5510,25 @@ window.rmOpenAstroDetail=function(space,id,centerForNavigation){
 
 /* Use the existing share implementation, including its current object URL. */
 (function(){document.addEventListener('click',function(event){var b=event.target.closest&&event.target.closest('.rm-pop-share');if(!b)return;event.preventDefault();event.stopPropagation();if(typeof window.rmShareUrl==='function')window.rmShareUrl(location.href);},true);})();
+
+// Shared collapse control for small map panels. Never changes the map layer,
+// playback, filters, or the panel's own visibility lifecycle.
+window.rmMakePanelMinimizable=function(panel,title,onChange){
+  if(!panel||panel.__rmMinimize)return panel?.__rmMinimize;
+  var header=document.createElement('div'),label=document.createElement('span'),toggle=document.createElement('button');
+  header.className='rm-mini-panel-header';label.className='rm-mini-panel-title';label.textContent=title;
+  toggle.type='button';toggle.className='rm-menu-minimize rm-mini-panel-toggle';
+  header.append(label,toggle);panel.prepend(header);panel.classList.add('rm-mini-panel');
+  var collapsed=false;
+  function set(value){
+    collapsed=!!value;panel.classList.toggle('rm-mini-panel-collapsed',collapsed);
+    toggle.textContent=collapsed?'+':'−';toggle.setAttribute('aria-expanded',String(!collapsed));
+    toggle.title=(document.documentElement.lang==='cs'?(collapsed?'Rozbalit ':'Minimalizovat '):(collapsed?'Expand ':'Minimize '))+label.textContent;
+    toggle.setAttribute('aria-label',toggle.title);
+    if(onChange)onChange();
+  }
+  ['pointerdown','pointerup','mousedown','mouseup','touchstart','touchend','dblclick','wheel','keydown'].forEach(function(type){header.addEventListener(type,function(e){e.stopPropagation();});});
+  toggle.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();set(!collapsed);});
+  panel.__rmMinimize={set:set,isCollapsed:function(){return collapsed;},setTitle:function(value){if(label.textContent!==value){label.textContent=value;toggle.title=(document.documentElement.lang==='cs'?(collapsed?'Rozbalit ':'Minimalizovat '):(collapsed?'Expand ':'Minimize '))+value;toggle.setAttribute('aria-label',toggle.title);}}};
+  set(false);return panel.__rmMinimize;
+};
