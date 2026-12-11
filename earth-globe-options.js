@@ -322,7 +322,8 @@
   }
   var facts='<div class="pop-row"><span>NORAD ID: <strong data-id></strong></span></div><div class="pop-row"><span>Altitude: <strong data-height>—</strong></span></div><div class="pop-row"><span>Speed: <strong data-speed>—</strong></span></div><div class="pop-row"><span>Orbital period: <strong data-period></strong></span></div><div class="pop-row"><span>Latitude: <strong data-lat>—</strong></span></div><div class="pop-row"><span>Longitude: <strong data-lon>—</strong></span></div><div class="pop-row"><span><a class="pop-link" href="https://celestrak.org/" target="_blank" rel="noopener">CelesTrak</a> · SGP4</span></div>';
   var src=n?'https://raw.githubusercontent.com/kelv-cz/moremaps/moremaps-station-images/images/satellites/'+(n==='ISS'?'iss':'tiangong')+'-generated.jpg':'';
-  var body=Array.from(panel.children).find(el=>el.tagName==='DIV');
+  var body=Array.from(panel.children).find(el=>el.tagName==='DIV'),closeButton=panel.querySelector('.rm-countries-globe-popup-close');
+  if(closeButton&&closeButton.parentNode!==panel)panel.insertBefore(closeButton,body);
   body.innerHTML=window.rmUniversalPopupHtml({type:'satellite',id:row[1],name:name,desc:desc,img:src,__rm_nav:'satellites',__rm_facts_html:facts});
   panel.querySelector('[data-id]').textContent=row[1];panel.querySelector('[data-period]').textContent=Math.round(row[2]/60)+' min';
   var image=body.querySelector('.rm-pop-photo');
