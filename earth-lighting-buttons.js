@@ -513,6 +513,14 @@
       button.classList.toggle('is-active', key==='day'?!!(available&&!playbackMenu.hidden):!!(available&&active));
       if(key==='satellite'&&available){button.title=window.rmEarthSatellites.status();button.setAttribute('aria-label',labels.satellite);}
       if(key==='wind'&&available){button.title=window.rmEarthWind.status();button.setAttribute('aria-label',button.title);}
+      if(weatherKeys.includes(key)){
+        var readiness=key==='clouds'?window.rmEarthCloudStatus?.():key==='precipitation'?window.rmEarthRainStatus?.():key==='wind'?window.rmEarthWind?.readiness?.():window.rmEarthTemperature?.readiness?.();
+        var loading=window.rmEarthWeather?.isOpen()?window.rmEarthWeather?.isLoading?.():readiness?.loading;
+        var state=active?(readiness?.ready&&readiness?.rendered?'ready':loading?'loading':readiness?.ready?'loading':'unavailable'):'off';
+        button.dataset.weatherState=state;
+        var title=labels[key]+(state==='off'?'':state==='ready'?' · data displayed':state==='loading'?' · loading data':' · data unavailable / retrying');
+        button.title=title;button.setAttribute('aria-label',title);
+      }
       button.setAttribute('aria-pressed', available && active ? 'true' : 'false');
       if (key === 'day') {
         var dayTitle='Night · date, time and playback';
