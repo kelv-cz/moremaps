@@ -5354,3 +5354,6 @@ body.rm-ui-right #map#map#map#map#map#map .rm-lighting-weather-block>.rm-lightin
  border-radius:50%!important;background:#777b72!important;border:1px solid #f5f2e9!important;pointer-events:none!important;
 }
 #map#map#map#map#map#map .rm-lighting-weather-block .rm-lighting-icon-button[data-weather-state="unavailable"]::before{background:#d27420!important;}
+
+/* Satellite settings must clear the adjacent Graticule button on the right-hand dock. */
+body.rm-ui-right #map#map#map#map#map#map .rm-lighting-icon-group :is(.rm-lighting-real-row,.rm-lighting-grid-satellite-pair):has(.rm-lighting-icon-item:not([hidden])>.rm-lighting-icon-graticule)>.rm-lighting-icon-item:has(>.rm-lighting-icon-satellite)>.rm-lighting-options-arrow{right:calc(200% + 6px)!important;}
