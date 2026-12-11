@@ -76,7 +76,7 @@
   }
   if(active&&!image&&!busy&&status.indexOf('unavailable')===-1)load();else preload();
  }
- window.rmEarthCloudStatus=function(){return {ready:!!image,loading:busy,status:status,rendered:!!window.layer_earth_2d?._cloudMesh?.visible||meshes.some(e=>e.mesh.visible)};};
+ window.rmEarthCloudStatus=function(){return {ready:!!image,loading:busy,status:status,rendered:!!(window.layer_earth_2d&&map.hasLayer(window.layer_earth_2d)&&window.layer_earth_2d._cloudMesh?.visible&&!activeGlobes().length)||meshes.some(e=>e.mesh.visible&&map.hasLayer(e.g))};};
  var syncFrame=0,refreshTimer=0,syncTimer=0;
  function schedule(){if(document.hidden||syncFrame)return;syncFrame=requestAnimationFrame(function(){syncFrame=0;sync();});}
  function stopTimers(){if(refreshTimer)clearInterval(refreshTimer);if(syncTimer)clearInterval(syncTimer);if(syncFrame)cancelAnimationFrame(syncFrame);refreshTimer=syncTimer=syncFrame=0;}
@@ -95,7 +95,7 @@
  'use strict';
  var map=window.map;if(!map)return;
  var windId='54',enabled=false,raf=0,canvas=null,gl=null,program=null,buffer=null,texture=null,owner=null,loc=null,field=null,fieldTime=0,fieldSlot=0,loading=null,lastAttempt=0,status='Wind',attributed=false;
- var particleMax=12000,particleCount=2000,particleBudget=10000,frameAvg=16.7,lastFrame=0,lastAdapt=0,epoch=0,animationTime=0,quality=1,texVersion=0,uploadedVersion=-1,uploadedField=null,retryAfter=0,viewBounds=null;
+ var particleMax=12000,particleCount=2000,particleBudget=10000,frameAvg=16.7,lastFrame=0,lastAdapt=0,epoch=0,animationTime=0,quality=1,texVersion=0,uploadedVersion=-1,uploadedField=null,retryAfter=0,gpuRetryAt=0,viewBounds=null;
  var hosts=['https://upwell.pfeg.noaa.gov/erddap/griddap/ncep_global.csv0','https://pae-paha.pacioos.hawaii.edu/erddap/griddap/ncep_global.csv0'];
  var attribution='Wind: <a href="https://www.nco.ncep.noaa.gov/pmb/products/gfs/" target="_blank" rel="noopener">NOAA GFS</a> / <a href="https://www.pacioos.hawaii.edu/" target="_blank" rel="noopener">PacIOOS</a> · 10 m';
  function earth(){return /^\/(earth|countries|eez|flags|coats)(\/|$)/.test(location.pathname.replace(/^\/cz(?=\/|$)/,''))||location.pathname==='/'||location.pathname==='/cz/';}
@@ -306,9 +306,9 @@
  }
  function tick(now){
   raf=0;if(!enabled||document.hidden||!earth())return;
-  var g=layer(),model=window.rmEarthWeather?.getFrame(),displayField=model?model.wind:field;if(!g||!displayField){if(canvas)destroy();}else if(now>=0){
+  var g=layer(),model=window.rmEarthWeather?.getFrame(),displayField=model?model.wind:field;if(!g||!displayField){if(canvas)destroy();}else if(now>=0&&Date.now()>=gpuRetryAt){
    if(!model&&Date.now()-fieldTime>15*3600000){field=null;fieldSlot=0;destroy();attribute(false);setStatus('Wind · refreshing expired data');}
-   else try{render(g,now,displayField);}catch(e){destroy();writeWindState(false);enabled=false;attribute(false);setStatus('Wind · GPU unavailable');announce();return;}
+   else try{render(g,now,displayField);gpuRetryAt=0;}catch(e){destroy();gpuRetryAt=Date.now()+15000;setStatus('Wind · renderer unavailable, retrying');}
   }
   if(!model&&Date.now()-lastAttempt>=60000)load();
   schedule();
@@ -317,7 +317,7 @@
  function stopFrame(){if(raf)cancelAnimationFrame(raf);raf=0;if(canvas)destroy();lastFrame=0;}
  function sync(){var next=urlWindState();if(enabled!==next){enabled=next;if(!enabled)setStatus('Wind');else setStatus(field?'Wind · GFS '+new Date(fieldTime).toISOString().slice(0,16).replace('T',' ')+' UTC':'Wind · loading GFS data');announce();}if(!enabled||!earth()||document.hidden){stopFrame();attribute(false);if(loading)loading.abort();return;}if(field||window.rmEarthWeather?.getFrame())attribute(true);if(!window.rmEarthWeather?.getFrame())load();schedule();}
  function toggle(){if(!earth())return false;writeWindState(!urlWindState());sync();return enabled;}
- window.rmEarthWind={available:function(){return earth();},active:function(){return enabled&&earth();},toggle:toggle,status:function(){var model=window.rmEarthWeather?.getFrame();return model?(model.wind?'Wind · NOAA GFS '+new Date(model.time).toISOString().slice(0,16).replace('T',' ')+' UTC':'Wind · model data loading / unavailable'):status;},particleCount:function(){return particleCount;},readiness:function(){var model=window.rmEarthWeather?.getFrame();return {ready:!!(model?model.wind:field),loading:!!loading,status:status,rendered:!!canvas?.isConnected};}};
+ window.rmEarthWind={available:function(){return earth();},active:function(){return enabled&&earth();},toggle:toggle,status:function(){var model=window.rmEarthWeather?.getFrame();return model?(model.wind?'Wind · NOAA GFS '+new Date(model.time).toISOString().slice(0,16).replace('T',' ')+' UTC':'Wind · model data loading / unavailable'):status;},particleCount:function(){return particleCount;},readiness:function(){var model=window.rmEarthWeather?.getFrame();return {ready:!!(model?model.wind:field)&&!gpuRetryAt,loading:!!loading,status:status,rendered:!!canvas?.isConnected};}};
  map.on('layeradd layerremove baselayerchange rmroute',sync);window.addEventListener('rm-earth-globe-options',sync);window.addEventListener('popstate',sync);window.addEventListener('rm-earth-weather-time',sync);document.addEventListener('visibilitychange',sync);sync();
 })();
 
