@@ -1178,14 +1178,6 @@ function rmMergeEarthLayerIds(current, owned, selected) {
               } catch (e) {}
               return null;
             }
-            function rmApplyGlobeView(layer, view) {
-              try {
-                if (!layer || !view) return;
-                if (isFinite(Number(view.rotX))) layer._rotX = Number(view.rotX);
-                if (isFinite(Number(view.rotY))) layer._rotY = Number(view.rotY);
-                if (isFinite(Number(view.zoom))) layer._zoom = Number(view.zoom);
-              } catch (e) {}
-            }
             function k(e) {
               try {
                 if (window.layer_countries_spheres_svg) return void (e && e(window.layer_countries_spheres_svg));
