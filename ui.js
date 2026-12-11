@@ -2848,7 +2848,7 @@ function rmNavigationPolygonAnchor(layer){
                       l = "";
                     }
                     if (("milkyway" === String(i).toLowerCase() && (i = "milkyway"), !l)) return;
-                    if (!i && "countries" !== o) return;
+                    if (!i && "countries" !== o && "satellites" !== o) return;
                     var s = "ArrowLeft" === e.key ? -1 : 1;
                     if (window.rmFlashPopupArrow) window.rmFlashPopupArrow(s);
                     try {
@@ -2861,7 +2861,7 @@ function rmNavigationPolygonAnchor(layer){
                       e.stopImmediatePropagation();
                     } catch (e) {}
                     try {
-                      i
+                      o==="satellites" ? window.rmEarthSatellites?.navigate(s) : i
                         ? window.rmSpacePopupNav && window.rmSpacePopupNav(i, l, s)
                         : "countries" === o && window.rmCountriesPopupNav && window.rmCountriesPopupNav(l, s);
                     } catch (e) {}
