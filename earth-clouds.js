@@ -330,9 +330,9 @@
  var step=10800000,anchor=0,index=8,display=null,opened=false,playing=false,pending=false,serial=0,controller=null,timer=0,cache=new Map(),panel=null,status='',nextTask=null;
  var roots=[{url:'https://tds.scigw.unidata.ucar.edu/thredds/ncss/grid/grib/NCEP/GFS/Global_0p25deg/Best',cloud:'Total_cloud_cover_entire_atmosphere_Mixed_intervals_Average'},{url:'https://thredds.aos.wisc.edu/thredds/ncss/grid/grib/NCEP/GFS/Global_0p25deg/Best',cloud:'Total_cloud_cover_entire_atmosphere'}];
  var erddap=['https://upwell.pfeg.noaa.gov/erddap/griddap/ncep_global.csv0','https://pae-paha.pacioos.hawaii.edu/erddap/griddap/ncep_global.csv0'];
- var names=['u-component_of_wind_height_above_ground','v-component_of_wind_height_above_ground','Total_cloud_cover_entire_atmosphere','Precipitation_rate_surface'];
+ var names=['u-component_of_wind_height_above_ground','v-component_of_wind_height_above_ground','Total_cloud_cover_entire_atmosphere','Precipitation_rate_surface','Temperature_height_above_ground'];
  function earth(){return /^\/(earth|countries|eez|flags|coats)(\/|$)/.test(location.pathname.replace(/^\/cz(?=\/|$)/,''))||location.pathname==='/'||location.pathname==='/cz/';}
- function weatherOn(){var v=(new URLSearchParams(location.search).get('v')||'').split('-');return earth()&&['38','52','54'].some(function(id){return v.includes(id);});}
+ function weatherOn(){var v=(new URLSearchParams(location.search).get('v')||'').split('-');return earth()&&['38','52','54','57'].some(function(id){return v.includes(id);});}
  function notify(){window.dispatchEvent(new CustomEvent('rm-earth-weather-time'));updateUI();}
  function stopPlay(){playing=false;clearTimeout(timer);timer=0;updateUI();}
  function close(){opened=false;stopPlay();serial++;if(controller)controller.abort();controller=null;pending=false;display=null;cache.clear();status='';notify();}
@@ -362,7 +362,7 @@
    var tv=file.find(file.dims[v.ids[0]].name),t=file.read(tv),units=t.attrs.units||'',m=units.match(/^(seconds|minutes|hours|days) since (.+)$/i);if(!m||t.data.length!==1)throw Error('Missing GFS valid time');
    var originText=m[2].trim().replace(' ','T').replace(/ UTC$/,'Z');if(!/(Z|[+-]\d\d:?\d\d)$/i.test(originText))originText+='Z';var origin=Date.parse(originText);if(!Number.isFinite(origin))origin=Date.parse(m[2]);var factor={seconds:1000,minutes:60000,hours:3600000,days:86400000}[m[1].toLowerCase()];
    var valid=origin+t.data[0]*factor;if(t.attrs.bounds){var ends=file.read(file.find(t.attrs.bounds)).data;if(ends.length===2)valid=origin+Math.max(ends[0],ends[1])*factor;}if(!Number.isFinite(valid)||Math.abs(valid-time)>60000)throw Error('Requested GFS time not available');
-   if(name===names[0]||name===names[1]){var z=file.read(file.find(file.dims[v.ids[1]].name)).data;if(z.length!==1||Math.abs(z[0]-10)>.01)throw Error('Wind height mismatch');}
+   if(name===names[0]||name===names[1]||name===names[4]){var z=file.read(file.find(file.dims[v.ids[1]].name)).data,expected=name===names[4]?2:10;if(z.length!==1||Math.abs(z[0]-expected)>.01)throw Error('Model height mismatch');}
    var grid=new Float32Array(360*181),seen=new Uint8Array(360*181);
    for(var y=0;y<ny;y++)for(var x=0;x<nx;x++){var iy=Math.round(90-lat[y]),ix=((Math.round(lon[x])%360)+360)%360,k=iy*360+ix,value=a.data[y*nx+x];if(iy<0||iy>180||!Number.isFinite(value)||Math.abs(value)>1e6||seen[k])throw Error('Missing or invalid GFS cell');seen[k]=1;grid[k]=value;}
    out[name]=grid;
@@ -370,7 +370,7 @@
  }
  async function request(root,variables,time,wind,signal){
   var q=new URLSearchParams({horizStride:'4',time:new Date(time).toISOString(),accept:'netCDF'});
-  q.set('var',variables.join(','));if(wind)q.set('vertCoord','10');
+  q.set('var',variables.join(','));if(wind)q.set('vertCoord',wind===2?'2':'10');
   var r=await fetch(root+'?'+q.toString(),{signal:signal,mode:'cors'});if(!r.ok)throw Error('GFS HTTP '+r.status);return extract(await r.arrayBuffer(),variables,time);
  }
  function sample(a,lon,lat){
@@ -389,7 +389,7 @@
     }
    }ctx.putImageData(img,0,0);return c;
   }
-  return {time:time,wind:wind,cloud:cloud?image('cloud'):null,rain:rain?image('rain'):null};
+  return {time:time,wind:wind,cloud:cloud?image('cloud'):null,rain:rain?image('rain'):null,temp:a[names[4]]?Float32Array.from(a[names[4]],v=>v-273.15):null};
  }
  async function limited(signal,fn){
   if(signal.aborted)throw Error('Aborted');
@@ -401,7 +401,7 @@
   for(var row of csv.trim().split(/\r?\n/)){
    var a=row.split(','),stamp=Date.parse(a[0]);if(a.length!==variables.length+3||!Number.isFinite(stamp)||Math.abs(stamp-time)>1000)continue;
    var lat=Number(a[1]),lon=Number(a[2]),y=Math.round(90-lat),x=((Math.round(lon)%360)+360)%360,k=y*360+x,values=a.slice(3).map(Number);
-   if(!a[1]||!a[2]||!Number.isFinite(lat)||!Number.isFinite(lon)||y<0||y>180||seen[k]||a.slice(3).some(v=>!v.trim())||!values.every(Number.isFinite)||values.some((v,i)=>variables[i]==='pratesfc'?v<0||v>1:Math.abs(v)>100))continue;
+   if(!a[1]||!a[2]||!Number.isFinite(lat)||!Number.isFinite(lon)||y<0||y>180||seen[k]||a.slice(3).some(v=>!v.trim())||!values.every(Number.isFinite)||values.some((v,i)=>variables[i]==='tmp2m'?v<150||v>350:variables[i]==='pratesfc'?v<0||v>1:Math.abs(v)>100))continue;
    seen[k]=1;count++;values.forEach((v,j)=>grids[j][k]=v);
   }
   if(count!==65160)throw Error('Incomplete ERDDAP grid '+count);
@@ -429,21 +429,21 @@
   }
   if(kind!=='cloud'){
    try{
-    var a=await erddapFrame(time,kind==='wind'?['ugrd10m','vgrd10m']:['pratesfc'],signal);
-    return kind==='wind'?{[names[0]]:a[0],[names[1]]:a[1]}:{[names[3]]:a[0]};
+    var a=await erddapFrame(time,kind==='wind'?['ugrd10m','vgrd10m']:kind==='temp'?['tmp2m']:['pratesfc'],signal);
+    return kind==='wind'?{[names[0]]:a[0],[names[1]]:a[1]}:{[kind==='temp'?names[4]:names[3]]:a[0]};
    }catch(e){last=e;}
   }
   for(var root of roots){
-   var variants=kind==='wind'?[names.slice(0,2)]:kind==='rain'?[[names[3]],[names[3]+'_Mixed_intervals_Average']]:[[root.cloud],[root.cloud===names[2]?names[2]+'_Mixed_intervals_Average':names[2]]];
+   var variants=kind==='wind'?[names.slice(0,2)]:kind==='temp'?[[names[4]]]:kind==='rain'?[[names[3]],[names[3]+'_Mixed_intervals_Average']]:[[root.cloud],[root.cloud===names[2]?names[2]+'_Mixed_intervals_Average':names[2]]];
    for(var variables of variants){
     if(signal.aborted)throw Error('Aborted');
-    try{var data=await limited(signal,s=>request(root.url,variables,time,kind==='wind',s));return kind==='wind'?data:{[kind==='cloud'?names[2]:names[3]]:data[variables[0]]};}
+    try{var data=await limited(signal,s=>request(root.url,variables,time,kind==='temp'?2:kind==='wind',s));return kind==='wind'?data:{[kind==='temp'?names[4]:kind==='cloud'?names[2]:names[3]]:data[variables[0]]};}
     catch(e){last=e;}
    }
   }throw last||Error(kind+' unavailable');
  }
  async function fetchFrame(time,signal){
-  var v=(new URLSearchParams(location.search).get('v')||'').split('-'),kinds=[['54','wind'],['52','rain'],['38','cloud']].filter(x=>v.includes(x[0])).map(x=>x[1]),key=time+':'+kinds.join(',');
+  var v=(new URLSearchParams(location.search).get('v')||'').split('-'),kinds=[['54','wind'],['52','rain'],['38','cloud'],['57','temp']].filter(x=>v.includes(x[0])).map(x=>x[1]),key=time+':'+kinds.join(',');
   if(cache.has(key))return cache.get(key);
   if(!kinds.length)throw Error('No weather layers selected');
   var result=await Promise.allSettled(kinds.map(kind=>modelField(kind,time,signal))),data={},fail=[];
@@ -472,8 +472,53 @@
   var $=s=>panel.querySelector(s);$('[data-close]').onclick=close;$('[data-play]').onclick=play;$('[data-prev]').onclick=()=>{stopPlay();select(index-1);};$('[data-next]').onclick=()=>{stopPlay();select(index+1);};$('[data-now]').onclick=()=>{stopPlay();select(8);};$('[data-slider]').oninput=e=>{stopPlay();index=+e.target.value;updateUI();};$('[data-slider]').onchange=e=>select(+e.target.value);
   ['click','dblclick','pointerdown','pointerup','mousedown','touchstart','wheel','keydown'].forEach(t=>panel.addEventListener(t,e=>e.stopPropagation()));
   var oldHeader=panel.firstElementChild;oldHeader.remove();window.rmMakePanelClosable(panel,'Weather',close);
+  var tempSettings=document.createElement('div');tempSettings.className='rm-temperature-settings';tempSettings.style.cssText='border-top:1px solid #ccc9bd;margin-top:6px;padding-top:5px';
+  tempSettings.innerHTML='<label style="display:flex;align-items:center;gap:4px"><input type="checkbox" data-temp-shade style="margin:0;accent-color:#527f50"> Colour shading</label><div data-temp-scale style="margin-top:5px"><div style="height:7px;border-radius:2px;background:linear-gradient(to right,#a65bc7,#504bc0,#438be3,#54cbd0,#73c86e,#e9de61,#efa142,#d64b38,#912245)"></div><div style="display:flex;justify-content:space-between;font-size:9px"><span>−40°</span><span>0°</span><span>40°C</span></div></div>';
+  panel.appendChild(tempSettings);tempSettings.querySelector('input').onchange=e=>window.rmEarthTemperature.setShade(e.target.checked);
  }
- function updateUI(){if(!panel)return;var dock=document.querySelector('.rm-lighting-icon-group'),weatherAnchor=Array.from(dock?.querySelectorAll('.rm-lighting-icon-item:has(:is(.rm-lighting-icon-clouds,.rm-lighting-icon-precipitation,.rm-lighting-icon-wind).is-active)>.rm-lighting-options-arrow:not([hidden])')||[]).find(el=>el.getClientRects().length),rect=(weatherAnchor||dock)?.getBoundingClientRect(),root=panel.parentNode?.getBoundingClientRect();panel.hidden=!opened||!weatherOn()||document.body.classList.contains('rm-ui-hidden')||!rect||!root||!rect.width||dock.hidden;if(panel.hidden)return;var x=rect.right-root.left+6;if(x+156>root.width-6)x=rect.left-root.left-162;panel.style.left=Math.max(6,x)+'px';panel.style.top=Math.max(6,Math.min(rect.top-root.top,root.height-panel.offsetHeight-8))+'px';var $=s=>panel.querySelector(s);$('[data-slider]').value=String(index);$('[data-play]').textContent=playing?'Ⅱ':'▶';var requested=anchor+(index-8)*step,stamp=new Date(display?display.time:requested).toISOString().slice(0,16).replace('T',' ');$('[data-date]').textContent=stamp+' UTC';$('[data-status]').textContent=status?status+' · '+new Date(requested).toISOString().slice(5,16).replace('T',' '):'Model data · 3-hour steps';}
- window.rmEarthWeather={available:weatherOn,open:open,toggle:function(){if(opened)close();else open();},close:close,isOpen:()=>opened,isPlaying:()=>playing,getFrame:()=>opened&&earth()?display:null,getDate:()=>opened&&earth()&&display?new Date(display.time):null};
+ function updateUI(){if(!panel)return;var dock=document.querySelector('.rm-lighting-icon-group'),weatherAnchor=Array.from(dock?.querySelectorAll('.rm-lighting-icon-item:has(:is(.rm-lighting-icon-clouds,.rm-lighting-icon-precipitation,.rm-lighting-icon-wind,.rm-lighting-icon-temperature).is-active)>.rm-lighting-options-arrow:not([hidden])')||[]).find(el=>el.getClientRects().length),rect=(weatherAnchor||dock)?.getBoundingClientRect(),root=panel.parentNode?.getBoundingClientRect();panel.hidden=!opened||!weatherOn()||document.body.classList.contains('rm-ui-hidden')||!rect||!root||!rect.width||dock.hidden;if(panel.hidden)return;var tempSettings=panel.querySelector('.rm-temperature-settings');if(tempSettings){tempSettings.hidden=!window.rmEarthTemperature?.active();tempSettings.querySelector('input').checked=!!window.rmEarthTemperature?.shade();tempSettings.querySelector('[data-temp-scale]').hidden=!window.rmEarthTemperature?.shade();}var x=rect.right-root.left+6;if(x+156>root.width-6)x=rect.left-root.left-162;panel.style.left=Math.max(6,x)+'px';panel.style.top=Math.max(6,Math.min(rect.top-root.top,root.height-panel.offsetHeight-8))+'px';var $=s=>panel.querySelector(s);$('[data-slider]').value=String(index);$('[data-play]').textContent=playing?'Ⅱ':'▶';var requested=anchor+(index-8)*step,stamp=new Date(display?display.time:requested).toISOString().slice(0,16).replace('T',' ');$('[data-date]').textContent=stamp+' UTC';$('[data-status]').textContent=status?status+' · '+new Date(requested).toISOString().slice(5,16).replace('T',' '):'Model data · 3-hour steps';}
+ window.rmEarthWeather={refresh:function(){if(opened)select(index);},loadTemperature:async function(time,signal){var d=await modelField('temp',time,signal);return Float32Array.from(d[names[4]],v=>v-273.15);},available:weatherOn,open:open,toggle:function(){if(opened)close();else open();},close:close,isOpen:()=>opened,isPlaying:()=>playing,getFrame:()=>opened&&earth()?display:null,getDate:()=>opened&&earth()&&display?new Date(display.time):null};
  map.on('layeradd layerremove baselayerchange rmroute',()=>{if(opened&&!weatherOn())close();else updateUI();});document.addEventListener('visibilitychange',()=>{if(document.hidden)stopPlay();});setInterval(()=>{if(opened){if(!weatherOn())close();else updateUI();}},1000);
+})();
+
+/* GFS 2m air temperature. Numbers and optional colour shading share the weather model time. */
+(function(){
+ 'use strict';
+ var map=window.map;if(!map)return;
+ var ID='57',on=false,shade=false,live=null,liveTime=0,attempt=0,loading=null,raf=0,owner=null,canvas=null,ctx=null,mesh=null,texture=null,lastGrid=null,flatImage=null,globeImage=null,lastKey='',lastDraw=0,attributed=false;
+ try{shade=localStorage.getItem('rm-temperature-shade')==='1';}catch(e){}
+ var credit='Temperature (2 m): <a href="https://www.nco.ncep.noaa.gov/pmb/products/gfs/" target="_blank" rel="noopener">NOAA GFS</a> / PacIOOS';
+ var stops=[[166,91,199],[80,75,192],[67,139,227],[84,203,208],[115,200,110],[233,222,97],[239,161,66],[214,75,56],[145,34,69]];
+ function earth(){return /^\/(earth|countries|eez|flags|coats)(\/|$)/.test(location.pathname.replace(/^\/cz(?=\/|$)/,''))||location.pathname==='/'||location.pathname==='/cz/';}
+ function active(){return earth()&&(new URLSearchParams(location.search).get('v')||'').split('-').includes(ID);}
+ function signal(){window.dispatchEvent(new Event('rm-earth-temperature'));}
+ function attr(v){if(v===attributed)return;attributed=v;if(v)map.attributionControl?.addAttribution(credit);else map.attributionControl?.removeAttribution(credit);}
+ function layer(){if(window.rmEarthGlobeOptions?.isGlobe())return [window.layer_countries_globe,window.layer_eez_globe,window.layer_earth_globe].find(g=>g&&g._container&&g._camera&&g._group&&map.hasLayer(g));var g=window.layer_earth_2d;return g&&g._container&&g._flatCenter&&map.hasLayer(g)?g:null;}
+ function sample(a,lon,lat){var x=((lon%360)+360)%360,y=Math.max(0,Math.min(180,90-lat)),ix=Math.floor(x),iy=Math.floor(y),fx=x-ix,fy=y-iy,j=(ix+1)%360,k=Math.min(180,iy+1);return (a[iy*360+ix]*(1-fx)+a[iy*360+j]*fx)*(1-fy)+(a[k*360+ix]*(1-fx)+a[k*360+j]*fx)*fy;}
+ function image(grid,flat){var c=document.createElement('canvas'),w=360,h=flat?360:180;c.width=w;c.height=h;var x=c.getContext('2d'),img=x.createImageData(w,h),p=img.data;for(var y=0;y<h;y++){var lat=flat?Math.atan(Math.sinh(Math.PI*(1-2*(y+.5)/h)))*180/Math.PI:90-(y+.5)*180/h;for(var i=0;i<w;i++){var t=Math.max(0,Math.min(8,(sample(grid,i+.5-180,lat)+40)/10)),a=Math.min(7,Math.floor(t)),f=t-a,k=(y*w+i)*4;for(var j=0;j<3;j++)p[k+j]=Math.round(stops[a][j]*(1-f)+stops[a+1][j]*f);p[k+3]=255;}}x.putImageData(img,0,0);return c;}
+ function removeMesh(){if(mesh){mesh.parent?.remove(mesh);mesh.geometry.dispose();mesh.material.dispose();mesh=null;if(owner)owner.__rmGlobeTilesDirty=true;}texture?.dispose();texture=null;}
+ function reset(){removeMesh();canvas?.remove();canvas=ctx=owner=null;lastGrid=null;flatImage=globeImage=null;lastKey='';}
+ async function load(){if(!active()||loading||document.hidden||window.rmEarthWeather?.isOpen())return;var slot=Math.floor(Date.now()/10800000)*10800000;if(live&&liveTime===slot||Date.now()-attempt<90000)return;attempt=Date.now();var c=new AbortController();loading=c;try{for(var k=0;k<3;k++){try{var time=slot-k*10800000,grid=await window.rmEarthWeather.loadTemperature(time,c.signal);if(c.signal.aborted||!active())return;live=grid;liveTime=time;lastKey='';signal();break;}catch(e){if(c.signal.aborted)return;}}}finally{if(loading===c)loading=null;}}
+ function render(g,grid,now,stamp){var T=window.THREE,globe=!!window.rmEarthGlobeOptions?.isGlobe(),w=g._container.clientWidth,h=g._container.clientHeight;if(!w||!h)return;if(owner!==g||!canvas?.isConnected){reset();owner=g;canvas=document.createElement('canvas');canvas.className='rm-temperature-overlay';canvas.setAttribute('aria-hidden','true');canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;';g._container.appendChild(canvas);ctx=canvas.getContext('2d');}
+ var key=[w,h,shade,globe,globe?g._camera.matrixWorld.elements.map(x=>Math.round(x*1e5)).join(',')+g._group.matrixWorld.elements.map(x=>Math.round(x*1e5)).join(',')+g._camera.projectionMatrix.elements.join(','):g._flatCenter.x+','+g._flatCenter.z+','+g._ppu()].join('|');
+ if(grid!==lastGrid){lastGrid=grid;flatImage=globeImage=null;lastKey='';if(texture&&mesh){removeMesh();}}
+ if(!grid){removeMesh();if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}ctx.clearRect(0,0,w,h);ctx.font='12px Arial';ctx.fillStyle='#444';ctx.fillText('Temperature · loading / unavailable',12,60);lastKey='';return;}
+ if(globe&&shade){if(!mesh){globeImage=globeImage||image(grid,false);texture=new T.CanvasTexture(globeImage);texture.minFilter=T.LinearFilter;texture.magFilter=T.LinearFilter;texture.generateMipmaps=false;mesh=new T.Mesh(new T.SphereGeometry(1.004,96,64),new T.MeshBasicMaterial({map:texture,transparent:true,opacity:.48,depthWrite:false,depthTest:false,side:T.FrontSide}));mesh.renderOrder=4;mesh.raycast=function(){};g._group.add(mesh);g.__rmGlobeTilesDirty=true;}}else if(mesh)removeMesh();
+ if(key===lastKey)return;lastKey=key;
+ var ratio=Math.min(devicePixelRatio||1,1.5);if(canvas.width!==Math.round(w*ratio)||canvas.height!==Math.round(h*ratio)){canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);}ctx.setTransform(ratio,0,0,ratio,0,0);ctx.clearRect(0,0,w,h);
+ var p=globe?0:g._ppu(),c=g._flatCenter;
+ if(!globe&&shade){flatImage=flatImage||image(grid,true);var world=360*p,left=w/2+(-180-c.x)*p,top=h/2+(-180-c.z)*p;left+=Math.floor(-left/world)*world;ctx.globalAlpha=.48;for(var x=left;x<w;x+=world)ctx.drawImage(flatImage,x,top,world,world);ctx.globalAlpha=1;}
+ ctx.font='600 12px Arial,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=2.5;ctx.lineJoin='round';ctx.strokeStyle='rgba(255,255,255,.92)';ctx.fillStyle='#263a42';
+ var origin,inv,dir,q;
+ if(globe){g._group.updateMatrixWorld(true);g._camera.updateMatrixWorld(true);inv=new T.Matrix4().copy(g._group.matrixWorld).invert();origin=g._camera.getWorldPosition(new T.Vector3()).applyMatrix4(inv);dir=new T.Vector3();q=new T.Vector3();}
+ var spacing=w<650?86:100;
+ for(var y=spacing/2;y<h;y+=spacing)for(var x=spacing/2;x<w;x+=spacing){var lon,lat;if(globe){dir.set(2*x/w-1,1-2*y/h,.5).unproject(g._camera).applyMatrix4(inv).sub(origin).normalize();var dot=origin.dot(dir),disc=dot*dot-origin.lengthSq()+1;if(disc<0)continue;var t=-dot-Math.sqrt(disc);if(t<0)continue;q.copy(origin).addScaledVector(dir,t);lat=Math.asin(Math.max(-1,Math.min(1,q.y)))*180/Math.PI;lon=Math.atan2(-q.z,q.x)*180/Math.PI;}else{lon=c.x+(x-w/2)/p;var m=(h/2-y)/p-c.z;if(Math.abs(m)>180)continue;lat=Math.atan(Math.sinh(m*Math.PI/180))*180/Math.PI;}var value=Math.round(sample(grid,lon,lat)),label=(value===0?'0':String(value))+'°';ctx.strokeText(label,x,y);ctx.fillText(label,x,y);}
+ if(stamp){ctx.textAlign='left';ctx.font='10px Arial';ctx.strokeText('GFS '+new Date(stamp).toISOString().slice(5,16).replace('T',' ')+' UTC · °C',10,Math.max(14,h-24));ctx.fillText('GFS '+new Date(stamp).toISOString().slice(5,16).replace('T',' ')+' UTC · °C',10,Math.max(14,h-24));}
+ }
+ function tick(now){raf=0;if(!active()||document.hidden)return;var frame=window.rmEarthWeather?.getFrame(),model=window.rmEarthWeather?.isOpen(),grid=model?frame?.temp:live,stamp=model?frame?.time:liveTime,g=layer();if(g&&now-lastDraw>66){lastDraw=now;render(g,grid,now,stamp);}else if(!g&&owner)reset();if(!model)load();schedule();}
+ function schedule(){if(!raf&&active()&&!document.hidden)raf=requestAnimationFrame(tick);}
+ function sync(){var a=active();if(a!==on){on=a;signal();}if(!a||document.hidden){if(raf)cancelAnimationFrame(raf);raf=0;loading?.abort();reset();attr(false);return;}attr(true);load();schedule();}
+ function toggle(){if(!earth())return;var q=new URLSearchParams(location.search),ids=(q.get('v')||'').split('-').filter(x=>x&&x!==ID);if(!active())ids.push(ID);if(ids.length)q.set('v',ids.join('-'));else q.delete('v');history.replaceState(history.state,'',location.pathname+(q.toString()?'?'+q.toString():'')+location.hash);sync();window.rmEarthWeather?.refresh();}
+ window.rmEarthTemperature={available:earth,active:active,toggle:toggle,shade:()=>shade,setShade:function(v){shade=!!v;try{localStorage.setItem('rm-temperature-shade',shade?'1':'0');}catch(e){}lastKey='';signal();},status:()=>loading?'Temperature · loading GFS':live?'Temperature · GFS 2 m':'Temperature'};
+ map.on('layeradd layerremove baselayerchange rmroute',sync);window.addEventListener('popstate',sync);window.addEventListener('rm-earth-weather-time',function(){lastKey='';sync();});document.addEventListener('visibilitychange',sync);sync();
 })();
