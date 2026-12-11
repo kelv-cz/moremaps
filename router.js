@@ -958,20 +958,6 @@
       return false;
     }
   }
-  function rmClearPopupUrlOnMapMove() {
-    try {
-      if (rmInternalNav || rmApplyingUrl) return;
-      var p = parsePath(location.pathname);
-      var hasSlug = !!(p && p.slug);
-      var hasPopup = !!(map && map._popup);
-      if (!hasSlug && !hasPopup) return;
-      rmPopupUrlClearUntil = Date.now() + 1600;
-      try {
-        if (map && map.closePopup) map.closePopup();
-      } catch (_eClose) {}
-      syncUrlReplace({ slug: "" });
-    } catch (_e) {}
-  }
   function rmSlugForCurrentPopup(fallbackSlug) {
     try {
       var cur = "";
