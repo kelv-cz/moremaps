@@ -70,12 +70,35 @@ jobs:
           print('Models:', counts, 'Unknown bus labels:', unknown)
           if len(records) < 9000 or not {'v1','v2m','v2mo','v2md','v3'}.issubset(counts):
               raise ValueError('Incomplete GCAT catalogue; retaining last successful version')
+          allowed = {'oneweb':'ARROW','kuiper':'Kuiper','qianfan':'Qianfan','flock':'Cubesat 3U','iridium':'EliteBus'}
+          other = {}
+          for norad, entries in candidates.items():
+              for name,bus,plname in entries:
+                  family = next((f for f,b in allowed.items() if name.lower().startswith(f) and bus == b), None)
+                  if not family: continue
+                  if family == 'oneweb': m = re.fullmatch(r'OneWeb SL(\d+)', name, re.I)
+                  elif family == 'iridium': m = re.fullmatch(r'Iridium Next SV(\d+)', name, re.I)
+                  elif family == 'qianfan':
+                      # The GCAT group/slot name differs from the CelesTrak serial.
+                      # Match the exact catalogue number against the sole GCAT Qianfan record.
+                      m = re.fullmatch(r'Qianfan Xingzuo .+', name, re.I)
+                  elif family == 'kuiper': m = re.fullmatch(r'Kuiper-(\d+)', name, re.I)
+                  else: m = re.fullmatch(r'Flock\s+([0-9][a-z]+-\d+)',name,re.I)
+                  if not m: continue
+                  key = norad + ':' + family
+                  value = [m.group(1).lower() if family != 'qianfan' else '', family]
+                  if key in other and other[key] != value: other[key] = None
+                  elif key not in other: other[key] = value
+          other = {k:v for k,v in other.items() if v is not None}
+          print('Other confirmed models:', collections.Counter(v[1] for v in other.values()))
+          if len(other) < 1400: raise ValueError('Incomplete additional bus catalogue')
+          pathlib.Path('other-models.json').write_text(json.dumps({'source':'Jonathan C. McDowell, GCAT (CC BY 4.0)','rows':other}, separators=(',',':')),encoding='utf-8')
           pathlib.Path('candidate-models.json').write_text(json.dumps(candidates, separators=(',',':')),encoding='utf-8')
           pathlib.Path('starlink-types.json').write_text(json.dumps({'source':'Jonathan C. McDowell, GCAT (CC BY 4.0), https://planet4589.org/space/gcat/','rows':records}, separators=(',',':'), sort_keys=True), encoding='utf-8')
           PY
       - name: Publish catalogue only if changed
         run: |
-          git add starlink-types.json candidate-models.json
+          git add starlink-types.json candidate-models.json other-models.json
           if git diff --cached --quiet; then exit 0; fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
