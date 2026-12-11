@@ -202,7 +202,7 @@
   if(!filters){
    filters=document.createElement('div');filters.className='rm-satellite-filters';filters.setAttribute('role','group');filters.setAttribute('aria-label','Satellite types');
    filters.style.cssText='position:absolute;width:156px;box-sizing:border-box;padding:5px 7px;background:#f5f2e9;color:#292e28;border:1px solid #99978c;border-radius:6px;box-shadow:0 2px 6px #0004;z-index:1002;font:11px/1.3 Arial,sans-serif;pointer-events:auto;';
-   var heading=document.createElement('div');heading.textContent='Satellites';heading.style.cssText='font-weight:bold;margin:0 0 3px;';filters.appendChild(heading);
+   
    ['Starlink','Navigation','Geostationary','Space Stations','Other'].forEach((label,k)=>{
     var row=document.createElement('label');row.style.cssText='display:flex;align-items:center;gap:5px;min-height:23px;cursor:pointer;white-space:nowrap;';
     var cb=document.createElement('input');cb.type='checkbox';cb.style.cssText='margin:0;accent-color:#527f50;width:14px;height:14px;flex:none;';cb.setAttribute('aria-label',label);cb.dataset.satelliteType=String(k);
@@ -213,7 +213,7 @@
    var all=document.createElement('button');all.type='button';all.textContent='All';var none=document.createElement('button');none.type='button';none.textContent='None';
    var footer=document.createElement('div');footer.style.cssText='display:flex;gap:5px;border-top:1px solid #ccc9bd;margin-top:3px;padding-top:4px;';
    [all,none].forEach((b,k)=>{b.style.cssText='flex:1;background:#e6e5d9;color:inherit;border:0;border-radius:3px;padding:3px;cursor:pointer;font:inherit;';b.onclick=()=>setMask(k?0:31);footer.appendChild(b);});filters.appendChild(footer);
-   ['pointerdown','click','dblclick','wheel'].forEach(e=>filters.addEventListener(e,ev=>ev.stopPropagation()));root.appendChild(filters);
+   ['pointerdown','click','dblclick','wheel'].forEach(e=>filters.addEventListener(e,ev=>ev.stopPropagation()));root.appendChild(filters);window.rmMakePanelMinimizable(filters,'Satellites',updateFilters);
   }
   filterRows.forEach((r,k)=>{r.cb.checked=!!(mask&(1<<k));r.count.textContent=stats.count?categoryCounts[k].toLocaleString('en-US'):'';});
   var anchor=root.querySelector('.rm-lighting-icon-satellite');if(!anchor?.getClientRects().length)anchor=root.querySelector('.rm-lighting-mobile-toggle');
