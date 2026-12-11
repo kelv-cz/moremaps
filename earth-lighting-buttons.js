@@ -50,7 +50,7 @@
     if(['rotation','satellite','clouds','precipitation','wind','temperature'].includes(key)){
       var options=document.createElement('button');options.type='button';options.className='rm-lighting-options-arrow';options.hidden=true;options.innerHTML=chevron;
       options.title=labels[key]+' settings';options.setAttribute('aria-label',options.title);options.setAttribute('aria-expanded','false');
-      options.addEventListener('click',function(event){event.preventDefault();event.stopPropagation();if(key==='rotation')rotationOptionsOpen=!rotationOptionsOpen;else if(key==='satellite')window.rmEarthSatellites?.setFiltersOpen(!window.rmEarthSatellites?.filtersOpen());else window.rmEarthWeather?.toggle();sync();});
+      options.addEventListener('click',function(event){event.preventDefault();event.stopPropagation();if(key==='rotation')rotationOptionsOpen=!rotationOptionsOpen;else if(key==='satellite')window.rmEarthSatellites?.setFiltersOpen(!window.rmEarthSatellites?.filtersOpen());else window.rmEarthWeather?.toggle(key);sync();});
       item.appendChild(options);
     }
     group.appendChild(item);
