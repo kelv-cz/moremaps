@@ -114,6 +114,50 @@ jobs:
               if confirmed and confirmed[0] and all(x == confirmed[0] for x in confirmed):
                   value = confirmed[0]
                   other[norad+':'+value[1]] = value
+          # Third batch: check current CelesTrak identity and the independent GCAT record.
+          active_url = 'https://raw.githubusercontent.com/kelv-cz/moremaps/moremaps-satellite-cache/active.json'
+          with urllib.request.urlopen(active_url,timeout=90) as response:
+              live = json.load(response)
+          if len(live.get('rows',[])) < 1000: raise ValueError('Incomplete active catalogue')
+          def third_batch(live_name,name,bus,plname):
+              s = live_name.upper()
+              if bus == 'Cubesat 6U' and re.match(r'^LEMUR-2-',s) and normalized(s) == normalized(name):
+                  return 'lemur6'
+              # The catalogues use different Gonets serial numbers; verify the exact NORAD record and platform.
+              if bus == 'Strela-3M' and re.fullmatch(r'GONETS-M \d+',s) and re.fullmatch(r'Gonets-M No\. \d+L',name,re.I):
+                  return 'gonets'
+              if bus == 'Eaglet' and re.fullmatch(r'IRIDE-MS1-EAGLET 2-\d+',s) and normalized(s) == normalized(name):
+                  return 'eaglet'
+              if bus == 'HAWK' and re.fullmatch(r'IRIDE-MS2-HEO-\d+',s) and re.fullmatch(r'IRIDE-MS2-HEO-\d+',name,re.I) and int(s.rsplit('-',1)[1]) == int(name.rsplit('-',1)[1]):
+                  return 'irideheo'
+              if re.fullmatch(r'O3B (?:FM\d+|PFM)',s) and normalized(s) == normalized(name) and bus == 'Prisma?':
+                  return 'o3bclassic'
+              if bus == '702X' and re.fullmatch(r'O3B MPOWER F\d+',s) and normalized(s) == normalized(name):
+                  return 'o3bmpower'
+              if bus == 'SkySat-Gen2' and re.fullmatch(r'SKYSAT-C\d+',s) and normalized(s) == normalized(name):
+                  return 'skysatc'
+              # NAVSTAR public launch number differs from GPS SVN; the GCAT NORAD record establishes the block.
+              m = re.fullmatch(r'NAVSTAR (\d+) \(USA \d+\)',s)
+              if m:
+                  launch = int(m.group(1))
+                  if bus in ('GPS IIR','Series 4000') and 43 <= launch <= 64 and re.fullmatch(r'GPS IIR-\d+(?:\(M\))?',name,re.I):
+                      return 'gpsiir'
+                  if bus == 'GPS IIF' and 65 <= launch <= 76 and re.fullmatch(r'GPS IIF-\d+',name,re.I) and int(name.rsplit('-',1)[1]) == launch-64:
+                      return 'gpsiif'
+                  if bus == 'A2100' and 77 <= launch <= 86 and re.fullmatch(r'GPS III SV\d+',name,re.I) and int(name.split('SV')[1]) == launch-76:
+                      return 'gpsiii'
+              return None
+          third_counts = collections.Counter()
+          for live_row in live['rows']:
+              live_name,norad = str(live_row[0]),str(live_row[1])
+              entries = candidates.get(norad,[])
+              confirmed = [third_batch(live_name,*e) for e in entries]
+              if confirmed and confirmed[0] and all(x == confirmed[0] for x in confirmed):
+                  other[norad+':batch3'] = [normalized(live_name),confirmed[0]]
+                  third_counts[confirmed[0]] += 1
+          print('Third batch:',third_counts)
+          if len(third_counts) != 10 or sum(third_counts.values()) < 120:
+              raise ValueError('Incomplete third batch; retain last successful catalogue')
           other = {k:v for k,v in other.items() if v is not None}
           print('Other confirmed models:', collections.Counter(v[1] for v in other.values()))
           if len(other) < 1400: raise ValueError('Incomplete additional bus catalogue')
