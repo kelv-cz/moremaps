@@ -22,6 +22,8 @@
   group.setAttribute('role', 'group');
   group.setAttribute('aria-label', 'Lighting and rotation');
   group.style.visibility = 'hidden';
+  var rotationOptionsOpen=false;
+  var chevron='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg>';
   Object.keys(labels).forEach(function (key) {
     var item = document.createElement('div');
     item.className = 'rm-lighting-icon-item';
@@ -44,18 +46,24 @@
       sync();
     });
     item.appendChild(button);
+    if(key==='rotation'||key==='satellite'){
+      var options=document.createElement('button');options.type='button';options.className='rm-lighting-options-arrow';options.hidden=true;options.innerHTML=chevron;
+      options.title=labels[key]+' settings';options.setAttribute('aria-label',options.title);options.setAttribute('aria-expanded','false');
+      options.addEventListener('click',function(event){event.preventDefault();event.stopPropagation();if(key==='rotation')rotationOptionsOpen=!rotationOptionsOpen;else window.rmEarthSatellites?.setFiltersOpen(!window.rmEarthSatellites?.filtersOpen());sync();});
+      item.appendChild(options);
+    }
     group.appendChild(item);
   });
   var dayButton = document.createElement('button');
   dayButton.type = 'button';
-  dayButton.className = 'rm-lighting-icon-button rm-lighting-icon-day';
+  dayButton.className = 'rm-lighting-icon-button rm-lighting-icon-day rm-lighting-options-arrow';
   dayButton.dataset.control = 'day';
   dayButton.setAttribute('aria-label', 'Day and year playback');
   dayButton.setAttribute('aria-haspopup','true');
   dayButton.setAttribute('aria-expanded','false');
   dayButton.setAttribute('aria-pressed', 'false');
   dayButton.title = 'Day and year playback';
-  dayButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + icons.day + '</svg>';
+  dayButton.innerHTML = chevron;
   var playbackMenu = document.createElement('div');
   playbackMenu.hidden=true;
   playbackMenu.setAttribute('role','group');
@@ -364,7 +372,7 @@
     group.style.removeProperty('height');
     if(!desktopRows.length){
       [['night'],['clouds'],['precipitation'],['wind'],['graticule'],['rotation'],['satellite']].forEach(function(keys){
-        var row=document.createElement('div');row.className='rm-lighting-real-row';group.insertBefore(row,mobileToggle);
+        var row=document.createElement('div');row.className='rm-lighting-real-row'+(keys[0]==='night'?' rm-lighting-night-row':'');group.insertBefore(row,mobileToggle);
         keys.forEach(function(key){var item=group.querySelector('.rm-lighting-icon-'+key).parentNode;row.appendChild(item);});
         desktopRows.push(row);
       });
@@ -494,10 +502,20 @@
         if(!available)showPlaybackMenu(false);else stopButton.hidden=!active&&!(window.rmEarthNightDayPlayback&&window.rmEarthNightDayPlayback.getDate());
         button.title = dayTitle;
         button.setAttribute('aria-label', dayTitle);
-        button.querySelector('svg').innerHTML = (window.rmEarthNightDayPlayback?.isPlaying()||window.rmEarthWeather?.isPlaying?.()) ? icons.dayPause : icons.day;
+        // The small chevron opens playback options.
         syncDayTime(button);
       }
-      if (key === 'rotation') syncRotationProxy(button, input, available && input.checked);
+      if(key==='rotation'){
+        if(!available||!active)rotationOptionsOpen=false;
+        var arrow=button.parentNode.querySelector('.rm-lighting-options-arrow');
+        var hasOptions=!!(available&&active&&sourceRotationTray(input));
+        arrow.hidden=!hasOptions;arrow.setAttribute('aria-expanded',String(hasOptions&&rotationOptionsOpen));
+        syncRotationProxy(button,input,hasOptions&&rotationOptionsOpen);
+      }
+      if(key==='satellite'){
+        var arrow=button.parentNode.querySelector('.rm-lighting-options-arrow');
+        arrow.hidden=!(available&&active);arrow.setAttribute('aria-expanded',String(!!(available&&active&&window.rmEarthSatellites?.filtersOpen())));
+      }
     });
     if (positionGroup()) group.style.visibility = '';
     window.rmEarthSatellites?.updateFilters();
