@@ -363,7 +363,7 @@
     group.classList.add('rm-lighting-real-rows');
     group.style.removeProperty('height');
     if(!desktopRows.length){
-      [['night'],['clouds','precipitation','wind'],['graticule','rotation','satellite']].forEach(function(keys){
+      [['night'],['clouds'],['precipitation'],['wind'],['graticule'],['rotation'],['satellite']].forEach(function(keys){
         var row=document.createElement('div');row.className='rm-lighting-real-row';group.insertBefore(row,mobileToggle);
         keys.forEach(function(key){var item=group.querySelector('.rm-lighting-icon-'+key).parentNode;row.appendChild(item);});
         desktopRows.push(row);
