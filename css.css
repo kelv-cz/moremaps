@@ -5256,3 +5256,29 @@ body.earth #map.rm-flag-fill-active .rm-countries-globe-flag,body.earth #map.rm-
  /* Collapsed sheet: leave room for the title and controls; expanded artwork retains its normal size. */
  #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-mobile-detail-sheet:not(.rm-mobile-detail-sheet-expanded) .pop-wrap .rm-pop:has(>.rm-pop-unified):not(.rm-country-flow)>.rm-pop-unified>.rm-pop-col-media :is(img,.rm-pop-inline-image,a:has(>img)){max-width:112px!important;}
 }
+
+/* More Maps: nine map links in a responsive 3 by 3 grid, independent of other controls. */
+#map#map#map#map#map#map#map#map#map#map#map#map .rm-maps-control.mm-control-layers-expanded>.mm-control-layers-list{
+ width:min(340px,calc(100vw - 20px))!important;
+ min-width:0!important;max-width:calc(100vw - 20px)!important;
+ max-height:calc(100dvh - 58px)!important;
+ padding:8px!important;box-sizing:border-box!important;
+}
+#map#map#map#map#map#map#map#map#map#map#map#map .rm-maps-control.mm-control-layers-expanded>.mm-control-layers-list>.mm-control-layers-base{
+ display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+ grid-auto-rows:1fr;gap:4px!important;width:100%!important;
+}
+#map#map#map#map#map#map#map#map#map#map#map#map .rm-maps-control.mm-control-layers-expanded>.mm-control-layers-list>.mm-control-layers-base>.rm-map-row{
+ display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;
+ min-width:0!important;width:100%!important;min-height:64px!important;
+ gap:6px!important;padding:7px 3px!important;margin:0!important;
+ text-align:center!important;white-space:normal!important;box-sizing:border-box!important;
+}
+#map#map#map#map#map#map#map#map#map#map#map#map .rm-maps-control.mm-control-layers-expanded>.mm-control-layers-list>.mm-control-layers-base>.rm-map-row>.rm-map-name{
+ width:100%;min-width:0;white-space:normal!important;overflow:visible!important;
+ text-overflow:clip!important;font-size:12px!important;line-height:1.15!important;
+ overflow-wrap:anywhere;
+}
+#map#map#map#map#map#map#map#map#map#map#map#map .rm-maps-control.mm-control-layers-expanded>.mm-control-layers-list>.mm-control-layers-base>.rm-map-row>.rm-map-icon{flex:0 0 25px!important;width:25px!important;height:25px!important;}
+#map#map#map#map#map#map#map#map#map#map#map#map .rm-maps-control.mm-control-layers-expanded>.mm-control-layers-list>.mm-control-layers-base>.rm-map-row>.rm-map-icon svg{width:25px!important;height:25px!important;}
+#map#map#map#map#map#map#map#map#map#map#map#map .rm-maps-control.mm-control-layers-expanded>.mm-control-layers-list>.mm-control-layers-base>.rm-map-row.is-active{background:#e2edda!important;}
