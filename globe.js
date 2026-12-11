@@ -461,6 +461,8 @@
     key = keyOf(key || layer._baseKey || window.__rmCountriesBaseKey || "physical");
     if (key === "blank") { removePhysicalStrips(layer); return; }
     layer._baseKey = key;
+    // Basic Map zoom swaps belong to the native renderer, not this legacy wrapper.
+    if(key==="osm"&&typeof layer._applyBaseTexture==="function"){removePhysicalStrips(layer);layer._applyBaseTexture();return;}
     var wantedZoom = sourceZoomFor(layer, key);
     var maxTextureSize = Number(window.__rmEarthGlobeMaxTextureSize) || 8192;
     var usePhysicalStrips = false;
