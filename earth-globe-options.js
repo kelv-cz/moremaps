@@ -288,6 +288,12 @@
  function init(g){removeCanvas();owner=g;canvas=document.createElement('canvas');canvas.className='rm-earth-satellites';canvas.setAttribute('aria-hidden','true');canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;';g._container.appendChild(canvas);ctx=canvas.getContext('2d');g._container.addEventListener('pointerdown',pointerDown,true);window.addEventListener('pointermove',trackPointer,true);g._container.addEventListener('click',click,true);}
  function pointerDown(e){lastPointer={x:e.clientX,y:e.clientY,id:e.pointerId,dragged:false};}
  function trackPointer(e){if(lastPointer&&e.pointerId===lastPointer.id&&Math.hypot(e.clientX-lastPointer.x,e.clientY-lastPointer.y)>5)lastPointer.dragged=true;}
+ var starlinkCatalogue=null,starlinkLoading=null,starlinkLastAttempt=0;
+ var starlinkModels={v1:['V1.0 / VisorSat','v1'],v15:['V1.5','v1'],v2m:['V2 Mini','v2m'],v2mo:['V2 Mini Optimized','v2mo'],v2md:['V2 Mini Direct-to-Cell','v2md'],v3:['V3','v3']};
+ function starlinkModel(row){var match=/^STARLINK-(\d+)(?:\s+\[DTC\])?$/i.exec(String(row?.[0]||'')),record=starlinkCatalogue?.[String(row?.[1])];return match&&record?.[0]===match[1]&&Object.hasOwn(starlinkModels,record[1])?starlinkModels[record[1]]:null;}
+ function loadStarlinkModels(){if(starlinkCatalogue||starlinkLoading||Date.now()-starlinkLastAttempt<60000)return;starlinkLastAttempt=Date.now();
+  starlinkLoading=fetch('https://raw.githubusercontent.com/kelv-cz/moremaps/moremaps-starlink-catalog/starlink-types.json',{cache:'default'}).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json();}).then(data=>{if(!data.rows||Object.keys(data.rows).length<9000)throw Error('Incomplete model catalogue');starlinkCatalogue=data.rows;if(active()&&panel&&classes[selected]===0&&starlinkModel(names[selected]))showDetail();}).catch(e=>console.warn('Moremaps Starlink models:',e.message)).finally(()=>{starlinkLoading=null;});
+ }
  function stationName(i){return names[i]?.[1]===25544?'ISS':names[i]?.[1]===48274?'Tiangong':null;}
  function selectSatellite(index,restore){if(!names[index]||!(mask&(1<<(classes[index]??4))))return false;var g=layer();if(g?._popup&&g._popup!==panel){if(g._closePopupAndUrl)g._closePopupAndUrl();else if(g._closePopupToBase)g._closePopupToBase();else g._closePopup?.();}selected=index;orbit=null;worker?.postMessage({type:'orbit',index:index});if(!restore){var q=new URLSearchParams(location.search);q.set('sat',String(names[index][1]));history.replaceState(history.state,'',location.pathname+'?'+q.toString()+location.hash);}showDetail();return true;}
  function click(e){
@@ -321,7 +327,11 @@
    ['pointerdown','mousedown','touchstart','click','dblclick','wheel'].forEach(t=>panel.addEventListener(t,e=>e.stopPropagation()));
   }
   var facts='<div class="pop-row"><span>NORAD ID: <strong data-id></strong></span></div><div class="pop-row"><span>Altitude: <strong data-height>—</strong></span></div><div class="pop-row"><span>Speed: <strong data-speed>—</strong></span></div><div class="pop-row"><span>Orbital period: <strong data-period></strong></span></div><div class="pop-row"><span>Latitude: <strong data-lat>—</strong></span></div><div class="pop-row"><span>Longitude: <strong data-lon>—</strong></span></div><div class="pop-row"><span><a class="pop-link" href="https://celestrak.org/" target="_blank" rel="noopener">CelesTrak</a> · SGP4</span></div>';
-  var src=n?'https://raw.githubusercontent.com/kelv-cz/moremaps/moremaps-station-images/images/satellites/'+(n==='ISS'?'iss':'tiangong')+'-generated.jpg':'';
+  var model=classes[selected]===0?starlinkModel(row):null;
+  if(classes[selected]===0&&!starlinkCatalogue)loadStarlinkModels();
+  if(model)facts='<div class="pop-row"><span>Model: <strong>'+model[0]+'</strong></span></div>'+facts+'<div class="pop-row"><span><a class="pop-link" href="https://planet4589.org/space/gcat/" target="_blank" rel="noopener">GCAT · Jonathan C. McDowell</a> (CC BY 4.0)</span></div>';
+  var src=n?'https://raw.githubusercontent.com/kelv-cz/moremaps/moremaps-station-images/images/satellites/'+(n==='ISS'?'iss':'tiangong')+'-generated.jpg':model?'https://raw.githubusercontent.com/kelv-cz/moremaps/moremaps-station-images/images/satellites/starlink-'+model[1]+'-generated.jpg':'';
+  if(model)desc='Starlink '+model[0]+' communications satellite. Illustration of the spacecraft model.';
   var body=Array.from(panel.children).find(el=>el.tagName==='DIV'),closeButton=panel.querySelector('.rm-countries-globe-popup-close');
   if(closeButton&&closeButton.parentNode!==panel)panel.insertBefore(closeButton,body);
   body.innerHTML=window.rmUniversalPopupHtml({type:'satellite',id:row[1],name:name,desc:desc,img:src,__rm_nav:'satellites',__rm_facts_html:facts});
