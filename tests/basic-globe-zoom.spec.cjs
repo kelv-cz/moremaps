@@ -3,7 +3,7 @@ const base='https://www.moremaps.org';
 for(const narrow of [false,true])test('Basic Map globe retains complete texture while zooming '+(narrow?'mobile':'desktop'),async({page},info)=>{
  test.setTimeout(180000);
  await page.setViewportSize(narrow?{width:390,height:844}:{width:1440,height:900});
- await expect.poll(async()=>{try{return (await (await page.request.get(base+'/earth',{headers:{'Cache-Control':'no-cache'}})).text()).includes('20261211-earth-street-zoom-1')}catch{return false}},{timeout:120000}).toBe(true);
+ await expect.poll(async()=>{try{return (await (await page.request.get(base+'/earth',{headers:{'Cache-Control':'no-cache'}})).text()).includes('20261211-basic-integer-xyz-1')}catch{return false}},{timeout:120000}).toBe(true);
  let release;const gate=new Promise(r=>release=r);let delayed=0;
  await page.route('**/tiles/osmblank-webp-20261208/0/**',async route=>{delayed++;await gate;await route.continue().catch(()=>{});});
  await page.goto(base+'/earth?lat=26&lng=11&z=2&v=1-33',{waitUntil:'domcontentloaded'});
@@ -30,7 +30,7 @@ for(const narrow of [false,true])test('Basic Map globe retains complete texture 
 for(const narrow of [false,true])test('Earth globe street-level detail at z19 '+(narrow?'mobile':'desktop'),async({page},info)=>{
  test.setTimeout(180000);
  await page.setViewportSize(narrow?{width:390,height:844}:{width:1440,height:900});
- await expect.poll(async()=>{try{return (await (await page.request.get(base+'/earth',{headers:{'Cache-Control':'no-cache'}})).text()).includes('20261211-earth-street-zoom-1')}catch{return false}},{timeout:120000}).toBe(true);
+ await expect.poll(async()=>{try{return (await (await page.request.get(base+'/earth',{headers:{'Cache-Control':'no-cache'}})).text()).includes('20261211-basic-integer-xyz-1')}catch{return false}},{timeout:120000}).toBe(true);
  const requested=new Set();page.on('request',r=>{if(/tile\.openstreetmap\.org\/19\//.test(r.url()))requested.add(r.url())});
  await page.goto(base+'/earth?lat=50.087&lng=14.421&z=14&v=1-33',{waitUntil:'domcontentloaded'});
  await expect.poll(()=>page.evaluate(()=>!!window.layer_countries_globe?._container),{timeout:45000}).toBe(true);
@@ -46,4 +46,28 @@ for(const narrow of [false,true])test('Earth globe street-level detail at z19 '+
  await info.attach('street-detail',{body:await page.screenshot(),contentType:'image/png'});
  await page.reload({waitUntil:'domcontentloaded'});
  await expect.poll(()=>page.evaluate(()=>{const g=window.layer_countries_globe;if(!g?._camera||!g._container)return 0;return Math.log2(2*Math.PI*g._container.clientHeight*Math.cos(g._rotX)/(2*Math.tan(g._camera.fov*Math.PI/360)*(g._camera.position.z-1)*256));}),{timeout:45000}).toBeCloseTo(19,1);
+});
+
+for(const narrow of [false,true])test('Basic Map exact integer zoom steps and reload '+(narrow?'mobile':'desktop'),async({page})=>{
+ test.setTimeout(180000);
+ await page.setViewportSize(narrow?{width:390,height:844}:{width:1440,height:900});
+ await expect.poll(async()=>{try{return (await (await page.request.get(base+'/earth',{headers:{'Cache-Control':'no-cache'}})).text()).includes('20261211-basic-integer-xyz-1')}catch{return false}},{timeout:120000}).toBe(true);
+ await page.goto(base+'/earth?lat=50.087&lng=14.421&z=1&v=1-33',{waitUntil:'domcontentloaded'});
+ await expect.poll(()=>page.evaluate(()=>!!window.layer_countries_globe?._container),{timeout:45000}).toBe(true);
+ const box=await page.locator('.rm-countries-globe-layer canvas').first().boundingBox();await page.mouse.move(box.x+box.width/2,box.y+box.height/2);
+ const snapshot=()=>page.evaluate(()=>{const g=window.layer_countries_globe;if(!g?._camera||!g._container)return null;return {z:Number(new URLSearchParams(location.search).get('z')),scale:Math.log2(2*Math.PI*g._container.clientHeight*Math.cos(g._rotX)/(2*Math.tan(g._camera.fov*Math.PI/360)*(g._camera.position.z-1)*256)),state:g._zoom}});
+ for(let z=2;z<=19;z++){
+   await page.mouse.wheel(0,-120);
+   await expect.poll(async()=>(await snapshot())?.z).toBe(z);
+   if(z>=5)await expect.poll(async()=>Math.abs((await snapshot())?.scale-z)).toBeLessThan(.02);
+ }
+ for(let z=18;z>=1;z--){
+   await page.mouse.wheel(0,120);
+   await expect.poll(async()=>(await snapshot())?.z).toBe(z);
+   if(z>=5)await expect.poll(async()=>Math.abs((await snapshot())?.scale-z)).toBeLessThan(.02);
+ }
+ await page.evaluate(()=>window.layer_countries_globe.setViewLatLng(50.087,14.421,12,true));
+ await expect.poll(async()=>Math.abs((await snapshot())?.scale-12)).toBeLessThan(.02);
+ const before=await snapshot();await page.reload({waitUntil:'domcontentloaded'});
+ await expect.poll(async()=>Math.abs((await snapshot())?.scale-before.scale),{timeout:45000}).toBeLessThan(.02);
 });
