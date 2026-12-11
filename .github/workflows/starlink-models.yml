@@ -94,6 +94,26 @@ jobs:
                   value = ['', family]
                   if key in other and other[key] != value: other[key] = None
                   elif key not in other: other[key] = value
+          def normalized(name):
+              return re.sub(r'[^a-z0-9]', '', name.lower())
+          def second_batch(name,bus,plname):
+              if bus == 'Cubesat 3U' and re.match(r'^Lemur[- ]',name,re.I):
+                  return [normalized(name),'lemur']
+              if bus == 'Rassvet-3' and re.fullmatch(r'Rassvet-3 No\. \d+',name,re.I):
+                  return [normalized(re.sub(r' No\.','',name,flags=re.I)),'rassvet']
+              if bus == 'Hawk2G' and re.fullmatch(r'Hawk \d+[A-Z]',name,re.I):
+                  return [normalized(name),'hawk']
+              if bus == 'Cubesat 16U' and re.fullmatch(r'Kineis-\d+[A-Z]',name,re.I):
+                  return [normalized(name),'kineis']
+              if bus in ('GalileoSat','Galileo') and re.fullmatch(r'GalileoSat-\d+',name,re.I):
+                  m = re.fullmatch(r'Galileo FOC FM(\d+)',plname,re.I)
+                  if m: return ['gsat02'+m.group(1).zfill(2),'galileo']
+              return None
+          for norad, entries in candidates.items():
+              confirmed = [second_batch(*e) for e in entries]
+              if confirmed and confirmed[0] and all(x == confirmed[0] for x in confirmed):
+                  value = confirmed[0]
+                  other[norad+':'+value[1]] = value
           other = {k:v for k,v in other.items() if v is not None}
           print('Other confirmed models:', collections.Counter(v[1] for v in other.values()))
           if len(other) < 1400: raise ValueError('Incomplete additional bus catalogue')
