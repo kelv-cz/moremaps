@@ -6,7 +6,7 @@
  var attribution='Precipitation radar: <a href="https://www.rainviewer.com/" target="_blank" rel="noopener">Weather data by RainViewer</a>';
  var zoom=3,tileSize=256,rainId='52',enabled=false,image=null,liveImage=null,texture=null,busy=false,lastLoad=0,status='Precipitation radar';
  var currentCredit=attribution,flatEntries=[],globeEntries=[],attributed=false,preloadPending=false,lastAttempt=0,lastFramePath='',paletteLut=null,colorLut=null;
- function onEarth(){return /^\/(earth|countries|eez|flags|coats)(\/|$)/.test(location.pathname)||location.pathname==='/';}
+ function onEarth(){var p=location.pathname.replace(/^\/cz(?=\/|$)/,'')||'/';return /^\/(earth|countries|eez|flags|coats)(\/|$)/.test(p)||p==='/';}
  function urlHasV(){try{return new URLSearchParams(location.search||'').has('v');}catch(_e){return false;}}
  function urlRainState(){try{var q=new URLSearchParams(location.search||''),ids=String(q.get('v')||'').split('-');if(q.has('v'))return ids.indexOf(rainId)!==-1;}catch(_e){}try{return localStorage.getItem('moremaps-precipitation-v1')==='1';}catch(_e){return false;}}
  function writeRainState(on){try{var q=new URLSearchParams(location.search||''),ids=String(q.get('v')||'').split('-').filter(function(id){return id&&id!==rainId;});if(on)ids.push(rainId);if(ids.length)q.set('v',ids.join('-'));else q.delete('v');var query=q.toString();history.replaceState(history.state,'',location.pathname+(query?'?'+query:'')+(location.hash||''));}catch(_e){}}
@@ -63,7 +63,7 @@
   var scene=window.layer_earth_2d,valid=active&&scene&&map.hasLayer(scene)&&scene._group&&window.THREE;
   flatEntries=flatEntries.filter(function(entry){if(!valid||entry.scene!==scene||entry.group!==scene._group){entry.group.remove(entry.mesh);entry.scene._dirty=true;entry.mesh.geometry.dispose();entry.mesh.material.dispose();return false;}return true;});
   if(!valid||!image)return;ensureTexture();var entry=flatEntries[0];
-  if(!entry){var mesh=new THREE.Mesh(new THREE.PlaneGeometry(720,360),makeFlatMaterial());mesh.rotation.x=-Math.PI/2;mesh.frustumCulled=false;mesh.renderOrder=65;mesh.raycast=function(){};scene._group.add(mesh);entry={scene:scene,group:scene._group,mesh:mesh};flatEntries.push(entry);}
+  if(!entry){var mesh=new THREE.Mesh(new THREE.PlaneGeometry(720,360),makeFlatMaterial());mesh.rotation.x=-Math.PI/2;mesh.frustumCulled=false;mesh.name='rm-weather-rain';mesh.renderOrder=65;mesh.raycast=function(){};scene._group.add(mesh);entry={scene:scene,group:scene._group,mesh:mesh};flatEntries.push(entry);}
   var ppu=scene._ppu?scene._ppu():1,span=(scene._container&&scene._container.clientWidth||1)/ppu,width=(Math.ceil(span/360)+2)*360;
   if(entry.mesh.geometry.parameters.width!==width){var old=entry.mesh.geometry;entry.mesh.geometry=new THREE.PlaneGeometry(width,360);old.dispose();}
   entry.mesh.position.x=scene._flatCenter.x;entry.mesh.material.uniforms.radarMap.value=texture;entry.mesh.material.uniforms.origin.value.x=scene._flatCenter.x;entry.mesh.visible=true;scene._dirty=true;
@@ -72,7 +72,7 @@
   var globes=active?activeGlobes():[];
   globeEntries=globeEntries.filter(function(entry){if(globes.indexOf(entry.globe)===-1||entry.group!==entry.globe._group){entry.group.remove(entry.mesh);entry.globe.__rmGlobeTilesDirty=true;entry.mesh.geometry.dispose();entry.mesh.material.dispose();return false;}return true;});
   if(!image||!window.THREE)return;ensureTexture();
-  globes.forEach(function(globe){if(globeEntries.some(function(e){return e.globe===globe;}))return;var mesh=new THREE.Mesh(new THREE.SphereGeometry(1.016,192,128),makeGlobeMaterial());mesh.renderOrder=9;mesh.raycast=function(){};globe._group.add(mesh);globe.__rmGlobeTilesDirty=true;globeEntries.push({globe:globe,group:globe._group,mesh:mesh});});
+  globes.forEach(function(globe){if(globeEntries.some(function(e){return e.globe===globe;}))return;var mesh=new THREE.Mesh(new THREE.SphereGeometry(1.016,192,128),makeGlobeMaterial());mesh.name='rm-weather-rain';mesh.renderOrder=9;mesh.raycast=function(){};globe._group.add(mesh);globe.__rmGlobeTilesDirty=true;globeEntries.push({globe:globe,group:globe._group,mesh:mesh});});
   globeEntries.forEach(function(entry){entry.mesh.material.uniforms.radarMap.value=texture;entry.mesh.visible=enabled&&active;});
  }
  function sync(){
@@ -87,6 +87,7 @@
   syncFlat(active&&!!image);syncGlobes(active&&!!image);
   if(active&&!image&&!busy&&Date.now()-lastAttempt>=60000)load();else preload();
  }
+ window.rmEarthRainStatus=function(){return {ready:!!image,loading:busy,status:status,rendered:flatEntries.some(e=>e.mesh.visible)||globeEntries.some(e=>e.mesh.visible)};};
  var syncFrame=0;
  function schedule(){if(document.hidden||syncFrame)return;syncFrame=requestAnimationFrame(function(){syncFrame=0;sync();});}
  map.on('baselayerchange layeradd layerremove rmroute',schedule);window.addEventListener('popstate',schedule);window.addEventListener('rm-earth-weather-time',schedule);window.addEventListener('resize',schedule);document.addEventListener('visibilitychange',schedule);
