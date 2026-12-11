@@ -453,6 +453,7 @@
   const climateClasses=[["Af","Tropical, rainforest",[0,0,255]],["Am","Tropical, monsoon",[0,120,255]],["Aw","Tropical, savannah",[70,170,250]],["BWh","Arid, desert, hot",[255,0,0]],["BWk","Arid, desert, cold",[255,150,150]],["BSh","Arid, steppe, hot",[245,165,0]],["BSk","Arid, steppe, cold",[255,220,100]],["Csa","Temperate, dry summer, hot summer",[255,255,0]],["Csb","Temperate, dry summer, warm summer",[200,200,0]],["Csc","Temperate, dry summer, cold summer",[150,150,0]],["Cwa","Temperate, dry winter, hot summer",[150,255,150]],["Cwb","Temperate, dry winter, warm summer",[100,200,100]],["Cwc","Temperate, dry winter, cold summer",[50,150,50]],["Cfa","Temperate, no dry season, hot summer",[200,255,80]],["Cfb","Temperate, no dry season, warm summer",[100,255,80]],["Cfc","Temperate, no dry season, cold summer",[50,200,0]],["Dsa","Cold, dry summer, hot summer",[255,0,255]],["Dsb","Cold, dry summer, warm summer",[200,0,200]],["Dsc","Cold, dry summer, cold summer",[150,50,150]],["Dsd","Cold, dry summer, very cold winter",[150,100,150]],["Dwa","Cold, dry winter, hot summer",[170,175,255]],["Dwb","Cold, dry winter, warm summer",[90,120,220]],["Dwc","Cold, dry winter, cold summer",[75,80,180]],["Dwd","Cold, dry winter, very cold winter",[50,0,135]],["Dfa","Cold, no dry season, hot summer",[0,255,255]],["Dfb","Cold, no dry season, warm summer",[55,200,255]],["Dfc","Cold, no dry season, cold summer",[0,125,125]],["Dfd","Cold, no dry season, very cold winter",[0,70,95]],["ET","Polar, tundra",[178,178,178]],["EF","Polar, frost",[102,102,102]]];
   let earthInfo=null,infoOpen=false,climateQuery=null,climateEnabled=false,soilEnabled=false,landEnabled=false,geologyEnabled=false,tempEnabled=false,terrainEnabled=false,nightEnabled=false,extraBase='';
   const infoCompact=window.matchMedia('(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px)');
+  infoOpen=!infoCompact.matches;
   function climateActive(){
     if(climateQuery!==location.search){climateQuery=location.search;const ids=(new URLSearchParams(climateQuery).get('v')||'').split('-');climateEnabled=ids.includes('49')&&!ids.includes('50');soilEnabled=ids.includes('48')&&!ids.includes('49')&&!ids.includes('50');landEnabled=ids.includes('50');geologyEnabled=ids.includes('46')&&!ids.some(id=>['47','48','49','50'].includes(id));tempEnabled=ids.includes('42')&&!ids.some(id=>['45','46','47','48','49','50'].includes(id));terrainEnabled=ids.includes('31')&&!ids.some(id=>['32','33','34','35','36','39','41','42','45','46','47','48','49','50'].includes(id));nightEnabled=ids.includes('34')&&!ids.some(id=>['32','33','39','41','42','45','46','47','48','49','50'].includes(id));const selected=['50','49','48','47','46','45','42','41','39','32','33','34','35','36','31'].find(id=>ids.includes(id));extraBase=({'39':'rail','32':'photo','33':'basic','35':'dark','36':'blank'})[selected]||'';}
     return climateEnabled;
@@ -625,21 +626,25 @@
       if(!['photo','rail'].includes(kind)&&data.credit){const a=document.createElement('a');a.className='rm-earth-climate-credit';a.textContent=data.credit[0];a.href=data.credit[1];a.target='_blank';a.rel='noopener';extra.appendChild(a);}
     }
     panel.append(legend,soil,land,geology,temp,terrain,night,extra,facts);
-    const minimizer=window.rmMakePanelMinimizable(panel,czech?'Legenda':'Legend');
+    const header=document.createElement('div'), label=document.createElement('span'), close=document.createElement('button');
+    header.className='rm-mini-panel-header';label.className='rm-mini-panel-title';label.textContent=czech?'Legenda':'Legend';
+    close.type='button';close.className='rm-menu-minimize rm-earth-legend-close';close.textContent='×';close.title=czech?'Skrýt legendu':'Hide legend';close.setAttribute('aria-label',close.title);
+    header.append(label,close);panel.prepend(header);panel.classList.add('rm-mini-panel');
     const button=document.createElement('button');button.type='button';button.className='rm-earth-map-info-toggle';button.title=czech?'Legenda a rozměry Země':'Map legend and Earth dimensions';button.setAttribute('aria-label',button.title);button.setAttribute('aria-controls',panel.id);button.setAttribute('aria-expanded','false');
     button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="4" height="4" rx=".7" fill="#418bc2"/><rect x="3" y="10" width="4" height="4" rx=".7" fill="#df9e42"/><rect x="3" y="16" width="4" height="4" rx=".7" fill="#6ba66a"/><path d="M11 6h10M11 12h10M11 18h10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" fill="none"/></svg>';
-    function show(open){infoOpen=infoCompact.matches&&!!open;panel.hidden=infoCompact.matches&&!infoOpen;button.hidden=!infoCompact.matches;button.setAttribute('aria-expanded',String(!panel.hidden));button.classList.toggle('is-active',infoOpen);}
-    button.addEventListener('click',e=>{e.stopPropagation();show(!infoOpen);});
+    function show(open){infoOpen=!!open;panel.hidden=!infoOpen;button.hidden=infoOpen;button.setAttribute('aria-expanded',String(infoOpen));button.classList.toggle('is-active',infoOpen);}
+    button.addEventListener('click',e=>{e.stopPropagation();show(true);close.focus({preventScroll:true});});
+    close.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();show(false);button.focus({preventScroll:true});});
     wrapper.addEventListener('keydown',e=>{if(e.key==='Escape'&&infoOpen){e.stopPropagation();show(false);button.focus();}});
     ['pointerdown','pointerup','mousedown','mouseup','touchstart','touchend','dblclick','wheel','click'].forEach(type=>wrapper.addEventListener(type,e=>e.stopPropagation(),{passive:true}));
     wrapper.append(panel,button);root.appendChild(wrapper);show(infoOpen);
-    return {wrapper,panel,legend,soil,land,geology,temp,terrain,night,extra,updateExtra,facts,show,minimizer};
+    return {wrapper,panel,legend,soil,land,geology,temp,terrain,night,extra,updateExtra,facts,show,setTitle(value){if(label.textContent!==value)label.textContent=value;}};
   }
-  infoCompact.addEventListener('change',()=>{infoOpen=false;earthInfo?.show(false);});
+  infoCompact.addEventListener('change',()=>{infoOpen=!infoCompact.matches;earthInfo?.show(infoOpen);});
   document.addEventListener('pointerdown',event=>{if(infoCompact.matches&&infoOpen&&earthInfo&&!earthInfo.wrapper.contains(event.target))earthInfo.show(false);},true);
   function syncEarthInfo(kind,on){
     const climate=kind==='earth'&&climateActive(),soil=kind==='earth'&&soilActive(),land=kind==='earth'&&landActive(),geology=kind==='earth'&&geologyActive(),temp=kind==='earth'&&tempActive(),terrain=kind==='earth'&&terrainActive(),night=kind==='earth'&&nightActive(),extra=kind==='earth'?extraActive():'',dimensions=kind==='earth'&&on&&!!currentGlobe(),wanted=climate||soil||land||geology||temp||terrain||night||extra||dimensions,root=window.map?.getContainer?.();
-    if(!wanted||!root){if(earthInfo){earthInfo.wrapper.remove();earthInfo=null;}infoOpen=false;return;}
+    if(!wanted||!root){if(earthInfo){earthInfo.wrapper.remove();earthInfo=null;}infoOpen=!infoCompact.matches;return;}
     if(!earthInfo||earthInfo.wrapper.parentNode!==root){earthInfo?.wrapper.remove();earthInfo=makeEarthInfo(root);}
     if(earthInfo.legend.hidden===climate)earthInfo.legend.hidden=!climate;
     if(earthInfo.soil.hidden===soil)earthInfo.soil.hidden=!soil;
@@ -655,7 +660,7 @@
 
     if(earthInfo.facts.hidden===dimensions)earthInfo.facts.hidden=!dimensions;
     const section=[earthInfo.legend,earthInfo.soil,earthInfo.land,earthInfo.geology,earthInfo.temp,earthInfo.terrain,earthInfo.night,earthInfo.extra,earthInfo.facts].find(el=>!el.hidden);
-    const heading=section?.querySelector('h3');if(heading){earthInfo.minimizer.setTitle(heading.textContent);for(const el of earthInfo.panel.querySelectorAll('section>h3'))el.classList.toggle('rm-mini-panel-replaced-title',el===heading);}
+    const heading=section?.querySelector('h3');if(heading){earthInfo.setTitle(heading.textContent);for(const el of earthInfo.panel.querySelectorAll('section>h3'))el.classList.toggle('rm-mini-panel-replaced-title',el===heading);}
   }
 
   function syncEarthFacts(layer) {
