@@ -204,12 +204,12 @@
    p=stepFlow(p,age*.5);
    p=stepFlow(p,age*.5);
    float speed=length(flow(p));
-   // 13–23 CSS pixels of gently curved trail, not proportional to wind speed.
-   float trailPixels=(10.+6.*smoothstep(.2,18.,speed)+2.*seed.z)*trailScale;
+   // White tapered streaks: longer in stronger wind, bounded in screen pixels.
+   float trailPixels=(10.+18.*smoothstep(.2,18.,speed)+4.*seed.z)*trailScale;
    float back=-(1.-seed.w)*trailPixels*.5;
    p=trailStep(p,back);
    p=trailStep(p,back);
-   alpha=smoothstep(.01,.12,phase)*(1.-smoothstep(.80,1.,phase))*smoothstep(.08,.55,speed)*(.06+.50*sin(1.57079632679*seed.w));
+   alpha=smoothstep(.01,.12,phase)*(1.-smoothstep(.80,1.,phase))*smoothstep(.08,.55,speed)*(.035+.78*pow(seed.w,.85));
    if(globe>.5){
      float a=p.x*R,b=p.y*R,c=cos(b);
      vec3 q=vec3(cos(a)*c,sin(b),-sin(a)*c);
@@ -292,9 +292,9 @@
    gl.uniform2f(loc.center,c.x,c.z);gl.uniformMatrix4fv(loc.mvp,false,identity);gl.uniform3f(loc.cam,0,0,0);
   }
   gl.uniform4fv(loc.bounds,rect);gl.uniform1f(loc.globe,globe?1:0);gl.uniform1f(loc.ppu,p);
-  gl.uniform1f(loc.scale,1/Math.max(.05,p));gl.uniform1f(loc.trailScale,.42+.78*detail);
-  var base=g._earthBase||g._baseKey||'',dark=!!window.rmEarthGlobeOptions?.get(40)||['night','dark','blank','photo','rail','satellite'].includes(base);
-  gl.uniform3f(loc.ink,dark?.96:.74,dark?.98:.83,dark?1:.88);
+  gl.uniform1f(loc.scale,1/Math.max(.05,p));gl.uniform1f(loc.trailScale,.85+.30*detail);
+  // Keep wind pure white on every background, including temperature shading.
+  gl.uniform3f(loc.ink,1,1,1);
   gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.enableVertexAttribArray(loc.seed);gl.vertexAttribPointer(loc.seed,4,gl.FLOAT,false,0,0);
   // Dynamic density: protect the host map's frame rate, recover slowly.
   if(lastFrame){var dt=now-lastFrame;if(dt<200)frameAvg=frameAvg*.94+dt*.06;}
