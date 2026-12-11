@@ -631,7 +631,7 @@
     close.type='button';close.className='rm-menu-minimize rm-earth-legend-close';close.textContent='×';close.title=czech?'Skrýt legendu':'Hide legend';close.setAttribute('aria-label',close.title);
     header.append(label,close);panel.prepend(header);panel.classList.add('rm-mini-panel');
     const button=document.createElement('button');button.type='button';button.className='rm-earth-map-info-toggle';button.title=czech?'Legenda a rozměry Země':'Map legend and Earth dimensions';button.setAttribute('aria-label',button.title);button.setAttribute('aria-controls',panel.id);button.setAttribute('aria-expanded','false');
-    button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="4" height="4" rx=".7" fill="#418bc2"/><rect x="3" y="10" width="4" height="4" rx=".7" fill="#df9e42"/><rect x="3" y="16" width="4" height="4" rx=".7" fill="#6ba66a"/><path d="M11 6h10M11 12h10M11 18h10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" fill="none"/></svg>';
+    button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="4" height="4" rx=".5"/><rect x="3" y="10" width="4" height="4" rx=".5"/><rect x="3" y="16" width="4" height="4" rx=".5"/><path d="M11 6h10M11 12h10M11 18h10"/></svg>';
     function show(open){infoOpen=!!open;panel.hidden=!infoOpen;button.hidden=infoOpen;button.setAttribute('aria-expanded',String(infoOpen));button.classList.toggle('is-active',infoOpen);}
     button.addEventListener('click',e=>{e.stopPropagation();show(true);close.focus({preventScroll:true});});
     close.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();show(false);button.focus({preventScroll:true});});
@@ -805,9 +805,11 @@
   }
   const infoStyle=document.createElement('style');infoStyle.textContent=`
 #map>.rm-earth-map-info{position:absolute;right:12px;bottom:68px;z-index:850;display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none;font:12px/1.35 Arial,sans-serif;color:#24322d}
-#map>.rm-earth-map-info .rm-earth-map-info-toggle{pointer-events:auto;display:grid;place-items:center;width:36px;height:36px;padding:0;border:1px solid #0004;border-radius:6px;background:#f4f1e8;color:#374139;box-shadow:0 1px 5px #0005;cursor:pointer;touch-action:manipulation}
+#map>.rm-earth-map-info .rm-earth-map-info-toggle{pointer-events:auto;display:grid;place-items:center;box-sizing:border-box;width:36px;height:36px;min-width:36px;min-height:36px;padding:0;margin:0;border:1px solid rgba(0,0,0,.3);border-radius:6px;background:#f4f1e8;color:#111;box-shadow:0 1px 5px rgba(0,0,0,.4);cursor:pointer;touch-action:manipulation}
 #map>.rm-earth-map-info .rm-earth-map-info-toggle.is-active{background:#a8e69a;color:#17612a}
-#map>.rm-earth-map-info .rm-earth-map-info-toggle svg{width:24px;height:24px;display:block}
+#map>.rm-earth-map-info .rm-earth-map-info-toggle svg{width:18px;height:18px;display:block;fill:none;stroke:currentColor}
+#map>.rm-earth-map-info .rm-earth-map-info-toggle:hover{background:#e8e2d4}
+@media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){#map>.rm-earth-map-info .rm-earth-map-info-toggle{width:34px;height:34px;min-width:34px;min-height:34px}}
 #map>.rm-earth-map-info .rm-earth-map-info-panel{pointer-events:auto;box-sizing:border-box;width:min(290px,calc(100vw - 24px));max-height:calc(100dvh - 180px);overflow:auto;overscroll-behavior:contain;background:#f8f6f0;border:1px solid #0004;border-radius:7px;box-shadow:0 3px 14px #0004;padding:12px}
 #map>.rm-earth-map-info .rm-earth-map-info-panel:is([data-compact-legend='terrain'],[data-compact-legend='rail'],[data-compact-legend='temp'],[data-compact-legend='geology'],[data-compact-legend='soil'],[data-compact-legend='land'],[data-compact-legend='climate']){width:max-content;max-width:calc(100vw - 24px);padding:10px}
 #map>.rm-earth-map-info .rm-earth-map-info-panel[data-compact-legend='night']{width:min(180px,calc(100vw - 24px));padding:10px}
