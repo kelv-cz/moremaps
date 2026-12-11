@@ -24,6 +24,7 @@
   group.setAttribute('aria-label', 'Lighting and rotation');
   group.style.visibility = 'hidden';
   var rotationOptionsOpen=false;
+  var weatherKeys=['clouds','precipitation','wind','temperature'];
   var chevron='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg>';
   Object.keys(labels).forEach(function (key) {
     var item = document.createElement('div');
@@ -47,7 +48,7 @@
       sync();
     });
     item.appendChild(button);
-    if(['rotation','satellite','clouds','precipitation','wind','temperature'].includes(key)){
+    if(['rotation','satellite'].includes(key)){
       var options=document.createElement('button');options.type='button';options.className='rm-lighting-options-arrow';options.hidden=true;options.innerHTML=chevron;
       options.title=labels[key]+' settings';options.setAttribute('aria-label',options.title);options.setAttribute('aria-expanded','false');
       options.addEventListener('click',function(event){event.preventDefault();event.stopPropagation();if(key==='rotation')rotationOptionsOpen=!rotationOptionsOpen;else if(key==='satellite')window.rmEarthSatellites?.setFiltersOpen(!window.rmEarthSatellites?.filtersOpen());else window.rmEarthWeather?.toggle(key);sync();});
@@ -55,6 +56,19 @@
     }
     group.appendChild(item);
   });
+  // A single weather-settings control shared by all four independent layers.
+  var weatherBlock=document.createElement('div');
+  weatherBlock.className='rm-lighting-weather-block';
+  group.insertBefore(weatherBlock,group.querySelector('.rm-lighting-icon-clouds').parentNode);
+  weatherKeys.forEach(function(key){weatherBlock.appendChild(group.querySelector('.rm-lighting-icon-'+key).parentNode);});
+  var weatherArrow=document.createElement('button');
+  weatherArrow.type='button';weatherArrow.className='rm-lighting-weather-arrow rm-lighting-options-arrow';
+  weatherArrow.hidden=true;weatherArrow.innerHTML=chevron;
+  weatherArrow.title=document.documentElement.lang==='cs'?'Nastavení počasí':'Weather settings';
+  weatherArrow.setAttribute('aria-label',weatherArrow.title);
+  weatherArrow.setAttribute('aria-expanded','false');
+  weatherArrow.addEventListener('click',function(event){event.preventDefault();event.stopPropagation();window.rmEarthWeather?.toggle();sync();});
+  weatherBlock.appendChild(weatherArrow);
   var dayButton = document.createElement('button');
   dayButton.type = 'button';
   dayButton.className = 'rm-lighting-icon-button rm-lighting-icon-day rm-lighting-options-arrow';
@@ -363,9 +377,10 @@
   // icon coordinates or separate SVG silhouette that can drift from the icons.
   var desktopRows=[];
   function layoutDesktopIcons(compact) {
-    var items=Array.from(group.querySelectorAll('.rm-lighting-icon-item'));
+    var items=Array.from(group.querySelectorAll('.rm-lighting-icon-item')).filter(function(item){return !weatherBlock.contains(item);});
     if(compact){
-      if(desktopRows.length){items.forEach(function(item){group.insertBefore(item,mobileToggle);});desktopRows.forEach(function(row){row.remove();});desktopRows=[];}
+      if(desktopRows.length){items.forEach(function(item){group.insertBefore(item,mobileToggle);});group.insertBefore(weatherBlock,group.querySelector('.rm-lighting-icon-graticule').parentNode);desktopRows.forEach(function(row){if(row!==weatherBlock)row.remove();});desktopRows=[];}
+      weatherBlock.classList.remove('rm-lighting-real-row');
       group.classList.remove('rm-lighting-tetris','rm-lighting-real-rows');
       group.style.removeProperty('height');
       return;
@@ -374,14 +389,15 @@
     group.classList.add('rm-lighting-real-rows');
     group.style.removeProperty('height');
     if(!desktopRows.length){
-      [['night'],['clouds'],['precipitation'],['wind'],['temperature'],['graticule'],['rotation'],['satellite']].forEach(function(keys){
+      [['night'],['weather'],['graticule'],['rotation'],['satellite']].forEach(function(keys){
+        if(keys[0]==='weather'){weatherBlock.classList.add('rm-lighting-real-row');group.insertBefore(weatherBlock,mobileToggle);desktopRows.push(weatherBlock);return;}
         var row=document.createElement('div');row.className='rm-lighting-real-row'+(keys[0]==='night'?' rm-lighting-night-row':'');group.insertBefore(row,mobileToggle);
         keys.forEach(function(key){var item=group.querySelector('.rm-lighting-icon-'+key).parentNode;row.appendChild(item);});
         desktopRows.push(row);
       });
     }
     var visibleRows=desktopRows.filter(function(row){
-      var count=Array.from(row.children).filter(function(item){return !item.hidden;}).length;
+      var count=row===weatherBlock?(weatherKeys.some(function(key){return !group.querySelector('.rm-lighting-icon-'+key).parentNode.hidden;})?2:0):Array.from(row.children).filter(function(item){return !item.hidden;}).length;
       row.hidden=!count;
       row.dataset.cells=String(count);
       return count>0;
@@ -400,12 +416,13 @@
     if (group.parentNode !== root) root.appendChild(group);
     group.classList.remove('rm-lighting-icon-menu-row');
     var compact = compactMedia.matches;
-    var mobileStyles = {display:'flex', 'flex-direction':'column', 'flex-wrap':'nowrap', 'align-items':'center', width:'30px', 'min-width':'0', 'max-width':'none', gap:'0', padding:'1px', top:'auto', bottom:'57px', left:'5px', right:'auto', 'z-index':'1000'};
+    var mobileStyles = {display:'flex', 'flex-direction':'column', 'flex-wrap':'nowrap', 'align-items':mobileExpanded?'flex-start':'center', width:mobileExpanded&&kind==='earth'&&!weatherBlock.hidden?'56px':'30px', 'min-width':'0', 'max-width':'none', gap:'0', padding:'1px', top:'auto', bottom:'57px', left:'5px', right:'auto', 'z-index':'1000'};
     Object.keys(mobileStyles).forEach(function (key) {
       if (compact) group.style.setProperty(key, mobileStyles[key], 'important');
       else group.style.removeProperty(key);
     });
     layoutDesktopIcons(compact);
+    weatherBlock.classList.toggle('rm-lighting-weather-collapsed',compact&&!mobileExpanded);
     Array.prototype.forEach.call(group.querySelectorAll('.rm-lighting-icon-item'), function (item) {
       if (compact && !mobileExpanded) item.style.setProperty('display', 'none', 'important');
       else item.style.removeProperty('display');
@@ -513,16 +530,15 @@
         arrow.hidden=!hasOptions;arrow.setAttribute('aria-expanded',String(hasOptions&&rotationOptionsOpen));
         syncRotationProxy(button,input,hasOptions&&rotationOptionsOpen);
       }
-      if(['clouds','precipitation','wind','temperature'].includes(key)){
-        var weatherArrow=button.parentNode.querySelector('.rm-lighting-options-arrow');
-        var weatherAvailable=!!(available&&active&&window.rmEarthWeather?.available());
-        weatherArrow.hidden=!weatherAvailable;weatherArrow.setAttribute('aria-expanded',String(weatherAvailable&&window.rmEarthWeather?.isOpen()));
-      }
       if(key==='satellite'){
         var arrow=button.parentNode.querySelector('.rm-lighting-options-arrow');
         arrow.hidden=!(available&&active);arrow.setAttribute('aria-expanded',String(!!(available&&active&&window.rmEarthSatellites?.filtersOpen())));
       }
     });
+    weatherBlock.hidden=!weatherKeys.some(function(key){return !group.querySelector('.rm-lighting-icon-'+key).parentNode.hidden;});
+    var weatherAvailable=!!window.rmEarthWeather?.available()&&weatherKeys.some(function(key){var b=group.querySelector('.rm-lighting-icon-'+key);return !b.hidden&&b.classList.contains('is-active');});
+    weatherArrow.hidden=!weatherAvailable;
+    weatherArrow.setAttribute('aria-expanded',String(weatherAvailable&&!!window.rmEarthWeather?.isOpen()));
     if (positionGroup()) group.style.visibility = '';
     window.rmEarthSatellites?.updateFilters();
   }
