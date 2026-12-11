@@ -510,7 +510,6 @@
       const swatch=document.createElement('span');swatch.className='rm-earth-climate-swatch';swatch.style.backgroundColor=color;
       const label=document.createElement('span');label.textContent=czech?cs:en;row.append(swatch,label);land.appendChild(row);
     });
-    const landCredit=document.createElement('a');landCredit.href='https://esa-worldcover.org/en/data-access';landCredit.target='_blank';landCredit.rel='noopener';landCredit.textContent='ESA WorldCover 2021 · CC BY 4.0';landCredit.className='rm-earth-climate-credit';land.appendChild(landCredit);
     // Macrostrat API: international periods and Archean eon, CC BY 4.0.
     // Carto uses best containing intervals, including finer subdivisions.
     const geology=document.createElement('section');geology.className='rm-earth-geology-legend';geology.hidden=true;
@@ -651,7 +650,7 @@
     if(earthInfo.night.hidden===night)earthInfo.night.hidden=!night;
     if(earthInfo.extra.hidden===!!extra)earthInfo.extra.hidden=!extra;
     earthInfo.updateExtra(extra);
-    const compactLegend=terrain?'terrain':night?'night':temp?'temp':geology?'geology':soil?'soil':climate?'climate':extra==='rail'?'rail':'';
+    const compactLegend=terrain?'terrain':night?'night':temp?'temp':geology?'geology':soil?'soil':land?'land':climate?'climate':extra==='rail'?'rail':'';
     if(earthInfo.panel.dataset.compactLegend!==compactLegend)earthInfo.panel.dataset.compactLegend=compactLegend;
 
     if(earthInfo.facts.hidden===dimensions)earthInfo.facts.hidden=!dimensions;
@@ -805,12 +804,12 @@
 #map>.rm-earth-map-info .rm-earth-map-info-toggle.is-active{background:#a8e69a;color:#17612a}
 #map>.rm-earth-map-info .rm-earth-map-info-toggle svg{width:24px;height:24px;display:block}
 #map>.rm-earth-map-info .rm-earth-map-info-panel{pointer-events:auto;box-sizing:border-box;width:min(290px,calc(100vw - 24px));max-height:calc(100dvh - 180px);overflow:auto;overscroll-behavior:contain;background:#f8f6f0;border:1px solid #0004;border-radius:7px;box-shadow:0 3px 14px #0004;padding:12px}
-#map>.rm-earth-map-info .rm-earth-map-info-panel:is([data-compact-legend='terrain'],[data-compact-legend='rail'],[data-compact-legend='temp'],[data-compact-legend='geology'],[data-compact-legend='soil'],[data-compact-legend='climate']){width:max-content;max-width:calc(100vw - 24px);padding:10px}
+#map>.rm-earth-map-info .rm-earth-map-info-panel:is([data-compact-legend='terrain'],[data-compact-legend='rail'],[data-compact-legend='temp'],[data-compact-legend='geology'],[data-compact-legend='soil'],[data-compact-legend='land'],[data-compact-legend='climate']){width:max-content;max-width:calc(100vw - 24px);padding:10px}
 #map>.rm-earth-map-info .rm-earth-map-info-panel[data-compact-legend='night']{width:min(180px,calc(100vw - 24px));padding:10px}
 #map>.rm-earth-map-info .rm-earth-map-info-panel[data-compact-legend='rail'] .rm-earth-extra-row{grid-template-columns:26px max-content;gap:6px;margin:4px 0}
 #map>.rm-earth-map-info .rm-earth-map-info-panel[data-compact-legend='terrain'] h3{white-space:nowrap}
 #map>.rm-earth-map-info .rm-earth-geology-age{text-align:right}
-#map>.rm-earth-map-info .rm-earth-soil-legend .rm-earth-land-row{grid-template-columns:12px max-content;gap:5px}
+#map>.rm-earth-map-info :is(.rm-earth-soil-legend,.rm-earth-land-legend) .rm-earth-land-row{grid-template-columns:12px max-content;gap:5px}
 #map>.rm-earth-map-info .rm-earth-climate-group .rm-earth-climate-row{grid-template-columns:12px 26px max-content;gap:4px}
 #map>.rm-earth-map-info .rm-earth-relief-ticks.rm-earth-terrain-ticks{height:220px}
 #map>.rm-earth-map-info .rm-earth-temp-layout{padding:9px 0}
