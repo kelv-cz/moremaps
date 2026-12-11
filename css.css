@@ -4249,12 +4249,12 @@ body.rm-ui-right #map .rm-lighting-icon-group .rm-lighting-icon-item .rm-lightin
 & .rm-tools-panel>.rm-search-control::after{content:none!important;display:none!important;}
 }
 
-/* Desktop detail cards start below the top toolbar: 10px + 36px + 20px. */
+/* Desktop detail cards own the full right edge, including the 66px white close header. */
 @media(min-width:791px) and (min-height:521px), (min-width:1101px){
   #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map {
  &>.rm-popup-docked{
-    top:66px!important;right:0!important;bottom:0!important;left:auto!important;width:var(--rm-docked-detail-width,400px)!important;max-width:var(--rm-docked-detail-width,400px)!important;
-    height:auto!important;min-height:0!important;max-height:calc(100% - 66px)!important;margin:0!important;transform:none!important;
+    top:0!important;right:0!important;bottom:0!important;left:auto!important;width:var(--rm-docked-detail-width,400px)!important;max-width:var(--rm-docked-detail-width,400px)!important;
+    height:auto!important;min-height:0!important;max-height:100%!important;margin:0!important;transform:none!important;padding:66px 0 0!important;background:#fff!important;z-index:8500!important;
     overflow:hidden!important;border-radius:0!important;box-sizing:border-box!important;
   }
   &>.rm-popup-docked .mm-popup-content-wrapper,&>.rm-popup-docked .mm-popup-content{
@@ -4267,7 +4267,7 @@ body.rm-ui-right #map .rm-lighting-icon-group .rm-lighting-icon-item .rm-lightin
     height:100%!important;min-height:0!important;max-height:100%!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;
     box-sizing:border-box!important;border-radius:0!important;
   }
-  &>.rm-popup-docked.rm-popup-panel-scrolled>.mm-popup-close-button,&>.rm-popup-docked.rm-popup-panel-scrolled>.rm-countries-globe-popup-close{right:8px!important;}
+
 }
 }
 
@@ -5114,11 +5114,10 @@ body:is(.earth,.countries,.eez,.flags,.coats) #map#map#map#map#map#map#map#map :
  & > .rm-popup-docked .pop-wrap .rm-pop>.rm-pop-arrows>.rm-pop-prev::after{content:"Previous";}
  & > .rm-popup-docked .pop-wrap .rm-pop>.rm-pop-arrows>.rm-pop-next::after{content:"Next";}
  & > .rm-popup-docked .pop-wrap .rm-pop>.rm-pop-arrows>.rm-pop-share::after{content:"Share";}
- & > .rm-popup-docked:has(:is(.rm-pop-unified,.rm-country-flow)>.rm-pop-col-media img:not(.rm-pop-flag):not(.rm-pop-coat))>:is(.mm-popup-close-button,.rm-countries-globe-popup-close,.rm-moon-globe-popup-close,.rm-mars-globe-popup-close){position:absolute!important;top:10px!important;left:10px!important;right:auto!important;transform:none!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:0!important;width:24px!important;min-width:24px!important;max-width:24px!important;height:24px!important;min-height:24px!important;max-height:24px!important;padding:0!important;line-height:1!important;font-size:0!important;color:#fff!important;background:rgba(20,25,24,.42)!important;border:0!important;border-radius:4px!important;box-shadow:none!important;z-index:150!important;text-decoration:none!important;box-sizing:border-box!important;cursor:pointer!important;pointer-events:auto!important;touch-action:manipulation!important;white-space:nowrap!important;}
- & > .rm-popup-docked:has(:is(.rm-pop-unified,.rm-country-flow)>.rm-pop-col-media img:not(.rm-pop-flag):not(.rm-pop-coat))>:is(.mm-popup-close-button,.rm-countries-globe-popup-close,.rm-moon-globe-popup-close,.rm-mars-globe-popup-close)::before{content:""!important;display:block!important;width:14px!important;height:14px!important;flex:0 0 14px!important;background:center/14px 14px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E");pointer-events:none;}
- & > .rm-popup-docked:has(:is(.rm-pop-unified,.rm-country-flow)>.rm-pop-col-media img:not(.rm-pop-flag):not(.rm-pop-coat))>:is(.mm-popup-close-button,.rm-countries-globe-popup-close,.rm-moon-globe-popup-close,.rm-mars-globe-popup-close)::after{content:none!important;display:none!important;}
- & > .rm-popup-docked:has(:is(.rm-pop-unified,.rm-country-flow)>.rm-pop-col-media img:not(.rm-pop-flag):not(.rm-pop-coat))>:is(.mm-popup-close-button,.rm-countries-globe-popup-close,.rm-moon-globe-popup-close,.rm-mars-globe-popup-close):hover, & > .rm-popup-docked:has(:is(.rm-pop-unified,.rm-country-flow)>.rm-pop-col-media img:not(.rm-pop-flag):not(.rm-pop-coat))>:is(.mm-popup-close-button,.rm-countries-globe-popup-close,.rm-moon-globe-popup-close,.rm-mars-globe-popup-close):focus-visible{background:rgba(20,25,24,.70)!important;}
- & > .rm-popup-docked:has(:is(.rm-pop-unified,.rm-country-flow)>.rm-pop-col-media img:not(.rm-pop-flag):not(.rm-pop-coat))>:is(.mm-popup-close-button,.rm-countries-globe-popup-close,.rm-moon-globe-popup-close,.rm-mars-globe-popup-close):active{background:rgba(20,25,24,.80)!important;}
+ & > .rm-popup-docked>:is(.mm-popup-close-button,.rm-countries-globe-popup-close,.rm-moon-globe-popup-close,.rm-mars-globe-popup-close){position:absolute!important;top:15px!important;right:10px!important;left:auto!important;transform:none!important;display:flex!important;align-items:center!important;justify-content:center!important;width:36px!important;min-width:36px!important;max-width:36px!important;height:36px!important;min-height:36px!important;max-height:36px!important;padding:0!important;line-height:1!important;font-size:0!important;color:#37433d!important;background:#fff!important;border:0!important;border-radius:4px!important;box-shadow:none!important;z-index:150!important;text-decoration:none!important;box-sizing:border-box!important;cursor:pointer!important;pointer-events:auto!important;touch-action:manipulation!important;white-space:nowrap!important;}
+ & > .rm-popup-docked>:is(.mm-popup-close-button,.rm-countries-globe-popup-close,.rm-moon-globe-popup-close,.rm-mars-globe-popup-close)::before{content:""!important;display:block!important;width:20px!important;height:20px!important;flex:0 0 20px!important;background:center/20px 20px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2337433d' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E");pointer-events:none;}
+ & > .rm-popup-docked>:is(.mm-popup-close-button,.rm-countries-globe-popup-close,.rm-moon-globe-popup-close,.rm-mars-globe-popup-close)::after{content:none!important;display:none!important;}
+ & > .rm-popup-docked>:is(.mm-popup-close-button,.rm-countries-globe-popup-close,.rm-moon-globe-popup-close,.rm-mars-globe-popup-close):is(:hover,:focus-visible,:active){background:#f1f3f1!important;}
 }
 }
 
@@ -5126,10 +5125,10 @@ body:is(.earth,.countries,.eez,.flags,.coats) #map#map#map#map#map#map#map#map :
  #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map > .rm-popup-docked .pop-wrap .rm-pop>.rm-pop-arrows>.rm-pop-arrow:active,#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map > .rm-popup-docked .pop-wrap .rm-pop>.rm-pop-arrows>.rm-pop-arrow.is-active{background:transparent!important;color:#102f1d!important;box-shadow:none!important;border:0!important;}
 }
 
-/* Full-bleed desktop photo starts at the very top of the panel. */
+/* Full-bleed desktop photo starts directly beneath the fixed close header. */
 @media(min-width:791px) and (min-height:521px), (min-width:1101px){
  #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map {
- & > .rm-popup-docked:has(:is(.rm-pop-unified,.rm-country-flow)>.rm-pop-col-media img:not(.rm-pop-flag):not(.rm-pop-coat)){border-top:0!important;padding-top:0!important;}
+ & > .rm-popup-docked:has(:is(.rm-pop-unified,.rm-country-flow)>.rm-pop-col-media img:not(.rm-pop-flag):not(.rm-pop-coat)){border-top:0!important;}
  & > .rm-popup-docked:has(:is(.rm-pop-unified,.rm-country-flow)>.rm-pop-col-media img:not(.rm-pop-flag):not(.rm-pop-coat)) :is(.mm-popup-content-wrapper,.mm-popup-content,.mm-popup-scrolled,.pop-wrap){border-top:0!important;padding-top:0!important;margin-top:0!important;}
  & > .rm-popup-docked:has(:is(.rm-pop-unified,.rm-country-flow)>.rm-pop-col-media img:not(.rm-pop-flag):not(.rm-pop-coat)).rm-countries-globe-popup>div:not(.rm-countries-globe-popup-close){border-top:0!important;padding-top:0!important;margin-top:0!important;}
  & > .rm-popup-docked:has(:is(.rm-pop-unified,.rm-country-flow)>.rm-pop-col-media img:not(.rm-pop-flag):not(.rm-pop-coat)) .rm-pop-unified>.rm-pop-col-media{border-top:0!important;padding-top:0!important;margin-top:0!important;}
@@ -5218,4 +5217,10 @@ body.earth #map.rm-flag-fill-active .rm-countries-globe-flag,body.earth #map.rm-
  #map#map#map .rm-country-flow>.rm-pop-description-block{border-top:1px solid #e9ece9;padding-top:12px;font-size:13.5px;line-height:1.7}
  #map#map#map .rm-country-facts-flow>.rm-pop-ident img{height:48px!important;max-height:48px!important;max-width:45%!important;width:auto!important}
  #map#map#map .rm-country-flow>.rm-pop-head{padding-right:0!important}
+}
+
+/* Hide the right toolbar as a group for the lifetime of the actual docked popup.
+   More Maps and lightbox state cannot override this condition. */
+@media(min-width:1200px){
+ #map:has(>.rm-popup-docked:not([hidden]):not([style*="display: none"]):not([style*="display:none"])) :is(.rm-tools-quickbar,.rm-tools-control){visibility:hidden!important;opacity:0!important;pointer-events:none!important;}
 }
