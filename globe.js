@@ -202,9 +202,9 @@
     var profile = window.rmEarthGlobeHasDetailedTiles(base) ? globeTileSources[base] : null;
     updateGlobeBasemapAttribution(layer, layer._container ? base : false);
     var camera = layer._camera;
-    // OSM Basic Map gains regional detail from URL zoom 5 (distance 3.625).
+    // Basic Map uses real global OSM imagery at z2–3, then visible XYZ tiles from z4.
     // Other basemaps retain their established detail thresholds.
-    if (!camera || !layer._group || !profile || layer._zoom > (base === "osm" ? 3.625 : base === "rail" ? 2.225 : 1.875)) {
+    if (!camera || !layer._group || !profile || (base==="osm"?rmEarthGlobeStateToZoom(layer._zoom)<4:layer._zoom > (base === "rail" ? 2.225 : 1.875))) {
       if (detailedTiles.layer === layer) disposeDetailedTiles(layer);
       return;
     }
