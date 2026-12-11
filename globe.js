@@ -223,7 +223,7 @@
     var useLocalTiles = base==="osm"?basicZoom<=5:layer._zoom > 1.475;
     var maxTileZoom = useLocalTiles ? Math.min(5, profile.max) : profile.max;
     var zoom = base==="osm"?Math.max(5,Math.min(profile.max,basicZoom)):Math.max(4, Math.min(maxTileZoom, Math.round(Math.log2(2 * Math.PI * focal * cosLat / (256 * distance)))));
-    var tileViewKey=[base,zoom,layer._rotX,layer._rotY,camera.position.z,camera.fov,camera.aspect,layer._container.clientWidth,layer._container.clientHeight,base==="weather"?rmWeatherMapTime():""].join("|");
+    var tileViewKey=[base,zoom,basicZoom,layer._rotX,layer._rotY,camera.position.z,camera.fov,camera.aspect,layer._container.clientWidth,layer._container.clientHeight,base==="weather"?rmWeatherMapTime():""].join("|");
     if(detailedTiles.layer===layer&&detailedTiles.stamp&&layer.__rmTerrainViewKey===tileViewKey)return;
     var view = visibleTerrainTiles(layer, zoom);
     while (!view.tiles.length && zoom > (base==="osm"?5:4)) view = visibleTerrainTiles(layer, --zoom);
@@ -238,14 +238,14 @@
     var local = useLocalTiles || !profile.detail && !profile.detailUrl;
     var source = base + (local ? "-local" : base === "weather" ? "-" + rmWeatherMapTime() : "-detail");
     var stamp = view.tiles.map(function (tile) { return source + "/" + tile.z + "/" + tile.x + "/" + tile.y; }).join("|");
-    if (stamp === detailedTiles.stamp) {layer.__rmTerrainViewKey=tileViewKey;return;}
+    if (stamp === detailedTiles.stamp && !(base==='osm'&&basicZoom>=5&&Array.from(detailedTiles.tiles.values()).some(e=>e.failed))) {layer.__rmTerrainViewKey=tileViewKey;return;}
     detailedTiles.stamp = stamp;
     layer.__rmTerrainViewKey=tileViewKey;
     var wanted = new Set(stamp.split("|"));
     var cache = detailedTiles.tiles;
     var geometryLongitudeOffset = layer._baseGlobeMaterial ? 0 : 90;
     cache.forEach(function (entry, key) {
-      if (wanted.has(key)) return;
+      if (wanted.has(key) && !(base==='osm'&&basicZoom>=5&&entry.failed)) return;
       if (entry.mesh) {
         layer._group.remove(entry.mesh);
         entry.mesh.geometry.dispose();
@@ -318,8 +318,10 @@
         // Only fall back for an individual visible tile absent from the local cache.
         image.onerror = function () {
           image.onerror = null;
-          if (detailedTiles.layer === layer && cache.get(key) === entry && layer._baseKey === base && rmEarthGlobeStateToZoom(layer._zoom)>=5)
-            image.src = profile.detail + path + ".png";
+          if (detailedTiles.layer === layer && cache.get(key) === entry && layer._baseKey === base) {
+            if(rmEarthGlobeStateToZoom(layer._zoom)>=5) image.src = profile.detail + path + ".png";
+            else entry.failed=true;
+          }
         };
       }
       if (local) image.src = (profile.local || globeTilesRoot + base + "/") + path + ".webp";
