@@ -517,7 +517,7 @@
       if (key === 'day') {
         var dayTitle='Night · date, time and playback';
         button.setAttribute('aria-expanded',String(!playbackMenu.hidden));
-        if(!available)showPlaybackMenu(false);else {stopButton.disabled=!active&&!window.rmEarthNightDayPlayback?.getDate();stopButton.style.opacity=stopButton.disabled?'.5':'1';}
+        if(!available)showPlaybackMenu(false);else {var sharedWeather=!!window.rmEarthWeather?.isOpen();startButton.disabled=sharedWeather;startButton.title=sharedWeather?'Time controlled by Weather':'Play Night simulation';startButton.style.opacity=sharedWeather?'.5':'1';periodSelect.disabled=sharedWeather;speedSlider.disabled=sharedWeather;stopButton.disabled=sharedWeather||(!active&&!window.rmEarthNightDayPlayback?.getDate());stopButton.style.opacity=stopButton.disabled?'.5':'1';}
         button.title = dayTitle;
         button.setAttribute('aria-label', dayTitle);
         // The small chevron opens playback options.
