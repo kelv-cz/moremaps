@@ -2783,7 +2783,7 @@ img.mm-marker-icon.rm-space-2d-selected{border-radius:50%!important;outline:4px 
 /* Put the extra navigation clearance above the identity row, not below it. */
 @media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
 }
-@media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){#map#map#map .pop-wrap:has(.rm-pop-ident:not(.rm-pop-ident-empty)) .rm-pop-col-media{padding-top:10px!important;}#map#map#map .pop-wrap .rm-pop-ident:not(.rm-pop-ident-empty){padding-top:0!important;transform:translateY(10px)!important;}}
+@media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){#map#map#map .pop-wrap:has(.rm-pop-ident:not(.rm-pop-ident-empty)) .rm-pop:not(.rm-country-flow) .rm-pop-col-media{padding-top:10px!important;}#map#map#map .pop-wrap .rm-pop:not(.rm-country-flow) .rm-pop-ident:not(.rm-pop-ident-empty){padding-top:0!important;transform:translateY(10px)!important;}}
 
 /* Labeled Moon/Mars marker display modes. */
 #map#map#map .rm-country-codes-control .rm-moon-mode-btn[data-mode]{width:auto!important;min-width:0!important;max-width:none!important;white-space:nowrap!important;}
@@ -4874,7 +4874,7 @@ img.mm-marker-icon.rm-earth-point-icon.rm-selected[src*="markers/gold.svg"]{
  & .pop-wrap .rm-pop-unified>.rm-pop-col-media :is(img,img.rm-pop-photo,img.rm-pop-img,img.rm-pop-inline-image,img[data-rm-kind]){display:block!important;box-sizing:border-box!important;width:100%!important;max-width:300px!important;min-width:0!important;height:auto!important;min-height:0!important;max-height:none!important;aspect-ratio:3/2!important;object-fit:cover!important;object-position:center!important;align-self:center!important;margin:0 auto!important;}
 }
 }
-/* Preserve the wide-screen ordering: country information first; space artwork first. */
+/* Preserve the wide-screen artwork order for the remaining detail templates. */
 @media(min-width:791px) and (min-height:521px), (min-width:1101px){
  #map#map#map#map#map#map#map#map#map#map {
  & .pop-wrap .rm-pop-unified>.rm-pop-col-media{order:-1!important;}
@@ -5187,7 +5187,7 @@ body.earth #map.rm-flag-fill-active .rm-countries-globe-flag,body.earth #map.rm-
 /* Countries and EEZ: photo, title, actions, facts, prose in native DOM order. */
 #map .rm-country-flow{display:flex;flex-direction:column;align-items:stretch;gap:12px;width:100%;box-sizing:border-box}
 #map .rm-country-flow>.rm-pop-col-media{display:block;width:100%;max-width:none;flex:none;margin:0;overflow:hidden}
-#map .rm-country-flow>.rm-pop-col-media .rm-pop-photo{display:block;width:100%;max-width:none;height:auto;aspect-ratio:3/2;object-fit:cover;margin:0}
+#map .rm-country-flow>.rm-pop-col-media .rm-pop-photo{display:block;width:100%;max-width:none;height:auto;aspect-ratio:3/2;object-fit:cover;margin:0;box-shadow:none}
 #map .rm-country-flow>.rm-country-facts-flow{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:0;min-width:0;width:100%;box-sizing:border-box}
 #map .rm-country-facts-flow>.rm-pop-ident:not(.rm-pop-ident-empty){display:flex;flex-direction:row;align-items:center;justify-content:space-evenly;gap:12px;width:100%;margin:0 0 12px;transform:none;padding:0}
 #map .rm-country-facts-flow>.rm-pop-ident img{display:block;width:auto;max-width:45%;height:64px;max-height:64px;object-fit:contain;margin:0}
@@ -5205,7 +5205,9 @@ body.earth #map.rm-flag-fill-active .rm-countries-globe-flag,body.earth #map.rm-
  #map#map#map#map#map#map#map#map#map#map#map .rm-popup-docked .rm-country-facts-flow>.rm-pop-ident img{height:74px;max-height:74px}
 }
 @media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
- #map#map#map .rm-country-flow>.rm-pop-col-media .rm-pop-photo{max-width:300px;height:auto;aspect-ratio:3/2;object-fit:cover;margin:auto}
+ #map#map#map .rm-country-flow>.rm-pop-col-media{padding-top:0!important}
+ #map#map#map .rm-country-flow>.rm-pop-col-media .rm-pop-photo{max-width:300px!important;height:auto!important;aspect-ratio:3/2!important;object-fit:cover!important;margin:auto!important}
  #map#map#map .rm-country-flow>.rm-country-facts-flow{font-size:13.5px;line-height:1.5}
- #map#map#map .rm-country-facts-flow>.rm-pop-ident img{height:48px;max-height:48px}
+ #map#map#map .rm-country-facts-flow>.rm-pop-ident img{height:48px!important;max-height:48px!important;max-width:45%!important;width:auto!important}
+ #map#map#map .rm-country-flow>.rm-pop-head{padding-right:0!important}
 }
