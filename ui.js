@@ -3398,6 +3398,12 @@ function createCustomIcon(e, t) {
         } catch (e) {
           n = "";
         }
+        var arrows = '<div class="arrows rm-pop-arrows'+((l.__rm_space||["countries","satellites"].includes(String(l.__rm_nav||"").toLowerCase()))?"":" rm-pop-share-only")+'" aria-hidden="false">'+
+            ((l.__rm_space||["countries","satellites"].includes(String(l.__rm_nav||"").toLowerCase()))&&!l.__rm_skip_nav_arrows?
+                '<button type="button" class="rm-pop-arrow rm-pop-prev" data-rm-dir="-1" aria-label="Previous">‹</button><button type="button" class="rm-pop-arrow rm-pop-next" data-rm-dir="1" aria-label="Next">›</button>':"")+
+            '<button type="button" class="rm-pop-arrow rm-pop-share" aria-label="Share" title="Share"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4m-6.8 7 6.8 4"/></svg></button></div>';
+        var countryFlow=!!(t&&typeof t==="object");
+        var content=countryFlow?t.media+t.heading+arrows+t.facts+t.extra+t.description:t+arrows;
         return (
           (n = String(n || "").trim()),
           '<div class="pop-wrap"' +
@@ -3406,12 +3412,8 @@ function createCustomIcon(e, t) {
             (c ? ' data-rm-type="' + e(c) + '"' : "") +
             (a ? ' data-rm-id="' + e(a) + '"' : "") +
             (n ? ' data-rm-desc="' + e(((r = n), String(null == r ? "" : r).replace(/'/g, "&#39;"))) + '"' : "") +
-            '><div class="rm-pop">' +
-            t +
-            '<div class="arrows rm-pop-arrows'+((l.__rm_space||["countries","satellites"].includes(String(l.__rm_nav||"").toLowerCase()))?"":" rm-pop-share-only")+'" aria-hidden="false">'+
-            ((l.__rm_space||["countries","satellites"].includes(String(l.__rm_nav||"").toLowerCase()))&&!l.__rm_skip_nav_arrows?
-                '<button type="button" class="rm-pop-arrow rm-pop-prev" data-rm-dir="-1" aria-label="Previous">‹</button><button type="button" class="rm-pop-arrow rm-pop-next" data-rm-dir="1" aria-label="Next">›</button>':"")+
-            '<button type="button" class="rm-pop-arrow rm-pop-share" aria-label="Share" title="Share"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4m-6.8 7 6.8 4"/></svg></button></div>'+
+            '><div class="rm-pop'+(countryFlow?' rm-country-flow':'')+'">' +
+            content +
             "</div></div>"
         );
       }
@@ -3454,6 +3456,12 @@ function createCustomIcon(e, t) {
           });
         });
         var related=rmRelatedMapLinks(l);if(related)desc.innerHTML+=related;
+        if(['country','a','eez'].includes(c))return {
+          heading:heading?'<div class="rm-pop-head">'+heading+'</div>':'',
+          media:media.innerHTML.trim()?'<div class="rm-pop-col rm-pop-col-media">'+media.innerHTML+'</div>':'',
+          facts:facts.innerHTML.trim()?'<div class="rm-pop-main rm-pop-col rm-pop-col-text rm-country-facts-flow">'+facts.innerHTML+'</div>':'',
+          extra:'',description:desc.innerHTML.trim()?'<div class="rm-pop-description-block">'+desc.innerHTML+'</div>':''
+        };
         return (heading ? '<div class="rm-pop-head">'+heading+'</div>' : '')+
           '<div class="rm-pop-main rm-pop-unified">'+
           (desc.innerHTML.trim()?'<div class="rm-pop-description-block">'+desc.innerHTML+'</div>':'')+
@@ -3644,28 +3652,18 @@ function createCustomIcon(e, t) {
           D =
             '<svg class="info-ico info-ico-area" viewBox="0 0 24 24" aria-hidden="true"><path fill="#16a34a" d="M3 4.5l6-2 6 2 6-2v16l-6 2-6-2-6 2z"/><path fill="#dcfce7" d="M5 6.8l3.2-1v11.3L5 18.2zm5.2-1l3.6 1.2v11.1l-3.6-1.2zm5.6 1.2L19 5.9v11.3L15.8 18z"/><path fill="#15803d" d="M8.2 5.8h2v11.3h-2zm5.6 1.2h2V18h-2z"/></svg>',
           T = "";
-        (null != N &&
-          "" !== String(N).trim() &&
-          (T +=
-            '<div class="pop-row pop-row-icon pop-row-capital"><span class="pop-row-label">Capital:</span><span class="pop-row-value">' +
-            e(String(N).trim()) +
-            "</span></div>"),
-          null != P &&
-            "" !== P &&
-            (T += '<div class="pop-row pop-row-icon pop-row-population"><span class="pop-row-label">Population:</span><span class="pop-row-value">' + e(r(P)) + "</span></div>"),
-          null != j &&
-            "" !== j &&
-            (T += '<div class="pop-row pop-row-icon pop-row-area"><span class="pop-row-label">Area:</span><span class="pop-row-value">' + e(r(j)) + " km²</span></div>"));
+        if(P!=null&&P!=="")T+='<div class="pop-row pop-row-icon pop-row-population"><span class="pop-row-label">Population:</span><span class="pop-row-value">'+e(r(P))+'</span></div>';
+        if(j!=null&&j!=="")T+='<div class="pop-row pop-row-icon pop-row-area"><span class="pop-row-label">Area:</span><span class="pop-row-value">'+e(r(j))+' km²</span></div>';
+        if(N!=null&&String(N).trim())T+='<div class="pop-row pop-row-icon pop-row-capital"><span class="pop-row-label">Capital:</span><span class="pop-row-value">'+e(String(N).trim())+'</span></div>';
         var F = '<div class="pop-title"><b>' + s + "</b></div>",
           E = "";
-        ((E += f(A, l.coat || A)), (E += T));
+        E = f(A, l.coat || A)+v(z,O,!1,!0)+T;
         var countrySummary = "";
         try {
           if (x === "at" && typeof window.rmCountryExplorerSummaryHtml === "function")
             countrySummary = window.rmCountryExplorerSummaryHtml(l);
         } catch (_countrySummaryError) {}
         E += countrySummary;
-        E += v(z, O, !1, !0);
         try {
           var B = (null != l.desc ? String(l.desc) : "").trim();
           var countryWikiUrl = String(l.wikipedia || "").trim();
@@ -3683,7 +3681,7 @@ function createCustomIcon(e, t) {
         } catch (_countryExplorerError) {}
         return (
           (q += countryPhoto(l.img, x)),
-          u(p(F, E, q) + countryExplorer)
+          (function(){var detail=p(F,E,q);detail.extra=countryExplorer;return u(detail);})()
         );
       }
       if ("eez" === c) {
@@ -3713,25 +3711,13 @@ function createCustomIcon(e, t) {
           (D =
             '<svg class="info-ico info-ico-area" viewBox="0 0 24 24" aria-hidden="true"><path fill="#16a34a" d="M3 4.5l6-2 6 2 6-2v16l-6 2-6-2-6 2z"/><path fill="#dcfce7" d="M5 6.8l3.2-1v11.3L5 18.2zm5.2-1l3.6 1.2v11.1l-3.6-1.2zm5.6 1.2L19 5.9v11.3L15.8 18z"/><path fill="#15803d" d="M8.2 5.8h2v11.3h-2zm5.6 1.2h2V18h-2z"/></svg>'));
         var ee = "";
-        (null != K &&
-          "" !== String(K).trim() &&
-          (ee +=
-            '<div class="pop-row pop-row-icon pop-row-capital"><span class="pop-row-label">Capital:</span><span class="pop-row-value">' +
-            e(String(K).trim()) +
-            "</span></div>"),
-          null != H &&
-            "" !== String(H).trim() &&
-            (ee += '<div class="pop-row pop-row-icon pop-row-population"><span class="pop-row-label">Population:</span><span class="pop-row-value">' + e(r(H)) + "</span></div>"),
-          J > 0 &&
-            (ee += '<div class="pop-row pop-row-icon pop-row-area"><span class="pop-row-label">Area:</span><span class="pop-row-value">' + e(r(J)) + " km²</span></div>"),
-          X &&
-            (ee +=
-              '<div class="pop-row pop-row-icon pop-row-areaeez"><span class="pop-row-label">Exclusive Economic Zone area:</span><span class="pop-row-value">' +
-              e(r(Q)) +
-              " km²</span></div>"));
+        if(H!=null&&String(H).trim())ee+='<div class="pop-row pop-row-icon pop-row-population"><span class="pop-row-label">Population:</span><span class="pop-row-value">'+e(r(H))+'</span></div>';
+        if(J>0)ee+='<div class="pop-row pop-row-icon pop-row-area"><span class="pop-row-label">Area:</span><span class="pop-row-value">'+e(r(J))+' km²</span></div>';
+        if(X)ee+='<div class="pop-row pop-row-icon pop-row-areaeez"><span class="pop-row-label">Exclusive Economic Zone area:</span><span class="pop-row-value">'+e(r(Q))+' km²</span></div>';
+        if(K!=null&&String(K).trim())ee+='<div class="pop-row pop-row-icon pop-row-capital"><span class="pop-row-label">Capital:</span><span class="pop-row-value">'+e(String(K).trim())+'</span></div>';
         var te = '<div class="pop-title"><b>' + s + "</b></div>",
           re = "";
-        ((re += f(V, l.coat || V)), (re += ee), (re += v(Z, $, !1, !0)));
+        re = f(V, l.coat || V)+v(Z,$,!1,!0)+ee;
         try {
           var ae = (null != l.desc ? String(l.desc) : "").trim();
           if (ae && W > 0) {
