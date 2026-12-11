@@ -5304,8 +5304,5 @@ body.earth #map.rm-flag-fill-active .rm-countries-globe-flag,body.earth #map.rm-
 #map#map#map#map#map#map .rm-lighting-icon-group .rm-lighting-icon-rotation-tray{left:calc(100% + 30px)!important;}
 body.rm-ui-right #map#map#map#map#map#map .rm-lighting-icon-group .rm-lighting-icon-item>.rm-lighting-options-arrow{left:auto!important;right:calc(100% + 6px)!important;}
 body.rm-ui-right #map#map#map#map#map#map .rm-lighting-icon-group .rm-lighting-icon-rotation-tray{left:auto!important;right:calc(100% + 30px)!important;}
-#map#map#map .rm-lighting-icon-group.rm-lighting-real-rows>.rm-lighting-night-row:has(~.rm-lighting-real-row:not([hidden])){margin-bottom:6px!important;border-radius:6px!important;}
-#map#map#map .rm-lighting-icon-group.rm-lighting-real-rows>.rm-lighting-night-row+.rm-lighting-real-row{border-top-left-radius:6px!important;border-top-right-radius:6px!important;}
 @media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
- #map#map#map .rm-lighting-icon-group>.rm-lighting-icon-item:has(>.rm-lighting-icon-night):has(~.rm-lighting-icon-item:not([hidden])){margin-bottom:6px!important;}
 }
