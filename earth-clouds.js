@@ -152,7 +152,7 @@
  attribute vec4 seed;
  uniform sampler2D wind;
  uniform vec4 bounds;
- uniform float time, scale, globe, ppu, trailScale;
+ uniform float time, scale, globe, ppu, trailScale, motionScale;
  uniform vec2 size, center;
  uniform mat4 mvp;
  uniform vec3 cam;
@@ -174,7 +174,7 @@
  }
  vec2 velocity(vec2 p){
    float speed=length(flow(p));
-   return directionAt(p)*min(26.,5.+speed*.9)*smoothstep(0.,.3,speed);
+   return directionAt(p)*min(26.,5.+speed*.9)*smoothstep(0.,.3,speed)*motionScale;
  }
  vec2 stepFlow(vec2 p,float dt){
    vec2 mid=p+velocity(p)*dt*.5;
@@ -242,7 +242,7 @@
   var vs=shader(gl.VERTEX_SHADER,vertex),fs=shader(gl.FRAGMENT_SHADER,fragment);
   program=gl.createProgram();gl.attachShader(program,vs);gl.attachShader(program,fs);gl.linkProgram(program);gl.deleteShader(vs);gl.deleteShader(fs);
   if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
-  loc={seed:gl.getAttribLocation(program,'seed')};['wind','bounds','time','scale','globe','ppu','size','center','mvp','cam','ink','trailScale'].forEach(function(n){loc[n]=gl.getUniformLocation(program,n);});
+  loc={seed:gl.getAttribLocation(program,'seed')};['wind','bounds','time','scale','globe','ppu','size','center','mvp','cam','ink','trailScale','motionScale'].forEach(function(n){loc[n]=gl.getUniformLocation(program,n);});
   particleBudget=window.rmEarthGlobeOptions?.isGlobe()?particleMax:10000;
   var data=new Float32Array(particleBudget*4*4),k=0,randomSeed=1234567;
   function rnd(){randomSeed=(Math.imul(randomSeed,1664525)+1013904223)|0;return (randomSeed>>>0)/4294967296;}
@@ -293,7 +293,12 @@
    gl.uniform2f(loc.center,c.x,c.z);gl.uniformMatrix4fv(loc.mvp,false,identity);gl.uniform3f(loc.cam,0,0,0);
   }
   gl.uniform4fv(loc.bounds,rect);gl.uniform1f(loc.globe,globe?1:0);gl.uniform1f(loc.ppu,p);
-  gl.uniform1f(loc.scale,1/Math.max(.05,p));gl.uniform1f(loc.trailScale,.85+.30*detail);
+  // At world zoom a long streak spans several degrees and can curl back on itself.
+  // Use absolute projection scale in 2D so small screens get the same protection.
+  var zoomDetail=globe?detail:clamp(Math.log2(Math.max(.01,p)/1.5)/3,0,1);
+  gl.uniform1f(loc.scale,1/Math.max(.05,p));
+  gl.uniform1f(loc.trailScale,.28+(.57+.30*detail)*zoomDetail);
+  gl.uniform1f(loc.motionScale,.35+.65*zoomDetail);
   // Keep wind pure white on every background, including temperature shading.
   gl.uniform3f(loc.ink,1,1,1);
   gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.enableVertexAttribArray(loc.seed);gl.vertexAttribPointer(loc.seed,4,gl.FLOAT,false,0,0);
@@ -301,7 +306,7 @@
   if(lastFrame){var dt=now-lastFrame;if(dt<200)frameAvg=frameAvg*.94+dt*.06;}
   lastFrame=now;if(now-lastAdapt>700){if(frameAvg>23)quality=Math.max(.22,quality*.72);else if(frameAvg<18)quality=Math.min(1,quality+.035);lastAdapt=now;}
   // Budget is driven by screen area and zoom, never by an unbounded recovery loop.
-  var target=clamp(Math.round(w*h/(340-145*detail)*(globe?1.45:1)*quality),400,particleBudget);
+  var target=clamp(Math.round(w*h/(340-145*detail)*(globe?1.45:1)*(.78+.22*zoomDetail)*quality),400,particleBudget);
   particleCount=Math.min(particleBudget,Math.round(particleCount+(target-particleCount)*.20));
   gl.drawArrays(gl.LINES,0,particleCount*4);
  }
