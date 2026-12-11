@@ -125,7 +125,9 @@
     var y0 = Math.max(0, Math.floor(Math.min.apply(null, ys))), y1 = Math.min(n - 1, Math.floor(Math.max.apply(null, ys)));
     var out = [];
     var count = (x1 - x0 + 1) * (y1 - y0 + 1);
-    if (count > 120 || y1 < y0) return { tiles: out, center: centerTile };
+    // The same regional artwork is visible on the whole overview globe.
+    var overviewBasic=layer._baseKey==='osm'&&zoom===5&&rmEarthGlobeStateToZoom(layer._zoom)<5;
+    if (count > (overviewBasic?1024:120) || y1 < y0) return { tiles: out, center: centerTile };
     for (var y = y0; y <= y1; y++) {
       for (var x = x0; x <= x1; x++) out.push({ z: zoom, x: (x + n) % n, y: y });
     }
@@ -202,9 +204,9 @@
     var profile = window.rmEarthGlobeHasDetailedTiles(base) ? globeTileSources[base] : null;
     updateGlobeBasemapAttribution(layer, layer._container ? base : false);
     var camera = layer._camera;
-    // Basic Map uses real global OSM imagery at z2–3, then visible XYZ tiles from z4.
+    // Use the identical regional z5 artwork from URL z2 onward.
     // Other basemaps retain their established detail thresholds.
-    if (!camera || !layer._group || !profile || (base==="osm"?rmEarthGlobeStateToZoom(layer._zoom)<4:layer._zoom > (base === "rail" ? 2.225 : 1.875))) {
+    if (!camera || !layer._group || !profile || (base==="osm"?rmEarthGlobeStateToZoom(layer._zoom)<2:layer._zoom > (base === "rail" ? 2.225 : 1.875))) {
       if (detailedTiles.layer === layer) disposeDetailedTiles(layer);
       return;
     }
@@ -220,11 +222,11 @@
     var basicZoom=base==="osm"?rmEarthGlobeStateToZoom(layer._zoom):null;
     var useLocalTiles = base==="osm"?basicZoom<=5:layer._zoom > 1.475;
     var maxTileZoom = useLocalTiles ? Math.min(5, profile.max) : profile.max;
-    var zoom = base==="osm"?Math.max(4,Math.min(profile.max,basicZoom)):Math.max(4, Math.min(maxTileZoom, Math.round(Math.log2(2 * Math.PI * focal * cosLat / (256 * distance)))));
+    var zoom = base==="osm"?Math.max(5,Math.min(profile.max,basicZoom)):Math.max(4, Math.min(maxTileZoom, Math.round(Math.log2(2 * Math.PI * focal * cosLat / (256 * distance)))));
     var tileViewKey=[base,zoom,layer._rotX,layer._rotY,camera.position.z,camera.fov,camera.aspect,layer._container.clientWidth,layer._container.clientHeight,base==="weather"?rmWeatherMapTime():""].join("|");
     if(detailedTiles.layer===layer&&detailedTiles.stamp&&layer.__rmTerrainViewKey===tileViewKey)return;
     var view = visibleTerrainTiles(layer, zoom);
-    while (!view.tiles.length && zoom > 4) view = visibleTerrainTiles(layer, --zoom);
+    while (!view.tiles.length && zoom > (base==="osm"?5:4)) view = visibleTerrainTiles(layer, --zoom);
     if (!view.tiles.length) {
       if (detailedTiles.layer === layer) disposeDetailedTiles(layer);
       return;
@@ -260,7 +262,7 @@
       var key = source + "/" + path;
       if (cache.has(key)) return;
       var image = new Image();
-      var entry = { image: image, mesh: null, live: !local };
+      var entry = { image: image, mesh: null, live: !local, z:tile.z, x:tile.x, y:tile.y };
       cache.set(key, entry);
       image.crossOrigin = "anonymous";
       image.decoding = "async";
@@ -316,7 +318,7 @@
         // Only fall back for an individual visible tile absent from the local cache.
         image.onerror = function () {
           image.onerror = null;
-          if (detailedTiles.layer === layer && cache.get(key) === entry && layer._baseKey === base)
+          if (detailedTiles.layer === layer && cache.get(key) === entry && layer._baseKey === base && rmEarthGlobeStateToZoom(layer._zoom)>=5)
             image.src = profile.detail + path + ".png";
         };
       }
