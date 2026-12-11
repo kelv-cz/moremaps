@@ -34,6 +34,7 @@ jobs:
               'starlink v3': 'v3'
           }
           records = {}
+          candidates = {}
           ambiguous = set()
           unknown = collections.Counter()
           for filename in ['satcat.tsv', 'satcat070k.tsv', 'satcat100k.tsv', 'satcat700M.tsv']:
@@ -47,8 +48,11 @@ jobs:
                   row = {str(k).strip(): str(v or '').strip() for k,v in raw.items() if k is not None}
                   name = re.fullmatch(r'Starlink\s+(\d+)', row.get('Name',''), re.I)
                   norad = row.get('Satcat','')
-                  if not name or not norad.isdecimal(): continue
+                  if not norad.isdecimal(): continue
                   bus = row.get('Bus','')
+                  if re.match(r'^(OneWeb|Kuiper|Qianfan|Hulianwang|Iridium|Geesat|Flock|Lemur|Globalstar|ICEYE|O3b)', row.get('Name',''), re.I):
+                      candidates.setdefault(norad, []).append([row.get('Name',''),bus,row.get('PLName','')])
+                  if not name: continue
                   model = models.get(bus.lower())
                   if model == 'v1' and re.search(r'\bV?1\.5\b', row.get('PLName',''), re.I): model = 'v15'
                   if not model:
@@ -66,11 +70,12 @@ jobs:
           print('Models:', counts, 'Unknown bus labels:', unknown)
           if len(records) < 9000 or not {'v1','v2m','v2mo','v2md','v3'}.issubset(counts):
               raise ValueError('Incomplete GCAT catalogue; retaining last successful version')
+          pathlib.Path('candidate-models.json').write_text(json.dumps(candidates, separators=(',',':')),encoding='utf-8')
           pathlib.Path('starlink-types.json').write_text(json.dumps({'source':'Jonathan C. McDowell, GCAT (CC BY 4.0), https://planet4589.org/space/gcat/','rows':records}, separators=(',',':'), sort_keys=True), encoding='utf-8')
           PY
       - name: Publish catalogue only if changed
         run: |
-          git add starlink-types.json
+          git add starlink-types.json candidate-models.json
           if git diff --cached --quiet; then exit 0; fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
