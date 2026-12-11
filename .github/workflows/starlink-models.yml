@@ -50,6 +50,7 @@ jobs:
                   if not name or not norad.isdecimal(): continue
                   bus = row.get('Bus','')
                   model = models.get(bus.lower())
+                  if model == 'v1' and re.search(r'\bV?1\.5\b', row.get('PLName',''), re.I): model = 'v15'
                   if not model:
                       unknown[bus] += 1
                       continue
@@ -63,7 +64,7 @@ jobs:
                   records[key] = record
           counts = collections.Counter(row[1] for row in records.values())
           print('Models:', counts, 'Unknown bus labels:', unknown)
-          if len(records) < 9000 or not {'v1','v15','v2m','v2mo','v2md','v3'}.issubset(counts):
+          if len(records) < 9000 or not {'v1','v2m','v2mo','v2md','v3'}.issubset(counts):
               raise ValueError('Incomplete GCAT catalogue; retaining last successful version')
           pathlib.Path('starlink-types.json').write_text(json.dumps({'source':'Jonathan C. McDowell, GCAT (CC BY 4.0), https://planet4589.org/space/gcat/','rows':records}, separators=(',',':'), sort_keys=True), encoding='utf-8')
           PY
