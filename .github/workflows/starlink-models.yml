@@ -89,7 +89,9 @@ jobs:
                   else: m = re.fullmatch(r'Flock\s+([0-9][a-z]+-\d+)',name,re.I)
                   if not m: continue
                   key = norad + ':' + family
-                  value = [m.group(1).lower() if family != 'qianfan' else '', family]
+                  # Model identity, not individual spacecraft serial, is what this catalogue asserts.
+                  # Two conflicting Flock serial assignments with the same 3U bus still identify the same model family.
+                  value = ['', family]
                   if key in other and other[key] != value: other[key] = None
                   elif key not in other: other[key] = value
           other = {k:v for k,v in other.items() if v is not None}
