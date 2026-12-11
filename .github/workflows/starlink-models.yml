@@ -50,7 +50,7 @@ jobs:
                   norad = row.get('Satcat','')
                   if not norad.isdecimal(): continue
                   bus = row.get('Bus','')
-                  if re.match(r'^(OneWeb|Kuiper|Qianfan|Hulianwang|Iridium|Geesat|Flock|Lemur|Globalstar|ICEYE|O3b)', row.get('Name',''), re.I):
+                  if re.match(r'^(OneWeb|Kuiper|Qianfan|Hulianwang|Iridium|Geesat|Flock|Lemur|Globalstar|ICEYE|O3b|GeeSAT|Geespace|Galileo|GPS|Navstar|Kin[eé]is|Hawk|BeiDou|Glonass|Rassvet|Gonets|Centispace|Tianqi|IRIDE|SkySat|NuSat|GW|Guowang)', row.get('Name',''), re.I):
                       candidates.setdefault(norad, []).append([row.get('Name',''),bus,row.get('PLName','')])
                   if not name: continue
                   model = models.get(bus.lower())
