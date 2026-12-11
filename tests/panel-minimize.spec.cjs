@@ -54,15 +54,15 @@ for(const narrow of [false,true])for(const globe of [false,true])test('Country a
 for(const globe of [false,true])test('Full-height right detail stays above toolbar and More Maps '+(globe?'3D':'2D'),async({page})=>{
  test.setTimeout(180000);
  await page.setViewportSize({width:1440,height:900});
- await expect.poll(async()=>{try{return (await (await page.request.get(base+'/earth',{headers:{'Cache-Control':'no-cache'}})).text()).includes('20261211-full-height-detail-1')}catch{return false}},{timeout:120000}).toBe(true);
+ await expect.poll(async()=>{try{return (await (await page.request.get(base+'/earth',{headers:{'Cache-Control':'no-cache'}})).text()).includes('20261211-full-height-detail-2')}catch{return false}},{timeout:120000}).toBe(true);
  await page.goto(base+'/earth/czechia?lat=50&lng=15&z=4&v='+(globe?'1-':'')+'33-37',{waitUntil:'domcontentloaded'});
  const panel=page.locator('#map>.rm-popup-docked').first(),quick=page.locator('.rm-tools-quickbar'),tools=page.locator('.rm-tools-control');
  await expect(panel).toBeVisible({timeout:45000});
  const close=panel.locator(':scope > :is(.mm-popup-close-button,.rm-countries-globe-popup-close,.rm-moon-globe-popup-close,.rm-mars-globe-popup-close)');
  const check=async()=>{
   await expect(quick).toBeHidden();await expect(tools).toBeHidden();
-  const geometry=await panel.evaluate(p=>{const r=p.getBoundingClientRect(),m=document.querySelector('#map').getBoundingClientRect(),x=p.querySelector(':scope > :is(.mm-popup-close-button,.rm-countries-globe-popup-close,.rm-moon-globe-popup-close,.rm-mars-globe-popup-close)').getBoundingClientRect(),photo=p.querySelector('.rm-pop-photo').getBoundingClientRect();return {top:r.top-m.top,bottom:r.bottom-m.bottom,padding:getComputedStyle(p).paddingTop,closeRight:r.right-x.right,closeY:x.top-r.top,photoY:photo.top-r.top}});
-  expect(Math.abs(geometry.top)).toBeLessThan(2);expect(Math.abs(geometry.bottom)).toBeLessThan(2);expect(geometry.padding).toBe('66px');expect(geometry.closeRight).toBeLessThan(16);expect(geometry.closeY).toBeLessThan(30);expect(geometry.photoY).toBeGreaterThanOrEqual(65);
+  const geometry=await panel.evaluate(p=>{const r=p.getBoundingClientRect(),m=document.querySelector('#map').getBoundingClientRect(),x=p.querySelector(':scope > :is(.mm-popup-close-button,.rm-countries-globe-popup-close,.rm-moon-globe-popup-close,.rm-mars-globe-popup-close)').getBoundingClientRect(),photo=p.querySelector('.rm-pop-photo').getBoundingClientRect();return {top:r.top-m.top,bottom:r.bottom-m.bottom,padding:getComputedStyle(p).paddingTop,closeLeft:x.left-r.left,closeY:x.top-r.top,photoY:photo.top-r.top}});
+  expect(Math.abs(geometry.top)).toBeLessThan(2);expect(Math.abs(geometry.bottom)).toBeLessThan(2);expect(geometry.padding).toBe('66px');expect(geometry.closeLeft).toBeLessThan(16);expect(geometry.closeY).toBeLessThan(30);expect(geometry.photoY).toBeGreaterThanOrEqual(65);
  };
  await check();
  const maps=page.locator('.rm-maps-control > .mm-control-layers-toggle').first();await maps.click();await check();await maps.click();
