@@ -2252,7 +2252,12 @@ function rmInit_countries_globe() {
           var viewZoom = cameraToUrlZoom(this._zoom || 3.1);
           var sourceZoom =
             typeof rmEarthGlobeSourceZoomFor === "function" ? rmEarthGlobeSourceZoomFor(key, viewZoom) : 3;
+          var material=this._baseGlobeMaterial;
+          // Do not start the same asynchronous Basic Map request twice.
+          if(key==="osm"&&this._rmOsmBaseRequest?.material===material&&this._rmOsmBaseRequest.zoom===sourceZoom)return;
           this._rmBaseTextureSourceZoom = sourceZoom;
+          var request=key==="osm"?{material:material,zoom:sourceZoom}:null;
+          this._rmOsmBaseRequest=request;
           var self = this;
           var baseTextureFactory = window.rmEarthGlobeMakeTextureV2 || window.rmEarthGlobeMakeTexture || rmEarthGlobeMakeTexture;
           var baseTex =
@@ -2260,7 +2265,8 @@ function rmInit_countries_globe() {
               ? null
               : baseTextureFactory(key, sourceZoom, function (readyTex) {
                   try {
-                    if (self._baseKey !== key || !readyTex) return;
+                    if (self._baseKey !== key || !readyTex || self._baseGlobeMaterial!==material) return;
+                    if(key==="osm"&&(self._rmOsmBaseRequest!==request||!readyTex.__rmOsmReady||rmEarthGlobeSourceZoomFor(key,cameraToUrlZoom(self._zoom||3.1))!==sourceZoom))return;
                     if (self._baseGlobeMaterial) {
                       self._baseGlobeMaterial.map = readyTex;
                       self._baseGlobeMaterial.color.setHex(0xffffff);
@@ -2269,7 +2275,8 @@ function rmInit_countries_globe() {
                     self._render();
                   } catch (_eReady) {}
                 });
-          this._baseGlobeMaterial.map = baseTex;
+          // Keep the last complete texture during the 0/1/3 source-zoom swap.
+          if(key!=="osm"||!material.map||baseTex?.__rmOsmReady)material.map=baseTex;
           this._baseGlobeMaterial.color.setHex(key === "blank" ? 0x000000 : 0xffffff);
           this._baseGlobeMaterial.needsUpdate = true;
           this._syncCountryRaster();
@@ -7019,13 +7026,10 @@ function rmInit_earth_globe() {
       }
       var cacheKey = baseKey + ":" + z + (baseKey === "weather" ? ":" + rmWeatherMapTime() : "");
       if (__rmEarthGlobeTextureCache[cacheKey]) {
-        if (cb)
-          setTimeout(function () {
-            try {
-              cb(__rmEarthGlobeTextureCache[cacheKey]);
-            } catch (_eCb0) {}
-          }, 0);
-        return __rmEarthGlobeTextureCache[cacheKey];
+        var cached=__rmEarthGlobeTextureCache[cacheKey];
+        if(cb&&__rmEarthGlobeTextureRequests[cacheKey])__rmEarthGlobeTextureRequests[cacheKey].push(cb);
+        else if(cb)setTimeout(function(){try{cb(cached);}catch(_eCb0){}},0);
+        return cached;
       }
       var n = Math.pow(2, z);
       var tileSize = 256;
@@ -7092,7 +7096,7 @@ function rmInit_earth_globe() {
       __rmEarthGlobeTextureRequests[cacheKey] = [cb];
       var left = n * n;
       var pendingImages = [];
-      var completedRows = {};
+      var completedRows = {},failedOsmTiles=0;
       function done(tileRow) {
         left--;
         if (baseKey === "rail" && tileRow !== undefined) {
@@ -7100,6 +7104,13 @@ function rmInit_earth_globe() {
           if (completedRows[tileRow] === n) repaintEquirectangular(false);
         }
         if (left <= 0) {
+          if(baseKey==="osm"&&failedOsmTiles){
+            delete __rmEarthGlobeTextureCache[cacheKey];
+            delete __rmEarthGlobeTextureRequests[cacheKey];
+            pendingImages.length=0;
+            return;
+          }
+          if(baseKey==="osm")texture.__rmOsmReady=true;
           repaintEquirectangular();
           pendingImages.length = 0;
           try {
@@ -7157,6 +7168,7 @@ function rmInit_earth_globe() {
               });
             } else {
               loadTile(rmEarthGlobeTileUrl(baseKey, z, tx, ty), function (img) {
+                if(baseKey==="osm"&&!img)failedOsmTiles++;
                 drawTile(img);
                 done();
               });
@@ -7468,7 +7480,7 @@ function rmInit_earth_globe() {
         try {
           key = rmEarthGlobeNormBaseKey(key);
           this._baseKey = key;
-          this._textureZoom = 0;
+          this._textureZoom = null;
           this._syncCountriesMaterialVisibility();
           this._applyTextureForView(true);
         } catch (_e) {}
@@ -7561,7 +7573,7 @@ function rmInit_earth_globe() {
               var wantedZoom = sourceZoom;
               var tex = rmEarthGlobeMakeTexture(wantedBase, wantedZoom, function (readyTex) {
                 try {
-                  if (self._baseKey !== wantedBase) return;
+                  if (self._baseKey !== wantedBase || (wantedBase==="osm"&&!readyTex?.__rmOsmReady)) return;
                   if (rmEarthGlobeSourceZoomFor(self._baseKey, rmEarthGlobeCameraToUrlZoom(self._zoom)) !== wantedZoom)
                     return;
                   self._textureZoom = wantedZoom;
@@ -7572,10 +7584,12 @@ function rmInit_earth_globe() {
                 } catch (_eCb) {}
               });
               self._textureZoom = wantedZoom;
-              self._sphereMaterial.map = tex;
-              self._sphereMaterial.needsUpdate = true;
-              self._backMaterial.map = tex;
-              self._backMaterial.needsUpdate = true;
+              if(wantedBase!=="osm"||!self._sphereMaterial.map||tex?.__rmOsmReady){
+                self._sphereMaterial.map = tex;
+                self._sphereMaterial.needsUpdate = true;
+                self._backMaterial.map = tex;
+                self._backMaterial.needsUpdate = true;
+              }
             } catch (_eRun) {}
           }
           if (this._pendingTextureTimer) clearTimeout(this._pendingTextureTimer);
