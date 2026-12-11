@@ -122,7 +122,7 @@ function rmAstroNowHoverStyle(layer) {
   var base = layer.__rmAstroBaseStyle || { fillColor: "#ccc", fillOpacity: 1 };
   layer.setStyle({
     fillColor: base.fillColor || "#333",
-    fillOpacity: base.fillOpacity != null ? base.fillOpacity : 1,
+    fillOpacity: base.fillOpacity != null && isFinite(base.fillOpacity) ? base.fillOpacity : 1,
     color: "transparent",
     opacity: 0,
     weight: 0,
