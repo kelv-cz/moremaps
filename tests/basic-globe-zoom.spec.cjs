@@ -3,7 +3,7 @@ const base='https://www.moremaps.org';
 for(const narrow of [false,true])test('Basic Map globe retains complete texture while zooming '+(narrow?'mobile':'desktop'),async({page},info)=>{
  test.setTimeout(180000);
  await page.setViewportSize(narrow?{width:390,height:844}:{width:1440,height:900});
- await expect.poll(async()=>{try{return (await (await page.request.get(base+'/earth',{headers:{'Cache-Control':'no-cache'}})).text()).includes('20261211-basic-integer-xyz-1')}catch{return false}},{timeout:120000}).toBe(true);
+ await expect.poll(async()=>{try{return (await (await page.request.get(base+'/earth',{headers:{'Cache-Control':'no-cache'}})).text()).includes('20261211-basic-osm-z2-1')}catch{return false}},{timeout:120000}).toBe(true);
  let release;const gate=new Promise(r=>release=r);let delayed=0;
  await page.route('**/tiles/osmblank-webp-20261208/0/**',async route=>{delayed++;await gate;await route.continue().catch(()=>{});});
  await page.goto(base+'/earth?lat=26&lng=11&z=2&v=1-33',{waitUntil:'domcontentloaded'});
@@ -30,7 +30,7 @@ for(const narrow of [false,true])test('Basic Map globe retains complete texture 
 for(const narrow of [false,true])test('Earth globe street-level detail at z19 '+(narrow?'mobile':'desktop'),async({page},info)=>{
  test.setTimeout(180000);
  await page.setViewportSize(narrow?{width:390,height:844}:{width:1440,height:900});
- await expect.poll(async()=>{try{return (await (await page.request.get(base+'/earth',{headers:{'Cache-Control':'no-cache'}})).text()).includes('20261211-basic-integer-xyz-1')}catch{return false}},{timeout:120000}).toBe(true);
+ await expect.poll(async()=>{try{return (await (await page.request.get(base+'/earth',{headers:{'Cache-Control':'no-cache'}})).text()).includes('20261211-basic-osm-z2-1')}catch{return false}},{timeout:120000}).toBe(true);
  const requested=new Set();page.on('request',r=>{if(/tile\.openstreetmap\.org\/19\//.test(r.url()))requested.add(r.url())});
  await page.goto(base+'/earth?lat=50.087&lng=14.421&z=14&v=1-33',{waitUntil:'domcontentloaded'});
  await expect.poll(()=>page.evaluate(()=>!!window.layer_countries_globe?._container),{timeout:45000}).toBe(true);
@@ -51,7 +51,7 @@ for(const narrow of [false,true])test('Earth globe street-level detail at z19 '+
 for(const narrow of [false,true])test('Basic Map exact integer zoom steps and reload '+(narrow?'mobile':'desktop'),async({page})=>{
  test.setTimeout(180000);
  await page.setViewportSize(narrow?{width:390,height:844}:{width:1440,height:900});
- await expect.poll(async()=>{try{return (await (await page.request.get(base+'/earth',{headers:{'Cache-Control':'no-cache'}})).text()).includes('20261211-basic-integer-xyz-1')}catch{return false}},{timeout:120000}).toBe(true);
+ await expect.poll(async()=>{try{return (await (await page.request.get(base+'/earth',{headers:{'Cache-Control':'no-cache'}})).text()).includes('20261211-basic-osm-z2-1')}catch{return false}},{timeout:120000}).toBe(true);
  await page.goto(base+'/earth?lat=50.087&lng=14.421&z=1&v=1-33',{waitUntil:'domcontentloaded'});
  await expect.poll(()=>page.evaluate(()=>!!window.layer_countries_globe?._container),{timeout:45000}).toBe(true);
  const box=await page.locator('.rm-countries-globe-layer canvas').first().boundingBox();await page.mouse.move(box.x+box.width/2,box.y+box.height/2);
@@ -70,4 +70,18 @@ for(const narrow of [false,true])test('Basic Map exact integer zoom steps and re
  await expect.poll(async()=>Math.abs((await snapshot())?.scale-12)).toBeLessThan(.02);
  const before=await snapshot();await page.reload({waitUntil:'domcontentloaded'});
  await expect.poll(async()=>Math.abs((await snapshot())?.scale-before.scale),{timeout:45000}).toBeLessThan(.02);
+});
+
+for(const narrow of [false,true])test('Real OSM overview starts at z2 '+(narrow?'mobile':'desktop'),async({page})=>{
+ test.setTimeout(180000);
+ await page.setViewportSize(narrow?{width:390,height:844}:{width:1440,height:900});
+ await expect.poll(async()=>{try{return (await (await page.request.get(base+'/earth',{headers:{'Cache-Control':'no-cache'}})).text()).includes('20261211-basic-osm-z2-1')}catch{return false}},{timeout:120000}).toBe(true);
+ const requests=new Set();page.on('request',r=>{if(/(?:osm-globe-mid-20261207|tile\.openstreetmap\.org)\/2\//.test(r.url()))requests.add(r.url())});
+ await page.goto(base+'/earth?lat=26&lng=11&z=2&v=1-33',{waitUntil:'domcontentloaded'});
+ await expect.poll(()=>page.evaluate(()=>{const g=window.layer_countries_globe;return g?._baseGlobeMaterial?.map?.__rmOsmSourceZoom}),{timeout:60000}).toBe(2);
+ expect(requests.size).toBeGreaterThan(0);
+ await page.evaluate(()=>window.layer_countries_globe.setViewLatLng(26,11,3,true));
+ await expect.poll(()=>page.evaluate(()=>window.layer_countries_globe?._baseGlobeMaterial?.map?.__rmOsmSourceZoom),{timeout:60000}).toBe(3);
+ await page.evaluate(()=>window.layer_countries_globe.setViewLatLng(26,11,1,true));
+ await expect.poll(()=>page.evaluate(()=>window.layer_countries_globe?._baseGlobeMaterial?.map?.__rmOsmSourceZoom),{timeout:30000}).toBe(0);
 });
