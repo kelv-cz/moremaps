@@ -5306,3 +5306,7 @@ body.rm-ui-right #map#map#map#map#map#map .rm-lighting-icon-group .rm-lighting-i
 body.rm-ui-right #map#map#map#map#map#map .rm-lighting-icon-group .rm-lighting-icon-rotation-tray{left:auto!important;right:calc(100% + 30px)!important;}
 @media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
 }
+
+/* Secondary chevron indicates an open panel, not the layer or animation state. */
+#map#map#map#map#map#map#map .rm-lighting-icon-group .rm-lighting-icon-item>.rm-lighting-options-arrow[aria-expanded="false"]{background:#f5f2e9!important;color:#374139!important;}
+#map#map#map#map#map#map#map .rm-lighting-icon-group .rm-lighting-icon-item>.rm-lighting-options-arrow[aria-expanded="true"]{background:#a8e69a!important;color:#17612a!important;}

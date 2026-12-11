@@ -5518,3 +5518,16 @@ window.rmMakePanelMinimizable=function(panel,title,onChange){
   panel.__rmMinimize={set:set,isCollapsed:function(){return collapsed;},setTitle:function(value){if(label.textContent!==value){label.textContent=value;toggle.title=(document.documentElement.lang==='cs'?(collapsed?'Rozbalit ':'Minimalizovat '):(collapsed?'Expand ':'Minimize '))+value;toggle.setAttribute('aria-label',toggle.title);}}};
   set(false);return panel.__rmMinimize;
 };
+
+/* Shared close-only header for transient settings panels, matching map legends. */
+window.rmMakePanelClosable=function(panel,title,onClose){
+  if(!panel||panel.__rmCloseHeader)return;
+  var header=document.createElement('div'),label=document.createElement('span'),close=document.createElement('button');
+  header.className='rm-mini-panel-header';label.className='rm-mini-panel-title';label.textContent=title;
+  close.type='button';close.className='rm-menu-minimize rm-earth-legend-close';close.textContent='×';
+  close.title=(document.documentElement.lang==='cs'?'Zavřít ':'Close ')+title;close.setAttribute('aria-label',close.title);
+  header.append(label,close);panel.prepend(header);panel.classList.add('rm-mini-panel');
+  panel.__rmCloseHeader=header;
+  ['pointerdown','pointerup','mousedown','mouseup','touchstart','touchend','dblclick','wheel','keydown'].forEach(function(type){header.addEventListener(type,function(e){e.stopPropagation();});});
+  close.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();onClose();});
+};
