@@ -34,6 +34,7 @@ jobs:
               'starlink v3': 'v3'
           }
           records = {}
+          ambiguous = set()
           unknown = collections.Counter()
           for filename in ['satcat.tsv', 'satcat070k.tsv', 'satcat100k.tsv', 'satcat700M.tsv']:
               request = urllib.request.Request(root + filename, headers={'User-Agent':'Moremaps GCAT model catalogue (daily)'})
@@ -53,9 +54,13 @@ jobs:
                       unknown[bus] += 1
                       continue
                   record = [name.group(1), model]
-                  if norad in records and records[norad] != record:
-                      raise ValueError(f'Conflicting GCAT records for {norad}')
-                  records[norad] = record
+                  key = norad + ':' + name.group(1)
+                  if key in ambiguous: continue
+                  if key in records and records[key] != record:
+                      ambiguous.add(key)
+                      del records[key]
+                      continue
+                  records[key] = record
           counts = collections.Counter(row[1] for row in records.values())
           print('Models:', counts, 'Unknown bus labels:', unknown)
           if len(records) < 9000 or not {'v1','v15','v2m','v2mo','v2md','v3'}.issubset(counts):
