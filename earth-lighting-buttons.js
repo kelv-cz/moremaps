@@ -8,7 +8,7 @@
   var icons = {
     temperature: '<path d="M10 14.5V5a2 2 0 0 1 4 0v9.5a4 4 0 1 1-4 0Z"/><path d="M12 9v8m0 0v1"/>',
     night: '<path d="M19.2 15.1A7.8 7.8 0 0 1 8.9 4.8 8 8 0 1 0 19.2 15.1Z"/><path d="m17.1 4.3.5 1.3 1.4.5-1.4.5-.5 1.4-.5-1.4-1.4-.5 1.4-.5.5-1.3ZM20.1 10.1l.35.9 1 .35-1 .35-.35 1-.35-1-1-.35 1-.35.35-.9Z"/>',
-    satellite: '<g transform="rotate(-35 12 12)"><rect x="8.5" y="7" width="7" height="10" rx="1.2"/><path d="M6.5 12h2m7 0h2"/><rect x="1" y="7.5" width="5.5" height="9" rx=".6"/><rect x="17.5" y="7.5" width="5.5" height="9" rx=".6"/><path d="M1 12h5.5m11 0H23"/></g>',
+    satellite: '<g transform="rotate(-25 12 12)"><path d="M7.5 3.5h9a4.5 4.5 0 0 1-9 0ZM12 8v2"/><rect x="9" y="10" width="6" height="9" rx="1"/><path d="M7 14.5h2m6 0h2"/><rect x="1.5" y="10.5" width="5.5" height="8" rx=".5"/><rect x="17" y="10.5" width="5.5" height="8" rx=".5"/><path d="M1.5 14.5H7m10 0h5.5"/></g>',
     wind: '<path d="M3 8h13a2.5 2.5 0 1 0-2.5-2.5M2 12h18a2.5 2.5 0 1 1-2.5 2.5M4 16h9a2.5 2.5 0 1 1-2.5 2.5"/>',
     clouds: '<path d="M5.2 18h13a3.1 3.1 0 0 0 .3-6.2A5.5 5.5 0 0 0 8 8.4 4.5 4.5 0 0 0 5.2 18Z"/>',
     precipitation: '<path d="M12 3.2c-2.6 3.4-5.7 6.7-5.7 10.1a5.7 5.7 0 0 0 11.4 0C17.7 9.9 14.6 6.6 12 3.2Z"/><path d="M9.3 14.1a2.8 2.8 0 0 0 2.8 2.8"/>',
