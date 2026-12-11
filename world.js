@@ -1318,7 +1318,36 @@ function rmEarthSatelliteZoom(distance){return Math.max(-5,Math.min(0,Math.round
 // Zoom 1–14 keeps the existing globe distances. Beyond 14 use the
 // existing spherical XYZ renderer with a narrower lens, not a second map.
 var RM_EARTH_DETAIL_START=1.1,RM_EARTH_DETAIL_MIN=.35;
+// A single integer zoom is encoded by the existing Earth camera state.
+function rmEarthGlobeZoomToState(z){
+  z=Number(z);if(!isFinite(z))return 3.1;
+  if(z<=0&&rmEarthSatelliteZoomActive())return rmEarthSatelliteCamera(Math.round(z));
+  z=Math.max(1,Math.min(19,z));
+  return z<=10?5.2-z*.35:Math.max(RM_EARTH_DETAIL_MIN,1.7-(z-10)*.15);
+}
+function rmEarthGlobeStateToZoom(d){
+  d=Number(d);if(!isFinite(d))return 3;
+  if(d>=5.025&&rmEarthSatelliteZoomActive())return rmEarthSatelliteZoom(d);
+  return d>=1.7?Math.max(1,Math.min(10,Math.round((5.2-d)/.35))):Math.max(11,Math.min(19,10+Math.round((1.7-d)/.15)));
+}
+function rmEarthBasicZoomState(z){return rmEarthGlobeZoomToState(Math.max(rmEarthSatelliteZoomActive()?-5:1,Math.min(19,Math.round(z))));}
+function rmEarthBasicStep(layer,delta){return rmEarthBasicZoomState(rmEarthGlobeStateToZoom(layer._zoom)+(delta>0?-1:1));}
+function rmEarthBasicLens(layer,state,latitude){
+  var h=Math.max(1,layer._container?.clientHeight||720),w=Math.max(1,layer._container?.clientWidth||h);
+  var tangent=Math.tan(19*Math.PI/180)*Math.max(1,h/w),z=rmEarthGlobeStateToZoom(state);
+  if(z<=1)return {distance:rmEarthBasicZoomState(z),fov:2*Math.atan(tangent)*180/Math.PI};
+  var cosLat=Math.max(.087,Math.abs(Math.cos(latitude??layer._rotX??0)));
+  var focal=h/(2*tangent),scale=2*Math.PI*focal*cosLat/256;
+  // At z5 the existing regional XYZ layer begins. z2–4 bridge the
+  // globe overview and the exact XYZ scale without a discontinuity.
+  var overviewScale=scale/(rmEarthGlobeZoomToState(1)-1);
+  var worldScale=z>=5?Math.pow(2,z):overviewScale*Math.pow(32/overviewScale,(z-1)/4);
+  var altitude=scale/worldScale;
+  if(altitude>=.1)return {distance:1+altitude,fov:2*Math.atan(tangent)*180/Math.PI};
+  return {distance:1.1,fov:2*Math.atan(tangent*altitude/.1)*180/Math.PI};
+}
 function rmEarthGlobeDetailLens(layer,distance){
+  if(layer._baseKey==='osm')return rmEarthBasicLens(layer,distance);
   var h=Math.max(1,layer._container?.clientHeight||720),w=Math.max(1,layer._container?.clientWidth||h);
   var tangent=Math.tan(19*Math.PI/180)*Math.max(1,h/w);
   var cosLat=Math.max(.087,Math.abs(Math.cos(layer._rotX||0)));
@@ -1328,16 +1357,18 @@ function rmEarthGlobeDetailLens(layer,distance){
   return {distance:Math.max(RM_EARTH_DETAIL_START,distance),fov:2*Math.atan(tangent/Math.pow(factor,progress))*180/Math.PI,factor:factor};
 }
 function rmEarthGlobeApplyLens(layer){
+  if(layer._baseKey==='osm')layer._zoom=rmEarthBasicZoomState(rmEarthGlobeStateToZoom(layer._zoom));
   var camera=layer._camera,lens=rmEarthGlobeDetailLens(layer,layer._zoom),near=lens.distance<1.175?.01:.1;
   camera.position.z=lens.distance;
   if(camera.fov!==lens.fov||camera.near!==near){camera.fov=lens.fov;camera.near=near;camera.updateProjectionMatrix();}
 }
 function rmEarthGlobeDragRate(layer){
-  if(layer._zoom>=1.7)return .006;
+  if(layer._baseKey!=='osm'&&layer._zoom>=1.7)return .006;
   var lens=rmEarthGlobeDetailLens(layer,layer._zoom),h=Math.max(1,layer._container.clientHeight);
   return Math.min(.006,2*Math.tan(lens.fov*Math.PI/360)*(lens.distance-1)/h);
 }
 function rmEarthGlobePinch(layer,start,ratio){
+  if(layer._baseKey==='osm')return rmEarthBasicZoomState(rmEarthGlobeStateToZoom(start)+Math.log2(ratio));
   var lens=rmEarthGlobeDetailLens(layer,start);
   if(start>RM_EARTH_DETAIL_START){
     var d=1+(start-1)/ratio;
@@ -1365,22 +1396,7 @@ function rmInit_countries_globe() {
     var GLOBE_CAMERA_FAR = 5.2;
     var GLOBE_CAMERA_Z10 = 1.7;
     var GLOBE_CAMERA_NEAR = RM_EARTH_DETAIL_MIN;
-    function urlZoomToCamera(z) {
-      z = Number(z);
-      if (!isFinite(z)) return 3.1;
-      if(z<=0&&rmEarthSatelliteZoomActive())return rmEarthSatelliteCamera(z);
-      z = Math.max(GLOBE_ZOOM_MIN, Math.min(GLOBE_ZOOM_MAX, z));
-      if (z <= 10) return Math.max(GLOBE_CAMERA_Z10, Math.min(GLOBE_CAMERA_FAR, GLOBE_CAMERA_FAR - z * 0.35));
-      return Math.max(GLOBE_CAMERA_NEAR, GLOBE_CAMERA_Z10 - (z - 10) * 0.15);
-    }
-    function cameraToUrlZoom(cameraZ) {
-      cameraZ = Number(cameraZ);
-      if (!isFinite(cameraZ)) return 3;
-      if(cameraZ>=5.025&&rmEarthSatelliteZoomActive())return rmEarthSatelliteZoom(cameraZ);
-      if (cameraZ >= GLOBE_CAMERA_Z10)
-        return Math.max(GLOBE_ZOOM_MIN, Math.min(10, Math.round((GLOBE_CAMERA_FAR - cameraZ) / 0.35)));
-      return Math.max(11, Math.min(GLOBE_ZOOM_MAX, 10 + Math.round((GLOBE_CAMERA_Z10 - cameraZ) / 0.15)));
-    }
+    var urlZoomToCamera=rmEarthGlobeZoomToState,cameraToUrlZoom=rmEarthGlobeStateToZoom;
     var rmGlobeBaseQuery = null, rmGlobeBaseCached = "";
     function countriesGlobeBaseFromUrl() {
       // The URL's overlay IDs are the only input to explicit basemap selection.
@@ -2563,7 +2579,8 @@ function rmInit_countries_globe() {
                 Math.min(rmEarthSatelliteFar(), rmEarthGlobePinch(self,self._pinchZoom,distance/self._pinchDistance)),
               );
               self._dragMoved = true;
-              self._syncUrl(false);
+              self.__rmGlobeTilesDirty=true;
+              self._syncUrl(self._baseKey==="osm");
               ev.preventDefault();
               return;
             }
@@ -2573,7 +2590,7 @@ function rmInit_countries_globe() {
             self._dragMoved = true;
           }
           var dragRate=rmEarthGlobeDragRate(self);
-          var lonRate=self._zoom<1.7?dragRate/Math.max(.087,Math.abs(Math.cos(self._drag.rx))):dragRate;
+          var lonRate=(self._baseKey==='osm'||self._zoom<1.7)?dragRate/Math.max(.087,Math.abs(Math.cos(self._drag.rx))):dragRate;
           self._rotY = self._drag.ry + (ev.clientX - self._drag.x) * lonRate;
           self._rotX = Math.max(-1.35, Math.min(1.35, self._drag.rx + (ev.clientY - self._drag.y) * dragRate));
           self.__rmGlobeTilesDirty=true;
@@ -2598,11 +2615,12 @@ function rmInit_countries_globe() {
         };
         this._onWheel = function (ev) {
           if (isPopupEvent(ev)) return;
-          self._zoom = Math.max(
+          self._zoom = self._baseKey==="osm"?rmEarthBasicStep(self,ev.deltaY):Math.max(
             GLOBE_CAMERA_NEAR,
             rmEarthSatelliteWheel(self._zoom, ev.deltaY),
           );
-          self._syncUrl(false);
+          self.__rmGlobeTilesDirty=true;
+          self._syncUrl(self._baseKey==="osm");
           ev.preventDefault();
         };
         this._onClick = function (ev) {
@@ -2743,6 +2761,7 @@ function rmInit_countries_globe() {
           while (lng < -180) lng += 360;
           var lat = Math.max(-78, Math.min(78, (this._rotX * 180) / Math.PI));
           var z = cameraToUrlZoom(this._zoom);
+          if(this._baseKey==='osm')this._zoom=rmEarthBasicZoomState(z);
           sp.set("lng", String(Math.round(lng * 100000) / 100000));
           sp.set("lat", String(Math.round(lat * 100000) / 100000));
           sp.set("z", String(z));
@@ -3500,7 +3519,7 @@ function rmInit_countries_globe() {
           });
           var width = this._container ? this._container.clientWidth : 800;
           var height = this._container ? this._container.clientHeight : 600;
-          var fov = this._camera && Number(this._camera.fov) || 38;
+          var fov = this._baseKey==='osm'?2*Math.atan(Math.tan(19*Math.PI/180)*Math.max(1,height/width))*180/Math.PI:(this._camera && Number(this._camera.fov) || 38);
           var focal = height / (2 * Math.tan(fov * Math.PI / 360));
           var rect = this._container && this._container.getBoundingClientRect ? this._container.getBoundingClientRect() : { left: 0, top: 0, right: width, bottom: height };
           var popupRect = this._popup && this._popup.getBoundingClientRect ? this._popup.getBoundingClientRect() : null;
@@ -3539,6 +3558,19 @@ function rmInit_countries_globe() {
             var fullGlobeDistance = Math.sqrt(1 + Math.pow(focal / overviewRadius, 2));
             distance = Math.max(urlZoomToCamera(5), fullGlobeDistance);
           }
+          if(this._baseKey==='osm'){
+            var maxZ=Number.isFinite(minimumNavigationDistance)?Math.max(1,cameraToUrlZoom(minimumNavigationDistance)):19;
+            var fitRadius=overview?overviewRadius:safeRadius,chosen=1,fitLens;
+            for(var candidate=maxZ;candidate>=1;candidate--){
+              var testLens=rmEarthBasicLens(this,rmEarthBasicZoomState(candidate),lat*rad);
+              var testFocal=height/(2*Math.tan(testLens.fov*Math.PI/360));
+              var radius=overview?testFocal/Math.sqrt(testLens.distance*testLens.distance-1):testFocal*Math.sin(theta)/(testLens.distance-Math.cos(theta));
+              if((overview||theta<=Math.acos(1/testLens.distance))&&radius<=fitRadius){chosen=candidate;break;}
+            }
+            this._zoom=rmEarthBasicZoomState(chosen);
+            fitLens=rmEarthBasicLens(this,this._zoom,lat*rad);
+            distance=fitLens.distance;focal=height/(2*Math.tan(fitLens.fov*Math.PI/360));
+          }else{
           if(Number.isFinite(minimumNavigationDistance)) {
             // An arrow may zoom out but never zoom in. Round outwards to an
             // actual URL zoom step so reload cannot crop a newly fitted area.
@@ -3549,6 +3581,7 @@ function rmInit_countries_globe() {
           }
           distance = Math.max(GLOBE_CAMERA_NEAR, Math.min(GLOBE_CAMERA_FAR, distance));
           this._zoom = distance;
+          }
           function offsetAngle(pixels, vertical) {
             if (Math.abs(pixels) < 1) return 0;
             var lo = -Math.PI / 2 + .001, hi = Math.PI / 2 - .001;
@@ -3593,7 +3626,8 @@ function rmInit_countries_globe() {
           }
           var mobileArea = window.rmMobileFitArea && window.rmMobileFitArea(this._container, this._popup);
           if (mobileArea) { usableWidth=mobileArea.width; usableHeight=mobileArea.height; targetX=mobileArea.cx; targetY=mobileArea.cy; }
-          var focal = height / (2 * Math.tan(38 * Math.PI / 360)), distance = urlZoomToCamera(targetZoom);
+          var state=urlZoomToCamera(targetZoom),focal = height / (2 * Math.tan(38 * Math.PI / 360)), distance = state;
+          if(this._baseKey==='osm'){state=rmEarthBasicZoomState(targetZoom);var lens=rmEarthBasicLens(this,state,lat*rad);distance=lens.distance;focal=height/(2*Math.tan(lens.fov*Math.PI/360));}
           function offsetAngle(pixels, vertical) {
             if (Math.abs(pixels) < 1) return 0;
             var lo = -Math.PI / 2 + .001, hi = Math.PI / 2 - .001;
@@ -3607,7 +3641,7 @@ function rmInit_countries_globe() {
           var deltaLon = offsetAngle(targetX - width / 2, false) / rad;
           var deltaLat = offsetAngle(targetY - height / 2, true) / rad;
           var viewLon = lon - deltaLon, viewLat = Math.max(-78, Math.min(78, lat - deltaLat));
-          this._zoom = distance;
+          this._zoom = state;
           this._rotY = -Math.PI / 2 - viewLon * rad;
           this._rotX = viewLat * rad;
           if (this._group) { this._group.rotation.x = this._rotX; this._group.rotation.y = this._rotY; if (this._group.updateMatrixWorld) this._group.updateMatrixWorld(true); }
@@ -4727,7 +4761,7 @@ function rmInit_countries_globe() {
         var fov=Number(this._camera && this._camera.fov)||38;
         var focal=Math.max(1,height)/(2*Math.tan(fov*Math.PI/360));
         var latitudeScale=Math.max(.087,Math.abs(Math.cos(this._rotX||0)));
-        var worldPixels=2*Math.PI*focal*latitudeScale/Math.max(.05,d-1);
+        var worldPixels=2*Math.PI*focal*latitudeScale/Math.max(.000001,d-1);
         return Math.max(0,Math.floor(Math.log2(worldPixels/256)+1e-8));
       },
       _labelVector: function (lon, lat) {
@@ -6845,21 +6879,7 @@ function rmInit_earth_globe() {
     __rmEarthGlobeOverlayTextureRequests = __rmEarthGlobeOverlayTextureRequests || {};
     if (window.layer_earth_globe) return window.layer_earth_globe;
     if (typeof THREE === "undefined") return null;
-    function rmEarthGlobeUrlZoomToCamera(z) {
-      z = Number(z);
-      if (!isFinite(z)) return 3.1;
-      if(z<=0&&rmEarthSatelliteZoomActive())return rmEarthSatelliteCamera(z);
-      z = Math.max(1, Math.min(19, z));
-      if (z <= 10) return Math.max(1.7, Math.min(5.2, 5.2 - z * 0.35));
-      return Math.max(RM_EARTH_DETAIL_MIN, 1.7 - (z - 10) * 0.15);
-    }
-    function rmEarthGlobeCameraToUrlZoom(cameraZ) {
-      cameraZ = Number(cameraZ);
-      if (!isFinite(cameraZ)) return 3;
-      if(cameraZ>=5.025&&rmEarthSatelliteZoomActive())return rmEarthSatelliteZoom(cameraZ);
-      if (cameraZ >= 1.7) return Math.max(1, Math.min(10, Math.round((5.2 - cameraZ) / 0.35)));
-      return Math.max(11, Math.min(19, 10 + Math.round((1.7 - cameraZ) / 0.15)));
-    }
+    var rmEarthGlobeUrlZoomToCamera=rmEarthGlobeZoomToState,rmEarthGlobeCameraToUrlZoom=rmEarthGlobeStateToZoom;
     function rmEarthGlobeBaseId(key) {
       key = String(key || "physical").toLowerCase();
       if (key === "photo") return "2";
@@ -7705,7 +7725,7 @@ function rmInit_earth_globe() {
           if (!self._drag) return;
           if (Math.abs(ev.clientX - self._drag.x) + Math.abs(ev.clientY - self._drag.y) > 4) self._dragMoved = true;
           var dragRate=rmEarthGlobeDragRate(self);
-          var lonRate=self._zoom<1.7?dragRate/Math.max(.087,Math.abs(Math.cos(self._drag.rx))):dragRate;
+          var lonRate=(self._baseKey==='osm'||self._zoom<1.7)?dragRate/Math.max(.087,Math.abs(Math.cos(self._drag.rx))):dragRate;
           self._rotY = self._drag.ry + (ev.clientX - self._drag.x) * lonRate;
           self._rotX = Math.max(-1.35, Math.min(1.35, self._drag.rx + (ev.clientY - self._drag.y) * dragRate));
           self._syncUrl(false);
@@ -7718,8 +7738,8 @@ function rmInit_earth_globe() {
           } catch (_eT) {}
         };
         this._onWheel = function (ev) {
-          self._zoom = Math.max(RM_EARTH_DETAIL_MIN, rmEarthSatelliteWheel(self._zoom, ev.deltaY));
-          self._syncUrl(false);
+          self._zoom = self._baseKey==="osm"?rmEarthBasicStep(self,ev.deltaY):Math.max(RM_EARTH_DETAIL_MIN, rmEarthSatelliteWheel(self._zoom, ev.deltaY));
+          self._syncUrl(self._baseKey==="osm");
           try {
             self._applyTextureForView(false);
           } catch (_eT) {}
