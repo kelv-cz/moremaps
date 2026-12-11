@@ -51,7 +51,7 @@
 
   function terrainGeometry(x, y, z, segments, longitudeOffset) {
     var n = Math.pow(2, z), size = 360 / n, lon0 = -180 + x * size + longitudeOffset, merc0 = -180 + y * size;
-    var positions = [], uvs = [], indices = [];
+    var positions = [], uvs = [], indices = [], radius=z>=8?1:1.0015;
     for (var row = 0; row <= segments; row++) {
       var mercY = merc0 + size * row / segments;
       var lat = Math.atan(Math.sinh(-mercY * Math.PI / 180));
@@ -59,7 +59,7 @@
       for (var col = 0; col <= segments; col++) {
         var lon = (lon0 + size * col / segments + 180) * Math.PI / 180;
         var sinTheta = Math.sin(theta);
-        positions.push(-Math.cos(lon) * sinTheta * 1.0015, Math.cos(theta) * 1.0015, Math.sin(lon) * sinTheta * 1.0015);
+        positions.push(-Math.cos(lon) * sinTheta * radius, Math.cos(theta) * radius, Math.sin(lon) * sinTheta * radius);
         uvs.push(col / segments, 1 - row / segments);
       }
     }
