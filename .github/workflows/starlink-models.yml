@@ -76,6 +76,9 @@ jobs:
               for name,bus,plname in entries:
                   family = next((f for f,b in allowed.items() if name.lower().startswith(f) and bus == b), None)
                   if not family: continue
+                  # Do not generalize to a newly launched or uncertain platform.
+                  if any(not e[0].lower().startswith(family) or e[1] != allowed[family] for e in entries): continue
+                  if family == 'oneweb' and not re.match(r'OneWeb L(?:[1-9]|1\d|20)-',plname,re.I): continue
                   if family == 'oneweb': m = re.fullmatch(r'OneWeb SL(\d+)', name, re.I)
                   elif family == 'iridium': m = re.fullmatch(r'Iridium Next SV(\d+)', name, re.I)
                   elif family == 'qianfan':
