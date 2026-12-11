@@ -3,16 +3,12 @@ function rmAstroBindHover(r, t) {
   r &&
     ((r.__rmAstroBaseStyle = t || { fillColor: "#333", fillOpacity: 1 }),
     r.on({
-      mouseover: function (r) {
-        rmAstroSetHoverStyle(r.target);
-      },
       mouseout: function (r) {
         rmAstroNowHoverStyle(r.target);
       },
     }),
     rmAstroNowHoverStyle(r));
 }
-function rmAstroSetHoverStyle(r) {}
 function rmAstroNowHoverStyle(r) {
   if (r && "function" == typeof r.setStyle) {
     var t = r.__rmAstroBaseStyle || { fillColor: "#ccc", fillOpacity: 1 };
