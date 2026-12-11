@@ -1,26 +1,4 @@
 
-function rmAstroBindHover(r, t) {
-  r &&
-    ((r.__rmAstroBaseStyle = t || { fillColor: "#333", fillOpacity: 1 }),
-    r.on({
-      mouseout: function (r) {
-        rmAstroNowHoverStyle(r.target);
-      },
-    }),
-    rmAstroNowHoverStyle(r));
-}
-function rmAstroNowHoverStyle(r) {
-  if (r && "function" == typeof r.setStyle) {
-    var t = r.__rmAstroBaseStyle || { fillColor: "#ccc", fillOpacity: 1 };
-    r.setStyle({
-      fillColor: t.fillColor || "#333",
-      fillOpacity: null != t.fillOpacity && isFinite(t.fillOpacity) ? t.fillOpacity : 1,
-      color: "transparent",
-      opacity: 0,
-      weight: 0,
-    });
-  }
-}
 function rmEscApos(r) {
   return String(null == r ? "" : r).replace(/'/g, "&#39;");
 }
