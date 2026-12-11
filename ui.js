@@ -3432,7 +3432,7 @@ function createCustomIcon(e, t) {
         var cz=/^\/cz(?:\/|$)/i.test(location.pathname),prefix=cz?'/cz/':'/';
         return '<div class="rm-related-map-links">'+links.map(function(link){return '<a class="rm-related-map-link" href="'+prefix+link[0]+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15"/></svg><span><small>'+(cz?'Otevřít mapu':'Explore map')+'</small><span>'+link[cz?2:1]+'</span></span><svg class="rm-related-map-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>';}).join('')+'</div>';
       }
-      // One detail template: title, description (with Wikipedia), artwork, other facts.
+      // One detail template: artwork and facts before the final description (with Wikipedia).
       function p(heading, textHtml, mediaHtml) {
         var facts = document.createElement('template'), media = document.createElement('template'), desc = document.createElement('template');
         facts.innerHTML = (textHtml || '') + (l.__rm_facts_html || '');
@@ -3464,9 +3464,9 @@ function createCustomIcon(e, t) {
         };
         return (heading ? '<div class="rm-pop-head">'+heading+'</div>' : '')+
           '<div class="rm-pop-main rm-pop-unified">'+
-          (desc.innerHTML.trim()?'<div class="rm-pop-description-block">'+desc.innerHTML+'</div>':'')+
           (media.innerHTML.trim()?'<div class="rm-pop-col rm-pop-col-media">'+media.innerHTML+'</div>':'')+
           (facts.innerHTML.trim()?'<div class="rm-pop-col rm-pop-col-text">'+facts.innerHTML+'</div>':'')+
+          (desc.innerHTML.trim()?'<div class="rm-pop-description-block">'+desc.innerHTML+'</div>':'')+
           '</div>';
       }
       function d(t) {
