@@ -290,7 +290,7 @@
  function trackPointer(e){if(lastPointer&&e.pointerId===lastPointer.id&&Math.hypot(e.clientX-lastPointer.x,e.clientY-lastPointer.y)>5)lastPointer.dragged=true;}
  var starlinkCatalogue=null,starlinkLoading=null,starlinkLastAttempt=0;
  var starlinkModels={v1:['V1.0 / VisorSat','v1'],v15:['V1.5','v1'],v2m:['V2 Mini','v2m'],v2mo:['V2 Mini Optimized','v2mo'],v2md:['V2 Mini Direct-to-Cell','v2md'],v3:['V3','v3']};
- function starlinkModel(row){var match=/^STARLINK-(\d+)(?:\s+\[DTC\])?$/i.exec(String(row?.[0]||'')),record=starlinkCatalogue?.[String(row?.[1])];return match&&record?.[0]===match[1]&&Object.hasOwn(starlinkModels,record[1])?starlinkModels[record[1]]:null;}
+ function starlinkModel(row){var match=/^STARLINK-(\d+)(?:\s+\[DTC\])?$/i.exec(String(row?.[0]||'')),record=match&&starlinkCatalogue?.[String(row?.[1])+':'+match[1]];return match&&record?.[0]===match[1]&&Object.hasOwn(starlinkModels,record[1])?starlinkModels[record[1]]:null;}
  function loadStarlinkModels(){if(starlinkCatalogue||starlinkLoading||Date.now()-starlinkLastAttempt<60000)return;starlinkLastAttempt=Date.now();
   starlinkLoading=fetch('https://raw.githubusercontent.com/kelv-cz/moremaps/moremaps-starlink-catalog/starlink-types.json',{cache:'default'}).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json();}).then(data=>{if(!data.rows||Object.keys(data.rows).length<9000)throw Error('Incomplete model catalogue');starlinkCatalogue=data.rows;if(active()&&panel&&classes[selected]===0&&starlinkModel(names[selected]))showDetail();}).catch(e=>console.warn('Moremaps Starlink models:',e.message)).finally(()=>{starlinkLoading=null;});
  }
