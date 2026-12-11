@@ -5310,3 +5310,12 @@ body.rm-ui-right #map#map#map#map#map#map .rm-lighting-icon-group .rm-lighting-i
 /* Secondary chevron indicates an open panel, not the layer or animation state. */
 #map#map#map#map#map#map#map .rm-lighting-icon-group .rm-lighting-icon-item>.rm-lighting-options-arrow[aria-expanded="false"]{background:#f5f2e9!important;color:#374139!important;}
 #map#map#map#map#map#map#map .rm-lighting-icon-group .rm-lighting-icon-item>.rm-lighting-options-arrow[aria-expanded="true"]{background:#a8e69a!important;color:#17612a!important;}
+
+/* Night: one compact clock and playback form, not a second floating panel. */
+#map#map#map#map#map#map .rm-night-playback-panel .rm-lighting-day-time{
+ position:static!important;inset:auto!important;transform:none!important;width:100%!important;min-width:0!important;
+ height:auto!important;min-height:0!important;margin:3px 0 7px!important;padding:5px 3px!important;
+ background:transparent!important;border:0!important;box-shadow:none!important;pointer-events:auto!important;
+}
+#map#map#map#map#map#map .rm-night-playback-panel{max-height:calc(100dvh - 24px);overflow-y:auto;box-sizing:border-box;}
+#map .rm-night-playback-panel [hidden]{display:none!important;}
