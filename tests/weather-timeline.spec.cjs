@@ -1,6 +1,6 @@
 const { test, expect } = require('@playwright/test');
 const base = process.env.BASE_URL || 'https://www.moremaps.org';
-const version = '20261211-weather-night-sync-1';
+const version = '20261211-weather-night-sync-2';
 const H = 3600000, keys=['clouds','precipitation','wind','temperature'], fields=['cloud','rain','wind','temp'];
 const earth = base+'/earth?z=4&lat=48&lng=14&v=33-37-38-40-52-54-57';
 async function deployed(page){
@@ -16,10 +16,10 @@ async function state(page){
   const w=window.rmEarthWeather, f=w?.getFrame(),g=window.rmEarthGlobeOptions?.isGlobe();
   const sun=window.rmEarthSolarDirection?.(new Date());
   const actual=g?[window.layer_countries_globe,window.layer_eez_globe,window.layer_earth_globe].find(l=>l&&window.map.hasLayer(l)&&l._group):window.layer_earth_2d;
-  const mesh=[];actual?._group?.traverse(o=>{if(o.isMesh&&o.visible&&o.name.startsWith('rm-'))mesh.push([o.name,o.renderOrder]);});
+  const mesh=[];let actualSun=g?null:actual?._earthSun;actual?._group?.traverse(o=>{if(o.isMesh&&o.visible&&o.name.startsWith('rm-'))mesh.push([o.name,o.renderOrder]);if(o.isMesh&&o.visible&&o.name==='rm-earth-night'){const u=o.material.uniforms.sunDirection.value;actualSun={x:u.x,y:u.y,z:u.z};}});
   const hash=arr=>{if(!arr)return null;let h=2166136261;for(let i=0;i<arr.length;i+=7)h=Math.imul(h^Math.round(arr[i]*100),16777619);return h>>>0;};
   const imageHash=im=>im?hash(im.getContext('2d').getImageData(0,0,im.width,im.height).data):null;
-  return {globe:g,time:f?.time??null,clock:w?.getDate()?.getTime()??null,night:window.rmEarthNightDayPlayback?.getDate()?.getTime()??null,sun,loading:w?.isLoading(),present:[!!f?.cloud,!!f?.rain,!!f?.wind,!!f?.temp],rendered:[!!window.rmEarthCloudStatus?.().rendered,!!window.rmEarthRainStatus?.().rendered,!!window.rmEarthWind?.readiness().rendered,!!window.rmEarthTemperature?.readiness().rendered],shaded:!!window.rmEarthTemperature?.readiness().shaded,mesh,hashes:[imageHash(f?.cloud),imageHash(f?.rain),hash(f?.wind),hash(f?.temp)]};
+  return {globe:g,time:f?.time??null,clock:w?.getDate()?.getTime()??null,night:window.rmEarthNightDayPlayback?.getDate()?.getTime()??null,sun,actualSun,loading:w?.isLoading(),present:[!!f?.cloud,!!f?.rain,!!f?.wind,!!f?.temp],rendered:[!!window.rmEarthCloudStatus?.().rendered,!!window.rmEarthRainStatus?.().rendered,!!window.rmEarthWind?.readiness().rendered,!!window.rmEarthTemperature?.readiness().rendered],shaded:!!window.rmEarthTemperature?.readiness().shaded,mesh,hashes:[imageHash(f?.cloud),imageHash(f?.rain),hash(f?.wind),hash(f?.temp)]};
  });
 }
 async function ready(page,mask,timeout=30000){
@@ -53,7 +53,8 @@ test('weather combinations, rendering, failure isolation and Night clock (contro
    await expandDock(page);await ready(page,15);
    // All nonempty combinations through the actual four buttons; verify actual rendering, not only URL state.
    for(let mask=1;mask<16;mask++){
-    for(let i=0;i<4;i++){const desired=!!(mask&(1<<i));if((await button(page,i).getAttribute('aria-pressed'))!==(desired?'true':'false')){await expandDock(page);await button(page,i).click();}}
+    // Enable new layers before removing old ones so the panel cannot close between two nonempty masks.
+    for(const desired of [true,false])for(let i=0;i<4;i++){if(!!(mask&(1<<i))===desired&&(await button(page,i).getAttribute('aria-pressed'))!==(desired?'true':'false')){await expandDock(page);await button(page,i).click();}}
     await ready(page,mask);
    }
    await expandDock(page);
@@ -63,7 +64,7 @@ test('weather combinations, rendering, failure isolation and Night clock (contro
    const rain=(await state(page)).mesh.find(m=>m[0]==='rm-weather-rain'),temp=(await state(page)).mesh.find(m=>m[0]==='rm-temperature-colours');
    expect(rain).toBeTruthy();expect(temp).toBeTruthy();expect(temp[1]).toBeLessThan(rain[1]);
    await shade.click();await expect.poll(async()=>(await state(page)).shaded).toBe(false);await ready(page,15);
-   await time(page,12);await ready(page,15);const next=await state(page);expect(next.night).toBe(next.time);expect(next.clock).toBe(next.time);
+   await time(page,12);await ready(page,15);const next=await state(page);expect(next.night).toBe(next.time);expect(next.clock).toBe(next.time);await expect.poll(async()=>{const s=await state(page);return !!s.actualSun&&['x','y','z'].every(k=>Math.abs(s.sun[k]-s.actualSun[k])<.00001);},{timeout:10000}).toBe(true);expect(next.sun).not.toEqual(first.sun);
    await time(page,8);await ready(page,15);
    await info.attach('weather-'+(globe?'3d':'2d')+'-'+size.width,{body:await page.screenshot(),contentType:'image/png'});
   }
