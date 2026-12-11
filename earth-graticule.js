@@ -626,6 +626,7 @@
       if(!['photo','rail'].includes(kind)&&data.credit){const a=document.createElement('a');a.className='rm-earth-climate-credit';a.textContent=data.credit[0];a.href=data.credit[1];a.target='_blank';a.rel='noopener';extra.appendChild(a);}
     }
     panel.append(legend,soil,land,geology,temp,terrain,night,extra,facts);
+    const minimizer=window.rmMakePanelMinimizable(panel,czech?'Legenda':'Legend');
     const button=document.createElement('button');button.type='button';button.className='rm-earth-map-info-toggle';button.title=czech?'Legenda a rozměry Země':'Map legend and Earth dimensions';button.setAttribute('aria-label',button.title);button.setAttribute('aria-controls',panel.id);button.setAttribute('aria-expanded','false');
     button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="4" height="4" rx=".7" fill="#418bc2"/><rect x="3" y="10" width="4" height="4" rx=".7" fill="#df9e42"/><rect x="3" y="16" width="4" height="4" rx=".7" fill="#6ba66a"/><path d="M11 6h10M11 12h10M11 18h10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" fill="none"/></svg>';
     function show(open){infoOpen=infoCompact.matches&&!!open;panel.hidden=infoCompact.matches&&!infoOpen;button.hidden=!infoCompact.matches;button.setAttribute('aria-expanded',String(!panel.hidden));button.classList.toggle('is-active',infoOpen);}
@@ -633,7 +634,7 @@
     wrapper.addEventListener('keydown',e=>{if(e.key==='Escape'&&infoOpen){e.stopPropagation();show(false);button.focus();}});
     ['pointerdown','pointerup','mousedown','mouseup','touchstart','touchend','dblclick','wheel','click'].forEach(type=>wrapper.addEventListener(type,e=>e.stopPropagation(),{passive:true}));
     wrapper.append(panel,button);root.appendChild(wrapper);show(infoOpen);
-    return {wrapper,panel,legend,soil,land,geology,temp,terrain,night,extra,updateExtra,facts,show};
+    return {wrapper,panel,legend,soil,land,geology,temp,terrain,night,extra,updateExtra,facts,show,minimizer};
   }
   infoCompact.addEventListener('change',()=>{infoOpen=false;earthInfo?.show(false);});
   document.addEventListener('pointerdown',event=>{if(infoCompact.matches&&infoOpen&&earthInfo&&!earthInfo.wrapper.contains(event.target))earthInfo.show(false);},true);
@@ -654,6 +655,8 @@
     if(earthInfo.panel.dataset.compactLegend!==compactLegend)earthInfo.panel.dataset.compactLegend=compactLegend;
 
     if(earthInfo.facts.hidden===dimensions)earthInfo.facts.hidden=!dimensions;
+    const section=[earthInfo.legend,earthInfo.soil,earthInfo.land,earthInfo.geology,earthInfo.temp,earthInfo.terrain,earthInfo.night,earthInfo.extra,earthInfo.facts].find(el=>!el.hidden);
+    const heading=section?.querySelector('h3');if(heading){earthInfo.minimizer.setTitle(heading.textContent);for(const el of earthInfo.panel.querySelectorAll('section>h3'))el.classList.toggle('rm-mini-panel-replaced-title',el===heading);}
   }
 
   function syncEarthFacts(layer) {
@@ -666,7 +669,7 @@
       earthFacts.className='rm-earth-graticule-facts';
       earthFacts.dataset.body=kind;
       earthFacts.setAttribute('aria-label',body.title);
-      earthFacts.style.cssText='position:absolute;right:12px;bottom:68px;z-index:6;pointer-events:none;box-sizing:border-box;width:190px;padding:10px 12px;color:#e5f1f8;background:#091d2c;border:1px solid rgba(161,208,233,.34);border-radius:8px;font:11px/1.45 system-ui,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.14)';
+      earthFacts.style.cssText='position:absolute;right:12px;bottom:68px;z-index:6;pointer-events:auto;box-sizing:border-box;width:190px;padding:10px 12px;color:#e5f1f8;background:#091d2c;border:1px solid rgba(161,208,233,.34);border-radius:8px;font:11px/1.45 system-ui,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.14)';
       const title=document.createElement('div');
       title.textContent=body.title;
       title.style.cssText='font-size:10px;font-weight:650;letter-spacing:1.2px;color:#a8d7e9;margin-bottom:6px';
@@ -682,7 +685,7 @@
         v.textContent=value;v.style.cssText='font-weight:600;font-variant-numeric:tabular-nums';
         row.append(k,v);earthFacts.appendChild(row);
       }
-      layer._container.appendChild(earthFacts);
+      layer._container.appendChild(earthFacts);window.rmMakePanelMinimizable(earthFacts,body.title);title.remove();['click','pointerdown','pointerup','mousedown','touchstart','wheel','dblclick'].forEach(type=>earthFacts.addEventListener(type,e=>e.stopPropagation()));
     }
     const narrow=layer._container.clientWidth<600;
     earthFacts.style.width=narrow?'158px':'178px';
