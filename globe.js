@@ -216,9 +216,11 @@
     var distance = camera.position.z - 1;
     var focal = layer._container.clientHeight / (2 * Math.tan(camera.fov * Math.PI / 360));
     var cosLat = Math.max(0.087, Math.abs(Math.cos(layer._rotX)));
-    var useLocalTiles = layer._zoom > 1.475;
+    // Basic Map uses the canonical URL zoom, not a second camera-derived LOD.
+    var basicZoom=base==="osm"?rmEarthGlobeStateToZoom(layer._zoom):null;
+    var useLocalTiles = base==="osm"?basicZoom<=5:layer._zoom > 1.475;
     var maxTileZoom = useLocalTiles ? Math.min(5, profile.max) : profile.max;
-    var zoom = Math.max(4, Math.min(maxTileZoom, Math.round(Math.log2(2 * Math.PI * focal * cosLat / (256 * distance)))));
+    var zoom = base==="osm"?Math.max(4,Math.min(profile.max,basicZoom)):Math.max(4, Math.min(maxTileZoom, Math.round(Math.log2(2 * Math.PI * focal * cosLat / (256 * distance)))));
     var tileViewKey=[base,zoom,layer._rotX,layer._rotY,camera.position.z,camera.fov,camera.aspect,layer._container.clientWidth,layer._container.clientHeight,base==="weather"?rmWeatherMapTime():""].join("|");
     if(detailedTiles.layer===layer&&detailedTiles.stamp&&layer.__rmTerrainViewKey===tileViewKey)return;
     var view = visibleTerrainTiles(layer, zoom);
