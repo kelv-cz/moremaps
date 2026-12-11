@@ -6920,8 +6920,9 @@ function rmInit_earth_globe() {
           "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/" + z + "/" + y + "/" + x
         );
       if (key === "osm")
-        return z <= 3
+        return z < 2
           ? "/tiles/osmblank-webp-20261208/" + z + "/" + x + "/" + y + ".webp"
+          : z <= 3 ? "/tiles/osm-globe-mid-20261207/" + z + "/" + x + "/" + y + ".webp"
           : "https://tile.openstreetmap.org/" + z + "/" + x + "/" + y + ".png";
       if (key === "rail") return "https://" + ["a", "b", "c"][Math.abs(x + y) % 3] + ".tiles.openrailwaymap.org/standard/" + z + "/" + x + "/" + y + ".png";
       if (key === "hot") return "https://a.tile.openstreetmap.fr/hot/" + z + "/" + x + "/" + y + ".png";
@@ -6972,7 +6973,7 @@ function rmInit_earth_globe() {
       if (baseKey === "blank") return 0;
       if (baseKey === "physical") return viewZoom >= 4 ? 4 : viewZoom >= 2 ? 1 : 0;
       if (baseKey === "rail") return viewZoom >= 7 ? 4 : 3;
-      if (baseKey === "osm") return viewZoom >= 4 ? 3 : viewZoom >= 2 ? 1 : 0;
+      if (baseKey === "osm") return viewZoom >= 3 ? 3 : viewZoom >= 2 ? 2 : 0;
       if (baseKey === "photo" || baseKey === "dark" || baseKey === "topo" || baseKey === "hot" || baseKey === "weather" || baseKey === "openfreemap" || baseKey === "macrostrat" || baseKey === "openinframap" || baseKey === "soilgrids" || baseKey === "koppen")
         return viewZoom >= 8 ? 4 : 3;
       if (baseKey === "night") return viewZoom >= 8 ? 4 : 3;
@@ -7164,7 +7165,7 @@ function rmInit_earth_globe() {
             pendingImages.length=0;
             return;
           }
-          if(baseKey==="osm")texture.__rmOsmReady=true;
+          if(baseKey==="osm"){texture.__rmOsmReady=true;texture.__rmOsmSourceZoom=z;}
           repaintEquirectangular();
           pendingImages.length = 0;
           try {
@@ -7222,6 +7223,10 @@ function rmInit_earth_globe() {
               });
             } else {
               loadTile(rmEarthGlobeTileUrl(baseKey, z, tx, ty), function (img) {
+                if(baseKey==="osm"&&!img&&z>=2&&z<=3){
+                  loadTile("https://tile.openstreetmap.org/"+z+"/"+tx+"/"+ty+".png",function(fallback){if(!fallback)failedOsmTiles++;drawTile(fallback);done();});
+                  return;
+                }
                 if(baseKey==="osm"&&!img)failedOsmTiles++;
                 drawTile(img);
                 done();
