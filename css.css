@@ -5373,3 +5373,23 @@ body.earth #map .rm-flag-fill-toggle:focus-visible{outline:2px solid #527f50;out
 
 /* Filled flags have no overlaid flag pins. Do not hide popup images. */
 body.earth #map.rm-flag-fill-active .rm-countries-globe-flag,body.earth #map.rm-flag-fill-active .rm-earth-flat-marker:not(.rm-city-marker):not(.rm-countries-base-label):not(.rm-eez-base-label){display:none!important;pointer-events:none!important;}
+
+/* Shared panel minimizer: the title stays visible and the layer stays active. */
+#map#map#map#map#map .rm-mini-panel>.rm-mini-panel-header{
+ position:relative;display:flex;align-items:center;min-height:24px;padding:0 28px 0 0;box-sizing:border-box;gap:4px;
+ color:inherit;font:700 11px/1.25 Arial,Helvetica,sans-serif;pointer-events:auto;
+}
+#map#map#map#map#map .rm-mini-panel>.rm-mini-panel-header>.rm-menu-minimize{top:0!important;right:0!important}
+#map#map#map#map#map .rm-mini-panel-title{flex:1;min-width:0}
+#map#map#map#map#map .rm-mini-panel-collapsed>:not(.rm-mini-panel-header){display:none!important}
+#map#map#map#map#map .rm-mini-panel-collapsed{height:auto!important;min-height:0!important;overflow:visible!important}
+#map .rm-mini-panel-replaced-title{display:none!important}
+#map#map#map#map#map .rm-earth-map-info-panel>.rm-mini-panel-header{margin-bottom:5px;text-transform:uppercase;letter-spacing:.5px}
+#map#map#map#map#map .rm-earth-map-info-panel.rm-mini-panel-collapsed{width:max-content!important;max-width:calc(100vw - 24px)!important;padding:4px 8px!important}
+#map#map#map#map#map .rm-earth-map-info-panel.rm-mini-panel-collapsed>.rm-mini-panel-header{margin:0}
+#map#map#map#map#map .rm-weather-timeline .rm-mini-panel-header>[data-close]{flex:none;margin-left:auto}
+#map#map#map#map#map .rm-weather-timeline.rm-mini-panel-collapsed .rm-mini-panel-header>[data-close]{display:none}
+#map#map#map#map#map .rm-lighting-icon-group :is(.rm-lighting-icon-rotation-tray,.rm-lighting-day-time).rm-mini-panel{height:auto!important;padding-top:29px!important;pointer-events:auto!important}
+#map#map#map#map#map .rm-lighting-icon-group :is(.rm-lighting-icon-rotation-tray,.rm-lighting-day-time)>.rm-mini-panel-header{position:absolute;top:3px;left:8px;right:8px}
+#map#map#map#map#map .rm-lighting-icon-group :is(.rm-lighting-icon-rotation-tray,.rm-lighting-day-time).rm-mini-panel-collapsed{display:block!important;height:32px!important;min-height:32px!important;padding-top:4px!important;grid-template-rows:none!important}
+#map#map#map#map#map .rm-lighting-icon-group .rm-lighting-icon-rotation-tray.rm-mini-panel{width:120px!important;max-width:calc(100vw - 62px)!important}
