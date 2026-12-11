@@ -117,9 +117,6 @@ const __icePulse = () => {
   p.classList.add("ice-pulse");
   setTimeout(() => p.classList.remove("ice-pulse"), 1000);
 };
-function rmAstroSetHoverStyle(layer) {
-  return;
-}
 function rmAstroNowHoverStyle(layer) {
   if (!layer || typeof layer.setStyle !== "function") return;
   var base = layer.__rmAstroBaseStyle || { fillColor: "#ccc", fillOpacity: 1 };
@@ -135,9 +132,6 @@ function rmAstroBindHover(layer, baseStyle) {
   if (!layer) return;
   layer.__rmAstroBaseStyle = baseStyle || { fillColor: "#333", fillOpacity: 1 };
   layer.on({
-    mouseover: function (e) {
-      rmAstroSetHoverStyle(e.target);
-    },
     mouseout: function (e) {
       rmAstroNowHoverStyle(e.target);
     },
@@ -757,23 +751,6 @@ function __rmEnsureCitiesSpheresData() {
   try {
     if (typeof json_cities === "undefined" || !json_cities || !json_cities.features) return;
     if (window.__rmCitiesSpheresRuntime === true && typeof json_cities_spheres !== "undefined") return;
-    var svgW = 230;
-    var svgH = 230;
-    var mercMax = Math.PI;
-    var cxNorth = 70.383912;
-    var cxSouth = 176.21658;
-    var cy = 95.917122;
-    var r = 52.289097;
-    var globalYOffset = -0.0233;
-    var globalLngOffset = -0.138;
-    var globalLatOffset = -0.418;
-    function svgXToLng(x) {
-      return -180 + (360 * x) / svgW;
-    }
-    function svgYToLat(y) {
-      var mercY = mercMax - (2 * mercMax * y) / svgH;
-      return ((2 * Math.atan(Math.exp(mercY)) - Math.PI / 2) * 180) / Math.PI;
-    }
     function projectCity(lon, lat) {
       var ll = rmProjectCountriesSpheresLatLng(lon, lat);
       return ll ? [ll.lng, ll.lat] : [0, 0];
@@ -1403,72 +1380,6 @@ function rmInit_countries_globe() {
       } catch (_eBase) {}
       return "physical";
     }
-    function makeTexture(transparentOcean, sourceData) {
-      var w = 8192;
-      var h = 4096;
-      var canvas = document.createElement("canvas");
-      canvas.width = w;
-      canvas.height = h;
-      var ctx = canvas.getContext("2d");
-      if (!transparentOcean) {
-        ctx.fillStyle = "#071a2b";
-        ctx.fillRect(0, 0, w, h);
-      } else {
-        ctx.clearRect(0, 0, w, h);
-      }
-      /* EEZ source geometry contains country-edge segments too. On a close globe,
-   the normal 1.6px raster stroke becomes visibly heavier than Countries. */
-      ctx.lineWidth = typeof json_eez !== "undefined" && sourceData === json_eez ? 0.6 : 1.6;
-      ctx.strokeStyle = "rgba(95,95,95,0.9)";
-      function xOf(lon) {
-        return ((Number(lon) + 180) / 360) * w;
-      }
-      function yOf(lat) {
-        return ((90 - Number(lat)) / 180) * h;
-      }
-      function drawRing(ring) {
-        if (!ring || ring.length < 2) return;
-        for (var i = 0; i < ring.length; i++) {
-          var p = ring[i];
-          var x = xOf(p[0]);
-          var y = yOf(p[1]);
-          if (i === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
-        }
-        ctx.closePath();
-      }
-      function drawPolygon(poly) {
-        if (!poly || !poly.length) return;
-        ctx.beginPath();
-        for (var r0 = 0; r0 < poly.length; r0++) drawRing(poly[r0]);
-        try {
-          ctx.fill("evenodd");
-        } catch (_eFill) {
-          ctx.fill();
-        }
-        ctx.stroke();
-      }
-      var features = (sourceData && sourceData.features) || [];
-      for (var f = 0; f < features.length; f++) {
-        var feature = features[f] || {};
-        var geom = feature.geometry || {};
-        ctx.fillStyle = rmSolidColorFromFeature(feature, "color");
-        if (geom.type === "Polygon") {
-          drawPolygon(geom.coordinates);
-        } else if (geom.type === "MultiPolygon") {
-          var polys = geom.coordinates || [];
-          for (var p0 = 0; p0 < polys.length; p0++) drawPolygon(polys[p0]);
-        }
-      }
-      var texture = new THREE.CanvasTexture(canvas);
-      texture.colorSpace = THREE.SRGBColorSpace || texture.colorSpace;
-      texture.anisotropy = 4;
-      texture.generateMipmaps = false;
-      texture.minFilter = THREE.LinearFilter;
-      texture.magFilter = THREE.LinearFilter;
-      texture.needsUpdate = true;
-      return texture;
-    }
     function makeTextureWithBase(baseKey, sourceData, sourceZoom, cb, globeLayer) {
       var w = 8192;
       var h = 4096;
@@ -1664,69 +1575,6 @@ function rmInit_countries_globe() {
       texture.__rmUpdateBorderWidth = function () { paint(); texture.needsUpdate = true; };
       return texture;
     }
-    function makeGlobeCountryTilesTexture() {
-      var z = 3;
-      var n = Math.pow(2, z);
-      var tileSize = 256;
-      var merc = document.createElement("canvas");
-      merc.width = n * tileSize;
-      merc.height = n * tileSize;
-      var mctx = merc.getContext("2d");
-      /* Mirror the Mercator EEZ country-tile appearance: dark-gray, slightly softened raster lines. */
-      mctx.imageSmoothingEnabled = true;
-      mctx.imageSmoothingQuality = "high";
-      var out = document.createElement("canvas");
-      out.width = 2048;
-      out.height = 1024;
-      var octx = out.getContext("2d");
-      var texture = new THREE.CanvasTexture(out);
-      try {
-        texture.colorSpace = THREE.SRGBColorSpace || texture.colorSpace;
-      } catch (_eCS) {}
-      texture.wrapS = THREE.RepeatWrapping;
-      texture.offset.x = 0;
-      texture.anisotropy = 4;
-      texture.generateMipmaps = false;
-      texture.minFilter = THREE.LinearFilter;
-      texture.magFilter = THREE.LinearFilter;
-      function paintEquirectangular() {
-        try {
-          octx.clearRect(0, 0, out.width, out.height);
-          var maxLat = (85.0511287798066 * Math.PI) / 180;
-          for (var y = 0; y < out.height; y++) {
-            var lat = (0.5 - (y + 0.5) / out.height) * Math.PI;
-            if (lat > maxLat) lat = maxLat;
-            if (lat < -maxLat) lat = -maxLat;
-            var mercY = 0.5 - Math.log(Math.tan(Math.PI / 4 + lat / 2)) / (2 * Math.PI);
-            var sy = Math.max(0, Math.min(merc.height - 1, mercY * merc.height));
-            octx.drawImage(merc, 0, sy, merc.width, 1, 0, y, out.width, 1);
-          }
-          texture.needsUpdate = true;
-        } catch (_ePaint) {}
-      }
-      var pending = n * n;
-      function done() {
-        if (--pending === 0) paintEquirectangular();
-      }
-      for (var ty = 0; ty < n; ty++)
-        for (var tx = 0; tx < n; tx++)
-          (function (x, y) {
-            var img = new Image();
-            img.onload = function () {
-              try {
-                mctx.save();
-                mctx.globalAlpha = 0.7;
-                mctx.filter = "blur(0.4px) brightness(0) invert(30%)";
-                mctx.drawImage(img, x * tileSize, y * tileSize, tileSize, tileSize);
-                mctx.restore();
-              } catch (_eDraw) {}
-              done();
-            };
-            img.onerror = done;
-            img.src = "/tiles/countries/" + z + "/" + x + "/" + y + ".png";
-          })(tx, ty);
-      return texture;
-    }
     function makeGlobeBlackCountriesTexture() {
       var w = 4096;
       var h = 2048;
@@ -1788,47 +1636,7 @@ function rmInit_countries_globe() {
       texture.needsUpdate = true;
       return texture;
     }
-    function drawGlobeCountryBorders(ctx) {
-      try {
-        var features = (json_countries && json_countries.features) || [];
-        var w = ctx.canvas.width;
-        var h = ctx.canvas.height;
-        ctx.save();
-        ctx.globalAlpha = 1;
-        ctx.strokeStyle = "#666666";
-        ctx.lineWidth = 5;
-        ctx.lineCap = "round";
-        ctx.lineJoin = "round";
-        function drawRing(ring) {
-          if (!ring || ring.length < 2) return;
-          ctx.beginPath();
-          for (var i = 0; i < ring.length; i++) {
-            var p = ring[i] || [];
-            var x = ((Number(p[0]) + 180) / 360) * w;
-            var y = ((90 - Number(p[1])) / 180) * h;
-            if (i === 0) ctx.moveTo(x, y);
-            else ctx.lineTo(x, y);
-          }
-          ctx.closePath();
-          ctx.stroke();
-        }
-        function drawPoly(poly) {
-          if (!poly) return;
-          for (var r = 0; r < poly.length; r++) drawRing(poly[r]);
-        }
-        for (var f = 0; f < features.length; f++) {
-          var geom = (features[f] || {}).geometry || {};
-          if (geom.type === "Polygon") drawPoly(geom.coordinates);
-          else if (geom.type === "MultiPolygon") {
-            var polys = geom.coordinates || [];
-            for (var p = 0; p < polys.length; p++) drawPoly(polys[p]);
-          }
-        }
-        ctx.restore();
-      } catch (_eCountryBorders) {
-        try { ctx.restore(); } catch (_eRestore) {}
-      }
-    }    function makeGlobeHighlightTexture(maxWidth) {
+    function makeGlobeHighlightTexture(maxWidth) {
       var canvas = document.createElement("canvas");
       canvas.width = maxWidth || 8192;
       canvas.height = canvas.width / 2;
