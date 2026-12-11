@@ -2774,6 +2774,7 @@ function rmNavigationPolygonAnchor(layer){
                     }
                   } catch (e) {}
                   if (!l) return;
+                  if(o==="satellites"){window.rmEarthSatellites?.navigate(a);return;}
                   if (("milkyway" === String(i).toLowerCase() && (i = "milkyway"), !i && "countries" !== o)) return;
                   if (window.rmFlashPopupArrow) window.rmFlashPopupArrow(a);
                   i
@@ -3407,8 +3408,8 @@ function createCustomIcon(e, t) {
             (n ? ' data-rm-desc="' + e(((r = n), String(null == r ? "" : r).replace(/'/g, "&#39;"))) + '"' : "") +
             '><div class="rm-pop">' +
             t +
-            '<div class="arrows rm-pop-arrows'+((l.__rm_space||String(l.__rm_nav||"").toLowerCase()==="countries")?"":" rm-pop-share-only")+'" aria-hidden="false">'+
-            ((l.__rm_space||String(l.__rm_nav||"").toLowerCase()==="countries")&&!l.__rm_skip_nav_arrows?
+            '<div class="arrows rm-pop-arrows'+((l.__rm_space||["countries","satellites"].includes(String(l.__rm_nav||"").toLowerCase()))?"":" rm-pop-share-only")+'" aria-hidden="false">'+
+            ((l.__rm_space||["countries","satellites"].includes(String(l.__rm_nav||"").toLowerCase()))&&!l.__rm_skip_nav_arrows?
                 '<button type="button" class="rm-pop-arrow rm-pop-prev" data-rm-dir="-1" aria-label="Previous">‹</button><button type="button" class="rm-pop-arrow rm-pop-next" data-rm-dir="1" aria-label="Next">›</button>':"")+
             '<button type="button" class="rm-pop-arrow rm-pop-share" aria-label="Share" title="Share"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4m-6.8 7 6.8 4"/></svg></button></div>'+
             "</div></div>"
@@ -5463,7 +5464,7 @@ window.rmOpenAstroDetail=function(space,id,centerForNavigation){
   window.rmUiOnPopupOpen = function (root, popup, scene) {
     try {
       if (!root || !root.querySelector) return;
-      var wrap = root.querySelector('.pop-wrap[data-rm-type="country"],.pop-wrap[data-rm-type="eez"],.pop-wrap[data-rm-type="capital"],.pop-wrap[data-rm-type="flag"],.pop-wrap[data-rm-type="coat"]');
+      var wrap = root.querySelector('.pop-wrap[data-rm-type="country"],.pop-wrap[data-rm-type="eez"],.pop-wrap[data-rm-type="capital"],.pop-wrap[data-rm-type="flag"],.pop-wrap[data-rm-type="coat"],.pop-wrap[data-rm-type="satellite"]');
       var isSpace = !wrap && !!(scene && scene._flat && scene._spaceKey && scene._spaceKey !== "earth" && scene._popup === root && root.querySelector('.pop-wrap[data-rm-space]'));
       if (isSpace) wrap = root.querySelector('.pop-wrap[data-rm-space]');
       if (!wrap) return;
@@ -5479,12 +5480,13 @@ window.rmOpenAstroDetail=function(space,id,centerForNavigation){
         button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="6.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M14.6 14.6 21 21M7.8 7.8l4.4 4.4m0-4.4-4.4 4.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
         arrows.insertBefore(button, arrows.firstChild);
       }
-      button.setAttribute("aria-label", isSpace ? "Zoom to object" : isPolygon ? "Zoom to polygon" : "Zoom to feature");
-      button.setAttribute("title", isSpace ? "Zoom to object" : isPolygon ? "Zoom to polygon" : "Zoom to feature");
+      button.setAttribute("aria-label", (isSpace||type==="satellite") ? "Zoom to object" : isPolygon ? "Zoom to polygon" : "Zoom to feature");
+      button.setAttribute("title", (isSpace||type==="satellite") ? "Zoom to object" : isPolygon ? "Zoom to polygon" : "Zoom to feature");
       if (button.__rmZoomBound) return;
       button.__rmZoomBound = true;
       button.addEventListener("click", function (event) {
         event.preventDefault(); event.stopPropagation();
+        if(type==="satellite"){window.rmEarthSatellites?.focus();return;}
         if (isSpace) {
           if (scene && scene._popup === root) fitFlatSpaceFeature(scene._activeFeature, root, scene);
           return;
