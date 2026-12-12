@@ -3534,6 +3534,8 @@ function createCustomIcon(e, t) {
             desc.content.appendChild(wrapper&&source.content.contains(wrapper)?wrapper:node);
           });
         });
+        // Legacy space facts use paragraphs; render them as the same rows as every other detail.
+        Array.from(facts.content.children).forEach(function(node){if(node.tagName==='P'){var row=document.createElement('div');Array.from(node.attributes).forEach(function(attr){row.setAttribute(attr.name,attr.value);});row.classList.add('pop-row');while(node.firstChild)row.appendChild(node.firstChild);node.replaceWith(row);}});
         var related=rmRelatedMapLinks(l);if(related)desc.innerHTML+=related;
         return {
           heading:heading?'<div class="rm-pop-head">'+heading+'</div>':'',
