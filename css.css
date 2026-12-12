@@ -5459,3 +5459,17 @@ body.rm-ui-right #map#map#map#map#map#map .rm-lighting-icon-group :is(.rm-lighti
  #map#map#map#map .rm-mobile-detail-sheet :is(.mm-popup-content,.mm-popup-scrolled),#map#map#map#map .rm-countries-globe-popup.rm-mobile-detail-sheet>div{scrollbar-width:none!important;scrollbar-gutter:auto!important;}
  #map#map#map#map .rm-mobile-detail-sheet :is(.mm-popup-content,.mm-popup-scrolled)::-webkit-scrollbar,#map#map#map#map .rm-countries-globe-popup.rm-mobile-detail-sheet>div::-webkit-scrollbar{display:none!important;width:0!important;}
 }
+
+/* Expanded country grid must not change the header's absolute positioning area.
+   All four controls use the same padding-box origin and 44px center spacing. */
+@media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
+ #map#map#map#map#map#map#map#map#map#map#map#map .rm-mobile-detail-sheet .rm-country-flow{position:relative!important;}
+ #map#map#map#map#map#map#map#map#map#map#map#map .rm-mobile-detail-sheet .rm-country-flow>:is(.rm-pop-arrows,.mm-popup-close-button,.rm-countries-globe-popup-close,.rm-moon-globe-popup-close,.rm-mars-globe-popup-close){
+  grid-area:auto!important;position:absolute!important;box-sizing:border-box!important;top:-29px!important;bottom:auto!important;left:auto!important;transform:none!important;
+ }
+ #map#map#map#map#map#map#map#map#map#map#map#map .rm-mobile-detail-sheet .rm-country-flow>.rm-pop-arrows{
+  right:45px!important;display:grid!important;grid-template-columns:repeat(3,44px)!important;width:132px!important;min-width:132px!important;max-width:132px!important;height:44px!important;gap:0!important;
+ }
+ #map#map#map#map#map#map#map#map#map#map#map#map .rm-mobile-detail-sheet .rm-country-flow>.rm-pop-arrows>.rm-pop-arrow{width:44px!important;min-width:44px!important;max-width:44px!important;height:44px!important;box-sizing:border-box!important;}
+ #map#map#map#map#map#map#map#map#map#map#map#map .rm-mobile-detail-sheet .rm-country-flow>:is(.mm-popup-close-button,.rm-countries-globe-popup-close,.rm-moon-globe-popup-close,.rm-mars-globe-popup-close){right:1px!important;width:44px!important;min-width:44px!important;max-width:44px!important;height:44px!important;padding:0!important;}
+}
