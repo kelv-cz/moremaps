@@ -1258,7 +1258,7 @@ function rmFixOlympusMonsDescription() {
   json_mars.features.forEach(function(feature) {
     var p = feature && feature.properties;
     if (p && String(p.name || p.title || "").trim().toLowerCase() === "olympus mons")
-      p.desc = "Olympus Mons is the tallest and largest volcano in the Solar System. This giant shield volcano on Mars rises about 22 km above its surroundings and spans roughly 600 km. Its summit contains a large complex of collapsed volcanic craters.";
+      p.desc = (/^\/cz(?:\/|$)/.test(location.pathname) || /^cs(?:-|$)/i.test(document.documentElement.lang)) ? "Olympus Mons je nejvyšší a největší sopka Sluneční soustavy. Tato štítová sopka na Marsu se tyčí asi 22 km nad okolním terénem a má průměr přibližně 600 km. Na vrcholu se nachází rozsáhlý komplex sopečných kalder." : "Olympus Mons is the tallest and largest volcano in the Solar System. This giant shield volcano on Mars rises about 22 km above its surroundings and spans roughly 600 km. Its summit contains a large complex of collapsed volcanic craters.";
   });
 }
 function rmInit_mars_globe() {
