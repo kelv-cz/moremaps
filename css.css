@@ -5387,7 +5387,7 @@ body.rm-ui-right #map#map#map#map#map#map .rm-lighting-icon-group :is(.rm-lighti
  #map#map#map#map .rm-mobile-detail-sheet:not(.rm-mobile-detail-sheet-expanded) .rm-country-flow:has(>.rm-pop-col-media)>.rm-country-facts-flow>.rm-pop-ident:not(.rm-pop-ident-empty){
   grid-column:2;grid-row:1/span 6;align-self:start!important;justify-self:stretch!important;box-sizing:border-box!important;
   margin:calc(66.6667% + 10px) 0 0!important;padding:3px 4px!important;min-height:0!important;gap:8px!important;width:100%!important;
-  background:transparent!important;border:0!important;--rm-symbol-height:33px;--rm-flag-height:33px;justify-content:space-between!important;padding:3px 0!important;
+  background:transparent!important;border:0!important;--rm-symbol-height:40px;--rm-flag-height:40px;justify-content:space-between!important;padding:3px 0!important;gap:10px!important;
  }
  #map#map#map#map .rm-mobile-detail-sheet:not(.rm-mobile-detail-sheet-expanded) .rm-country-flow:not(:has(>.rm-pop-col-media)) .rm-pop-ident{display:none!important;}
  #map#map#map .rm-mobile-detail-sheet:not(.rm-mobile-detail-sheet-expanded) .rm-country-facts-flow>:is(.pop-row,.pop-links) .pop-link,
@@ -5401,4 +5401,11 @@ body.rm-ui-right #map#map#map#map#map#map .rm-lighting-icon-group :is(.rm-lighti
 
 @media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
  #map#map#map#map .rm-mobile-detail-sheet:not(.rm-mobile-detail-sheet-expanded) .rm-country-flow:has(>.rm-pop-col-media) .pop-link-value{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;}
+}
+
+/* Compact symbols: same height, exact 10px gap, natural aspect ratios. */
+@media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
+ #map#map#map#map .rm-mobile-detail-sheet:not(.rm-mobile-detail-sheet-expanded) .rm-country-facts-flow>.rm-pop-ident.rm-ident-ratio-ready>img{
+  flex:0 0 auto!important;width:calc((100% - 10px) * var(--rm-ident-share))!important;max-width:none!important;height:auto!important;max-height:none!important;object-fit:contain!important;
+ }
 }
