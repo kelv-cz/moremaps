@@ -468,7 +468,7 @@
     }
     var rect = anchor.getBoundingClientRect();
     var height = group.getBoundingClientRect().height || 120;
-    var top = Math.max(8, rect.top - height - 7);
+    var top = Math.max(8, rect.top - height - (kind==='earth'?22:7));
     if (document.body.classList.contains('rm-ui-right')) {
       group.style.left = 'auto';
       group.style.right = Math.max(8, innerWidth - rect.right) + 'px';
