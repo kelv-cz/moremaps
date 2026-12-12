@@ -5446,3 +5446,16 @@ body.rm-ui-right #map#map#map#map#map#map .rm-lighting-icon-group :is(.rm-lighti
  #map#map#map#map#map .rm-mobile-detail-sheet-expanded .pop-wrap .rm-country-flow>.rm-pop-head .pop-title{font-family:Arial,Helvetica,sans-serif!important;font-size:23px!important;line-height:1.2!important;font-weight:600!important;letter-spacing:-.4px!important;color:#202b34!important;margin:0!important;overflow-wrap:anywhere;}
  #map#map#map#map#map .rm-mobile-detail-sheet-expanded .pop-wrap .rm-country-flow>.rm-pop-head .pop-title :is(b,strong){font-weight:inherit!important;}
 }
+
+/* Single national symbol and consistent mobile sheet header spacing. */
+@media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
+ #map#map#map#map#map .rm-mobile-detail-sheet:not(.rm-mobile-detail-sheet-expanded) .rm-country-facts-flow>.rm-pop-ident:has(>img:only-child){justify-content:center!important;}
+ #map#map#map#map#map .rm-mobile-detail-sheet-expanded .rm-country-facts-flow>.rm-pop-ident>img:only-child{
+  height:min(100cqh,calc(100cqw / var(--rm-ident-single-aspect,1)))!important;width:auto!important;max-width:100%!important;object-position:right top!important;
+ }
+ #map#map#map#map#map .rm-mobile-detail-sheet-expanded .rm-country-facts-flow>.rm-pop-ident>img.rm-pop-flag{box-shadow:0 0 0 1px #0002!important;border-radius:2px!important;}
+ #map#map#map#map#map#map#map#map#map#map#map#map .rm-mobile-detail-sheet .rm-pop .rm-pop-arrows{left:auto!important;right:45px!important;width:132px!important;min-width:132px!important;max-width:132px!important;justify-content:flex-start!important;gap:0!important;margin:0!important;padding:0!important;}
+ #map#map#map#map#map#map#map#map#map#map#map#map .rm-mobile-detail-sheet .rm-pop :is(.rm-countries-globe-popup-close,.rm-moon-globe-popup-close,.rm-mars-globe-popup-close,.mm-popup-close-button){right:1px!important;left:auto!important;margin:0!important;}
+ #map#map#map#map .rm-mobile-detail-sheet :is(.mm-popup-content,.mm-popup-scrolled),#map#map#map#map .rm-countries-globe-popup.rm-mobile-detail-sheet>div{scrollbar-width:none!important;scrollbar-gutter:auto!important;}
+ #map#map#map#map .rm-mobile-detail-sheet :is(.mm-popup-content,.mm-popup-scrolled)::-webkit-scrollbar,#map#map#map#map .rm-countries-globe-popup.rm-mobile-detail-sheet>div::-webkit-scrollbar{display:none!important;width:0!important;}
+}
