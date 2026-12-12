@@ -199,6 +199,41 @@
     image.removeAttribute("src");
   }
 
+  // The Basic Map overview tiles bake a pale green tint into northeast
+  // Greenland at some scales. Match the surrounding ice as each tile loads.
+  window.rmBasicGlobeIceTile = function(image,z,x,y) {
+    if (!image || z>9) return image;
+    const n=2**z, w=image.width, h=image.height;
+    const row=lat=>(1-Math.asinh(Math.tan(lat*Math.PI/180))/Math.PI)*n/2;
+    const left=Math.max(0,Math.floor(((180-65)/360*n-x)*w));
+    const right=Math.min(w,Math.ceil(((180-10)/360*n-x)*w));
+    const top=Math.max(0,Math.floor((row(84)-y)*h));
+    const bottom=Math.min(h,Math.ceil((row(70)-y)*h));
+    if (left>=right || top>=bottom) return image;
+    const canvas=document.createElement('canvas');
+    canvas.width=w;canvas.height=h;
+    const ctx=canvas.getContext('2d');
+    if (!ctx) return image;
+    ctx.drawImage(image,0,0);
+    let region;
+    try {region=ctx.getImageData(left,top,right-left,bottom-top);} catch(e){return image;}
+    const pixels=region.data;
+    let changed=false;
+    for(let i=0;i<pixels.length;i+=4){
+      const r=pixels[i],g=pixels[i+1],b=pixels[i+2];
+      // Include antialiased transitions to white, leave water and labels intact.
+      if(r<185 || g<201 || b<166 || g-r<2 || g-b<4)continue;
+      const tint=Math.min(1,(g-b)/33);
+      if(Math.abs(g-r-16*tint)>9 || Math.abs(g-253+24*tint)>18 || g-b>45)continue;
+      pixels[i]=pixels[i+1]=Math.min(255,g+24*tint);
+      pixels[i+2]=pixels[i]-2;
+      changed=true;
+    }
+    if(!changed)return image;
+    ctx.putImageData(region,left,top);
+    return canvas;
+  };
+
   function updateGlobeTiles(layer) {
     var base = layer._baseKey;
     var profile = window.rmEarthGlobeHasDetailedTiles(base) ? globeTileSources[base] : null;
@@ -275,7 +310,7 @@
       function installTile() {
         if (detailedTiles.layer !== layer || cache.get(key) !== entry || layer._baseKey !== base ||
             !overlayReady || entry.background && !backgroundReady) return;
-        var pixels = image;
+        var pixels = base==="osm" ? window.rmBasicGlobeIceTile(image,tile.z,tile.x,tile.y) : image;
         if (entry.background) {
           pixels = document.createElement("canvas");
           pixels.width = pixels.height = Math.min(512, image.width);

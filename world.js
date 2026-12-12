@@ -7654,6 +7654,7 @@ function rmInit_earth_globe() {
               tileImg.src = url;
             }
             function drawTile(img) {
+              if(baseKey==="osm"&&window.rmBasicGlobeIceTile)img=window.rmBasicGlobeIceTile(img,z,tx,ty);
               if (img) try { srcCtx.drawImage(img, tx * tileSize, ty * tileSize, tileSize, tileSize); } catch (_eD) {}
             }
             function drawDarkTile(img) {
