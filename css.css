@@ -5199,7 +5199,7 @@ body.earth #map.rm-flag-fill-active .rm-countries-globe-flag,body.earth #map.rm-
 #map .rm-country-flow>.rm-pop-description-block{font:400 14px/1.75 Arial,Helvetica,sans-serif;color:#414944;overflow-wrap:break-word}
 #map .rm-country-flow>.rm-pop-description-block :is(.pop-desc,p){font:inherit;color:inherit;margin:0;text-align:left;letter-spacing:.08px}
 #map .rm-country-flow>.rm-pop-description-block p+p{margin-top:12px}
-#map .rm-country-flow>.rm-pop-description-block a{color:#387451;text-underline-offset:2px}
+#map .rm-country-flow>.rm-pop-description-block a{color:#06c;text-underline-offset:2px}
 #map .rm-country-facts-flow>.pop-links{font-size:13px;line-height:1.5}
 #map .rm-country-facts-flow :is(.pop-row-label,.pop-link-label){color:#5d645e!important}
 #map .rm-country-facts-flow :is(.pop-row-value,.pop-link-value){font-weight:500!important}
