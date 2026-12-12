@@ -61,7 +61,7 @@
  function announceDayPlayback(){window.dispatchEvent(new CustomEvent('rm-earth-night-day-playback',{detail:{playing:dayPlayback.playing}}));}
  function stopDayPlayback(reset){var changed=dayPlayback.playing||!!dayPlayback.frozenDate;if(!changed)return;if(dayPlayback.frame)cancelAnimationFrame(dayPlayback.frame);dayPlayback.frame=0;dayPlayback.playing=false;dayPlayback.startDate=null;if(reset)dayPlayback.frozenDate=null;markEarthFlatDirty();announceDayPlayback();}
  function finishDayPlayback(){if(!dayPlayback.playing)return;dayPlayback.playing=false;dayPlayback.frame=0;dayPlayback.frozenDate=new Date(dayPlayback.endDate);dayPlayback.startDate=null;markEarthFlatDirty();announceDayPlayback();}
- function stepDayPlayback(now){if(!dayPlayback.playing)return;if(!earthPageActive()||!nightIsEnabled()){stopDayPlayback(true);return;}if(now-dayPlayback.startAt>=dayPlayback.durationMs){finishDayPlayback();return;}markEarthFlatDirty();dayPlayback.frame=requestAnimationFrame(stepDayPlayback);}
+ function stepDayPlayback(now){if(!dayPlayback.playing||document.hidden)return;if(!earthPageActive()||!nightIsEnabled()){stopDayPlayback(true);return;}if(now-dayPlayback.startAt>=dayPlayback.durationMs){finishDayPlayback();return;}markEarthFlatDirty();dayPlayback.frame=requestAnimationFrame(stepDayPlayback);}
  function startPlayback(mode){if(!earthLightingViewActive()||!nightIsEnabled()||['day','rolling','current','next','interval'].indexOf(mode)<0)return false;if(window.rmEarthWeather?.isOpen())return false;stopDayPlayback(true);var now=new Date(),range=mode==='day'?[now,new Date(now.getTime()+dayMs)]:yearRange(mode,now);dayPlayback.mode=mode;dayPlayback.durationMs=mode==='day'?24000:yearDurationMs*(mode==='interval'?2:1);dayPlayback.startDate=range[0];dayPlayback.endDate=range[1];dayPlayback.startAt=performance.now();dayPlayback.frozenDate=null;dayPlayback.playing=true;dayPlayback.frame=requestAnimationFrame(stepDayPlayback);markEarthFlatDirty();announceDayPlayback();return true;}
  function setYearDuration(seconds){var n=Number(seconds);if(!Number.isFinite(n))return yearDurationMs/1000;var duration=Math.max(60,Math.min(3000,n))*1000;if(duration===yearDurationMs)return duration/1000;if(dayPlayback.playing&&yearMode()){var now=performance.now(),progress=Math.max(0,Math.min(1,(now-dayPlayback.startAt)/dayPlayback.durationMs));dayPlayback.durationMs=duration*(dayPlayback.mode==='interval'?2:1);dayPlayback.startAt=now-progress*dayPlayback.durationMs;}yearDurationMs=duration;return duration/1000;}
  function toggleDayPlayback(){if(dayPlayback.playing){stopDayPlayback(true);return false;}return startPlayback('day');}
@@ -139,6 +139,6 @@
  var syncTimer=0;
  function stopSyncTimer(){if(syncTimer)clearInterval(syncTimer);syncTimer=0;}
  function startSyncTimer(){if(!document.hidden&&!syncTimer)syncTimer=setInterval(sync,1000);}
- document.addEventListener('visibilitychange',function(){if(document.hidden){stopSolarLightingLoop();stopSyncTimer();}else{sync();startSyncTimer();}});
+ document.addEventListener('visibilitychange',function(){if(document.hidden){if(dayPlayback.playing){dayPlayback.frozenDate=playbackDate(performance.now());stopDayPlayback(false);}stopSolarLightingLoop();stopSyncTimer();}else{sync();startSyncTimer();}});
  sync();startSyncTimer();
 })();
