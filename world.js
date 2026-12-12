@@ -2270,11 +2270,12 @@ function rmInit_countries_globe() {
         } catch (_eBaseInit) {}
       },
       _ensureHitIndex: function () {
-        if(!this._hitIndex||this._hitIndexSourceData!==this._sourceData){this._hitIndex=buildHitIndex(this._sourceData);this._hitIndexSourceData=this._sourceData;}
+        var data=this.__rmCountryLODData||this._sourceData;
+        if(!this._hitIndex||this._hitIndexSourceData!==data){this._hitIndex=buildHitIndex(data);this._hitIndexSourceData=data;}
         return this._hitIndex;
       },
       _syncRearSelection: function () {
-        var mesh = this._rearSelectionSphere, feature = this._selectedFeature;
+        var mesh = this._rearSelectionSphere, feature = this.__rmCountryLODData?window.rmCountryDetailLOD.feature(this.__rmCountryLODData,this._selectedFeature):this._selectedFeature;
         if (!mesh) return;
         // Only Blank already exposes the reverse side; opaque maps stay opaque.
         var show = !!(feature && this._globeBackOpacity() > 0 && this._globeFillOpacity() > 0);
@@ -2338,7 +2339,7 @@ function rmInit_countries_globe() {
         }
         front.opacity=visible?this._globeFillOpacity():0;
         back.opacity=backOpacity;
-        front.visible=front.opacity>0&&!!front.map;
+        front.visible=front.opacity>0&&!!front.map&&!(style==='blank'&&this.__rmVectorBordersActive&&!this._isEez&&this.__rmCountryLODData&&this.__rmCountryLODData!==this._sourceData);
         back.visible=back.opacity>0&&!!back.map;
         if(this._blackCountriesMaterial)this._blackCountriesMaterial.visible=this._blackCountriesMaterial.opacity>0&&!!this._blackCountriesMaterial.map;
         if(this._iconOpaqueMaterial)this._iconOpaqueMaterial.visible=this._iconOpaqueMaterial.opacity>0;
@@ -3034,7 +3035,7 @@ function rmInit_countries_globe() {
           var lat = ll.lat;
           var index = this._ensureHitIndex();
           var f = findCountryAt(index, lon, lat);
-          if (f) return { feature: f, lon: lon, lat: lat };
+          if (f) return { feature: window.rmCountryDetailLOD?.original(f)||f, lon: lon, lat: lat };
           // Transparent oceans expose the far surface on Blank only.
           // An opaque front polygon always wins the hit test.
           if (this._globeBackOpacity() > 0) {
@@ -3042,7 +3043,7 @@ function rmInit_countries_globe() {
             if (rear) {
               // The luminous selected area is painted over other rear polygons.
               var selected = this._selectedFeature;
-              var geometry = selected && selected.geometry;
+              var geometry = selected && (this.__rmCountryLODData?window.rmCountryDetailLOD.feature(this.__rmCountryLODData,selected):selected).geometry;
               var polys = geometry && (geometry.type === "Polygon" ? [geometry.coordinates] : geometry.type === "MultiPolygon" ? geometry.coordinates : []);
               if (this._rearSelectionSphere && this._rearSelectionSphere.visible &&
                   polys && polys.some(function(poly){return inPoly(rear.lng,rear.lat,poly);})) f = selected;
@@ -3292,8 +3293,8 @@ function rmInit_countries_globe() {
           this.__rmHighlightBlank = this._baseKey === 'blank';
           if (this._selectedFeature) {
             // Blank uses a solid yellow area; other bases retain the screen-space band.
-            if (this.__rmHighlightBlank) drawGlobeHighlightFeature(ctx, this._selectedFeature, '#FFFF00', 0, '#FFFF00', true);
-            else if (!this.__rmVectorSelectionActive) drawGlobeHighlightFeature(ctx, this._selectedFeature, "#FFFF00", this._selectionTextureWidth());
+            if (this.__rmHighlightBlank) drawGlobeHighlightFeature(ctx, this.__rmCountryLODData?window.rmCountryDetailLOD.feature(this.__rmCountryLODData,this._selectedFeature):this._selectedFeature, '#FFFF00', 0, '#FFFF00', true);
+            else if (!this.__rmVectorSelectionActive) drawGlobeHighlightFeature(ctx, this.__rmCountryLODData?window.rmCountryDetailLOD.feature(this.__rmCountryLODData,this._selectedFeature):this._selectedFeature, "#FFFF00", this._selectionTextureWidth());
             // Draw national borders only inside the selected EEZ feature.
             // This keeps the internal borders visible without outlining every country.
             var lineImage = this._countryLinesSphere && this._countryLinesSphere.material && this._countryLinesSphere.material.map && this._countryLinesSphere.material.map.image;
@@ -3325,7 +3326,7 @@ function rmInit_countries_globe() {
             }
           }
           if (this._hoverFeature && this._highlightHoverKey !== this._highlightSelectedKey) {
-            drawGlobeHighlightFeature(ctx, this._hoverFeature, "#FFD54A", 5);
+            drawGlobeHighlightFeature(ctx, this.__rmCountryLODData?window.rmCountryDetailLOD.feature(this.__rmCountryLODData,this._hoverFeature):this._hoverFeature, "#FFD54A", 5);
           }
           this._highlight.texture.needsUpdate = true;
         } catch (_e) {}
@@ -5311,6 +5312,8 @@ function rmInit_countries_globe() {
           } catch (_eIdleRenderGate) {}
         }
         rmEarthGlobeApplyLens(this);
+        var lod=(!this._isEez&&!this._iconMode&&!this._capitalsVisible&&!this._emptyBaseVisible)?window.rmCountryDetailLOD?.globe(this,this._sourceData,cameraToUrlZoom(this._zoom)):null;
+        if(this.__rmCountryLODData!==lod){this.__rmCountryLODData=lod;this._hitIndex=null;this.__rmGlobeTilesDirty=true;if(this._selectedFeature||this._hoverFeature)this._updateHighlight();}
         if (this._selectedFeature && this._highlight && !this.__rmVectorSelectionActive && this._baseKey !== 'blank') {
           var outlineWidth = this._selectionTextureWidth();
           if (!this._lastSelectionWidth || Math.abs(outlineWidth / this._lastSelectionWidth - 1) > .025) {
