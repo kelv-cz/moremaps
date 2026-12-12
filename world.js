@@ -1432,12 +1432,14 @@ function rmEarthGlobePinch(layer,start,ratio){
   var d=start-(RM_EARTH_DETAIL_START-RM_EARTH_DETAIL_MIN)*Math.log(ratio)/Math.log(lens.factor);
   return d>RM_EARTH_DETAIL_START?1+(RM_EARTH_DETAIL_START-1)*Math.pow(lens.factor,(d-RM_EARTH_DETAIL_START)/(RM_EARTH_DETAIL_START-RM_EARTH_DETAIL_MIN)):d;
 }
+function rmEarthManualZoomState(distance){
+  var z=rmEarthGlobeSavedZoom(distance);
+  return rmEarthGlobeZoomToState(Math.round(z));
+}
 function rmEarthSatelliteWheel(distance,delta){
-  var out=delta>0;
-  if(distance<RM_EARTH_DETAIL_START-1e-8)return Math.min(RM_EARTH_DETAIL_START,distance+(out?.04:-.04));
-  if(!out&&distance<=RM_EARTH_DETAIL_START+1e-8)return RM_EARTH_DETAIL_START-.04;
-  var step=rmEarthSatelliteZoomActive()&&distance>=5.2?Math.max(.18,distance*.10):.18;
-  return Math.min(rmEarthSatelliteFar(),Math.max(RM_EARTH_DETAIL_START,distance+(out?step:-step)));
+  var z=rmEarthGlobeSavedZoom(distance),out=delta>0;
+  var next=out?Math.ceil(z-1e-8)-1:Math.floor(z+1e-8)+1;
+  return rmEarthGlobeZoomToState(Math.max(rmEarthSatelliteZoomActive()?-5:1,Math.min(19,next)));
 }
 var layer_countries_globe = null;
 var layer_eez_globe = null;
@@ -2630,7 +2632,7 @@ function rmInit_countries_globe() {
               }
               self._zoom = Math.max(
                 GLOBE_CAMERA_NEAR,
-                Math.min(rmEarthSatelliteFar(), rmEarthGlobePinch(self,self._pinchZoom,distance/self._pinchDistance)),
+                Math.min(rmEarthSatelliteFar(), rmEarthManualZoomState(rmEarthGlobePinch(self,self._pinchZoom,distance/self._pinchDistance))),
               );
               self._dragMoved = true;
               self.__rmGlobeTilesDirty=true;
