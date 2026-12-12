@@ -23,7 +23,7 @@ for(const narrow of [false,true])for(const initial of ['2d','3d']){
   await page.setViewportSize(narrow?{width:390,height:844}:{width:1440,height:900});
   const errors=[];page.on('pageerror',e=>{errors.push(e.message);console.log('PAGE ERROR',e.message)});page.on('response',r=>{if(/earth-globe-options\.js|timezones\.geojson/.test(r.url()))console.log('ASSET',r.status(),r.url())});
   try{
-   await expect.poll(async()=>{try{return (await (await page.request.get(base+'/earth',{headers:{'Cache-Control':'no-cache'}})).text()).includes('earth-globe-options.js?v=20261213-timezones-7')}catch{return false}},{timeout:120000,intervals:[3000]}).toBe(true);
+   await expect.poll(async()=>{try{return (await (await page.request.get(base+'/earth',{headers:{'Cache-Control':'no-cache'}})).text()).includes('earth-globe-options.js?v=20261213-timezones-8')}catch{return false}},{timeout:120000,intervals:[3000]}).toBe(true);
    const v=(initial==='3d'?'1-':'')+'33-37';
    await page.goto(base+'/earth?v='+v+'&lat=26&lng=11&z=3',{waitUntil:'domcontentloaded'});
    await expect.poll(()=>page.evaluate(()=>!!window.rmEarthTimeZones),{timeout:30000}).toBe(true);
@@ -50,7 +50,7 @@ for(const narrow of [false,true])for(const initial of ['2d','3d']){
     if(mode==='3d'){const g=[window.layer_countries_globe,window.layer_eez_globe,window.layer_earth_globe].find(g=>g&&map.hasLayer(g)&&g._group?.getObjectByName('rmTimeZonesSphere'));source=g?._group.getObjectByName('rmTimeZonesSphere')?.material.map.image;}
     if(!source)return false;
     const d=source.getContext('2d').getImageData(0,0,source.width,source.height).data;
-    let colors=new Set(),painted=0,land=0,ocean=0;for(let i=0;i<d.length;i+=4*97)if(d[i+3]>35){painted++;if(Math.abs(d[i+3]-199)<=2)land++;if(Math.abs(d[i+3]-122)<=2)ocean++;colors.add([d[i],d[i+1],d[i+2]].join(','));}
+    let colors=new Set(),painted=0,land=0,ocean=0;for(let i=0;i<d.length;i+=4*97)if(d[i+3]>35){painted++;if(Math.abs(d[i+3]-217)<=2)land++;if(Math.abs(d[i+3]-122)<=2)ocean++;colors.add([d[i],d[i+1],d[i+2]].join(','));}
     return painted>50&&colors.size>=5&&land>20&&ocean>20;
    });
    expect(paint).toBe(true);
@@ -63,7 +63,15 @@ for(const narrow of [false,true])for(const initial of ['2d','3d']){
    await page.mouse.click(rect.x+rect.width/2,rect.y+rect.height/2);
    await expect.poll(async()=>Boolean((await info(page))?.selected),{timeout:15000}).toBe(true);
    const selected=(await info(page)).selected;
-   await expect(page.locator('.rm-tz-selected')).toBeVisible();
+   const popup=page.locator('.rm-timezones-popup');
+   await expect(popup).toBeVisible();
+   await expect(popup.locator('.pop-wrap[data-rm-type="timezone"]')).toBeVisible();
+   await expect(popup.locator('[data-tz-clock]')).toHaveText(/^\d{2}:\d{2}$/);
+   await expect(popup.locator('[data-tz-capitals]')).not.toBeEmpty();
+   await expect(popup.locator('a[href*="en.wikipedia.org/wiki/UTC"]')).toHaveCount(1);
+   await expect(popup.locator('.rm-pop-prev')).toHaveCount(1);
+   await expect(popup.locator('.rm-pop-next')).toHaveCount(1);
+   await expect.poll(()=>popup.evaluate((el,n)=>el.classList.contains(n?'rm-mobile-detail-sheet':'rm-popup-docked'),narrow)).toBe(true);
    expect(new URL(page.url()).searchParams.get('tz')).toBe(selected);
    await page.screenshot({path:testInfo.outputPath('timezones-'+initial+'.png')});
    await page.reload({waitUntil:'domcontentloaded'});await projection(page,initial);expect((await info(page)).selected).toBe(selected);
