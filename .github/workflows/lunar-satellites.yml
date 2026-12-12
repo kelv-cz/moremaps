@@ -41,9 +41,9 @@ jobs:
                       spice.furnsh(target)
               args=dict(format='json',COMMAND=f"'{ident}'",CENTER="'500@301'",EPHEM_TYPE='VECTORS',START_TIME=start.strftime('%Y-%m-%d %H:%M'),STOP_TIME=stop.strftime('%Y-%m-%d %H:%M'),STEP_SIZE="'5 m'",REF_PLANE='FRAME',REF_SYSTEM='ICRF',VEC_CORR='NONE',VEC_TABLE='2',OUT_UNITS='KM-S',CSV_FORMAT='YES',OBJ_DATA='NO')
               with urllib.request.urlopen('https://ssd.jpl.nasa.gov/api/horizons.api?'+urllib.parse.urlencode(args),timeout=100) as response: raw=json.load(response).get('result','')
-              if '$SOE' not in raw or '$EOE' not in raw: raise ValueError(raw[-400:])
+              if $$SOE' not in raw or $$EOE' not in raw: raise ValueError(raw[-400:])
               samples=[]
-              for line in raw.split('$SOE')[1].split('$EOE')[0].strip().splitlines():
+              for line in raw.split($$SOE')[1].split($$EOE')[0].strip().splitlines():
                   c=[v.strip() for v in next(csv.reader([line]))]
                   et=(float(c[0])-2451545.0)*86400
                   v=spice.mxv(spice.pxform('J2000','MOON_ME',et),list(map(float,c[2:5])))
