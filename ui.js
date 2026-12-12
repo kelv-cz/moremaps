@@ -5575,8 +5575,8 @@ window.rmOpenAstroDetail=function(space,id,centerForNavigation){
     if(window.rmSyncMobileDetailNow)window.rmSyncMobileDetailNow();
     if(scene._popup!==root||!root.isConnected)return;
     if(root.classList.contains('rm-mobile-detail-sheet-expanded')){var toggle=root.querySelector('.rm-mobile-sheet-toggle');if(toggle)toggle.click();}
-    if(scene._flatCenter)window.rmFitEarthFlatPolygon(scene,feature,root);
-    else if(scene.zoomPolygonToFit)scene.zoomPolygonToFit(feature);
+    if(scene._flatCenter)return window.rmFitEarthFlatPolygon(scene,feature,root);
+    else if(scene.zoomPolygonToFit)return scene.zoomPolygonToFit(feature);
   };
   function fitFlatSpaceFeature(feature, root, scene) {
     if (!feature || !scene || !scene._container || !scene._flatCenter || typeof scene._flatP3 !== "function" || typeof scene._ppu !== "function") return false;
@@ -5655,7 +5655,7 @@ window.rmOpenAstroDetail=function(space,id,centerForNavigation){
         var expandedToggle=root.classList.contains('rm-mobile-detail-sheet-expanded')&&root.querySelector('.rm-mobile-sheet-toggle');
         if(expandedToggle){expandedToggle.click();requestAnimationFrame(function(){if(root.isConnected)button.click();});return;}
         var globeLayer = type === "eez" ? window.layer_eez_globe : window.layer_countries_globe;
-        if (globeLayer && globeLayer._popup === root && typeof globeLayer.zoomPolygonToFit === "function" && globeLayer.zoomPolygonToFit(feature)) return;
+        if(isPolygon){var polygonScene=globeLayer&&globeLayer._popup===root?globeLayer:scene&&scene._flatCenter?scene:window.layer_earth_2d&&window.layer_earth_2d._popup===root?window.layer_earth_2d:null;if(polygonScene&&window.rmFitEarthArrowPolygon(polygonScene,feature))return;}
         if (!isPolygon && globeLayer && globeLayer._popup === root && typeof globeLayer.zoomPointToFit === "function" && pointOf(feature)) {
           var coords = pointOf(feature).coordinates;
           if (globeLayer.zoomPointToFit(Number(coords[1]), Number(coords[0]), type === "capital" ? 10 : 6)) return;
