@@ -1,0 +1,25 @@
+name: Deep URL and state regression
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/deep-state-regression.yml'
+      - 'tests/deep-state-regression.cjs'
+concurrency:
+  group: moremaps-deep-state
+  cancel-in-progress: true
+jobs:
+  state:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            tests/deep-state-regression.cjs
+            route-identity.js
+            view-state-isolation.js
+            router.js
+            scene-contract.js
+          sparse-checkout-cone-mode: false
+      - run: node tests/deep-state-regression.cjs
