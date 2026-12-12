@@ -168,7 +168,7 @@ window.rmUpdateEarthCountryDetail=function(g,z){
   var m=new THREE.ShaderMaterial({vertexShader:vertex,fragmentShader:fragment,uniforms:{viewport:{value:new THREE.Vector2(1,1)},radius:{value:radius},centerOnly:{value:center?1:0},opacity:{value:opacity},centerColor:{value:new THREE.Color(color||'#808080')},coveragePass:{value:0}},transparent:true,depthTest:false,depthWrite:false,side:THREE.DoubleSide});
   var obj=new THREE.Mesh(geo,m);obj.frustumCulled=false;obj.renderOrder=order;obj.raycast=function(){};return obj;
  }
- function release(group){if(!group)return;var seen=new Set();group.children.forEach(function(o){if(!seen.has(o.geometry)){seen.add(o.geometry);o.geometry.dispose();}o.material.dispose();});if(group.parent)group.parent.remove(group);}
+ function release(group){if(!group)return;var seen=new Set();group.children.forEach(function(o){if(!o.__rmBorrowedGeometry&&!seen.has(o.geometry)){seen.add(o.geometry);o.geometry.dispose();}o.material.dispose();});if(group.parent)group.parent.remove(group);}
  // Each palette color has its own stencil ID, so no stroke may bleed
  // into another color or into the sea. Draw the full-width round stroke,
  // then clip it exactly as the flat Canvas renderer does.
@@ -181,7 +181,7 @@ window.rmUpdateEarthCountryDetail=function(g,z){
   m.stencilWriteMask=core?128:0;
   return obj;
  }
- function make(data,eez,selected,flagFill,blank){
+ function make(data,eez,selected,flagFill,blank,borrowed){
   var group=new THREE.Group();
   if(blank){
    if(selected){group.add(polygonMask(data.features,127,2.7,'#ffff00'));return group;}
@@ -190,16 +190,17 @@ window.rmUpdateEarthCountryDetail=function(g,z){
    group.add(mesh(geometry(data.features,'#808080'),.5,true,1,2.6));return group;
   }
   if(selected){
-   var g=geometry(data.features,'#ffff00');
+   var g=borrowed?borrowed.geo:geometry(data.features,'#ffff00');
    // Separate ID prevents a normal country mask from leaking yellow outside
    // the selected feature. Replace all bits, including the coverage bit.
    var order=flagFill?4.1:2.7;
-   group.add(polygonMask(data.features,127,order));
+   if(borrowed){var mask=new THREE.Mesh(borrowed.mask.geometry,borrowed.mask.material.clone());mask.material.stencilRef=127;mask.renderOrder=order;mask.frustumCulled=false;mask.raycast=function(){};mask.__rmBorrowedGeometry=true;group.add(mask);}else group.add(polygonMask(data.features,127,order));
    var style=window.rmEarthActiveAreaStyle;
    // Equal 1px dark edges on each side of the 7px yellow band.
    group.add(clippedStroke(mesh(g,style.band+2*style.edge,true,1,order+.01,style.dark),127,false));
    group.add(clippedStroke(mesh(g,style.band+style.edge,true,1,order+.02,style.yellow),127,false));
    group.add(clippedStroke(mesh(g,style.edge,true,1,order+.03,style.dark),127,false));
+   if(borrowed)group.children.forEach(function(obj){obj.__rmBorrowedGeometry=true;});
   }else{
    var byColor=new Map();
    data.features.forEach(function(f){
@@ -207,11 +208,11 @@ window.rmUpdateEarthCountryDetail=function(g,z){
     if(!byColor.has(color))byColor.set(color,[]);
     byColor.get(color).push(f);
    });
-   var ref=0;
+   var ref=0;group.__rmCountryParts=new Map();
    byColor.forEach(function(features,color){
     var id=++ref;
     // All masks precede all colored strokes; overlaps use the last mask.
-    group.add(polygonMask(features,id,2.4));
+    var mask=polygonMask(features,id,2.4);group.add(mask);
     var geo=geometry(features,color);
     // Mark fully covered pixels once, preventing dark stripes from alpha
     // stacking at the many overlapping segment ends.
@@ -222,7 +223,8 @@ window.rmUpdateEarthCountryDetail=function(g,z){
     var fringe=clippedStroke(mesh(geo,4,true,.8,2.51,color),id,false);
     fringe.material.uniforms.coveragePass.value=2;
     group.add(fringe);
-    group.add(mesh(geo,.5,true,1,2.6));
+    var center=mesh(geo,.5,true,1,2.6);group.add(center);
+    if(data.__rmOSMTiled&&features.length===1)group.__rmCountryParts.set(features[0],{geo:geo,mask:mask,objects:[mask,core,fringe,center]});
    });
   }
   if(eez&&window.json_countries?.features?.length){
@@ -272,14 +274,15 @@ window.rmUpdateEarthCountryDetail=function(g,z){
   }
   try{
    if(!state||state.data!==data||state.land!==land||state.parent!==g._group||state.blank!==!!blank){
-    if(state){release(state.group);release(state.selection);}
+    if(state){release(state.selection);release(state.group);}
     state=g.__rmCountryVector={group:null,data:data,land:land,parent:g._group,selected:null,selection:null,blank:!!blank};
    }
    if(enabled&&!flagFill&&!state.group){state.group=make(data,g._isEez,false,false,blank);g._group.add(state.group);}
    if(state.selected!==selected||state.flagFill!==flagFill){
     state.flagFill=flagFill;
     release(state.selection);state.selection=null;state.selected=null;
-    if(selected){state.selection=make({features:[selected]},false,true,flagFill,blank);g._group.add(state.selection);state.selected=selected;}
+    if(state.borrowed){state.borrowed.objects.forEach(o=>o.visible=true);state.borrowed=null;}
+    if(selected){var part=!blank&&!flagFill?state.group?.__rmCountryParts?.get(selected):null;state.selection=make({features:[selected]},false,true,flagFill,blank,part);g._group.add(state.selection);state.selected=selected;if(part){part.objects.forEach(o=>o.visible=false);state.borrowed=part;}}
    }
    var rect=g._renderer.domElement.getBoundingClientRect(),w=rect.width||1,h=rect.height||1;
    [state.group,state.selection].forEach(function(group){if(group&&(group.__rmViewportW!==w||group.__rmViewportH!==h)){group.__rmViewportW=w;group.__rmViewportH=h;group.children.forEach(function(o){if(o.material.uniforms.viewport)o.material.uniforms.viewport.value.set(w,h);});}});
