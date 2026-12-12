@@ -2452,6 +2452,7 @@ function rmNavigationPolygonAnchor(layer){
       }),
       (window.rmSpacePopupNav = function (e, t, r) {
         try {
+          if(e==='solar'&&String(t).startsWith('spacecraft-')){var scene=[window.layer_solar_2d,window.layer_solar_3d].find(function(s){return s&&s._container&&window.map?.hasLayer(s);});if(scene?.__rmSolarSatNav?.(String(t),r))return;}
           if (
             ("milkyway" ===
               (e = String(e || "")
