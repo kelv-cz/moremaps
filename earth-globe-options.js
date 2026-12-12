@@ -243,7 +243,7 @@
   filters.style.left=Math.max(4,(right?r.left-163:r.right+7)-base.left)+'px';
   filters.style.top=Math.max(4,Math.min(r.bottom-base.top-filters.offsetHeight,base.height-filters.offsetHeight-5))+'px';
  }
- var credit='Satellite orbits: <a href="https://celestrak.org/" target="_blank" rel="noopener">CelesTrak</a> · SGP4';
+ var credit='Satellite orbits: <a href="https://celestrak.org/" target="_blank" rel="noopener">CelesTrak</a> · SGP4 · Models: <a href="https://planet4589.org/space/gcat/" target="_blank" rel="noopener">GCAT · Jonathan C. McDowell</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>)';
  function earth(){return /^\/(?:cz\/)?(?:earth|countries|eez|flags|coats)(?:\/|$)/.test(location.pathname)||location.pathname==='/'||location.pathname==='/cz/';}
  function active(){return earth()&&(new URLSearchParams(location.search).get('v')||'').split('-').includes(ID);}
  function signal(){window.dispatchEvent(new Event('rm-earth-satellites'));}
@@ -394,20 +394,20 @@
    panel.append(closeButton,document.createElement('div'));g._container.appendChild(panel);panelScene=g;g._popup=panel;g._popupGlobeAnchor=null;
    ['pointerdown','mousedown','touchstart','click','dblclick','wheel'].forEach(t=>panel.addEventListener(t,e=>e.stopPropagation()));
   }
-  var facts='<div class="pop-row"><span>NORAD ID: <strong data-id></strong></span></div><div class="pop-row"><span>Altitude: <strong data-height>—</strong></span></div><div class="pop-row"><span>Speed: <strong data-speed>—</strong></span></div><div class="pop-row"><span>Orbital period: <strong data-period></strong></span></div><div class="pop-row"><span>Latitude: <strong data-lat>—</strong></span></div><div class="pop-row"><span>Longitude: <strong data-lon>—</strong></span></div><div class="pop-row"><span><a class="pop-link" href="https://celestrak.org/" target="_blank" rel="noopener">CelesTrak</a> · SGP4</span></div>';
+  var facts='<div class="pop-row"><span>NORAD ID: <strong data-id></strong></span></div><div class="pop-row"><span>Altitude: <strong data-height>—</strong></span></div><div class="pop-row"><span>Speed: <strong data-speed>—</strong></span></div><div class="pop-row"><span>Orbital period: <strong data-period></strong></span></div><div class="pop-row"><span>Latitude: <strong data-lat>—</strong></span></div><div class="pop-row"><span>Longitude: <strong data-lon>—</strong></span></div>';
   if(n){
    var wiki=n==='ISS'?satTr('https://en.wikipedia.org/wiki/International_Space_Station','https://cs.wikipedia.org/wiki/Mezin%C3%A1rodn%C3%AD_vesm%C3%ADrn%C3%A1_stanice'):satTr('https://en.wikipedia.org/wiki/Tiangong_space_station','https://cs.wikipedia.org/wiki/Vesm%C3%ADrn%C3%A1_stanice_Tchien-kung');
    facts+='<div class="pop-wiki-links"><a href="'+wiki+'" target="_blank" rel="noopener noreferrer">'+satTr('Wikipedia','Wikipedie')+'</a></div>';
   }
   var model=classes[selected]===0?starlinkModel(row):null;
   if(classes[selected]===0&&!starlinkCatalogue)loadStarlinkModels();
-  if(model)facts='<div class="pop-row"><span>Model: <strong>'+model[0]+'</strong></span></div>'+facts+'<div class="pop-row"><span><a class="pop-link" href="https://planet4589.org/space/gcat/" target="_blank" rel="noopener">GCAT · Jonathan C. McDowell</a> (CC BY 4.0)</span></div>';
+  if(model)facts='<div class="pop-row"><span>Model: <strong>'+model[0]+'</strong></span></div>'+facts;
   var src=n?'https://raw.githubusercontent.com/kelv-cz/moremaps/moremaps-station-images/images/satellites/'+(n==='ISS'?'iss':'tiangong')+'-generated.jpg':model?'https://raw.githubusercontent.com/kelv-cz/moremaps/moremaps-station-images/images/satellites/starlink-'+model[1]+'-generated.jpg':'';
   if(model)desc='Starlink '+model[0]+' communications satellite. Illustration of the spacecraft model.';
   var other=!n&&!model?otherModel(row):null;
   if(!n&&!model&&otherFamily(row)&&!otherCatalogue)loadOtherModels();
   if(other){
-   facts='<div class="pop-row"><span>Model: <strong>'+other.info[0]+'</strong></span></div>'+facts+(other.direct?'<div class="pop-wiki-links"><a href="'+other.info[2]+'" target="_blank" rel="noopener noreferrer">'+satTr('Wikipedia','Wikipedie')+'</a></div>':'<div class="pop-row"><span><a class="pop-link" href="https://planet4589.org/space/gcat/" target="_blank" rel="noopener">GCAT · Jonathan C. McDowell</a> (CC BY 4.0) · <a class="pop-link" href="'+other.info[2]+'" target="_blank" rel="noopener">Design reference</a></span></div>');
+   facts='<div class="pop-row"><span>Model: <strong>'+other.info[0]+'</strong></span></div>'+facts+(other.direct?'<div class="pop-wiki-links"><a href="'+other.info[2]+'" target="_blank" rel="noopener noreferrer">'+satTr('Wikipedia','Wikipedie')+'</a></div>':'');
    src='https://raw.githubusercontent.com/kelv-cz/moremaps/moremaps-station-images/images/satellites/'+other.family+'-generated.jpg';desc=other.info[1];
   }
   var body=Array.from(panel.children).find(el=>el.tagName==='DIV'),closeButton=panel.querySelector('.rm-countries-globe-popup-close');
