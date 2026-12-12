@@ -518,6 +518,7 @@
  const offsetText=m=>Number.isFinite(m)?'UTC'+(m<0?'−':'+')+String(Math.floor(Math.abs(m)/60)).padStart(2,'0')+':'+String(Math.abs(m)%60).padStart(2,'0'):'UTC ?';
  const timeText=(m,minute=stamp())=>Number.isFinite(m)?new Date((minute+m)*60000).toISOString().slice(11,16):'—';
  let data=null,source=null,load=null,loadError='',retryAt=0,polygons=[],zones=new Map(),formats=new Map(),offsets=new Map(),colors=new Map(),minute=-1,revision=0;
+ let sharedEdges=[],boundaryCache=null,sharedCount=0,hiddenCount=0;
  let owner=null,canvas=null,ctx=null,mesh=null,texture=null,atlas=null,atlasKey='',frameKey='',raf=0,card=null,cardKey='',selected='',down=null,creditOn=false,hover=null,hoverStamp=0;
  const hit=document.createElement('canvas').getContext('2d');
  function readOffset(id,date){
@@ -537,7 +538,7 @@
   const changed=next.size!==offsets.size||[...next].some(([id,m])=>offsets.get(id)!==m);
   if(changed){
    offsets=next;const values=[...new Set([...next.values()].filter(Number.isFinite))].sort((a,b)=>a-b);
-   colors=new Map(values.map((m,i)=>[m,COLORS[i%COLORS.length]]));revision++;
+   colors=new Map(values.map((m,i)=>[m,COLORS[i%COLORS.length]]));revision++;boundaryCache=null;
   }
  }
  function color(id){return colors.get(offsets.get(id))||'#b9bdbb';}
@@ -583,6 +584,60 @@
   }
   return {id,flat,sphere,min,max,south,north,top:-merc(north),bottom:-merc(south),area,label,nautical};
  }
+ // The upstream simplification preserves shared arcs. Index each undirected
+ // segment using canonical longitude, so +/-180 represents the same meridian.
+ function buildEdges(features){
+  const edges=new Map();
+  const key=p=>Math.round(wrap(Number(p[0]))*1e4)+','+Math.round(Number(p[1])*1e4);
+  for(const f of features){
+   const id=f.properties?.tzid,g=f.geometry;if(!id||!g)continue;
+   const polys=g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[];
+   for(const poly of polys)for(const ring of poly)for(let i=1;i<ring.length;i++){
+    const a=ring[i-1],b=ring[i],ak=key(a),bk=key(b);if(ak===bk)continue;
+    const k=ak<bk?ak+'|'+bk:bk+'|'+ak;
+    let e=edges.get(k);
+    if(!e){e={a,b,ids:new Set()};edges.set(k,e);}
+    e.ids.add(id);
+   }
+  }
+  sharedEdges=[...edges.values()].filter(e=>e.ids.size>1);
+  boundaryCache=null;
+ }
+ function isSelectedZone(id){
+  return !!selected&&Number.isFinite(offsets.get(selected))&&offsets.get(id)===offsets.get(selected);
+ }
+ function boundaryPaths(){
+  const key=revision+'|'+selected;
+  if(boundaryCache?.key===key)return boundaryCache;
+  const paths={key,flat:new Path2D(),sphere:new Path2D(),selectedFlat:new Path2D(),selectedSphere:new Path2D()};
+  sharedCount=0;hiddenCount=0;
+  for(const e of sharedEdges){
+   const values=new Set([...e.ids].map(id=>offsets.get(id)));
+   if(values.size<2){hiddenCount++;continue;}
+   sharedCount++;
+   let ax=wrap(Number(e.a[0])),bx=wrap(Number(e.b[0]));
+   while(bx-ax>180)bx-=360;while(bx-ax< -180)bx+=360;
+   const ay=Number(e.a[1]),by=Number(e.b[1]);
+   const sel=!!selected&&values.has(offsets.get(selected));
+   for(const dx of [-360,0,360]){
+    if(Math.max(ax,bx)+dx< -180||Math.min(ax,bx)+dx>180)continue;
+    for(const p of [paths.flat,...(sel?[paths.selectedFlat]:[])]){
+     p.moveTo(ax+dx,-merc(ay));p.lineTo(bx+dx,-merc(by));
+    }
+    for(const p of [paths.sphere,...(sel?[paths.selectedSphere]:[])]){
+     p.moveTo(ax+dx,-ay);p.lineTo(bx+dx,-by);
+    }
+   }
+  }
+  return boundaryCache=paths;
+ }
+ function drawBoundaries(c,scale,spherical){
+  const b=boundaryPaths();c.save();c.globalAlpha=1;c.lineCap='round';c.lineJoin='round';
+  c.strokeStyle='rgba(65,83,79,.46)';c.lineWidth=.85/scale;c.stroke(spherical?b.sphere:b.flat);
+  if(selected){c.strokeStyle='#75681f';c.lineWidth=3.3/scale;c.stroke(spherical?b.selectedSphere:b.selectedFlat);
+   c.strokeStyle='#ffeb00';c.lineWidth=2.1/scale;c.stroke(spherical?b.selectedSphere:b.selectedFlat);}
+  c.restore();
+ }
  function prepare(d){
   if(d?.type!=='FeatureCollection'||!Array.isArray(d.features)||d.features.length<50)throw Error('Invalid timezone dataset');
   const ps=[],zs=new Map();
@@ -603,7 +658,7 @@
   }
   if(zs.size<50||!ps.length)throw Error('Incomplete timezone polygons');
   ps.sort((a,b)=>Number(b.nautical)-Number(a.nautical)||b.area-a.area);
-  polygons=ps;zones=zs;source=d.source||{name:'Timezone Boundary Builder',version:'unknown',oceans:true};
+  polygons=ps;zones=zs;source=d.source||{name:'Timezone Boundary Builder',version:'unknown',oceans:true};buildEdges(d.features);
   data=d;minute=-1;revision++;refreshOffsets();
  }
  function ensure(){
@@ -644,8 +699,10 @@
  }
  function drawShape(c,p,path,dx,scale,selectedZone){
   c.save();c.translate(dx,0);c.fillStyle=color(p.id);
-  c.globalAlpha=p.nautical?.23:selectedZone?.84:.68;c.fill(path,'evenodd');
-  c.globalAlpha=selectedZone?1:p.nautical?.25:.45;c.strokeStyle=selectedZone?'#ffeb00':'#526560';c.lineWidth=(selectedZone?2.3:p.nautical?.65:.7)/scale;c.lineJoin='round';c.stroke(path);c.restore();
+  // Opaque thematic colors prevent political borders, roads and terrain
+  // from showing through a single UTC region. Same-color hairline covers
+  // antialias cracks; all real outlines are drawn separately from shared arcs.
+  c.globalAlpha=1;c.fill(path,'evenodd');c.strokeStyle=c.fillStyle;c.lineWidth=.65/scale;c.lineJoin='round';c.stroke(path);c.restore();
  }
  function drawFlat(g,s){
   const {w,h,r}=s,p=g._ppu(),cx=g._flatCenter.x,cy=g._flatCenter.z;
@@ -657,8 +714,8 @@
    if(z.bottom<top||z.top>bottom)return;
    for(const dx of [-360,0,360])if(z.max+dx>=west&&z.min+dx<=east)drawShape(ctx,z,z.flat,dx,p,z.id===selected);
   }
-  for(const z of polygons)if(z.id!==selected)paint(z);
-  for(const z of zones.get(selected)?.polygons||[])paint(z);
+  for(const z of polygons)paint(z);
+  drawBoundaries(ctx,p,false);
   ctx.restore();ctx.setTransform(r,0,0,r,0,0);
   labels(s,z=>{
    const a=z.label;if(!a)return null;const lon=wrap(a.lon);
@@ -669,8 +726,8 @@
   const c=document.createElement('canvas');c.width=width;c.height=width/2;const x=c.getContext('2d');
   const p=width/360;x.setTransform(p,0,0,p,width/2,c.height/2);
   function paint(z){for(const dx of [-360,0,360])if(z.max+dx>=-180&&z.min+dx<=180)drawShape(x,z,z.sphere,dx,p,z.id===selected);}
-  for(const z of polygons)if(z.id!==selected)paint(z);
-  for(const z of zones.get(selected)?.polygons||[])paint(z);
+  for(const z of polygons)paint(z);
+  drawBoundaries(x,p,true);
   return c;
  }
  function globeMesh(g){
@@ -847,7 +904,7 @@
 body.rm-ui-hidden #map>.rm-timezones-card,#map:has(>.rm-popup-docked)>.rm-timezones-card,#map.rm-mobile-detail-sheet-open>.rm-timezones-card{display:none!important}
 @media(max-width:790px){#map>.rm-timezones-card{bottom:54px;right:8px;width:190px;padding:8px 9px;font-size:11px}}
 `;document.head.appendChild(style);
- window.rmEarthTimeZones={active,available:earth,stats:()=>({ready:!!data,features:data?.features.length||0,polygons:polygons.length,zones:zones.size,source,offsets:colors.size,selected,projection:owner?(globe(owner)?'3d':'2d'):null,error:loadError}),offset:(id)=>readOffset(id,new Date()),pick:(lat,lng)=>pick(lng,lat)?.id||null,sync};
+ window.rmEarthTimeZones={active,available:earth,stats:()=>({ready:!!data,features:data?.features.length||0,polygons:polygons.length,zones:zones.size,source,offsets:colors.size,boundaries:sharedCount,hiddenInternalEdges:hiddenCount,selected,projection:owner?(globe(owner)?'3d':'2d'):null,error:loadError}),offset:(id)=>readOffset(id,new Date()),pick:(lat,lng)=>pick(lng,lat)?.id||null,sync};
  window.map?.on('layeradd layerremove baselayerchange rmroute',sync);
  window.addEventListener('rmroute',sync);window.addEventListener('popstate',sync);window.addEventListener('rm-earth-globe-options',sync);
  document.addEventListener('change',()=>queueMicrotask(sync));document.addEventListener('visibilitychange',sync);
