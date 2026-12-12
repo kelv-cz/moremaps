@@ -3391,7 +3391,10 @@ body.rm-ui-right #map#map#map#map#map#map .rm-lighting-icon-group :is(.rm-lighti
 }
 @media(max-width:790px),(orientation:landscape) and (max-height:520px) and (max-width:1100px){
  #map#map#map#map{
-  & .rm-mobile-detail-sheet-expanded .pop-wrap .rm-country-flow>.rm-pop-col-media{padding-top:12px!important;margin-bottom:24px!important}
+  & .rm-mobile-detail-sheet-expanded .pop-wrap .rm-country-flow{padding-top:10px!important;gap:0!important;
+   &>.rm-pop-col-media{padding-top:0!important;margin:0 0 10px!important}
+   &>.rm-pop-head{margin:0 0 8px!important;padding-top:0!important}
+  }
   &#map .rm-mobile-detail-sheet-expanded .pop-wrap .rm-pop>.rm-pop-head .pop-title{font-family:Arial,Helvetica,sans-serif!important;font-size:23px!important;line-height:1.2!important;font-weight:600!important;letter-spacing:-.4px!important;color:#202b34!important;margin:0!important;overflow-wrap:anywhere;
    & :is(b,strong){font-weight:inherit!important}
   }
