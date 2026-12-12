@@ -5432,7 +5432,7 @@ window.rmOpenAstroDetail=function(space,id,centerForNavigation){
     var narrow=panel.classList.contains('rm-mobile-detail-sheet')||cr.width<=790||window.matchMedia('(orientation:landscape) and (max-height:520px) and (max-width:1100px)').matches;
     if(narrow||pr.bottom>=cr.bottom-8&&pr.top>cr.top+cr.height*.35){
       bottom=Math.max(pad,cr.bottom-pr.top+pad);
-    }else if(pr.right>=cr.right-8&&pr.left>cr.left+cr.width*.30){
+    }else if((panel.classList.contains('rm-popup-docked')||pr.right>=cr.right-18)&&pr.left>cr.left+cr.width*.30){
       right=Math.max(pad,cr.right-pr.left+pad);
     }
     // Earth globe canvas is a sibling of the map controls, not their parent.
@@ -5446,6 +5446,36 @@ window.rmOpenAstroDetail=function(space,id,centerForNavigation){
     var w=cr.width-left-right,h=cr.height-top-bottom;
     if(w<16||h<16)return null;
     return {left:left,right:right,top:top,bottom:bottom,width:w,height:h,cx:left+w/2,cy:top+h/2};
+  };
+  // Fit the actual projected Earth polygon, using the same free rectangle as 3D.
+  function earthFlatFitValues(points,area,w,h,baseZoom,basePpu,minZoom,maxZoom){
+    var minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
+    points.forEach(function(p){
+      var y=-Math.log(Math.tan(Math.PI/4+Math.max(-85.0511287798066,Math.min(85.0511287798066,p[1]))*Math.PI/360))*180/Math.PI;
+      minX=Math.min(minX,p[0]);maxX=Math.max(maxX,p[0]);minY=Math.min(minY,y);maxY=Math.max(maxY,y);
+    });
+    // The Earth canvas clips to a single world (-180..180), so a polygon
+    // straddling the date line must keep both of its rendered halves in view.
+    var sx=Math.max(1e-10,maxX-minX),sy=Math.max(1e-10,maxY-minY);
+    var exact=baseZoom+Math.log2(Math.min(area.width/sx,area.height/sy)/basePpu);
+    var zoom=Math.max(minZoom,Math.min(maxZoom,Math.floor(exact*10+1e-8)/10));
+    var ppu=basePpu*Math.pow(2,zoom-baseZoom);
+    return {zoom:zoom,x:(minX+maxX)/2-(area.cx-w/2)/ppu,y:(minY+maxY)/2-(area.cy-h/2)/ppu,ppu:ppu};
+  }
+  window.rmFitEarthFlatPolygon=function(scene,feature,root){
+    if(!scene||!scene._container||!scene._flatCenter||!geometryOf(feature))return false;
+    root=root||scene._popup;
+    var area=window.rmEarthPolygonFitArea(scene._container,root);
+    if(!area)return false;
+    var points=pointsFor(geometryOf(feature));if(!points.length)return false;
+    var w=scene._container.clientWidth,h=scene._container.clientHeight;
+    var min=isFinite(scene._flatMinZoom)?scene._flatMinZoom:0,max=isFinite(scene._flatMaxZoom)?scene._flatMaxZoom:20;
+    if(typeof scene._earthFitZoomLimit==='function')max=Math.min(max,scene._earthFitZoomLimit());
+    var fit=earthFlatFitValues(points,area,w,h,scene._flatZoom,scene._ppu(),min,max);
+    scene._popupFitFlight=null;scene._solarFlight=null;
+    scene._flatZoom=fit.zoom;scene._flatCenter.set(fit.x,0,fit.y);
+    scene._dirty=true;scene._syncUrl();
+    return true;
   };
   function fitLeaflet(feature, root, scene, popup, type, maxNavigationZoom) {
     var geometry = geometryOf(feature), point = pointOf(feature), points = geometry && pointsFor(geometry), map = window.map || popup && popup._source && popup._source._map;
@@ -5481,6 +5511,7 @@ window.rmOpenAstroDetail=function(space,id,centerForNavigation){
       return false;
     }
     if (!points || !points.length) return false;
+    if((type==='country'||type==='eez')&&scene&&scene._flatCenter&&scene._spaceKey==='earth')return window.rmFitEarthFlatPolygon(scene,feature,root);
     if (scene && scene._flatCenter && scene._container && typeof scene._ppu === "function") {
       try {
         var flat = points.map(function (p) { return [p[0], -Math.log(Math.tan(Math.PI / 4 + Math.max(-85.051128, Math.min(85.051128, p[1])) * Math.PI / 360)) * 180 / Math.PI]; });
@@ -5533,9 +5564,8 @@ window.rmOpenAstroDetail=function(space,id,centerForNavigation){
       return true;
     } catch (_eFit) { return false; }
   }
-  // Earth globe arrows use the same fit and zoom as the magnifier.
-  // Flat map arrow navigation keeps its existing zoom policy.
-  window.rmFitEarthArrowPolygon = function(scene, feature, startingZoom) {
+  // Earth polygon arrows and magnifier share the same final fit.
+  window.rmFitEarthArrowPolygon = function(scene, feature) {
     if(!scene||!geometryOf(feature)||!scene._popup)return;
     var root=scene._popup;
     if(!root.isConnected||!scene._container||!window.map||!map.hasLayer(scene))return;
@@ -5544,7 +5574,8 @@ window.rmOpenAstroDetail=function(space,id,centerForNavigation){
     if(window.rmSyncWideDetailNow)window.rmSyncWideDetailNow();
     if(window.rmSyncMobileDetailNow)window.rmSyncMobileDetailNow();
     if(scene._popup!==root||!root.isConnected)return;
-    if(scene._flatCenter)fitLeaflet(feature,root,scene,null,scene._earthKind==='eez'?'eez':'country',startingZoom);
+    if(root.classList.contains('rm-mobile-detail-sheet-expanded')){var toggle=root.querySelector('.rm-mobile-sheet-toggle');if(toggle)toggle.click();}
+    if(scene._flatCenter)window.rmFitEarthFlatPolygon(scene,feature,root);
     else if(scene.zoomPolygonToFit)scene.zoomPolygonToFit(feature);
   };
   function fitFlatSpaceFeature(feature, root, scene) {
