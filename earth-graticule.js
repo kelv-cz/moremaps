@@ -65,6 +65,7 @@
     if (on) ids.push(id);
     if (ids.length) url.searchParams.set('v', ids.join('-'));
     else url.searchParams.delete('v');
+    window.rmMapViewStateIsolation?.setPendingLayer?.(bodyKind(),id,on);
     history.replaceState(history.state, '', url.pathname + url.search + url.hash);
     const flat=currentFlat();if(flat){flat._dirty=true;draw(flat);}
     const globe=currentGlobe();if(globe)globe.__rmGlobeTilesDirty=true;

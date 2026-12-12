@@ -306,8 +306,8 @@
         var st=document.createElement('style');st.id='rm-distance-grid-style';st.textContent='.rm-dg-tools{position:absolute;left:10px;bottom:112px;z-index:1001;display:flex;flex-direction:column;align-items:flex-start;gap:4px;pointer-events:none;font:12px Arial,sans-serif}.rm-dg-tools [hidden]{display:none!important}.rm-dg-row{display:flex;background:#f5f2e9;border:1px solid rgba(54,65,51,.34);border-radius:8px;padding:1px;box-shadow:0 2px 6px #0005;pointer-events:auto}.rm-dg-row button{display:flex;align-items:center;justify-content:center;width:26px;height:30px;padding:0;border:0;border-radius:6px;background:transparent;color:#374139;cursor:pointer}.rm-dg-row svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.rm-dg-row button.is-active{background:#a8e69a;color:#17612a}.rm-dg-row button:hover:not(.is-active){background:#e8e5dc}.rm-dg-caption{color:#bad8e8;text-shadow:0 1px 3px #000;font-size:10px}body.rm-ui-right .rm-dg-tools{left:auto;right:10px;align-items:flex-end}body.rm-ui-hidden .rm-dg-tools,#map.rm-mobile-detail-sheet-open .rm-dg-tools{display:none!important}';document.head.appendChild(st);
       }
       var tools=document.createElement('div');tools.className='rm-dg-tools';tools.innerHTML='<div class="rm-dg-row"><button type="button" title="Distance grid" aria-label="Distance grid" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M9 4.5v15m6-15v15M3.5 9.5h17m-17 5h17"/></svg></button></div><div class="rm-dg-caption" hidden></div>';
-      var b=tools.querySelector('button'),c=tools.querySelector('.rm-dg-caption');c.textContent=caption;
-      b.addEventListener('click',function(){var on=scene._distanceGridEnabled=!scene._distanceGridEnabled;scene._distanceGrid.visible=on;b.classList.toggle('is-active',on);b.setAttribute('aria-pressed',String(on));c.hidden=!on;if(flat)scene._dirty=true;else scene._distanceGridForceRender=true;});
+      var b=tools.querySelector('button'),c=tools.querySelector('.rm-dg-caption');c.textContent=caption;var initial=!!scene._distanceGridEnabled;b.classList.toggle('is-active',initial);b.setAttribute('aria-pressed',String(initial));c.hidden=!initial;
+      b.addEventListener('click',function(){var on=scene._distanceGridEnabled=!scene._distanceGridEnabled;window.RMRouteIdentity.writeLayer('53',on);scene._distanceGrid.visible=on;b.classList.toggle('is-active',on);b.setAttribute('aria-pressed',String(on));c.hidden=!on;if(flat)scene._dirty=true;else scene._distanceGridForceRender=true;});
       ['pointerdown','pointermove','pointerup','pointercancel','click','dblclick','wheel','keydown'].forEach(function(type){tools.addEventListener(type,function(e){e.stopPropagation();});});
       scene._container.appendChild(tools);
     }
@@ -342,7 +342,7 @@
       this._rotY = 0;
       this._dist = 125;
       this._lastUrlSync = 0;
-      this._distanceGridEnabled=false;
+      this._distanceGridEnabled=window.RMRouteIdentity.activeLayer('53');
       this._distanceGridForceRender=false;
       this._buildScene();
       if(!this._flat)window.rmDistanceGrid.controls(this,"Distance grid · 10 billion ly / ring",false);
@@ -721,7 +721,7 @@
     _readUrlState: function () {
       try {
         var sp = new URLSearchParams(location.search || "");
-        var useBoot3DView = !boot3DViewUsed && BOOT && String(BOOT.v || "") === "2";
+        var useBoot3DView = !boot3DViewUsed && BOOT && window.RMRouteIdentity.hasLayer(BOOT.v,"2");
         function pick(k) {
           if (useBoot3DView && BOOT[k] != null && BOOT[k] !== "") return BOOT[k];
           if (sp.has(k)) return sp.get(k);
@@ -751,7 +751,7 @@
         sp.set("lng", String(Math.round(1e5 * lng) / 1e5));
         sp.set("lat", String(Math.round(1e5 * lat) / 1e5));
         sp.set("z", String(distToZ(this._dist)));
-        sp.set("v", "2");
+        window.RMRouteIdentity.setLayer(sp,"2",true);
         var qs = "function" == typeof rmQsWithLb ? rmQsWithLb(sp) : sp.toString();
         history.replaceState(null, "", location.pathname + (qs ? "?" + qs : "") + (location.hash || ""));
       } catch (e) {}
@@ -1389,7 +1389,7 @@
           if (slug) {
             var path2 = "/"+(this._spaceKey||"universe")+"/" + encodeURIComponent(slug);
             var sp2 = new URLSearchParams(location.search || "");
-            if(this._flat){if(!this._flatKeepFilters)sp2.delete("v");}else sp2.set("v", "2");
+            if(this._flat){if(!this._flatKeepFilters)window.RMRouteIdentity.setLayer(sp2,"2",false);}else window.RMRouteIdentity.setLayer(sp2,"2",true);
             var qs2 = "function" == typeof rmQsWithLb ? rmQsWithLb(sp2) : sp2.toString();
             var url2 = path2 + (qs2 ? "?" + qs2 : "") + (location.hash || "");
             if (location.pathname === path2) history.replaceState(null, "", url2);
@@ -1523,7 +1523,7 @@
       if(window.rmIndependentSpaceViews)window.rmIndependentSpaceViews.leave('universe',skipUrl);
       if (!skipUrl) {
         var sp = new URLSearchParams(location.search || "");
-        sp.delete("v");
+        window.RMRouteIdentity.setLayer(sp,"2",false);
         var qs = "function" == typeof rmQsWithLb ? rmQsWithLb(sp) : sp.toString();
         history.replaceState(null, "", location.pathname + (qs ? "?" + qs : "") + (location.hash || ""));
       }
@@ -1600,8 +1600,8 @@
     try {
       if (!universeGroupOnMap()) return;
       var v = String(new URLSearchParams(location.search || "").get("v") || "");
-      if (!v && BOOT && "2" === String(BOOT.v || "")) v = "2";
-      if ("2" === v && !is3DActive()) enter3D();
+      if (!v && BOOT && window.RMRouteIdentity.hasLayer(BOOT.v,"2")) v = "2";
+      if (window.RMRouteIdentity.hasLayer(v,"2") && !is3DActive()) enter3D();
     } catch (e) {}
   }
   function patchPopupNav() {

@@ -19,7 +19,7 @@
   if(next!==location.pathname+location.search+(location.hash||''))history.replaceState(history.state,'',next);
  }
  function restoreState(){states.moon=readState('moon');states.mars=readState('mars');}
- function body(){var m=location.pathname.match(/^\/(moon|mars)(\/|$)/);return m?m[1]:null;}
+ function body(){var m=location.pathname.match(/^\/(?:cz\/)?(moon|mars)(\/|$)/);return m?m[1]:null;}
  function routeStateKey(){var params=new URLSearchParams(location.search||''),names=['moon-night-2d','moon-night-3d','moon-rotation','moon-rotation-speed','mars-night-2d','mars-night-3d','mars-rotation','mars-rotation-speed'];return location.pathname+'|'+(params.get('g')==='1'?'3d':'2d')+'|'+names.map(function(name){return name+'='+(params.get(name)||'');}).join('&');}
  var lastRouteStateKey=routeStateKey();
  function earthPage(){return /^\/earth(?:\/|$)/.test(location.pathname)||(document.body&&document.body.classList.contains('earth'));}

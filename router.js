@@ -41,7 +41,7 @@
   }
   function parseQuery(search) {
     var sp = new URLSearchParams(search || "");
-    var z = /^\/(?:universe|laniakea|local-group|milkyway|stars|solar|mars|moon)(?:\/|$)/.test(location.pathname) && (/^(moon|mars)$/.test(location.pathname.split('/')[1])?sp.get('g')!=='1':sp.get('v')!=='2') ? num(sp.get("z")) : int(sp.get("z"));
+    var z = /^\/(?:universe|laniakea|local-group|milkyway|stars|solar|mars|moon)(?:\/|$)/.test(location.pathname) && (/^(moon|mars)$/.test(location.pathname.split('/')[1])?sp.get('g')!=='1':!window.RMRouteIdentity.hasLayer(sp.get('v'),"2")) ? num(sp.get("z")) : int(sp.get("z"));
     var lat = num(sp.get("lat"));
     var lng = num(sp.get("lng"));
     var p = String(sp.get("p") || "");
@@ -108,7 +108,7 @@
     var routeKey=parsePath(location.pathname).key;
     var nativeUniverseView=window.rmNativeFlatView?window.rmNativeFlatView():null;
     if(nativeUniverseView){c={lat:nativeUniverseView.lat,lng:nativeUniverseView.lng};z=nativeUniverseView.z;}
-    var globeView=(['solar','stars','milkyway','local-group','laniakea','universe'].indexOf(routeKey)!==-1&&sp.get('v')==='2')||(routeKey==='earth'&&String(sp.get('v')||'').split('-').indexOf('1')!==-1)||((routeKey==='moon'||routeKey==='mars')&&sp.get('g')==='1');
+    var globeView=(['solar','stars','milkyway','local-group','laniakea','universe'].indexOf(routeKey)!==-1&&window.RMRouteIdentity.hasLayer(sp.get('v'),"2"))||(routeKey==='earth'&&String(sp.get('v')||'').split('-').indexOf('1')!==-1)||((routeKey==='moon'||routeKey==='mars')&&sp.get('g')==='1');
     if(globeView && ov.lat==null && ov.lng==null && sp.has('lat') && sp.has('lng')){
       c={lat:Number(sp.get('lat')),lng:Number(sp.get('lng'))};
       if(ov.z==null && sp.has('z'))z=Number(sp.get('z'));
@@ -803,7 +803,7 @@
       } catch (_eCountryExtraFind) {}
     }
     var astronomyNames={solar:'solar',stars:'stars',milkyway:'milkyway','local-group':'localgroup',localgroup:'localgroup',laniakea:'laniakea',universe:'universe'};
-    if(astronomyNames[layerKey] && new URLSearchParams(location.search||'').get('v')==='2'){
+    if(astronomyNames[layerKey] && window.RMRouteIdentity.hasLayer(new URLSearchParams(location.search||'').get('v'),"2")){
       var scene=window['layer_'+astronomyNames[layerKey]+'_3d'];
       if(!scene || !map.hasLayer(scene))return null;
       var objects=scene._bodies || (scene._features?scene._features():[]);
@@ -1250,7 +1250,7 @@
         stars:[1.6448,7.7822,3],milkyway:[26,11,3],"local-group":[26,11,3],
         laniakea:[26,11,3],universe:[26,11,3]
       };
-      var routeIs3d = ((/^(solar|stars|milkyway|local-group|laniakea|universe)$/.test(p.key)) && responsiveDefaultQuery.get("v") === "2") ||
+      var routeIs3d = ((/^(solar|stars|milkyway|local-group|laniakea|universe)$/.test(p.key)) && window.RMRouteIdentity.hasLayer(responsiveDefaultQuery.get("v"),"2")) ||
         ((p.key === "moon" || p.key === "mars") && responsiveDefaultQuery.get("g") === "1") ||
         (p.key === "earth" && String(responsiveDefaultQuery.get("v") || "").split("-").indexOf("1") !== -1);
       var oldFlatDefault = oldFlatDefaults[p.key];
@@ -1277,7 +1277,7 @@
       rmLog("map.setView", { lat: q.lat, lng: q.lng, z: q.z });
       map.setView([q.lat, q.lng], q.z, { animate: false });
       if(p.key==='earth'&&String(new URLSearchParams(location.search).get('v')||'').split('-').indexOf('1')<0&&window.rmEarthFlatApplyView)rmEarthFlatApplyView(q.lat,q.lng,q.z);
-      if((p.key === 'moon'||p.key === 'mars'||p.key === 'universe'||p.key === 'laniakea'||p.key === 'local-group'||p.key === 'milkyway'||p.key === 'stars'||p.key === 'solar') && (/^(moon|mars)$/.test(p.key)?new URLSearchParams(location.search).get('g')!=='1':new URLSearchParams(location.search).get('v') !== '2')){var flatApply=window[p.key==='moon'?'rmMoonFlatApplyView':p.key==='mars'?'rmMarsFlatApplyView':p.key==='solar'?'rmSolarFlatApplyView':p.key==='stars'?'rmStarsFlatApplyView':p.key==='milkyway'?'rmMilkyWayFlatApplyView':p.key==='local-group'?'rmLocalGroupFlatApplyView':p.key==='universe'?'rmUniverseFlatApplyView':'rmLaniakeaFlatApplyView'];if(flatApply)flatApply(q.lat,q.lng,q.z);}
+      if((p.key === 'moon'||p.key === 'mars'||p.key === 'universe'||p.key === 'laniakea'||p.key === 'local-group'||p.key === 'milkyway'||p.key === 'stars'||p.key === 'solar') && (/^(moon|mars)$/.test(p.key)?new URLSearchParams(location.search).get('g')!=='1':!window.RMRouteIdentity.hasLayer(new URLSearchParams(location.search).get('v'),"2"))){var flatApply=window[p.key==='moon'?'rmMoonFlatApplyView':p.key==='mars'?'rmMarsFlatApplyView':p.key==='solar'?'rmSolarFlatApplyView':p.key==='stars'?'rmStarsFlatApplyView':p.key==='milkyway'?'rmMilkyWayFlatApplyView':p.key==='local-group'?'rmLocalGroupFlatApplyView':p.key==='universe'?'rmUniverseFlatApplyView':'rmLaniakeaFlatApplyView'];if(flatApply)flatApply(q.lat,q.lng,q.z);}
       try {
         var urlViewLayer = null;
         if (p.key === "earth") {
@@ -1409,7 +1409,7 @@
           var params = new URLSearchParams(location.search || "");
           var is3d = (p.key === "moon" || p.key === "mars")
             ? params.get("g") === "1"
-            : params.get("v") === "2";
+            : window.RMRouteIdentity.hasLayer(params.get("v"),"2");
           var owner = { mapKey: p.key, projection: is3d ? "3d" : "flat" };
           var adapter = typeof window.RMSceneHost.get === "function" ? window.RMSceneHost.get(owner) : null;
           if (!adapter || !adapter.details || typeof adapter.details.open !== "function") return false;

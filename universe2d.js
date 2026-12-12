@@ -91,7 +91,7 @@
       if(/^(stars|laniakea|universe)$/.test(key)){
         var d=key==='stars'?[10,3,'ly','Distance grid · 10 ly / ring']:key==='laniakea'?[50,5,'Mly','Projected distance grid · 50 million ly / ring']:[10,4,'Gly','Distance grid · 10 billion ly / ring'];
         var step=key==='universe'?10:d[0]/cfg.units;
-        this._distanceGridEnabled=false;window.rmDistanceGrid.build(this,step,d[1],{value:d[0],suffix:d[2]},true);window.rmDistanceGrid.controls(this,d[3],true);
+        this._distanceGridEnabled=window.RMRouteIdentity.activeLayer('53');window.rmDistanceGrid.build(this,step,d[1],{value:d[0],suffix:d[2]},true);window.rmDistanceGrid.controls(this,d[3],true);
       }
       (window.__rmFlatHomeScenes||(window.__rmFlatHomeScenes={}))[title]=this;
       if(title==='Earth')window.__rmFlatHomeScenes.Countries=this;
@@ -219,7 +219,7 @@
         this._writingHost=true;
         var snap=this._map.options.zoomSnap;this._map.options.zoomSnap=0;
         try{if(hostView!==this._lastHostView){this._map.setView([ll.lat,ll.lng],this._flatZoom,{animate:false});this._lastHostView=hostView;}}finally{this._map.options.zoomSnap=snap;this._writingHost=false;}
-        var q=new URLSearchParams(location.search);if(!cfg.keepFilters)q.delete('v');q.delete('space3d');
+        var q=new URLSearchParams(location.search);if(!cfg.keepFilters)window.RMRouteIdentity.setLayer(q,'2',false);q.delete('space3d');
         q.set('lat',String(Number(ll.lat.toFixed(cfg.precision||6))));q.set('lng',String(Number(ll.lng.toFixed(cfg.precision||6))));q.set('z',String(Math.round(this._flatZoom*1e6)/1e6));
         var qs=window.rmQsWithLb?rmQsWithLb(q):q.toString();
         var url=location.pathname+'?'+qs+location.hash;
@@ -496,7 +496,7 @@
   if(key==='universe')css.textContent+='.rm-universe2d-symbols .rm-stars3d-marker.rm-universe2d-cmb-ring{pointer-events:none!important;overflow:visible!important;cursor:pointer!important}.rm-universe2d-symbols .rm-universe2d-cmb-ring .rm-stars3d-tip,.rm-universe2d-symbols .rm-universe2d-cmb-ring::before{display:none!important}.rm-universe2d-cmb-ring-svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;cursor:pointer}.rm-universe2d-cmb-ring-svg .rm-cmb-visible-ring{fill:transparent;stroke:#8bd5ff;stroke-width:1;vector-effect:non-scaling-stroke;pointer-events:none;filter:drop-shadow(0 0 2px rgba(84,185,255,.55))}.rm-universe2d-cmb-ring-svg .rm-cmb-hit-ring{fill:transparent;stroke:rgba(0,0,0,0);stroke-width:24;vector-effect:non-scaling-stroke;pointer-events:stroke;cursor:pointer}.rm-universe2d-symbols .rm-universe2d-cmb-ring:focus-visible{outline:none}';
   document.head.appendChild(css);
   var loading=false;
-  function wanted(){return window.__rmGroups&&map.hasLayer(__rmGroups[groupKey])&&(cfg.isFlatWanted?cfg.isFlatWanted():new URLSearchParams(location.search).get('v')!=='2')&&!(window[sphereName]&&map.hasLayer(window[sphereName]));}
+  function wanted(){return window.__rmGroups&&map.hasLayer(__rmGroups[groupKey])&&(cfg.isFlatWanted?cfg.isFlatWanted():!window.RMRouteIdentity.activeLayer('2'))&&!(window[sphereName]&&map.hasLayer(window[sphereName]));}
   function sync(){
     if(location.pathname.split('/')[1]!==routeKey)document.documentElement.removeAttribute('data-rm-universe-loading');
     if(!wanted()){if(window[flatName]&&map.hasLayer(window[flatName]))map.removeLayer(window[flatName]);return;}
@@ -519,7 +519,7 @@
   map.on('layeradd layerremove baselayerchange',function(){if(syncPending)return;syncPending=true;setTimeout(function(){syncPending=false;sync();},0);});
   window[api+'ApplyView']=function(lat,lng,z){var s=window[flatName];if(!s||!s._container||!wanted())return;var center=fromGeo(lat,lng),zoom=clampZoom(z);if(Math.abs(center.x-s._flatCenter.x)<1e-8&&Math.abs(center.z-s._flatCenter.z)<1e-8&&zoom===s._flatZoom)return;s._flatCenter=center;s._flatZoom=zoom;s._syncUrl();s._dirty=true;};
   window.addEventListener('popstate',function(){
-    var q=new URLSearchParams(location.search),restore=location.pathname.split('/')[1]===routeKey&&(cfg.keepFilters?q.get('g')!=='1':q.get('v')!=='2')&&['lat','lng','z'].every(function(k){return q.has(k)&&isFinite(Number(q.get(k)));});
+    var q=new URLSearchParams(location.search),restore=location.pathname.split('/')[1]===routeKey&&(cfg.keepFilters?q.get('g')!=='1':!window.RMRouteIdentity.hasLayer(q.get('v'),'2'))&&['lat','lng','z'].every(function(k){return q.has(k)&&isFinite(Number(q.get(k)));});
     setTimeout(function(){sync();var s=window[flatName];if(s&&s._container){if(restore){s._flatCenter=fromGeo(Number(q.get('lat')),Number(q.get('lng')));s._flatZoom=clampZoom(q.get('z'));s._syncUrl();s._dirty=true;}s._closePopup();s._restorePopupSoon();}},100);
   },true);
   // Existing projection buttons emit layer events, which also cover direct URLs.

@@ -7,7 +7,7 @@
  function write(view,scene){
   var q=new URLSearchParams(location.search);
   ['lat','lng','z','space3d'].forEach(function(k){q.delete(k);if(view[k]!=null)q.set(k,String(view[k]));});
-  if(scene)q.set('v','2');else q.delete('v');
+  window.RMRouteIdentity.setLayer(q,'2',scene);
   history.replaceState(history.state,'',location.pathname+'?'+q.toString()+location.hash);
  }
  function defaultFlat(key){if(key==="laniakea")return {lat:0,lng:0,z:3};var d=window.rmDefaultViewForBasemap?window.rmDefaultViewForBasemap(names[key],"map"):{center:[26,11],zoom:3};return {lat:d.center[0],lng:d.center[1],z:d.zoom};}

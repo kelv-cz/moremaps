@@ -5,7 +5,7 @@
     var tools=document.createElement('div');tools.className='rm-lg-tools';
     tools.innerHTML='<div class="rm-lg-row"><button type="button" title="Distance grid" aria-label="Distance grid" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M9 4.5v15m6-15v15M3.5 9.5h17m-17 5h17"/></svg></button></div><div class="rm-lg-caption" hidden>Distance grid · 1 million ly / ring</div>';
     var b=tools.querySelector('button'),caption=tools.querySelector('.rm-lg-caption');
-    b.addEventListener('click',function(){var on=scene._lgGridEnabled=!scene._lgGridEnabled;scene._lgGrid.visible=on;b.classList.toggle('is-active',on);b.setAttribute('aria-pressed',String(on));caption.hidden=!on;if(flat)scene._dirty=true;else{window.__rm3dUiRevision=(window.__rm3dUiRevision||0)+1;scene.__rm3dRenderState=null;scene._lgForceRender=true;}});
+    b.classList.toggle('is-active',!!scene._lgGridEnabled);b.setAttribute('aria-pressed',String(!!scene._lgGridEnabled));caption.hidden=!scene._lgGridEnabled;b.addEventListener('click',function(){var on=scene._lgGridEnabled=!scene._lgGridEnabled;window.RMRouteIdentity.writeLayer('53',on);scene._lgGrid.visible=on;b.classList.toggle('is-active',on);b.setAttribute('aria-pressed',String(on));caption.hidden=!on;if(flat)scene._dirty=true;else{window.__rm3dUiRevision=(window.__rm3dUiRevision||0)+1;scene.__rm3dRenderState=null;scene._lgForceRender=true;}});
     ['pointerdown','pointermove','pointerup','pointercancel','click','dblclick','wheel','keydown'].forEach(function(type){tools.addEventListener(type,function(e){e.stopPropagation();});});
     scene._container.appendChild(tools);scene._lgTools=tools;
   }
@@ -29,7 +29,7 @@
   rmRegisterSpaceFlat({key:'localgroup',route:'local-group',title:'Local Galaxies',api:'rmLocalGroupFlat',cx:34.26930294,cy:8.449261,k:1,units:units,popupBuilder:window.rmBuildLocalGroupPopupData,
     onAdd:function(){lgControls(this,true);},
     onRemove:function(){this._lgTools=null;this._lgGrid=null;},
-    buildScene:function(){var self=this;this._lgGridEnabled=false;this._flatSprites=[];this._flatRingLabels=[];this._lgGrid=lgGrid(26.128,false);this._group.add(this._lgGrid);
+    buildScene:function(){var self=this;this._lgGridEnabled=window.RMRouteIdentity.activeLayer('53');this._flatSprites=[];this._flatRingLabels=[];this._lgGrid=lgGrid(26.128,this._lgGridEnabled);this._group.add(this._lgGrid);
       this._features().forEach(function(f,k){var sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture(f.properties,k),transparent:true,depthTest:false,depthWrite:false})),p=self._flatP3(f);sprite.position.set(p[0],0,-p[1]);sprite.userData.diameterLy=Math.max(0,Number(f.properties.diameter_ly_est)||0);var size=sprite.userData.diameterLy/units*256/192*10;sprite.scale.set(size,size,1);sprite.renderOrder=2;self._group.add(sprite);self._flatSprites.push(sprite);});
       for(var j=1;j<=5;j++){var radius=26.128*j,label=document.createElement('span');label.className='rm-localgroup-flat-ring-label rm-lg-ring-label';label.textContent=j+' Mly';label.__rmP3=[0,-radius,0];label.style.display='none';self._markerLayer.appendChild(label);self._flatRingLabels.push(label);}
     },

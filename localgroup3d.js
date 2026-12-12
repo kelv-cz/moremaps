@@ -184,7 +184,7 @@
     var tools=document.createElement('div');tools.className='rm-lg-tools';
     tools.innerHTML='<div class="rm-lg-row"><button type="button" title="Distance grid" aria-label="Distance grid" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M9 4.5v15m6-15v15M3.5 9.5h17m-17 5h17"/></svg></button></div><div class="rm-lg-caption" hidden>Distance grid · 1 million ly / ring</div>';
     var b=tools.querySelector('button'),caption=tools.querySelector('.rm-lg-caption');
-    b.addEventListener('click',function(){var on=scene._lgGridEnabled=!scene._lgGridEnabled;scene._lgGrid.visible=on;b.classList.toggle('is-active',on);b.setAttribute('aria-pressed',String(on));caption.hidden=!on;if(flat)scene._dirty=true;else{window.__rm3dUiRevision=(window.__rm3dUiRevision||0)+1;scene.__rm3dRenderState=null;scene._lgForceRender=true;}});
+    b.classList.toggle('is-active',!!scene._lgGridEnabled);b.setAttribute('aria-pressed',String(!!scene._lgGridEnabled));caption.hidden=!scene._lgGridEnabled;b.addEventListener('click',function(){var on=scene._lgGridEnabled=!scene._lgGridEnabled;window.RMRouteIdentity.writeLayer('53',on);scene._lgGrid.visible=on;b.classList.toggle('is-active',on);b.setAttribute('aria-pressed',String(on));caption.hidden=!on;if(flat)scene._dirty=true;else{window.__rm3dUiRevision=(window.__rm3dUiRevision||0)+1;scene.__rm3dRenderState=null;scene._lgForceRender=true;}});
     ['pointerdown','pointermove','pointerup','pointercancel','click','dblclick','wheel','keydown'].forEach(function(type){tools.addEventListener(type,function(e){e.stopPropagation();});});
     scene._container.appendChild(tools);scene._lgTools=tools;
   }
@@ -225,7 +225,7 @@
       this._rotY = (-HOME_LNG * Math.PI) / 180;
       this._dist = zToDist(HOME_Z);
       this._lastUrlSync = 0;
-      this._lgGridEnabled=false;
+      this._lgGridEnabled=window.RMRouteIdentity.activeLayer('53');
       this._buildScene();
       lgControls(this,false);
       this._readUrlState();
@@ -634,7 +634,7 @@
         sp.set("lng", String(Math.round(1e5 * lng) / 1e5));
         sp.set("lat", String(Math.round(1e5 * lat) / 1e5));
         sp.set("z", String(distToZ(this._dist)));
-        sp.set("v", "2");
+        window.RMRouteIdentity.setLayer(sp,"2",true);
         sp.set("space3d", "local-group");
         var qs = "function" == typeof rmQsWithLb ? rmQsWithLb(sp) : sp.toString();
         history.replaceState(null, "", location.pathname + (qs ? "?" + qs : "") + (location.hash || ""));
@@ -1131,7 +1131,7 @@
           if (slug) {
             var path2 = "/local-group/" + encodeURIComponent(slug);
             var sp2 = new URLSearchParams(location.search || "");
-            sp2.set("v", "2");
+            window.RMRouteIdentity.setLayer(sp2,"2",true);
             var qs2 = "function" == typeof rmQsWithLb ? rmQsWithLb(sp2) : sp2.toString();
             var url2 = path2 + (qs2 ? "?" + qs2 : "") + (location.hash || "");
             if (location.pathname === path2) history.replaceState(null, "", url2);
@@ -1216,7 +1216,7 @@
       try { window.layer_localgroup_bg && window.layer_localgroup_bg.set3DActive && window.layer_localgroup_bg.set3DActive(false); } catch (e) {}
       if (!skipUrl) {
         var sp = new URLSearchParams(location.search || "");
-        sp.delete("v");
+        window.RMRouteIdentity.setLayer(sp,"2",false);
         sp.delete("space3d");
         var qs = "function" == typeof rmQsWithLb ? rmQsWithLb(sp) : sp.toString();
         history.replaceState(null, "", location.pathname + (qs ? "?" + qs : "") + (location.hash || ""));
@@ -1294,8 +1294,8 @@
     try {
       if (!lgGroupOnMap()) return;
       var v = String(new URLSearchParams(location.search || "").get("v") || "");
-      if (!v && BOOT && "2" === String(BOOT.v || "")) v = "2";
-      if ("2" === v && !is3DActive()) enter3D();
+      if (!v && BOOT && window.RMRouteIdentity.hasLayer(BOOT.v,"2")) v = "2";
+      if (window.RMRouteIdentity.hasLayer(v,"2") && !is3DActive()) enter3D();
     } catch (e) {}
   }
   function patchPopupNav() {

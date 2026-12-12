@@ -111,7 +111,7 @@
       if (mode === "3d") q.set("g", "1"); else q.delete("g");
       if (!/^(flags|missions)$/.test(q.get("m") || "")) q.set("m", "flags");
     } else if (SPACE[key]) {
-      if (mode === "3d") q.set("v", "2"); else if (q.get("v") === "2") q.delete("v");
+      window.RMRouteIdentity.setLayer(q,"2",mode==="3d");
     }
     return q;
   }
@@ -301,7 +301,7 @@
         if (!ensureTargetHomeCamera(target)) captureTargetCamera(target);
         applyTargetView(target);
         if (target.search) try {
-          if(target.key==="earth"){
+          if(target.key==="earth"||target.key==="moon"||target.key==="mars"||SPACE[target.key]){
             var currentQuery=new URLSearchParams(location.search),settledQuery=new URLSearchParams(target.search);
             ["lat","lng","z","v","space3d"].forEach(function(name){if(settledQuery.has(name))currentQuery.set(name,settledQuery.get(name));else currentQuery.delete(name);});
             history.replaceState(history.state,"",location.pathname+"?"+currentQuery.toString()+(location.hash||""));
@@ -355,6 +355,11 @@
          for same-map history writes until the target scene has settled. */
       if (pendingViewRestore && Date.now() < pendingViewRestore.until && routeKey(url) === pendingViewRestore.key && pendingViewRestore.search) {
         reconcileEarthPendingLayers(pendingViewRestore,url,after);
+        if(pendingViewRestore.key!=="earth"&&after?.id===pendingViewRestore.id&&pendingViewRestore.target){
+          var nextV=new URLSearchParams(pendingViewRestore.search);
+          if(url.searchParams.has("v"))nextV.set("v",url.searchParams.get("v"));else nextV.delete("v");
+          pendingViewRestore.search=pendingViewRestore.target.search="?"+nextV.toString();
+        }
         var expected = new URLSearchParams(pendingViewRestore.search);
         ["lat", "lng", "z", "v", "space3d"].forEach(function (name) {
           if (expected.has(name)) url.searchParams.set(name, expected.get(name));
@@ -414,13 +419,22 @@
           url.search=targetEarthQuery.toString();
           target.search=url.search;
         }
+        if(modeSwitch&&before&&SPACE[before.key]){
+          var sourceSpace=new URLSearchParams(location.search),destinationSpace=new URLSearchParams(url.search);
+          if(sourceSpace.has("v"))destinationSpace.set("v",sourceSpace.get("v"));else destinationSpace.delete("v");
+          window.RMRouteIdentity.setLayer(destinationSpace,"2",after.mode==="3d");
+          url.search=destinationSpace.toString();target.search=url.search;
+        }
         // Preserve grid and satellite overlays across planetary projections, independent of filters.
         if (modeSwitch && before && (before.key==="moon"||before.key==="mars")) {
-          var sourcePlanetOverlays=String(new URLSearchParams(location.search).get("v")||"").split("-").filter(function(id){return id==="53"||id==="56";});
+          var planetSource=new URLSearchParams(location.search),sourcePlanetOverlays=window.RMRouteIdentity.ids(planetSource.get("v")).filter(function(id){return id==="53"||id==="56";});
           var planetQuery=new URLSearchParams(url.search);
           var planetIds=String(planetQuery.get("v")||"").split("-").filter(function(id){return id&&id!=="53"&&id!=="56";});
           planetIds=Array.from(new Set(planetIds.concat(sourcePlanetOverlays)));
           if(planetIds.length)planetQuery.set("v",planetIds.join("-"));else planetQuery.delete("v");
+          var satKey=before.key==="moon"?"lsat":"msat";
+          if(sourcePlanetOverlays.includes("56")&&planetSource.has(satKey))planetQuery.set(satKey,planetSource.get(satKey));else planetQuery.delete(satKey);
+          ["night-2d","night-3d","rotation","rotation-speed"].forEach(function(suffix){var key=before.key+"-"+suffix;if(planetSource.has(key))planetQuery.set(key,planetSource.get(key));else planetQuery.delete(key);});
           url.search=planetQuery.toString();
           target.search=url.search;
         }
@@ -441,5 +455,5 @@
   document.addEventListener("click",function(event){if(event.isTrusted&&event.target?.closest?.(".rm-earth-projection-btn,.rm-countries-mode-btn")&&classify(location.href)?.key==="earth"&&pendingViewRestore?.key==="earth"){pendingViewRestore=null;settleGeneration++;}},true);
   wrapHistory("replaceState");
   wrapHistory("pushState");
-  window.rmMapViewStateIsolation = { classify: classify, defaultQuery: defaultQuery, prepareFullNavigation: prepareFullNavigation, shouldUseWidePlanetHome: shouldUseWidePlanetHome, cancelPendingProjection:function(key){if(pendingViewRestore&&pendingViewRestore.key===key){pendingViewRestore=null;settleGeneration++;}}, setPendingPlanetSatellite:function(key,on){var p=pendingViewRestore;if(!p||p.key!==key||!p.target||Date.now()>=p.until)return;var q=new URLSearchParams(p.search),ids=String(q.get("v")||"").split("-").filter(function(id){return id&&id!=="56";});if(on)ids.push("56");if(ids.length)q.set("v",ids.join("-"));else q.delete("v");p.search=p.target.search="?"+q.toString();}, version: 26 };
+  window.rmMapViewStateIsolation = { classify: classify, defaultQuery: defaultQuery, prepareFullNavigation: prepareFullNavigation, shouldUseWidePlanetHome: shouldUseWidePlanetHome, cancelPendingProjection:function(key){if(pendingViewRestore&&pendingViewRestore.key===key){pendingViewRestore=null;settleGeneration++;}}, setPendingPlanetSatellite:function(key,on){var p=pendingViewRestore;if(!p||p.key!==key||!p.target||Date.now()>=p.until)return;var q=new URLSearchParams(p.search),ids=String(q.get("v")||"").split("-").filter(function(id){return id&&id!=="56";});if(on)ids.push("56");if(ids.length)q.set("v",ids.join("-"));else q.delete("v");p.search=p.target.search="?"+q.toString();}, setPendingLayer:function(key,id,on){var p=pendingViewRestore;if(!p||p.key!==key||!p.target||Date.now()>=p.until)return;var q=new URLSearchParams(p.search);window.RMRouteIdentity.setLayer(q,id,on);p.search=p.target.search="?"+q.toString();}, version: 27 };
 })();

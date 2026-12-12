@@ -260,7 +260,7 @@
       this._orbitRate = 30;
       this._solarRotation = false;
       this._solarFollow=false;
-      this._solarGridEnabled = false;
+      this._solarGridEnabled = window.RMRouteIdentity.activeLayer('53');
       this._lastOrbitUpdate=0;
       this._solarLastTick=0;
       this._solarElapsedDays=0;
@@ -452,7 +452,7 @@
       var grid=tools.querySelector('[data-action="grid"]'),rotation=tools.querySelector('[data-action="rotation"]'),speed=tools.querySelector('.rm-solar-orbit-speed'),slider=speed.querySelector('input'),out=speed.querySelector('output'),caption=tools.querySelector('.rm-solar-grid-caption');
       this._solarGridCaption=caption;
       function pressed(b,on){b.classList.toggle('is-active',on);b.setAttribute('aria-pressed',String(on));}
-      grid.addEventListener('click',function(){self._solarGridEnabled=!self._solarGridEnabled;caption.hidden=!self._solarGridEnabled;pressed(grid,self._solarGridEnabled);if(!self._solarGridEnabled)self._clearSolarGrid();else self._updateSolarGrid();});
+      caption.hidden=!self._solarGridEnabled;pressed(grid,self._solarGridEnabled);grid.addEventListener('click',function(){self._solarGridEnabled=!self._solarGridEnabled;window.RMRouteIdentity.writeLayer('53',self._solarGridEnabled);caption.hidden=!self._solarGridEnabled;pressed(grid,self._solarGridEnabled);if(!self._solarGridEnabled)self._clearSolarGrid();else self._updateSolarGrid();});
       rotation.addEventListener('click',function(){self._solarRotation=!self._solarRotation;self._solarFollow=false;if(self._solarRotation&&self._focusBody){self._focusBody=null;self._dist=Math.max(self._dist,zToDist(HOME_Z));}self._solarLastTick=0;speed.hidden=!self._solarRotation;pressed(rotation,self._solarRotation);});
       tools.querySelector('[data-action="follow"]').addEventListener('click',function(){if(!self._activeFeature)return;self._solarFollow=!self._solarFollow;if(self._solarFollow){self._solarOverviewDist=self._dist;self._setFocusBody(self._activeFeature,true);}else{self._focusBody=null;self._dist=Math.max(self._dist,self._solarOverviewDist||zToDist(HOME_Z));}});
       slider.addEventListener('input',function(){self._orbitRate=Math.round(Math.pow(10,Number(slider.value)));out.textContent=self._orbitRate.toLocaleString('en-US')+' days/s';slider.setAttribute('aria-valuetext',out.textContent);});
@@ -690,7 +690,7 @@
         sp.set("lng", String(Math.round(1e5 * lng) / 1e5));
         sp.set("lat", String(Math.round(1e5 * Math.max(-83, Math.min(83, (180 * this._rotX) / Math.PI))) / 1e5));
         sp.set("z", String(distToZ(this._dist)));
-        sp.set("v", "2");
+        window.RMRouteIdentity.setLayer(sp,"2",true);
         var qs = typeof rmQsWithLb === "function" ? rmQsWithLb(sp) : sp.toString();
         history.replaceState(null, "", location.pathname + (qs ? "?" + qs : "") + (location.hash || ""));
       } catch (e) {}
@@ -1036,7 +1036,7 @@
           if (s) {
             var path2 = "/solar/" + encodeURIComponent(s),
               sp2 = new URLSearchParams(location.search || "");
-            sp2.set("v", "2");
+            window.RMRouteIdentity.setLayer(sp2,"2",true);
             var qs2 = typeof rmQsWithLb === "function" ? rmQsWithLb(sp2) : sp2.toString(),
               url2 = path2 + (qs2 ? "?" + qs2 : "") + (location.hash || "");
             if (location.pathname === path2) history.replaceState(null, "", url2);
@@ -1208,7 +1208,7 @@
       if(window.rmIndependentSpaceViews)rmIndependentSpaceViews.leave('solar',skipUrl);
       if (!skipUrl) {
         var sp = new URLSearchParams(location.search || "");
-        sp.delete("v");
+        window.RMRouteIdentity.setLayer(sp,"2",false);
         var qs = typeof rmQsWithLb === "function" ? rmQsWithLb(sp) : sp.toString();
         history.replaceState(null, "", location.pathname + (qs ? "?" + qs : "") + (location.hash || ""));
       }
@@ -1343,8 +1343,8 @@
     try {
       if (!solarGroupOnMap()) return;
       var v = String(new URLSearchParams(location.search || "").get("v") || "");
-      if (!v && BOOT && BOOT.v === "2") v = "2";
-      if (v === "2" && !is3DActive()) enter3D();
+      if (!v && BOOT && window.RMRouteIdentity.hasLayer(BOOT.v,"2")) v = "2";
+      if (window.RMRouteIdentity.hasLayer(v,"2") && !is3DActive()) enter3D();
     } catch (e) {}
   }
   function patchPopupNav() {

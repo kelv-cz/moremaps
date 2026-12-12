@@ -92,7 +92,7 @@
 })();
 
 /* Solar keeps all overlapping labels and markers visible. */
-(function(){var queued=false;function update(){queued=false;if(!/^\/(stars|milkyway|local-group|universe)(\/|$)/.test(location.pathname)||new URLSearchParams(location.search).get('v')==='2')return;var selected=map._popup&&map._popup._source&&map._popup._source._icon,boxes=[];var icons=Array.prototype.slice.call(map.getContainer().querySelectorAll('.mm-marker-icon'));icons.sort(function(a,b){return Number(b===selected)-Number(a===selected);});icons.forEach(function(el){el.style.visibility='';var r=el.getBoundingClientRect();if(el!==selected&&boxes.some(function(b){return r.left<b.right&&r.right>b.left&&r.top<b.bottom&&r.bottom>b.top;}))el.style.visibility='hidden';else boxes.push(r);});}
+(function(){var queued=false;function update(){queued=false;if(!/^\/(stars|milkyway|local-group|universe)(\/|$)/.test(location.pathname)||window.RMRouteIdentity.activeLayer('2'))return;var selected=map._popup&&map._popup._source&&map._popup._source._icon,boxes=[];var icons=Array.prototype.slice.call(map.getContainer().querySelectorAll('.mm-marker-icon'));icons.sort(function(a,b){return Number(b===selected)-Number(a===selected);});icons.forEach(function(el){el.style.visibility='';var r=el.getBoundingClientRect();if(el!==selected&&boxes.some(function(b){return r.left<b.right&&r.right>b.left&&r.top<b.bottom&&r.bottom>b.top;}))el.style.visibility='hidden';else boxes.push(r);});}
  map.on('zoomend moveend resize layeradd',function(){if(!queued){queued=true;requestAnimationFrame(update);}});
 })();
 
