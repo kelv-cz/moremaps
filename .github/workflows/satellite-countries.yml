@@ -1,0 +1,52 @@
+name: Refresh satellite owner countries
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 6 * * *'
+  push:
+    branches: [main]
+    paths: ['.github/workflows/satellite-countries.yml']
+permissions:
+  contents: write
+concurrency:
+  group: starlink-model-catalogue
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: moremaps-starlink-catalog
+      - name: Match GCAT ownership to live NORAD catalogue
+        run: |
+          python3 - <<'PY'
+          import csv, json, pathlib, urllib.request, collections
+          def fetch(url):
+              req=urllib.request.Request(url,headers={'User-Agent':'Moremaps GCAT country catalogue (daily)'})
+              with urllib.request.urlopen(req,timeout=90) as r: return r.read().decode('utf-8-sig')
+          active=json.loads(fetch('https://raw.githubusercontent.com/kelv-cz/moremaps/moremaps-satellite-cache/active.json'))
+          ids={str(int(r[1])) for r in active['rows']}
+          states=collections.defaultdict(set)
+          for filename in ['satcat.tsv','satcat070k.tsv','satcat100k.tsv','satcat700M.tsv']:
+              lines=fetch('https://planet4589.org/space/gcat/tsv/cat/'+filename).splitlines()
+              header=next(i for i,l in enumerate(lines) if 'Satcat\t' in l and 'State\t' in l)
+              for row in csv.DictReader([lines[header].lstrip('# ')]+[l for l in lines[header+1:] if not l.startswith('#')],delimiter='\t'):
+                  row={k.strip():str(v or '').strip() for k,v in row.items() if k}
+                  n=row.get('Satcat','')
+                  if not n.isdecimal() or str(int(n)) not in ids: continue
+                  state=row.get('State','')
+                  if state and state not in ('-','?','UNK','TBD'): states[str(int(n))].add(state)
+          rows={n:next(iter(v)) for n,v in states.items() if len(v)==1}
+          print('Matched',len(rows),'of',len(ids),collections.Counter(rows.values()).most_common(20))
+          if len(ids)<1000 or len(rows)<len(ids)*.75: raise ValueError('Insufficient coverage; retain previous file')
+          pathlib.Path('satellite-countries.json').write_text(json.dumps({'source':'Jonathan C. McDowell, GCAT (CC BY 4.0), https://planet4589.org/space/gcat/','rows':rows},separators=(',',':'),sort_keys=True),encoding='utf-8')
+          PY
+      - name: Publish country catalogue
+        run: |
+          git add satellite-countries.json
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Refresh GCAT satellite owner countries'
+          git push origin HEAD:moremaps-starlink-catalog
