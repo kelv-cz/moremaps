@@ -89,9 +89,9 @@
   if(document.hidden)return;
   if(onEarth()){var routeState=urlRainState();if(routeState!==enabled){enabled=routeState;try{localStorage.setItem('moremaps-precipitation-v1',enabled?'1':'0');}catch(_e){}}else if(enabled&&!urlHasV())writeRainState(true);}
   else enabled=false;
-  var active=enabled&&onEarth(),model=window.rmEarthWeather?.getFrame(),nextImage=model?model.rain:liveImage;
+  var active=enabled&&onEarth(),model=window.rmEarthWeather?.getFrame(),nextImage=model?(model.rain||image||liveImage):(liveImage||image);
   if(image!==nextImage){image=nextImage;if(texture&&image){texture.image=image;texture.needsUpdate=true;}flatEntries.forEach(e=>e.scene._dirty=true);globeEntries.forEach(e=>e.globe.__rmGlobeTilesDirty=true);}
-  var credit=model?'Precipitation: NOAA GFS model (not radar)':liveCredit;if(attributed&&credit!==currentCredit&&map.attributionControl){map.attributionControl.removeAttribution(currentCredit);attributed=false;}currentCredit=credit;
+  var credit=nextImage&&nextImage===model?.rain?'Precipitation: NOAA GFS model (not radar)':nextImage===liveImage?liveCredit:currentCredit;if(attributed&&credit!==currentCredit&&map.attributionControl){map.attributionControl.removeAttribution(currentCredit);attributed=false;}currentCredit=credit;
   insertControl();updateRows();
   if(active&&!attributed&&map.attributionControl){map.attributionControl.addAttribution(currentCredit);attributed=true;}
   if(!active&&attributed&&map.attributionControl){map.attributionControl.removeAttribution(currentCredit);attributed=false;}
