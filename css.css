@@ -3328,15 +3328,15 @@ body.rm-ui-right #map#map#map#map#map#map .rm-lighting-icon-group :is(.rm-lighti
    &>:is(.pop-row,.pop-links) .pop-link,&>:is(.pop-row,p){padding:4px 0!important;margin:0!important;min-height:0!important;line-height:1.35!important}
   }
   &:not(.rm-mobile-detail-sheet-expanded){
-   & .pop-wrap .rm-country-flow:has(>.rm-pop-col-media){display:grid!important;grid-template-columns:minmax(0,1fr) min(39%,145.6px)!important;grid-auto-rows:min-content!important;column-gap:12px!important;row-gap:2px!important;align-items:start!important;align-content:start!important;min-height:100px!important}
+   & .pop-wrap .rm-country-flow:has(>.rm-pop-col-media){display:grid!important;grid-template-columns:minmax(0,1fr) calc(min(39%,145.6px) + 20px)!important;grid-auto-rows:min-content!important;column-gap:12px!important;row-gap:2px!important;align-items:start!important;align-content:start!important;min-height:100px!important}
    & .rm-country-flow{
     &>.rm-pop-head{grid-column:1;grid-row:1;min-width:0!important}
     &:has(>.rm-pop-col-media)>.rm-country-facts-flow{display:contents!important;
      &>:not(.rm-pop-ident){grid-column:1;min-width:0!important}
      &>.pop-links{width:100%!important}
     }
-    &>.rm-pop-col-media{grid-column:2;grid-row:1/span 6;align-self:start!important;justify-self:start!important;min-width:0!important;width:calc(100% + 20px)!important;max-width:none!important;height:0!important;min-height:0!important;overflow:visible!important;margin:4px 0 0!important;padding:0!important;border-radius:0!important;
-     & :is(.rm-pop-photo,.rm-pop-img,img[data-rm-kind="img"]){display:block!important;width:100%!important;max-width:100%!important;height:auto!important;aspect-ratio:3/2!important;object-fit:cover!important;margin:0!important;border-radius:0!important;box-shadow:none!important}
+    &>.rm-pop-col-media{grid-column:2;grid-row:1/span 6;align-self:start!important;justify-self:start!important;min-width:0!important;width:100%!important;max-width:none!important;height:0!important;min-height:0!important;overflow:visible!important;margin:4px 0 0!important;padding:0!important;border-radius:0!important;
+     & :is(.rm-pop-photo,.rm-pop-img,img[data-rm-kind="img"]){display:block!important;width:100%!important;max-width:100%!important;height:auto!important;max-height:none!important;aspect-ratio:3/2!important;object-fit:cover!important;margin:0!important;border-radius:0!important;box-shadow:none!important}
      & :is(.rm-pop-inline-image,a:has(>img)){max-width:100%!important;width:100%!important;margin:0!important;border-radius:0!important}
     }
     &>.rm-pop-description-block{display:none!important}
@@ -3345,7 +3345,7 @@ body.rm-ui-right #map#map#map#map#map#map .rm-lighting-icon-group :is(.rm-lighti
   }
  }
  #map#map#map#map .rm-mobile-detail-sheet:not(.rm-mobile-detail-sheet-expanded) .rm-country-flow{
-  &:has(>.rm-pop-col-media)>.rm-country-facts-flow>.rm-pop-ident:not(.rm-pop-ident-empty){grid-column:2;grid-row:1/span 6;align-self:start!important;justify-self:stretch!important;box-sizing:border-box!important;margin:calc(66.6667% + 23.3333px) 0 0!important;padding:3px 4px!important;min-height:0!important;gap:20px!important;width:100%!important;background:transparent!important;border:0!important;--rm-symbol-height:40px;--rm-flag-height:40px;justify-content:space-between!important;padding:3px 0!important;gap:20px!important}
+  &:has(>.rm-pop-col-media)>.rm-country-facts-flow>.rm-pop-ident:not(.rm-pop-ident-empty){grid-column:2;grid-row:1/span 6;align-self:start!important;justify-self:end!important;box-sizing:border-box!important;margin:calc(66.6667% + 10px) 0 0!important;padding:3px 4px!important;min-height:0!important;gap:20px!important;width:calc(100% - 20px)!important;background:transparent!important;border:0!important;--rm-symbol-height:40px;--rm-flag-height:40px;justify-content:space-between!important;padding:3px 0!important;gap:20px!important}
   &:not(:has(>.rm-pop-col-media)) .rm-pop-ident{display:none!important}
  }
  #map#map#map .rm-mobile-detail-sheet:not(.rm-mobile-detail-sheet-expanded) .rm-country-facts-flow{
