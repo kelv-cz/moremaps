@@ -99,7 +99,9 @@ jobs:
                   samples=[]
                   for line in raw.split('$SOE')[1].split('$EOE')[0].strip().splitlines():
                       c=[v.strip() for v in next(csv.reader([line]))]
-                      et=(float(c[0])-2451545.0)*86400
+                      try: jd=float(c[0])
+                      except (ValueError, IndexError): continue
+                      et=(jd-2451545.0)*86400
                       v=spice.mxv(spice.pxform('J2000','IAU_MARS',et),list(map(float,c[2:5])))
                       radius,lon,lat=spice.reclat(v)
                       stamp=dt.datetime.fromisoformat(spice.et2utc(et,'ISOC',3)).replace(tzinfo=dt.timezone.utc)
