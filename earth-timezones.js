@@ -3,7 +3,7 @@
    Current civil offsets are computed from the browser's IANA timezone rules. */
 (function(){
  'use strict';
- const ID='61', DEG=Math.PI/180, DATA='/data/timezones.geojson', CREDIT='Time zone boundaries © OpenStreetMap contributors (ODbL)';
+ const ID='61', DEG=Math.PI/180, DATA='/data/timezones.geojson', CREDIT='Time zone boundaries © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL)';
  const COLORS=['#96bdce','#e4ba98','#a8c9a6','#c9b9de','#e0d29e','#9dcac2','#dbaebc','#adbfdf','#d4c3a9','#b5cda0','#c8acd2'];
  const root=document.getElementById('map');if(!root)return;
  const cs=()=>/^cs(?:-|$)/i.test(document.documentElement.lang)||/^\/cz(?:\/|$)/.test(location.pathname);
@@ -20,7 +20,7 @@
  const offsetText=m=>Number.isFinite(m)?'UTC'+(m<0?'−':'+')+String(Math.floor(Math.abs(m)/60)).padStart(2,'0')+':'+String(Math.abs(m)%60).padStart(2,'0'):'UTC ?';
  const timeText=(m,minute=stamp())=>Number.isFinite(m)?new Date((minute+m)*60000).toISOString().slice(11,16):'—';
  let data=null,source=null,load=null,loadError='',retryAt=0,polygons=[],zones=new Map(),formats=new Map(),offsets=new Map(),colors=new Map(),minute=-1,revision=0;
- let owner=null,canvas=null,ctx=null,mesh=null,texture=null,atlas=null,atlasKey='',frameKey='',raf=0,card=null,cardKey='',selected='',down=null,creditOn=false;
+ let owner=null,canvas=null,ctx=null,mesh=null,texture=null,atlas=null,atlasKey='',frameKey='',raf=0,card=null,cardKey='',selected='',down=null,creditOn=false,hover=null,hoverStamp=0;
  const hit=document.createElement('canvas').getContext('2d');
  function readOffset(id,date){
   const n=oceanOffset(id);if(n!==null)return n;
@@ -127,15 +127,15 @@
  }
  function detach(){
   clearMesh();
-  if(owner){owner._container?.removeEventListener('pointerdown',onDown,true);owner._container?.removeEventListener('pointerup',onUp,true);owner._container?.removeEventListener('pointercancel',onCancel,true);owner._container?.removeEventListener('pointermove',onMove,true);}
-  canvas?.remove();canvas=null;ctx=null;owner=null;down=null;frameKey='';
+  if(owner){owner._container?.removeEventListener('pointerdown',onDown,true);owner._container?.removeEventListener('pointerup',onUp,true);owner._container?.removeEventListener('pointercancel',onCancel,true);owner._container?.removeEventListener('pointermove',onMove,true);owner._container?.removeEventListener('pointerleave',hideHover,true);}
+  canvas?.remove();hover?.remove();hover=null;canvas=null;ctx=null;owner=null;down=null;frameKey='';
  }
  function attach(g){
   if(owner===g&&canvas?.parentNode===g._container)return;
   detach();owner=g;canvas=document.createElement('canvas');canvas.className='rm-earth-timezones-canvas';canvas.setAttribute('aria-hidden','true');
   canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;';
   g._container.appendChild(canvas);ctx=canvas.getContext('2d');
-  g._container.addEventListener('pointerdown',onDown,true);g._container.addEventListener('pointerup',onUp,true);g._container.addEventListener('pointercancel',onCancel,true);g._container.addEventListener('pointermove',onMove,true);
+  g._container.addEventListener('pointerdown',onDown,true);g._container.addEventListener('pointerup',onUp,true);g._container.addEventListener('pointercancel',onCancel,true);g._container.addEventListener('pointermove',onMove,true);g._container.addEventListener('pointerleave',hideHover,true);
  }
  function canvasSize(){
   const w=canvas.clientWidth,h=canvas.clientHeight,r=Math.min(devicePixelRatio||1,2);
@@ -255,9 +255,20 @@
  function mapGesture(e){
   return !active()||!data||e.button>0||window.rmMeasureTopIsOn?.()||window.rmCoordsTopIsOn?.()||e.target.closest?.('button,a,input,label,.mm-control,.rm-popup-docked,.rm-mobile-detail-sheet,.rm-timezones-card,.rm-lightbox,.rm-earth-satellite-popup');
  }
- function onDown(e){down=mapGesture(e)?null:{id:e.pointerId,x:e.clientX,y:e.clientY};}
- function onMove(e){if(down&&e.pointerId===down.id&&Math.hypot(e.clientX-down.x,e.clientY-down.y)>6)down=null;}
- function onCancel(){down=null;}
+ function hideHover(){if(hover)hover.hidden=true;}
+ function onDown(e){hideHover();down=mapGesture(e)?null:{id:e.pointerId,x:e.clientX,y:e.clientY};}
+ function onMove(e){
+  if(down&&e.pointerId===down.id&&Math.hypot(e.clientX-down.x,e.clientY-down.y)>6)down=null;
+  if(e.pointerType==='touch'||e.buttons||down||mapGesture(e)){hideHover();return;}
+  if(performance.now()-hoverStamp<65)return;hoverStamp=performance.now();
+  const ll=point(e),z=ll&&pick(ll.lng,ll.lat);if(!z){hideHover();return;}
+  if(!hover){hover=document.createElement('span');hover.className='rm-tz-hover';owner._container.appendChild(hover);}
+  const rect=owner._container.getBoundingClientRect(),m=offsets.get(z.id);
+  hover.textContent=offsetText(m)+' · '+timeText(m);hover.hidden=false;
+  hover.style.left=clamp(e.clientX-rect.left+13,4,Math.max(4,rect.width-hover.offsetWidth-4))+'px';
+  hover.style.top=clamp(e.clientY-rect.top+16,4,Math.max(4,rect.height-hover.offsetHeight-4))+'px';
+ }
+ function onCancel(){down=null;hideHover();}
  function writeSelection(id){
   const q=new URLSearchParams(location.search);if(id)q.set('tz',id);else q.delete('tz');
   history.replaceState(history.state,'',location.pathname+(q.size?'?'+q.toString():'')+location.hash);
@@ -283,7 +294,7 @@
    const z=zones.get(selected),m=offsets.get(selected),row=make('div','rm-tz-selected');
    const dot=make('span','rm-tz-dot');dot.style.background=color(selected);row.append(dot,make('span','',offsetText(m)),make('strong','',timeText(m)));
    const close=make('button','rm-tz-close','×');close.type='button';close.title=tr('Clear selection','Zrušit výběr');close.setAttribute('aria-label',close.title);close.onclick=()=>{selected='';writeSelection('');frameKey='';cardKey='';};row.append(close);card.append(row);
-   card.append(make('div','rm-tz-name',z.nautical?tr('Nominal ocean time zone','Orientační námořní pásmo'):selected.replaceAll('_',' ').replaceAll('/',' / ')));
+   card.append(make('div','rm-tz-name',z.nautical?tr('Nominal ocean time zone','Orientační námořní pásmo'):tr('Representative IANA group: ','Reprezentativní skupina IANA: ')+selected));
   }else{
    const row=make('div','rm-tz-palette');
    const values=[...colors.keys()].sort((a,b)=>a-b);
@@ -292,7 +303,7 @@
    card.append(make('p','',tr('Current UTC offsets · includes daylight saving','Aktuální posuny UTC · včetně letního času')));
    if(!source?.oceans)card.append(make('p','rm-tz-note',tr('Ocean bands are schematic.','Pásma na oceánech jsou orientační.')));
   }
-  const link=make('a','rm-tz-credit',tr('OSM boundaries','Hranice OSM')+' · '+String(source?.version||''));link.href='https://github.com/evansiroky/timezone-boundary-builder';link.target='_blank';link.rel='noopener';card.append(link);
+  const link=make('a','rm-tz-credit',tr('OSM boundaries','Hranice OSM')+' · '+String(source?.version||''));link.href=source?.url?.startsWith('https://github.com/evansiroky/timezone-boundary-builder')?source.url:'https://github.com/evansiroky/timezone-boundary-builder';link.target='_blank';link.rel='noopener';card.append(link);
  }
  function attribute(on){
   if(creditOn===on)return;creditOn=on;
@@ -318,6 +329,7 @@
   else{if(owner||card||raf)stop();if(earth()&&new URLSearchParams(location.search).has('tz'))writeSelection('');selected='';}
  }
  const style=document.createElement('style');style.textContent=String.raw`
+.rm-tz-hover{position:absolute;z-index:5;pointer-events:none;padding:5px 8px;border-radius:4px;background:rgba(255,255,253,.97);border:1px solid rgba(58,70,62,.3);box-shadow:0 1px 5px rgba(18,30,35,.18);color:#24342f;font:12px/1.2 Arial,sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}.rm-tz-hover[hidden],body.rm-ui-hidden .rm-tz-hover{display:none!important}
 #map>.rm-timezones-card{position:absolute;right:10px;bottom:67px;z-index:840;box-sizing:border-box;width:235px;max-width:calc(100vw - 20px);padding:10px 12px;border:1px solid rgba(58,70,62,.24);border-radius:8px;background:rgba(255,255,253,.97);box-shadow:0 2px 9px rgba(18,30,35,.18);color:#24342f;font:12px/1.35 Arial,Helvetica,sans-serif;pointer-events:auto}
 #map>.rm-timezones-card .rm-tz-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
 #map>.rm-timezones-card .rm-tz-head strong{font-size:13px;font-weight:600}
