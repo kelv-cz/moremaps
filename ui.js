@@ -5268,6 +5268,10 @@ window.rmOpenAstroDetail=function(space,id,centerForNavigation){
         var d=isClose?'M6 6l12 12M18 6L6 18':prev?'M15 5l-7 7 7 7':'M9 5l7 7-7 7';
         b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+d+'"/></svg>';
       }else{var svg=source.querySelector('svg');if(svg)b.appendChild(svg.cloneNode(true));else b.textContent=source.textContent;}
+      var cs=/^cs(?:-|$)/i.test(document.documentElement.lang)||/^\/cz(?:\/|$)/.test(location.pathname);
+      var text=document.createElement('span');text.className='rm-detail-action-label';
+      text.textContent=isClose?(cs?'Zavřít':'Close'):prev?(cs?'Předchozí':'Previous'):next?(cs?'Další':'Next'):source.matches('.rm-pop-zoom-fit')?(cs?'Přiblížit':'Zoom'):label;
+      b.appendChild(text);
       b.addEventListener('pointerdown',function(e){e.stopPropagation();});
       b.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();if(source.isConnected&&!source.disabled)source.click();});
       header.appendChild(b);
