@@ -146,6 +146,13 @@ function flat(s,source){
  const lat=y=>Math.atan(Math.sinh(-y*Math.PI/180))*180/Math.PI;
  return view(s,source,s._flatZoom,[c.x-w/(2*p),lat(c.z+h/(2*p)),c.x+w/(2*p),lat(c.z-h/(2*p))],{vertices:180000,tiles:220,cells:600});
 }
+function canPaintFlat(s,data,w,h){
+ const state=states.get(s);
+ if(!data?.__rmOSMTiled||state?.view!==data||!state.readyRows||!catalog)return false;
+ const p=s._ppu(),c=s._flatCenter,lat=y=>Math.atan(Math.sinh(-y*Math.PI/180))*180/Math.PI;
+ const needed=collect([c.x-w/(2*p),lat(c.z+h/(2*p)),c.x+w/(2*p),lat(c.z-h/(2*p))],sourceMap(state.source),{vertices:180000,tiles:220,cells:600});
+ return !!needed&&covered(state.readyRows,needed);
+}
 function globe(g,source,z){
  if(!g._renderer||!(g._renderer.capabilities.isWebGL2||g._renderer.extensions.has('ANGLE_instanced_arrays'))){cancel(g);return source;}
  const D=Math.PI/180,lon=((-g._rotY/D-90+180)%360+360)%360-180,lat=Math.max(-90,Math.min(90,g._rotX/D));
@@ -167,7 +174,7 @@ function cutSet(f){
  if(!f.__rmOSMCuts)return null;
  const result=new Map();for(const [r,e] of f.__rmOSMCuts){let a=result.get(r);if(!a){a=new Set();result.set(r,a);}a.add(e);}return result;
 }
-window.rmCountryDetailLOD={flat,globe,feature,fitFeature,pinFit(){},original,cutSet,cancel};
+window.rmCountryDetailLOD={flat,globe,feature,fitFeature,pinFit(){},original,cutSet,cancel,canPaintFlat};
 })();
 
 /* Shared area-selection casing: 1px / 7px / 1px, entirely inside polygon. */
