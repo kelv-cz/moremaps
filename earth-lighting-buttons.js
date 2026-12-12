@@ -40,7 +40,7 @@
     button.addEventListener('click', function () {
       var input = findInput(key);
       if (!button.disabled && (input || key === 'graticule' || key === 'wind' || key === 'satellite' || key === 'temperature')) {
-        if(key==='temperature')window.rmEarthTemperature.toggle();else if(key==='satellite')window.rmEarthSatellites.toggle();
+        if(key==='temperature')window.rmEarthTemperature.toggle();else if(key==='satellite')satelliteApi()?.toggle();
         else if (key === 'wind') window.rmEarthWind.toggle();
         else if (key === 'graticule') window.rmEarthGraticule.toggle();
         else input.click();
@@ -51,7 +51,7 @@
     if(['rotation','satellite'].includes(key)){
       var options=document.createElement('button');options.type='button';options.className='rm-lighting-options-arrow';options.hidden=true;options.innerHTML=chevron;
       options.title=labels[key]+' settings';options.setAttribute('aria-label',options.title);options.setAttribute('aria-expanded','false');
-      options.addEventListener('click',function(event){event.preventDefault();event.stopPropagation();if(key==='rotation')rotationOptionsOpen=!rotationOptionsOpen;else if(key==='satellite')window.rmEarthSatellites?.setFiltersOpen(!window.rmEarthSatellites?.filtersOpen());else window.rmEarthWeather?.toggle(key);sync();});
+      options.addEventListener('click',function(event){event.preventDefault();event.stopPropagation();if(key==='rotation')rotationOptionsOpen=!rotationOptionsOpen;else if(key==='satellite')satelliteApi()?.setFiltersOpen(!satelliteApi()?.filtersOpen());else window.rmEarthWeather?.toggle(key);sync();});
       item.appendChild(options);
     }
     group.appendChild(item);
@@ -144,7 +144,11 @@
   root.appendChild(group);
   if (window.RMCore && window.RMCore.DomEvent) window.RMCore.DomEvent.disableClickPropagation(group);
 
+  function satelliteApi() {
+    return mapKind()==='moon' ? window.rmMoonSatellites : window.rmEarthSatellites;
+  }
   function mapKind() {
+    if (/^\/(?:cz\/)?moon(?:\/|$)/.test(location.pathname)) return 'moon';
     if (document.body.classList.contains('earth')) return 'earth';
     if (document.body.classList.contains('moon')) return 'moon';
     if (document.body.classList.contains('mars')) return 'mars';
@@ -183,7 +187,7 @@
     });
   }
   function isAvailable(input, key) {
-    if(key==='satellite')return (mapKind()==='earth'||mapKind()==='moon')&&!!window.rmEarthSatellites?.available();
+    if(key==='satellite')return (mapKind()==='earth'||mapKind()==='moon')&&!!satelliteApi()?.available();
     if(key==='temperature')return mapKind()==='earth'&&!!window.rmEarthTemperature?.available();
     if(key==='wind')return mapKind()==='earth'&&!!window.rmEarthWind?.available();
     if (key === 'graticule') return !!window.rmEarthGraticule?.available();
@@ -419,7 +423,7 @@
     if (group.parentNode !== root) root.appendChild(group);
     group.classList.remove('rm-lighting-icon-menu-row');
     var compact = compactMedia.matches;
-    var mobileStyles = {display:'flex', 'flex-direction':'column', 'flex-wrap':'nowrap', 'align-items':mobileExpanded?'flex-start':'center', width:mobileExpanded&&kind==='earth'&&!weatherBlock.hidden?'56px':'30px', 'min-width':'0', 'max-width':'none', gap:'0', padding:'1px', top:'auto', bottom:'57px', left:'5px', right:'auto', 'z-index':'1000'};
+    var mobileStyles = {display:'flex', 'flex-direction':'column', 'flex-wrap':'nowrap', 'align-items':mobileExpanded?'flex-start':'center', width:mobileExpanded&&((kind==='earth'&&!weatherBlock.hidden)||(kind==='moon'&&satelliteApi()?.available()))?'56px':'30px', 'min-width':'0', 'max-width':'none', gap:'0', padding:'1px', top:'auto', bottom:'57px', left:'5px', right:'auto', 'z-index':'1000'};
     Object.keys(mobileStyles).forEach(function (key) {
       if (compact) group.style.setProperty(key, mobileStyles[key], 'important');
       else group.style.removeProperty(key);
@@ -509,12 +513,12 @@
       var key = button.dataset.control;
       var input = key === 'day' ? null : findInput(key);
       var available = isAvailable(input, key);
-      var active = key === 'day' ? !!window.rmEarthNightDayPlayback?.isPlaying() : !!(available && (key==='temperature'?window.rmEarthTemperature.active():key==='satellite'?window.rmEarthSatellites.active():key === 'wind' ? window.rmEarthWind.active() : key === 'graticule' ? window.rmEarthGraticule.active() : input && input.checked));
+      var active = key === 'day' ? !!window.rmEarthNightDayPlayback?.isPlaying() : !!(available && (key==='temperature'?window.rmEarthTemperature.active():key==='satellite'?satelliteApi()?.active():key === 'wind' ? window.rmEarthWind.active() : key === 'graticule' ? window.rmEarthGraticule.active() : input && input.checked));
       button.hidden = !available;
       if (key !== 'day') button.parentNode.hidden = !available;
       button.disabled = !available;
       button.classList.toggle('is-active', key==='day'?!!(available&&!playbackMenu.hidden):!!(available&&active));
-      if(key==='satellite'&&available){button.title=window.rmEarthSatellites.status();button.setAttribute('aria-label',labels.satellite);}
+      if(key==='satellite'&&available){button.title=satelliteApi()?.status();button.setAttribute('aria-label',labels.satellite);}
       if(key==='wind'&&available){button.title=window.rmEarthWind.status();button.setAttribute('aria-label',button.title);}
       if(weatherKeys.includes(key)){
         var readiness=key==='clouds'?window.rmEarthCloudStatus?.():key==='precipitation'?window.rmEarthRainStatus?.():key==='wind'?window.rmEarthWind?.readiness?.():window.rmEarthTemperature?.readiness?.();
@@ -543,7 +547,7 @@
       }
       if(key==='satellite'){
         var arrow=button.parentNode.querySelector('.rm-lighting-options-arrow');
-        arrow.hidden=mapKind()==='moon'||!(available&&active);arrow.setAttribute('aria-expanded',String(!!(available&&active&&window.rmEarthSatellites?.filtersOpen())));
+        arrow.hidden=mapKind()==='moon'||!(available&&active);arrow.setAttribute('aria-expanded',String(!!(available&&active&&satelliteApi()?.filtersOpen())));
       }
     });
     weatherBlock.hidden=!weatherKeys.some(function(key){return !group.querySelector('.rm-lighting-icon-'+key).parentNode.hidden;});
