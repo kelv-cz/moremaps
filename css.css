@@ -5426,7 +5426,7 @@ body.rm-ui-right #map#map#map#map#map#map .rm-lighting-icon-group :is(.rm-lighti
  #map#map#map#map .rm-mobile-detail-sheet-expanded .rm-country-facts-flow>.rm-pop-ident:not(.rm-pop-ident-empty){
   grid-column:2;grid-row:2/span 1;align-self:stretch!important;justify-self:stretch!important;
   display:flex!important;flex-direction:column!important;align-items:flex-end!important;justify-content:space-between!important;
-  gap:6px!important;padding:0!important;margin:0!important;min-height:0!important;min-width:0!important;
+  gap:16px!important;padding:0!important;margin:0!important;min-height:0!important;min-width:0!important;container-type:inline-size;
   background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;
  }
  #map#map#map#map .rm-mobile-detail-sheet-expanded .rm-country-facts-flow:has(>.pop-row)>.rm-pop-ident:not(.rm-pop-ident-empty){grid-row:2/span 2;}
@@ -5434,8 +5434,8 @@ body.rm-ui-right #map#map#map#map#map#map .rm-lighting-icon-group :is(.rm-lighti
  #map#map#map#map .rm-mobile-detail-sheet-expanded .rm-country-facts-flow:has(>.pop-row:nth-child(3 of .pop-row))>.rm-pop-ident:not(.rm-pop-ident-empty){grid-row:2/span 4;}
  #map#map#map#map .rm-mobile-detail-sheet-expanded .rm-country-facts-flow:has(>.pop-row:nth-child(4 of .pop-row))>.rm-pop-ident:not(.rm-pop-ident-empty){grid-row:2/span 5;}
  #map#map#map#map .rm-mobile-detail-sheet-expanded .rm-country-facts-flow>.rm-pop-ident>img:is(.rm-pop-flag,.rm-pop-coat){
-  flex:1 1 0!important;min-height:0!important;height:0!important;max-height:none!important;
-  width:100%!important;max-width:100%!important;align-self:flex-end!important;object-fit:contain!important;
+  flex:0 0 auto!important;min-height:0!important;height:min(calc((100% - 16px)/2),calc(100cqw / var(--rm-ident-max-aspect,2.5)))!important;max-height:none!important;
+  width:auto!important;max-width:100%!important;align-self:flex-end!important;object-fit:contain!important;
   border-radius:0!important;box-shadow:none!important;
  }
  #map#map#map#map .rm-mobile-detail-sheet-expanded .rm-country-facts-flow>.rm-pop-ident>img.rm-pop-flag{object-position:right top!important;}
