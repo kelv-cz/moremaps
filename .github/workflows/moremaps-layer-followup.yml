@@ -1,0 +1,54 @@
+name: Moremaps targeted layer regression
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/moremaps-layer-followup.yml'
+concurrency:
+  group: moremaps-layer-followup-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [earth, universe]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tests
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save @playwright/test@1.56.1
+      - run: npx playwright install chromium
+      - name: Verify Chromium starts
+        run: |
+          node -e "require('@playwright/test').chromium.launch({args:['--enable-unsafe-swiftshader']}).then(b=>b.close()).catch(e=>{console.error(e);process.exit(1)})"
+      - name: Verify deployment version
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsSL --max-time 10 -H 'Cache-Control: no-cache' https://www.moremaps.org/earth | grep -q '20261212-independent-toolbar-1'; then exit 0; fi
+            sleep 2
+          done
+          exit 1
+      - name: Run only failed scenarios
+        env:
+          GROUP: ${{ matrix.group }}
+        run: |
+          if [ "$GROUP" = earth ]; then
+            grep='^.*[Ee]arth (2d|3d|combined).*'
+          else
+            grep='universe (2d|3d) desktop layer persistence'
+          fi
+          npx playwright test tests/layer-persistence.spec.cjs --fully-parallel --workers=1 --grep "$grep" --reporter=html,line --config=tests/playwright.config.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: layer-followup-${{ matrix.group }}
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7

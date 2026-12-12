@@ -148,14 +148,8 @@
     return mapKind()==='moon' ? window.rmMoonSatellites : mapKind()==='mars' ? window.rmMarsSatellites : window.rmEarthSatellites;
   }
   function mapKind() {
-    if (/^\/(?:cz\/)?moon(?:\/|$)/.test(location.pathname)) return 'moon';
-    if (document.body.classList.contains('earth')) return 'earth';
-    if (document.body.classList.contains('moon')) return 'moon';
-    if (document.body.classList.contains('mars')) return 'mars';
-    var path = location.pathname;
-    if (/^\/(?:earth|countries|eez|flags|coats)(?:\/|$)/.test(path) || path === '/') return 'earth';
-    var match = path.match(/^\/(?:cz\/)?(moon|mars)(?:\/|$)/);
-    return match ? match[1] : null;
+    var key=window.RMRouteIdentity?.resolve(location.href)?.key;
+    return key==='earth'||key==='moon'||key==='mars'?key:null;
   }
   function findInput(key) {
     if (key === 'wind'||key==='satellite'||key==='temperature') return null;
@@ -464,7 +458,8 @@
       ? document.querySelector('.rm-earth-layer-choices .rm-countries-base-row')
       : document.querySelector(kind === 'moon' ? '.rm-country-codes-control .rm-moon-toprow' : '.rm-mars-type-control .rm-moon-toprow');
     if (!anchor || !anchor.getClientRects().length) {
-      if (kind === 'earth') return false;
+      // A missing theme-row anchor must not disable independent layers.
+      if(kind==='earth'&&group.style.top&&group.style.top!=='auto')return true;
       var fallbackHeight = group.getBoundingClientRect().height || 120;
       group.style.top = Math.round(Math.max(8, innerHeight - fallbackHeight - 92)) + 'px';
       group.style.left = '10px';
@@ -484,31 +479,11 @@
     group.style.top = Math.round(top) + 'px';
     return true;
   }
-  function earthControlsReady() {
-    var anchor = document.querySelector('.rm-earth-layer-choices .rm-countries-base-row');
-    if (!anchor || !anchor.getClientRects().length) return false;
-    var rows = [
-      '.rm-countries-base-row',
-      '.rm-countries-eez-row',
-      '.rm-countries-capitals-row',
-      '.rm-countries-flags-row',
-      '.rm-countries-coats-row'
-    ];
-    for (var i = 0; i < rows.length; i++) {
-      var row = document.querySelector('.rm-earth-layer-choices ' + rows[i]);
-      if (!row || !row.querySelector('input[type="checkbox"]')) return false;
-    }
-    if (!findInput('night') || !findInput('clouds')) return false;
-    var ids = String(new URLSearchParams(location.search || '').get('v') || '').split('-');
-    if ((ids.indexOf('1') !== -1 || ids.indexOf('8') !== -1) && !findInput('rotation')) return false;
-    return true;
-  }
   function sync() {
     var kind = mapKind();
     hideTextControls();
     group.hidden = !kind || document.body.classList.contains('rm-ui-hidden');
-    group.style.visibility = 'hidden';
-    if (group.hidden || (kind === 'earth' && !compactMedia.matches && !earthControlsReady())) {showPlaybackMenu(false);return;}
+    if (group.hidden) {group.style.visibility='hidden';showPlaybackMenu(false);return;}
     Array.prototype.forEach.call(group.querySelectorAll('button[data-control]'), function (button) {
       var key = button.dataset.control;
       var input = key === 'day' ? null : findInput(key);
@@ -554,7 +529,8 @@
     var weatherAvailable=!!window.rmEarthWeather?.available()&&weatherKeys.some(function(key){var b=group.querySelector('.rm-lighting-icon-'+key);return !b.hidden&&b.classList.contains('is-active');});
     weatherArrow.hidden=!weatherAvailable;
     weatherArrow.setAttribute('aria-expanded',String(weatherAvailable&&!!window.rmEarthWeather?.isOpen()));
-    if (positionGroup()) group.style.visibility = '';
+    var anyAvailable=Array.from(group.querySelectorAll('button[data-control]')).some(function(button){return !button.hidden&&!button.disabled;});
+    group.style.visibility=anyAvailable&&positionGroup()?'':'hidden';
     satelliteApi()?.updateFilters();
   }
   document.addEventListener('change', function (event) {
