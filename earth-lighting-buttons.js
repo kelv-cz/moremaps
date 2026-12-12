@@ -145,7 +145,7 @@
   if (window.RMCore && window.RMCore.DomEvent) window.RMCore.DomEvent.disableClickPropagation(group);
 
   function satelliteApi() {
-    return mapKind()==='moon' ? window.rmMoonSatellites : window.rmEarthSatellites;
+    return mapKind()==='moon' ? window.rmMoonSatellites : mapKind()==='mars' ? window.rmMarsSatellites : window.rmEarthSatellites;
   }
   function mapKind() {
     if (/^\/(?:cz\/)?moon(?:\/|$)/.test(location.pathname)) return 'moon';
@@ -187,7 +187,7 @@
     });
   }
   function isAvailable(input, key) {
-    if(key==='satellite')return (mapKind()==='earth'||mapKind()==='moon')&&!!satelliteApi()?.available();
+    if(key==='satellite')return (['earth','moon','mars'].includes(mapKind()))&&!!satelliteApi()?.available();
     if(key==='temperature')return mapKind()==='earth'&&!!window.rmEarthTemperature?.available();
     if(key==='wind')return mapKind()==='earth'&&!!window.rmEarthWind?.available();
     if (key === 'graticule') return !!window.rmEarthGraticule?.available();
@@ -423,7 +423,7 @@
     if (group.parentNode !== root) root.appendChild(group);
     group.classList.remove('rm-lighting-icon-menu-row');
     var compact = compactMedia.matches;
-    var mobileStyles = {display:'flex', 'flex-direction':'column', 'flex-wrap':'nowrap', 'align-items':mobileExpanded?'flex-start':'center', width:mobileExpanded&&((kind==='earth'&&!weatherBlock.hidden)||(kind==='moon'&&satelliteApi()?.available()))?'56px':'30px', 'min-width':'0', 'max-width':'none', gap:'0', padding:'1px', top:'auto', bottom:'57px', left:'5px', right:'auto', 'z-index':'1000'};
+    var mobileStyles = {display:'flex', 'flex-direction':'column', 'flex-wrap':'nowrap', 'align-items':mobileExpanded?'flex-start':'center', width:mobileExpanded&&((kind==='earth'&&!weatherBlock.hidden)||((kind==='moon'||kind==='mars')&&satelliteApi()?.available()))?'56px':'30px', 'min-width':'0', 'max-width':'none', gap:'0', padding:'1px', top:'auto', bottom:'57px', left:'5px', right:'auto', 'z-index':'1000'};
     Object.keys(mobileStyles).forEach(function (key) {
       if (compact) group.style.setProperty(key, mobileStyles[key], 'important');
       else group.style.removeProperty(key);
