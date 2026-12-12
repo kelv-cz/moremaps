@@ -1,0 +1,82 @@
+const {test,expect}=require('@playwright/test');
+const base=process.env.BASE_URL||'https://www.moremaps.org';
+const info=page=>page.evaluate(()=>window.rmEarthTimeZones?.stats());
+const projection=async(page,mode)=>{
+ await expect.poll(async()=>{const s=await info(page);return s?.ready&&s?.projection===mode&&s?.source?.oceans;},{timeout:45000,intervals:[300,700,1200]}).toBe(true);
+ await expect.poll(()=>page.evaluate(()=>new URLSearchParams(location.search).get('v')?.split('-').includes('61'))).toBe(true);
+};
+const openChoices=async page=>{
+ const row=page.locator('.rm-timezones-row');
+ if(!await row.isVisible()){
+  const toggle=page.locator('.rm-mobile-earth-dock-toggle:visible').first();
+  if(await toggle.count())await toggle.click();
+ }
+ await expect(row).toBeVisible({timeout:15000});
+};
+const hardReload=async page=>{
+ const c=await page.context().newCDPSession(page);await c.send('Network.enable');await c.send('Network.setCacheDisabled',{cacheDisabled:true});
+ try{await page.reload({waitUntil:'domcontentloaded'});}finally{await c.send('Network.setCacheDisabled',{cacheDisabled:false});await c.detach();}
+};
+for(const narrow of [false,true])for(const initial of ['2d','3d']){
+ test('Time Zones '+initial+' '+(narrow?'narrow':'wide'),async({page},testInfo)=>{
+  test.setTimeout(180000);
+  await page.setViewportSize(narrow?{width:390,height:844}:{width:1440,height:900});
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  try{
+   await expect.poll(async()=>{try{return (await (await page.request.get(base+'/earth',{headers:{'Cache-Control':'no-cache'}})).text()).includes('earth-timezones.js?v=20261213-timezones-1')}catch{return false}},{timeout:120000,intervals:[3000]}).toBe(true);
+   const v=(initial==='3d'?'1-':'')+'33-37';
+   await page.goto(base+'/earth?v='+v+'&lat=26&lng=11&z=3',{waitUntil:'domcontentloaded'});
+   await expect.poll(()=>page.evaluate(()=>!!window.rmEarthTimeZones),{timeout:30000}).toBe(true);
+   expect((await info(page)).ready).toBe(false);
+   await openChoices(page);
+   const row=page.locator('.rm-timezones-row');
+   expect(await row.evaluate(e=>e.previousElementSibling?.classList.contains('rm-countries-coats-row'))).toBe(true);
+   await row.click();
+   await projection(page,initial);
+   const state=await info(page);
+   expect(state.features).toBeGreaterThan(50);expect(state.offsets).toBeGreaterThan(25);
+   expect(await page.evaluate(()=>document.querySelectorAll('.rm-countries-base-cb:checked,.rm-countries-eez-cb:checked,.rm-countries-capitals-cb:checked,.rm-countries-flags-cb:checked,.rm-countries-coats-cb:checked').length)).toBe(0);
+   const checks=await page.evaluate(()=>{
+    const api=window.rmEarthTimeZones;
+    const cases=[[50.08,14.44,'Europe/Prague'],[40.71,-74.00,'America/New_York'],[27.7172,85.324,'Asia/Kathmandu'],[28.61,77.21,'Asia/Kolkata'],[55.75,37.62,'Europe/Moscow'],[39.90,116.40,'Asia/Shanghai'],[-33.86,151.21,'Australia/Sydney'],[-36.85,174.76,'Pacific/Auckland'],[0,-150,'Etc/GMT+10']];
+    return cases.map(([lat,lng,want])=>{const found=api.pick(lat,lng);return {lat,lng,found,actual:found?api.offset(found):null,expected:api.offset(want)};});
+   });
+   for(const c of checks){expect(c.found,JSON.stringify(c)).toBeTruthy();expect(c.actual,JSON.stringify(c)).toBe(c.expected);}
+   const paint=await page.evaluate(()=>{
+    const c=document.querySelector('.rm-earth-timezones-canvas');if(!c||!c.width||!c.height)return false;
+    const mode=window.rmEarthTimeZones.stats().projection;
+    let source=c;
+    if(mode==='3d'){const g=[window.layer_countries_globe,window.layer_eez_globe,window.layer_earth_globe].find(g=>g&&map.hasLayer(g)&&g._group?.getObjectByName('rmTimeZonesSphere'));source=g?._group.getObjectByName('rmTimeZonesSphere')?.material.map.image;}
+    if(!source)return false;
+    const d=source.getContext('2d').getImageData(0,0,source.width,source.height).data;
+    let colors=new Set(),opaque=0;for(let i=0;i<d.length;i+=4*97)if(d[i+3]>35){opaque++;colors.add([d[i],d[i+1],d[i+2]].join(','));}
+    return opaque>50&&colors.size>=5;
+   });
+   expect(paint).toBe(true);
+   if(narrow){
+    const toggle=page.locator('.rm-mobile-earth-dock-toggle:visible').first();
+    if(await row.isVisible()&&await toggle.count())await toggle.click();
+   }
+   const canvas=page.locator('.rm-earth-timezones-canvas');
+   const rect=await canvas.boundingBox();expect(rect).toBeTruthy();
+   await page.mouse.click(rect.x+rect.width/2,rect.y+rect.height/2);
+   await expect.poll(async()=>Boolean((await info(page))?.selected),{timeout:15000}).toBe(true);
+   const selected=(await info(page)).selected;
+   await expect(page.locator('.rm-tz-selected')).toBeVisible();
+   expect(new URL(page.url()).searchParams.get('tz')).toBe(selected);
+   await page.screenshot({path:testInfo.outputPath('timezones-'+initial+'.png')});
+   await page.reload({waitUntil:'domcontentloaded'});await projection(page,initial);expect((await info(page)).selected).toBe(selected);
+   await hardReload(page);await projection(page,initial);expect((await info(page)).selected).toBe(selected);
+   const other=initial==='2d'?'3d':'2d';
+   const btn=page.locator('.rm-projection-docked .rm-countries-mode-btn:visible').last();await expect(btn).toBeVisible({timeout:15000});await btn.click();
+   await projection(page,other);
+   expect((await info(page)).selected).toBe(selected);
+   await openChoices(page);await page.locator('.rm-countries-base-row').click();
+   await expect.poll(()=>page.evaluate(()=>window.rmEarthTimeZones.active())).toBe(false);
+   await expect(page.locator('.rm-earth-timezones-canvas')).toHaveCount(0,{timeout:10000});
+   expect(new URL(page.url()).searchParams.get('tz')).toBeNull();
+   expect(new URL(page.url()).searchParams.get('v').split('-')).toContain('37');
+   expect(errors).toEqual([]);
+  }finally{await testInfo.attach('javascript-errors',{body:JSON.stringify(errors,null,2),contentType:'application/json'});}
+ });
+}
