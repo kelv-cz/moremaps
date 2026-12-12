@@ -3546,6 +3546,10 @@ function rmInit_countries_globe() {
             var fitZ=cameraToUrlZoom(distance);
             while(fitZ>GLOBE_ZOOM_MIN && urlZoomToCamera(fitZ)<distance-1e-8)fitZ--;
             distance=Math.max(minimumNavigationDistance,urlZoomToCamera(fitZ));
+          } else if (!overview) {
+            // Explicit polygon magnifier: one native zoom step closer.
+            var baseZ=cameraToUrlZoom(distance);
+            distance=Math.min(distance,urlZoomToCamera(Math.min(GLOBE_ZOOM_MAX,baseZ+1)));
           }
           distance = Math.max(GLOBE_CAMERA_NEAR, Math.min(GLOBE_CAMERA_FAR, distance));
           this._zoom = distance;
