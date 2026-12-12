@@ -1253,8 +1253,17 @@ try {
   ((window.rmInit_moon_globe = rmInit_moon_globe), (window.layer_moon_globe = layer_moon_globe));
 } catch (r) {}
 var layer_mars_globe = null;
+function rmFixOlympusMonsDescription() {
+  if (typeof json_mars === "undefined" || !json_mars || !json_mars.features) return;
+  json_mars.features.forEach(function(feature) {
+    var p = feature && feature.properties;
+    if (p && String(p.name || p.title || "").trim().toLowerCase() === "olympus mons")
+      p.desc = "Olympus Mons is the tallest and largest volcano in the Solar System. This giant shield volcano on Mars rises about 22 km above its surroundings and spans roughly 600 km. Its summit contains a large complex of collapsed volcanic craters.";
+  });
+}
 function rmInit_mars_globe() {
   try {
+    rmFixOlympusMonsDescription();
     if (window.layer_mars_globe) return window.layer_mars_globe;
     if ("undefined" == typeof THREE) return null;
     function r(r) {
@@ -1456,6 +1465,7 @@ function rmInit_mars_globe() {
       refreshMarkers: function () {
         try {
           if (!this._markerLayer || "undefined" == typeof json_mars || !json_mars || !json_mars.features) return;
+          rmFixOlympusMonsDescription();
           ((this._markerLayer.innerHTML = ""), (this._markers = []));
           var r = "flags" === String((window && window.rmMarsIconMode) || "missions") ? "flags" : "missions",
             t = null;
@@ -3841,6 +3851,7 @@ function rmBallsPopupHtmlByName(r, t) {
   }),
   (window.rmInit_mars = function () {
     try {
+      rmFixOlympusMonsDescription();
       if (window.layer_mars || "undefined" == typeof json_mars) return;
       try {
         var r = {};
