@@ -1340,6 +1340,78 @@ function rmEarthGlobeDetailLens(layer,distance,latitude){
   var progress=Math.max(0,Math.min(1,(RM_EARTH_DETAIL_START-distance)/(RM_EARTH_DETAIL_START-RM_EARTH_DETAIL_MIN)));
   return {distance:Math.max(RM_EARTH_DETAIL_START,distance),fov:2*Math.atan(tangent/Math.pow(factor,progress))*180/Math.PI,factor:factor};
 }
+// Polygon fitting works in screen pixels and tenth zoom levels. The globe
+// itself stays fixed at the renderer center; only its orientation/lens change.
+function rmEarthPolygonScreenFit(layer,points,area,lon,lat){
+  var w=layer._container.clientWidth,h=layer._container.clientHeight;
+  var rad=Math.PI/180,limit=78*rad, clampPitch=function(v){return Math.max(-limit,Math.min(limit,v));};
+  var v=new Float64Array(points.length*3);
+  for(var i=0;i<points.length;i++){
+    var lng=points[i][0]*rad,phi=points[i][1]*rad,cp=Math.cos(phi);
+    v[3*i]=cp*Math.cos(lng);v[3*i+1]=Math.sin(phi);v[3*i+2]=-cp*Math.sin(lng);
+  }
+  var targetX=area.cx,targetY=area.cy;
+  function bounds(yaw,pitch,d,f){
+    var sy=Math.sin(yaw),cy=Math.cos(yaw),sx=Math.sin(pitch),cx=Math.cos(pitch);
+    var l=Infinity,r=-Infinity,t=Infinity,b=-Infinity,visible=true;
+    for(var i=0;i<v.length;i+=3){
+      var x=cy*v[i]+sy*v[i+2],z0=-sy*v[i]+cy*v[i+2];
+      var y=cx*v[i+1]-sx*z0,z=sx*v[i+1]+cx*z0;
+      if(z<1/d-1e-8)visible=false;
+      var scale=f/(d-z),px=w/2+x*scale,py=h/2-y*scale;
+      if(px<l)l=px;if(px>r)r=px;if(py<t)t=py;if(py>b)b=py;
+    }
+    return {l:l,r:r,t:t,b:b,x:(l+r)/2,y:(t+b)/2,visible:visible};
+  }
+  function evaluate(z){
+    var state=rmEarthGlobeZoomToState(z),pitch=clampPitch(lat*rad),yaw=-Math.PI/2-lon*rad;
+    var lens=rmEarthGlobeDetailLens(layer,state,pitch),d=lens.distance,f=h/(2*Math.tan(lens.fov*rad/2));
+    var dx=(targetX-w/2)/f,dy=(h/2-targetY)/f,q=dx*dx+dy*dy;
+    var disc=1-(d*d-1)*q;
+    if(disc>=0){
+      var t=(d*d-1)/(d+Math.sqrt(disc)),tx=t*dx,ty=t*dy,tz=d-t;
+      var yawDelta=Math.asin(Math.max(-1,Math.min(1,tx/Math.max(.000001,Math.cos(lat*rad)))));
+      yaw+=yawDelta;
+      pitch=clampPitch(Math.atan2(Math.sin(lat*rad),Math.cos(lat*rad)*Math.cos(yawDelta))-Math.atan2(ty,tz));
+    }
+    var box;
+    for(var j=0;j<9;j++){
+      lens=rmEarthGlobeDetailLens(layer,state,pitch);d=lens.distance;f=h/(2*Math.tan(lens.fov*rad/2));
+      box=bounds(yaw,pitch,d,f);
+      var ex=targetX-box.x,ey=targetY-box.y;
+      if(Math.max(Math.abs(ex),Math.abs(ey))<.2)break;
+      var step=1e-5,by=bounds(yaw+step,pitch,d,f),bp=bounds(yaw,pitch+step,d,f);
+      var a=(by.x-box.x)/step,b=(bp.x-box.x)/step,c=(by.y-box.y)/step,e=(bp.y-box.y)/step,det=a*e-b*c;
+      if(!isFinite(det)||Math.abs(det)<1e-8)break;
+      var dyaw=(ex*e-b*ey)/det,dpitch=(a*ey-ex*c)/det;
+      var scale=Math.min(1,.18/Math.max(.18,Math.abs(dyaw),Math.abs(dpitch)));
+      yaw+=dyaw*scale;pitch=clampPitch(pitch+dpitch*scale);
+    }
+    lens=rmEarthGlobeDetailLens(layer,state,pitch);d=lens.distance;f=h/(2*Math.tan(lens.fov*rad/2));box=bounds(yaw,pitch,d,f);
+    var error=Math.max(Math.abs(box.x-targetX),Math.abs(box.y-targetY));
+    var fit=box.visible&&error<=1&&box.l>=area.left-.01&&box.r<=w-area.right+.01&&box.t>=area.top-.01&&box.b<=h-area.bottom+.01;
+    return {z:z,state:state,yaw:yaw,pitch:pitch,box:box,error:error,fit:fit};
+  }
+  // Descend by full steps, then test the nine tenths immediately above the
+  // first successful step. Every accepted view checks the complete geometry.
+  var best=null,partial=null;
+  function consider(result){
+    if(result.box.visible&&(!partial||result.error<partial.error&&result.box.r-result.box.l<=area.width&&result.box.b-result.box.t<=area.height))partial=result;
+    return result;
+  }
+  for(var z=19;z>=1;z--){
+    var candidate=consider(evaluate(z));
+    if(candidate.fit){best=candidate;for(var tenth=9;tenth>=1;tenth--){if(z===19)break;var finer=consider(evaluate(z+tenth/10));if(finer.fit){best=finer;break;}}break;}
+  }
+  // Some polar or scattered territories cannot be fully seen in the target
+  // rectangle without translating the globe. Prefer a visible overview.
+  return best||partial||{z:1,state:rmEarthGlobeZoomToState(1),yaw:-Math.PI/2-lon*rad,pitch:clampPitch(lat*rad),fit:false};
+}
+function rmEarthGlobeSavedZoom(d){
+  d=Number(d);if(!isFinite(d))return 3;
+  if(d>=5.025&&rmEarthSatelliteZoomActive())return rmEarthSatelliteZoom(d);
+  return Math.round(Math.max(1,Math.min(19,d>=1.7?(5.2-d)/.35:10+(1.7-d)/.15))*10)/10;
+}
 function rmEarthGlobeApplyLens(layer){
   var camera=layer._camera,lens=rmEarthGlobeDetailLens(layer,layer._zoom),near=lens.distance<1.175?.01:.1;
   camera.position.z=lens.distance;
@@ -2742,7 +2814,7 @@ function rmInit_countries_globe() {
           while (lng > 180) lng -= 360;
           while (lng < -180) lng += 360;
           var lat = Math.max(-78, Math.min(78, (this._rotX * 180) / Math.PI));
-          var z = cameraToUrlZoom(this._zoom);
+          var z = rmEarthGlobeSavedZoom(this._zoom);
           sp.set("lng", String(Math.round(lng * 100000) / 100000));
           sp.set("lat", String(Math.round(lat * 100000) / 100000));
           sp.set("z", String(z));
@@ -3344,7 +3416,7 @@ function rmInit_countries_globe() {
                 JSON.stringify({
                   lat: viewLat,
                   lng: viewLng,
-                  z: cameraToUrlZoom(this._zoom),
+                  z: rmEarthGlobeSavedZoom(this._zoom),
                   anchorX: anchorX,
                   anchorY: anchorY,
                   geoLon: this._popupGlobeAnchor ? Number(this._popupGlobeAnchor.lng) : Number(lon),
@@ -3368,7 +3440,7 @@ function rmInit_countries_globe() {
             sp.set('v',detailIds.join('-'));
             var qs = typeof rmQsWithLb === "function" ? rmQsWithLb(sp) : sp.toString();
             if (routeRestore) {
-              sp.set("z", String(cameraToUrlZoom(this._zoom)));
+              sp.set("z", String(rmEarthGlobeSavedZoom(this._zoom)));
               qs = typeof rmQsWithLb === "function" ? rmQsWithLb(sp) : sp.toString();
               history.replaceState(history.state, "", location.pathname + (qs ? "?" + qs : "") + (location.hash || ""));
             } else history.pushState(
@@ -3464,7 +3536,7 @@ function rmInit_countries_globe() {
       getFeatureCenter: function (feature) {
         return this._featureCenter(feature);
       },
-      zoomPolygonToFit: function (feature, minimumNavigationDistance) {
+      zoomPolygonToFit: function (feature) {
         try {
           var geometry = feature && feature.geometry;
           if (!geometry || (geometry.type !== "Polygon" && geometry.type !== "MultiPolygon")) return false;
@@ -3492,82 +3564,12 @@ function rmInit_countries_globe() {
           var minLat = 90, maxLat = -90;
           points.forEach(function (p) { minLat = Math.min(minLat, p[1]); maxLat = Math.max(maxLat, p[1]); });
           var lat = (minLat + maxLat) / 2;
-          var rad = Math.PI / 180, cosLat = Math.cos(lat * rad), theta = 0;
-          points.forEach(function (p) {
-            var lat2 = p[1] * rad, dlon = (p[0] - lon) * rad;
-            var dot = Math.sin(lat * rad) * Math.sin(lat2) + cosLat * Math.cos(lat2) * Math.cos(dlon);
-            theta = Math.max(theta, Math.acos(Math.max(-1, Math.min(1, dot))));
-          });
-          var width = this._container ? this._container.clientWidth : 800;
-          var height = this._container ? this._container.clientHeight : 600;
-          var fov = 2*Math.atan(Math.tan(19*Math.PI/180)*Math.max(1,height/width))*180/Math.PI;
-          var focal = height / (2 * Math.tan(fov * Math.PI / 360));
-          var rect = this._container && this._container.getBoundingClientRect ? this._container.getBoundingClientRect() : { left: 0, top: 0, right: width, bottom: height };
-          var popupRect = this._popup && this._popup.getBoundingClientRect ? this._popup.getBoundingClientRect() : null;
-          var usableWidth = width, usableHeight = height, targetX = width / 2, targetY = height / 2;
-          if (popupRect && popupRect.width && popupRect.right >= rect.right - 8 && popupRect.left > rect.left + rect.width * .45) {
-            usableWidth = Math.max(48, popupRect.left - rect.left - 18);
-            targetX = usableWidth / 2;
-          } else if (popupRect && popupRect.height && popupRect.bottom >= rect.bottom - 8 && popupRect.top > rect.top + rect.height * .35) {
-            usableHeight = Math.max(48, popupRect.top - rect.top - 18);
-            targetY = usableHeight / 2;
-          }
-          var mobileArea = window.rmMobileFitArea && window.rmMobileFitArea(this._container, this._popup);
-          if (mobileArea) { usableWidth=mobileArea.width; usableHeight=mobileArea.height; targetX=mobileArea.cx; targetY=mobileArea.cy; }
-          var safeRadius = Math.max(24, Math.min(usableWidth, usableHeight) / 2 - 36);
-          var distance = Math.cos(theta) + Math.sin(theta) * focal / safeRadius;
-          // A globally dispersed multipolygon cannot fit on a single visible
-          // hemisphere. Never replace the complete geometry with one island.
-          // Fit the entire globe instead, preserving the selected feature.
-          var maxVisibleAngle = Math.acos(1 / GLOBE_CAMERA_FAR);
-          var overview = theta >= maxVisibleAngle - .02 ||
-            (geometry.type === "MultiPolygon" && span >= 180);
-          if (!overview) {
-            // Perspective can hide vertices behind the limb even when their
-            // projected bounds appear small. Keep the whole polygon facing us.
-            distance = Math.max(distance, 1 / Math.max(.001, Math.cos(theta)) + .02);
-            if (distance > GLOBE_CAMERA_FAR) overview = true;
-          }
-          if (overview) {
-            // A sphere remains centered in the renderer when it rotates.
-            // Account for any detail panel covering the right or bottom edge.
-            var overviewRadius = Math.max(24, Math.min(
-              safeRadius,
-              usableWidth - width / 2 - 18,
-              usableHeight - height / 2 - 18
-            ));
-            var fullGlobeDistance = Math.sqrt(1 + Math.pow(focal / overviewRadius, 2));
-            distance = Math.max(urlZoomToCamera(5), fullGlobeDistance);
-          }
-          if(Number.isFinite(minimumNavigationDistance)) {
-            // An arrow may zoom out but never zoom in. Round outwards to an
-            // actual URL zoom step so reload cannot crop a newly fitted area.
-            distance=Math.max(distance,minimumNavigationDistance);
-            var fitZ=cameraToUrlZoom(distance);
-            while(fitZ>GLOBE_ZOOM_MIN && urlZoomToCamera(fitZ)<distance-1e-8)fitZ--;
-            distance=Math.max(minimumNavigationDistance,urlZoomToCamera(fitZ));
-          } else if (!overview) {
-            // Explicit polygon magnifier: one native zoom step closer.
-            var baseZ=cameraToUrlZoom(distance);
-            distance=Math.min(distance,urlZoomToCamera(Math.min(GLOBE_ZOOM_MAX,baseZ+1)));
-          }
-          distance = Math.max(GLOBE_CAMERA_NEAR, Math.min(GLOBE_CAMERA_FAR, distance));
-          this._zoom = distance;
-          function offsetAngle(pixels, vertical) {
-            if (Math.abs(pixels) < 1) return 0;
-            var lo = -Math.PI / 2 + .001, hi = Math.PI / 2 - .001;
-            for (var n = 0; n < 36; n++) {
-              var mid = (lo + hi) / 2, denom = Math.max(.0001, distance - Math.cos(mid));
-              var projected = focal * Math.sin(mid) / denom * (vertical ? -1 : 1);
-              if ((projected < pixels) === !vertical) lo = mid; else hi = mid;
-            }
-            return (lo + hi) / 2;
-          }
-          var deltaLon = overview ? 0 : offsetAngle(targetX - width / 2, false) / rad;
-          var deltaLat = overview ? 0 : offsetAngle(targetY - height / 2, true) / rad;
-          var viewLongitude = lon - deltaLon, viewLatitude = Math.max(-78, Math.min(78, lat - deltaLat));
-          this._rotY = -Math.PI / 2 - viewLongitude * rad;
-          this._rotX = viewLatitude * rad;
+          var width=this._container.clientWidth,height=this._container.clientHeight;
+          var area=window.rmEarthPolygonFitArea&&window.rmEarthPolygonFitArea(this._container,this._popup);
+          if(!area)area={left:8,right:8,top:50,bottom:8,width:width-16,height:height-58,cx:width/2,cy:(height+42)/2};
+          var fitted=rmEarthPolygonScreenFit(this,points,area,lon,lat);
+          this._zoom=fitted.state;
+          this._rotY=fitted.yaw;this._rotX=fitted.pitch;
           if (this._group) {
             this._group.rotation.x = this._rotX;
             this._group.rotation.y = this._rotY;
@@ -3902,7 +3904,7 @@ function rmInit_countries_globe() {
                 JSON.stringify({
                   lat: viewLat,
                   lng: viewLng,
-                  z: savedView && isFinite(Number(savedView.z)) ? Number(savedView.z) : cameraToUrlZoom(this._zoom),
+                  z: savedView && isFinite(Number(savedView.z)) ? Number(savedView.z) : rmEarthGlobeSavedZoom(this._zoom),
                   anchorX: Math.max(0, Math.min(1, anchorX)),
                   anchorY: Math.max(0, Math.min(1, anchorY)),
                   geoLon: c.lon,
@@ -4103,7 +4105,7 @@ function rmInit_countries_globe() {
                 JSON.stringify({
                   lat: viewLat,
                   lng: viewLng,
-                  z: savedView && isFinite(Number(savedView.z)) ? Number(savedView.z) : cameraToUrlZoom(this._zoom),
+                  z: savedView && isFinite(Number(savedView.z)) ? Number(savedView.z) : rmEarthGlobeSavedZoom(this._zoom),
                   anchorX: Math.max(0, Math.min(1, anchorX)),
                   anchorY: Math.max(0, Math.min(1, anchorY)),
                   t: Date.now(),
