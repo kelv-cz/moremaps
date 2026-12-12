@@ -1269,7 +1269,7 @@ function rmInit_mars_globe() {
     function r(r) {
       return (
         (r = Number(r)),
-        isFinite(r)
+        r<0 && window.rmMarsSatellites?.active() ? Math.min(42,5.2*Math.pow(2,-r/2)) : isFinite(r)
           ? (r = Math.max(0, Math.min(15, r))) <= 10
             ? Math.max(1.7, Math.min(5.2, 5.2 - 0.35 * r))
             : Math.max(0.95, 1.7 - 0.15 * (r - 10))
@@ -1279,7 +1279,7 @@ function rmInit_mars_globe() {
     function t(r) {
       return (
         (r = Number(r)),
-        isFinite(r)
+        r>5.2 && window.rmMarsSatellites?.active() ? Math.round(-2*Math.log2(r/5.2)*100)/100 : isFinite(r)
           ? r >= 1.7
             ? Math.max(0, Math.min(10, Math.round((5.2 - r) / 0.35)))
             : Math.max(11, Math.min(15, 10 + Math.round((1.7 - r) / 0.15)))
@@ -1715,7 +1715,7 @@ function rmInit_mars_globe() {
             } catch (r) {}
           }),
           (this._onWheel = function (t) {
-            ((r._zoom = Math.max(0.95, Math.min(5.2, r._zoom + (t.deltaY > 0 ? 0.18 : -0.18)))), r._syncUrl(!1));
+            ((r._zoom = Math.max(0.95, Math.min(window.rmMarsSatellites?.active()?42:5.2, r._zoom + (t.deltaY > 0 ? 1 : -1)*(r._zoom>5.2?Math.max(.18,r._zoom*.09):.18)))), r._syncUrl(!1));
             try {
               r._applyTextureForView(!1);
             } catch (r) {}
