@@ -5375,16 +5375,21 @@ body.rm-ui-right #map#map#map#map#map#map .rm-lighting-icon-group :is(.rm-lighti
  #map#map#map .rm-mobile-detail-sheet:not(.rm-mobile-detail-sheet-expanded) .rm-country-flow>.rm-pop-head{grid-column:1;grid-row:1;min-width:0!important;}
  #map#map#map .rm-mobile-detail-sheet:not(.rm-mobile-detail-sheet-expanded) .rm-country-flow:has(>.rm-pop-col-media)>.rm-country-facts-flow{display:contents!important;}
  #map#map#map .rm-mobile-detail-sheet:not(.rm-mobile-detail-sheet-expanded) .rm-country-flow:has(>.rm-pop-col-media)>.rm-country-facts-flow>.pop-row{grid-column:1;min-width:0!important;}
- #map#map#map .rm-mobile-detail-sheet:not(.rm-mobile-detail-sheet-expanded) .rm-country-flow:has(>.rm-pop-col-media)>.rm-country-facts-flow>.pop-links{grid-column:1/-1;min-width:0!important;width:100%!important;}
+ #map#map#map .rm-mobile-detail-sheet:not(.rm-mobile-detail-sheet-expanded) .rm-country-flow:has(>.rm-pop-col-media) >.rm-country-facts-flow>.pop-links{grid-column:1;min-width:0!important;width:100%!important;}
  #map#map#map .rm-mobile-detail-sheet:not(.rm-mobile-detail-sheet-expanded) .rm-country-flow>.rm-pop-col-media{
-  grid-column:2;grid-row:1/span 4;align-self:start!important;min-width:0!important;width:100%!important;
+  grid-column:2;grid-row:1/span 6;align-self:start!important;min-width:0!important;width:100%!important;
   max-width:112px!important;margin:4px 0 0!important;padding:0!important;
  }
  #map#map#map .rm-mobile-detail-sheet:not(.rm-mobile-detail-sheet-expanded) .rm-country-flow>.rm-pop-col-media .rm-pop-photo{
   width:100%!important;max-width:100%!important;height:auto!important;aspect-ratio:3/2!important;object-fit:cover!important;margin:0!important;
  }
- #map#map#map .rm-mobile-detail-sheet:not(.rm-mobile-detail-sheet-expanded) .rm-country-flow>.rm-pop-description-block,
- #map#map#map .rm-mobile-detail-sheet:not(.rm-mobile-detail-sheet-expanded) .rm-country-facts-flow>.rm-pop-ident{display:none!important;}
+ #map#map#map .rm-mobile-detail-sheet:not(.rm-mobile-detail-sheet-expanded) .rm-country-flow>.rm-pop-description-block{display:none!important;}
+ #map#map#map#map .rm-mobile-detail-sheet:not(.rm-mobile-detail-sheet-expanded) .rm-country-flow:has(>.rm-pop-col-media)>.rm-country-facts-flow>.rm-pop-ident:not(.rm-pop-ident-empty){
+  grid-column:2;grid-row:1/span 6;align-self:start!important;justify-self:stretch!important;box-sizing:border-box!important;
+  margin:calc(66.6667% + 10px) 0 0!important;padding:3px 4px!important;min-height:0!important;gap:8px!important;width:100%!important;
+  background:transparent!important;border:0!important;--rm-symbol-height:25px;--rm-flag-height:19px;
+ }
+ #map#map#map#map .rm-mobile-detail-sheet:not(.rm-mobile-detail-sheet-expanded) .rm-country-flow:not(:has(>.rm-pop-col-media)) .rm-pop-ident{display:none!important;}
  #map#map#map .rm-mobile-detail-sheet:not(.rm-mobile-detail-sheet-expanded) .rm-country-facts-flow>:is(.pop-row,.pop-links) .pop-link,
  #map#map#map .rm-mobile-detail-sheet:not(.rm-mobile-detail-sheet-expanded) .rm-country-facts-flow>.pop-row{padding:2px 0!important;line-height:1.35!important;}
 }
@@ -5393,3 +5398,7 @@ body.rm-ui-right #map#map#map#map#map#map .rm-lighting-icon-group :is(.rm-lighti
 #map#map#map .rm-country-facts-flow>.pop-links>.pop-link{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:baseline!important;justify-content:flex-start!important;min-width:0!important;gap:4px!important;}
 #map#map#map .rm-country-facts-flow>.pop-links>.pop-link>.pop-link-label{display:inline!important;flex:0 0 auto!important;width:auto!important;white-space:nowrap!important;}
 #map#map#map .rm-country-facts-flow>.pop-links>.pop-link>.pop-link-value{display:block!important;flex:0 1 auto!important;min-width:0!important;width:auto!important;white-space:normal!important;overflow-wrap:anywhere!important;overflow:visible!important;text-overflow:clip!important;}
+
+@media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
+ #map#map#map#map .rm-mobile-detail-sheet:not(.rm-mobile-detail-sheet-expanded) .rm-country-flow:has(>.rm-pop-col-media) .pop-link-value{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;}
+}
