@@ -7,17 +7,42 @@
  function valid(o){return Array.isArray(o.position_au)&&o.position_au.length===3&&o.position_au.every(Number.isFinite)&&typeof o.epoch==='string';}
  function mark(b,o){b.classList.add('rm-solar-spacecraft-marker');b.classList.toggle('rm-solar-spacecraft-inactive',o.status!=='active');b.title=o.name+' · '+o.status;var dot=document.createElement('span');dot.className='rm-solar-spacecraft-dot';b.appendChild(dot);}
  function mount(scene,tools,accept,focus){
-  var cs=document.documentElement.lang==='cs',button=document.createElement('button'),select=document.createElement('select'),line=document.createElement('div'),gen=0;
-  line.className='rm-solar-spacecraft-controls';button.type='button';button.textContent=cs?'Družice':'Satellites';button.setAttribute('aria-pressed','false');select.hidden=true;select.setAttribute('aria-label',cs?'Vybrat sondu':'Select spacecraft');line.append(button,select);tools.appendChild(line);
-  var enabled=window.RMRouteIdentity.activeLayer('56'),items=[];
-  function render(){button.classList.toggle('is-active',enabled);button.setAttribute('aria-pressed',String(enabled));select.hidden=!enabled;}
-  function apply(){var token=++gen;render();if(!enabled){items=[];accept([]);return;}select.replaceChildren(new Option(cs?'Načítání…':'Loading…',''));load().then(function(d){if(token!==gen||!scene._container||!line.isConnected)return;items=d.objects.filter(valid);accept(items);select.replaceChildren(new Option((cs?'Vybrat sondu':'Select spacecraft')+' ('+items.length+'/'+d.objects.length+')',''));items.forEach(function(o){select.add(new Option(o.name+(o.status==='inactive'?' • inactive':''),o.id));});if(!items.length)select.options[0].text=cs?'Polohy nejsou dostupné':'Positions unavailable';var path=decodeURIComponent(location.pathname.split('/')[2]||'');var restore=items.find(function(o){return path===o.id||path===o.id.replace('spacecraft-','');});if(restore&&!scene._popup)focus(restore.id,true);}).catch(function(){if(token===gen)select.replaceChildren(new Option(cs?'Data nedostupná':'Data unavailable',''));});}
-  button.addEventListener('click',function(){enabled=!enabled;window.RMRouteIdentity.writeLayer('56',enabled);apply();});
-  select.addEventListener('change',function(){if(select.value)focus(select.value,false);select.value='';});
+  var cs=document.documentElement.lang==='cs',button=document.createElement('button'),arrow=document.createElement('button'),panel=document.createElement('div'),line=document.createElement('div'),gen=0;
+  line.className='rm-solar-spacecraft-controls rm-solar-orbit-row';
+  button.type='button';button.className='rm-solar-satellite-toggle';button.title=cs?'Družice':'Satellites';button.setAttribute('aria-label',button.title);
+  button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g transform="rotate(-25 12 12)"><path d="M7.5 3.5h9a4.5 4.5 0 0 1-9 0ZM12 8v2"/><rect x="9" y="10" width="6" height="9" rx="1"/><path d="M7 14.5h2m6 0h2"/><rect x="1.5" y="10.5" width="5.5" height="8" rx=".5"/><rect x="17" y="10.5" width="5.5" height="8" rx=".5"/><path d="M1.5 14.5H7m10 0h5.5"/></g></svg>';
+  arrow.type='button';arrow.className='rm-solar-satellite-arrow';arrow.title=cs?'Nastavení družic':'Satellites settings';arrow.setAttribute('aria-label',arrow.title);arrow.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg>';
+  panel.className='rm-satellite-filters rm-solar-satellite-list';panel.hidden=true;
+  line.append(button,arrow,panel);
+  var row=tools.querySelector('.rm-solar-orbit-row');row.after(line);
+  var enabled=window.RMRouteIdentity.activeLayer('56'),open=false,items=[],total=0,state='loading';
+  function render(){button.classList.toggle('is-active',enabled);button.setAttribute('aria-pressed',String(enabled));arrow.hidden=!enabled;arrow.setAttribute('aria-expanded',String(enabled&&open));panel.hidden=!(enabled&&open);}
+  function list(){
+    panel.replaceChildren();
+    var heading=document.createElement('div');heading.className='rm-solar-satellite-count';heading.textContent=state==='loading'?(cs?'Načítání…':'Loading…'):state==='error'?(cs?'Data nedostupná':'Data unavailable'):(cs?'Družice':'Satellites')+' ('+items.length+'/'+total+')';panel.appendChild(heading);
+    items.forEach(function(o){var b=document.createElement('button');b.type='button';b.textContent=o.name+(o.status==='inactive'?' • '+(cs?'neaktivní':'inactive'):'');b.addEventListener('click',function(e){e.stopPropagation();open=false;render();focus(o.id,false);});panel.appendChild(b);});
+  }
+  function apply(){var token=++gen;render();if(!enabled){open=false;items=[];accept([]);render();return;}state='loading';list();load().then(function(d){if(token!==gen||!scene._container||!line.isConnected)return;items=d.objects.filter(valid);total=d.objects.length;state='ready';accept(items);list();var path=decodeURIComponent(location.pathname.split('/')[2]||'');var restore=items.find(function(o){return path===o.id||path===o.id.replace('spacecraft-','');});if(restore&&!scene._popup)focus(restore.id,true);}).catch(function(){if(token===gen){state='error';list();}});}
+  button.addEventListener('click',function(e){e.stopPropagation();enabled=!enabled;window.RMRouteIdentity.writeLayer('56',enabled);apply();});
+  arrow.addEventListener('click',function(e){e.stopPropagation();if(enabled){open=!open;render();}});
   scene.__rmSolarSatNav=function(id,dir){var i=items.findIndex(function(o){return o.id===id;});if(i<0||!enabled)return false;focus(items[(i+(dir<0?-1:1)+items.length)%items.length].id,false);return true;};
   apply();
  }
- var style=document.createElement('style');style.textContent='.rm-solar-spacecraft-controls{display:flex;align-items:center;gap:4px;pointer-events:auto}.rm-solar-spacecraft-controls>button{width:auto!important;padding:0 10px!important;white-space:nowrap}.rm-solar-spacecraft-controls>select{max-width:180px;height:30px;font:12px Arial;background:#fff;color:#222;border:1px solid #ccc;border-radius:4px}.rm-solar-spacecraft-controls>select[hidden]{display:none!important}.rm-solar-spacecraft-marker{pointer-events:auto!important;cursor:pointer!important;z-index:2}.rm-solar-spacecraft-dot{position:absolute;left:50%;top:50%;width:9px;height:9px;transform:translate(-50%,-50%) rotate(45deg);background:#ffad43;border:1px solid #352109;box-shadow:0 0 0 1px #fff6;pointer-events:auto}.rm-solar-spacecraft-inactive .rm-solar-spacecraft-dot{background:#aaa}.rm-solar-spacecraft-marker .rm-stars3d-tip{bottom:15px!important}';document.head.appendChild(style);
+ var style=document.createElement('style');style.textContent=`
+ .rm-solar-spacecraft-controls{position:relative;display:flex;align-items:center;gap:0;pointer-events:auto}
+ #map .rm-solar-spacecraft-controls>.rm-solar-satellite-toggle{width:26px;height:30px;padding:0}
+ #map .rm-solar-spacecraft-controls>.rm-solar-satellite-arrow{position:absolute;top:7px;left:calc(100% + 6px);right:auto;display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:18px;min-width:18px;height:18px;min-height:18px;padding:0;margin:0;color:#374139;background:#f5f2e9;border:1px solid rgba(54,65,51,.34);border-radius:4px;box-shadow:0 1px 4px #0003;cursor:pointer;pointer-events:auto;z-index:5}
+ #map .rm-solar-spacecraft-controls>.rm-solar-satellite-arrow svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2}
+ #map .rm-solar-spacecraft-controls>.rm-solar-satellite-arrow[aria-expanded="true"]{background:#a8e69a;color:#17612a}
+ #map .rm-solar-spacecraft-controls>.rm-solar-satellite-arrow[hidden],#map .rm-solar-satellite-list[hidden]{display:none!important}
+ #map .rm-solar-satellite-list{position:absolute;bottom:0;left:calc(100% + 30px);width:190px;max-width:calc(100vw - 90px);max-height:min(340px,50vh);overflow-y:auto;padding:5px 7px;background:#f5f2e9;color:#292e28;border:1px solid #99978c;border-radius:6px;z-index:1002;font:11px/1.3 Arial,sans-serif;pointer-events:auto;box-sizing:border-box;box-shadow:0 2px 6px #0004}
+ #map .rm-solar-satellite-list>button{display:block;width:100%;height:auto;min-height:24px;text-align:left;border:0;background:transparent;padding:5px;color:inherit;cursor:pointer;font:inherit;white-space:normal}
+ #map .rm-solar-satellite-list>button:hover{background:#e8e5dc}
+ .rm-solar-satellite-count{padding:5px;border-bottom:1px solid #ccc9bd;font-weight:bold}
+ body.rm-ui-right #map .rm-solar-spacecraft-controls>.rm-solar-satellite-arrow{left:auto;right:calc(100% + 6px)}
+ body.rm-ui-right #map .rm-solar-satellite-list{left:auto;right:calc(100% + 30px)}
+ .rm-solar-spacecraft-marker{pointer-events:auto!important;cursor:pointer!important;z-index:2}.rm-solar-spacecraft-dot{position:absolute;left:50%;top:50%;width:9px;height:9px;transform:translate(-50%,-50%) rotate(45deg);background:#ffad43;border:1px solid #352109;box-shadow:0 0 0 1px #fff6;pointer-events:auto}.rm-solar-spacecraft-inactive .rm-solar-spacecraft-dot{background:#aaa}.rm-solar-spacecraft-marker .rm-stars3d-tip{bottom:15px!important}
+ `;document.head.appendChild(style);
  window.rmSolarSatellites={mount:mount,props:props,mark:mark,flatFeatures:[]};
 })();
 /* Solar System sphere view. Uses the same docked Map/Sphere control pattern as Nearest Stars. */
