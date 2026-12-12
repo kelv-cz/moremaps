@@ -5,6 +5,10 @@ on:
     paths:
       - '.github/workflows/deep-state-regression.yml'
       - 'tests/deep-state-regression.cjs'
+      - 'route-identity.js'
+      - 'router.js'
+      - 'scene-contract.js'
+      - 'view-state-isolation.js'
 concurrency:
   group: moremaps-deep-state
   cancel-in-progress: true
