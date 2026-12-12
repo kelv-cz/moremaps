@@ -4704,13 +4704,13 @@ function rmMergeEarthLayerIds(current, owned, selected) {
             var target = event.target;
             var basemapButton = target && target.closest && target.closest(".rm-earth-basemap-thumb");
             if (basemapButton) { if (event.isTrusted) rmProjectionBaseSyncToken++; return; }
-            var contentChoice = target && target.closest && target.closest(".rm-countries-base-row, .rm-countries-eez-row, .rm-countries-capitals-row, .rm-countries-flags-row, .rm-countries-coats-row");
+            var contentChoice = target && target.closest && target.closest(".rm-countries-base-row, .rm-countries-eez-row, .rm-countries-capitals-row, .rm-countries-flags-row, .rm-countries-coats-row, .rm-timezones-row");
             if (contentChoice) { rmProjectionBaseSyncToken++; return; }
             var projectionButton = target && target.closest && target.closest(".rm-earth-projection-btn, .rm-countries-mode-btn[title='3D View'], .rm-countries-mode-btn[aria-label='3D View'], .rm-countries-mode-btn[title='3D pohled'], .rm-countries-mode-btn[aria-label='3D pohled']");
             if (!projectionButton) return;
             var oldIds = String(new URLSearchParams(location.search || "").get("v") || "").split("-");
-            var choiceSelector = ".rm-countries-base-cb, .rm-countries-eez-cb, .rm-countries-capitals-cb, .rm-countries-flags-cb, .rm-countries-coats-cb";
-            var choiceIds = ["37", "3", "4", "5", "6"];
+            var choiceSelector = ".rm-countries-base-cb, .rm-countries-eez-cb, .rm-countries-capitals-cb, .rm-countries-flags-cb, .rm-countries-coats-cb, .rm-timezones-cb";
+            var choiceIds = ["37", "3", "4", "5", "6", "61"];
             var selectedChoices = Array.prototype.slice.call(document.querySelectorAll(choiceSelector)).filter(function (input) { return input.checked; });
             var selectedChoice = selectedChoices.length === 1 ? String(selectedChoices[0].getAttribute("data-id") || "") : "";
             if (choiceIds.indexOf(selectedChoice) === -1) {
@@ -4719,7 +4719,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
             }
             function restoreSelectedChoice() {
               var inputs = Array.prototype.slice.call(document.querySelectorAll(choiceSelector));
-              if (inputs.length < 5) return;
+              if (inputs.length < 6) return;
               var changedInputs = [];
               inputs.forEach(function (input) {
                 var shouldBeChecked = !!selectedChoice && String(input.getAttribute("data-id") || "") === selectedChoice;
@@ -6802,7 +6802,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
   function replacementInputs() {
     return Array.prototype.slice.call(
       document.querySelectorAll(
-        ".rm-countries-eez-cb, .rm-countries-capitals-cb, .rm-countries-flags-cb, .rm-countries-coats-cb",
+        ".rm-countries-eez-cb, .rm-countries-capitals-cb, .rm-countries-flags-cb, .rm-countries-coats-cb, .rm-timezones-cb",
       ),
     );
   }
@@ -6850,6 +6850,16 @@ function rmMergeEarthLayerIds(current, owned, selected) {
     var eezRow = document.querySelector(".rm-eez-options");
     if (!eezRow || !eezRow.parentNode) return false;
 
+    var coatsRow = document.querySelector(".rm-countries-coats-row");
+    if (!coatsRow || !coatsRow.parentNode) return false;
+    var timeRow = document.querySelector(".rm-timezones-row");
+    if (!timeRow) {
+      timeRow = document.createElement("label");
+      timeRow.className = "mm-control-layers-overlays rm-timezones-row";
+      timeRow.innerHTML = '<input type="checkbox" class="mm-control-layers-selector rm-timezones-cb" data-id="61"> <span class="rm-lbl">' + (/^cs(?:-|$)/i.test(document.documentElement.lang) ? "Časová pásma" : "Time Zones") + '</span>';
+      coatsRow.parentNode.insertBefore(timeRow, coatsRow.nextSibling);
+    }
+    timeRow.querySelector("input").checked = idsFromUrl().indexOf("61") !== -1;
     var row = document.querySelector(".rm-countries-base-row");
     if (!row) {
       row = document.createElement("label");
@@ -6891,7 +6901,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
 
     replacementInputs().forEach(function (input) {
       input.addEventListener("change", function (event) {
-        if (input.matches && input.matches(".rm-countries-eez-cb") && (!event || event.isTrusted !== false))
+        if (input.matches && input.matches(".rm-countries-eez-cb,.rm-timezones-cb") && (!event || event.isTrusted !== false))
           clearCountriesEezPopupState();
         if (input.checked) {
           countriesCheckbox.checked = false;
@@ -7392,7 +7402,7 @@ window.rmPersistSpaceYears=function(min,max,from,to){
      if(!choices){choices=document.createElement('div');choices.className='rm-earth-layer-choices';lightList.insertBefore(choices,lightingInList||lightList.firstChild);}
      else if(choices.parentElement!==lightList)lightList.insertBefore(choices,lightingInList||lightList.firstChild);
      else if(lightingInList&&choices.nextElementSibling!==lightingInList)lightList.insertBefore(choices,lightingInList);
-     ['.rm-countries-base-row','.rm-eez-options','.rm-countries-capitals-row','.rm-countries-flags-row','.rm-countries-coats-row'].forEach(function(sel){
+     ['.rm-countries-base-row','.rm-eez-options','.rm-countries-capitals-row','.rm-countries-flags-row','.rm-countries-coats-row','.rm-timezones-row'].forEach(function(sel){
       var row=earth.querySelector(sel);
       if(row){var node=row.closest('.rm-flag-fill-row')||row;if(node.parentElement!==choices)choices.appendChild(node);}
      });
@@ -7500,11 +7510,11 @@ window.rmPersistSpaceYears=function(min,max,from,to){
     setTimeout(scheduleSync, 1200);
   } catch (_e) {}
 })();
-/* Keep the five Earth content choices mutually exclusive while allowing none. */
+/* Keep the six Earth content choices mutually exclusive while allowing none. */
 (function () {
   "use strict";
-  var choiceIds = ["37", "3", "4", "5", "6"];
-  var choiceSelector = ".rm-countries-base-cb, .rm-countries-eez-cb, .rm-countries-capitals-cb, .rm-countries-flags-cb, .rm-countries-coats-cb";
+  var choiceIds = ["37", "3", "4", "5", "6", "61"];
+  var choiceSelector = ".rm-countries-base-cb, .rm-countries-eez-cb, .rm-countries-capitals-cb, .rm-countries-flags-cb, .rm-countries-coats-cb, .rm-timezones-cb";
   var lastSelected = "";
   var trackedChoices = [];
 
@@ -7543,7 +7553,7 @@ window.rmPersistSpaceYears=function(min,max,from,to){
 
   function normalize(preferred, dispatchChange) {
     var inputs = choices();
-    if (inputs.length < 5) return;
+    if (inputs.length < 6) return;
     var selected = inputs.filter(function (input) { return input.checked; });
     var winner = String(preferred || "");
     if (choiceIds.indexOf(winner) === -1 || !inputs.some(function (input) { return idOf(input) === winner; })) {
@@ -7572,7 +7582,7 @@ window.rmPersistSpaceYears=function(min,max,from,to){
   function reconcile() {
     if (!/^\/(earth|countries|eez)(\/|$)/i.test(location.pathname || "")) return;
     var inputs = choices();
-    if (inputs.length < 5) return;
+    if (inputs.length < 6) return;
     var selected = inputs.filter(function (input) { return input.checked; });
     if (selected.length === 1) {
       lastSelected = idOf(selected[0]);
@@ -7612,7 +7622,7 @@ window.rmPersistSpaceYears=function(min,max,from,to){
   try {
     new MutationObserver(function () {
       var current = choices();
-      if (current.length >= 5 && (current.length !== trackedChoices.length || current.some(function (input, index) { return input !== trackedChoices[index]; }))) {
+      if (current.length >= 6 && (current.length !== trackedChoices.length || current.some(function (input, index) { return input !== trackedChoices[index]; }))) {
         trackedChoices = current;
         setTimeout(reconcile, 0);
       }
