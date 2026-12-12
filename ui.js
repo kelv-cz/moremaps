@@ -5249,11 +5249,40 @@ window.rmOpenAstroDetail=function(space,id,centerForNavigation){
   function restoreClose(p){var close=mobileClose(p),home=close&&close.__rmMobileCloseHome;if(!home)return;var next=home.next&&home.next.parentNode===home.parent?home.next:null;home.parent.insertBefore(close,next);delete close.__rmMobileCloseHome;}  function restoreStyles(p){var saved=p.__rmMobileSheetStyles;if(saved)Object.keys(saved).forEach(function(k){var v=saved[k];if(v[0])p.style.setProperty(k,v[0],v[1]);else p.style.removeProperty(k);});var body=p.__rmMobileSheetBody,bs=p.__rmMobileSheetBodyStyles;if(body&&bs)Object.keys(bs).forEach(function(k){var v=bs[k];if(v[0])body.style.setProperty(k,v[0],v[1]);else body.style.removeProperty(k);});delete p.__rmMobileSheetStyles;delete p.__rmMobileSheetBody;delete p.__rmMobileSheetBodyStyles;}
   // Keep the native actions in their detail markup (navigation and zoom bind
   // there). A fixed header delegates to those same actions only while expanded.
+  function countryOrderControl(type,p){
+    var cs=/^cs(?:-|$)/i.test(document.documentElement.lang)||/^\/cz(?:\/|$)/.test(location.pathname);
+    var labels=cs?{name:'Název',population:'Obyvatelstvo',area:'Rozloha'}:{name:'Name',population:'Population',area:'Area'};
+    if(type==='eez')labels.eez='EEZ';
+    var box=document.createElement('span');
+    box.className='rm-country-order';
+    box.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h12M3 10h8M3 15h4M17 9v11m-4-4 4 4 4-4"/></svg><span class="rm-detail-action-label"></span><select></select>';
+    var select=box.querySelector('select');
+    select.setAttribute('aria-label',cs?'Řadit podle':'Sort by');
+    for(var key in labels)select.add(new Option(labels[key],key));
+    function reflect(){
+      select.value=rmCountryOrder[type];
+      box.querySelector('span').textContent=labels[select.value];
+      box.title=select.getAttribute('aria-label')+' · '+labels[select.value];
+      box.classList.toggle('is-numeric',select.value!=='name');
+    }
+    box.refreshOrder=reflect;
+    reflect();
+    select.addEventListener('change',function(){
+      rmCountryOrder[type]=select.value;
+      p.querySelectorAll('.rm-country-order').forEach(el=>el.refreshOrder());
+    });
+    ['pointerdown','click'].forEach(event=>select.addEventListener(event,e=>e.stopPropagation()));
+    return box;
+  }
   function syncExpandedHeader(p,expanded,desktop){
+    var arrows=p.querySelector('.rm-pop-arrows');
+    var type=arrows?.closest('.pop-wrap')?.dataset.rmType;
+    var nextArrow=arrows?.querySelector('.rm-pop-next');
+    var sortable=nextArrow&&(type==='country'||type==='eez');
+    if(sortable&&!arrows.querySelector('.rm-country-order'))nextArrow.before(countryOrderControl(type,p));
     var header=p.querySelector(':scope > .rm-expanded-sheet-header');
     if(!expanded){if(header)header.remove();return;}
     if(!header){header=document.createElement('nav');header.className='rm-expanded-sheet-header';header.setAttribute('aria-label','Detail controls');p.appendChild(header);}
-    var arrows=p.querySelector('.rm-pop-arrows');
     var sources=arrows?Array.from(arrows.querySelectorAll('button,a')).filter(function(el){return !el.hidden&&!el.matches('.rm-pop-share')&&(desktop||(getComputedStyle(el).display!=='none'&&el.getClientRects().length));}):[];
     var close=mobileClose(p);if(close)sources.push(close);
     var old=header.__rmSources||[];
@@ -5275,6 +5304,7 @@ window.rmOpenAstroDetail=function(space,id,centerForNavigation){
       b.appendChild(text);
       b.addEventListener('pointerdown',function(e){e.stopPropagation();});
       b.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();if(source.isConnected&&!source.disabled)source.click();});
+      if(sortable&&source===nextArrow)header.appendChild(countryOrderControl(type,p));
       header.appendChild(b);
     });
   }

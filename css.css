@@ -3450,6 +3450,7 @@ body.rm-ui-right #map#map#map#map#map#map .rm-lighting-icon-group :is(.rm-lighti
    & .rm-mobile-detail-sheet .rm-country-flow{position:relative!important;
     &>:is(.rm-pop-arrows,.mm-popup-close-button,.rm-countries-globe-popup-close,.rm-moon-globe-popup-close,.rm-mars-globe-popup-close){grid-area:auto!important;position:absolute!important;box-sizing:border-box!important;top:-29px!important;bottom:auto!important;left:auto!important;transform:none!important}
     &>.rm-pop-arrows{right:45px!important;display:grid!important;grid-template-columns:repeat(3,44px)!important;width:132px!important;min-width:132px!important;max-width:132px!important;height:44px!important;gap:0!important;
+     &:has(>.rm-country-order){grid-template-columns:repeat(4,44px)!important;width:176px!important;min-width:176px!important;max-width:176px!important}
      &>.rm-pop-arrow{width:44px!important;min-width:44px!important;max-width:44px!important;height:44px!important;box-sizing:border-box!important}
     }
     &>:is(.mm-popup-close-button,.rm-countries-globe-popup-close,.rm-moon-globe-popup-close,.rm-mars-globe-popup-close){right:1px!important;width:44px!important;min-width:44px!important;max-width:44px!important;height:44px!important;padding:0!important}
@@ -3675,3 +3676,14 @@ body.earth #map#map#map#map#map#map#map .mm-bottom.mm-left .rm-planet-lighting-c
   }
  }
 }
+
+/* Country and EEZ popup order. The native picker covers the full icon. */
+#map .rm-country-order{
+ position:relative;display:flex;align-self:stretch;flex-direction:column;align-items:center;justify-content:center;gap:5px;flex:0 0 44px;color:#444;
+ &>svg{width:var(--rm-detail-icon,20px);height:var(--rm-detail-icon,20px)}
+ &>select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;pointer-events:auto;font:14px Arial,sans-serif}
+ &:hover,&.is-numeric{color:#24623c;background:#f1f5f2}
+ &:focus-within{outline:2px solid #66796c;outline-offset:-3px}
+}
+#map .rm-popup-docked>.rm-expanded-sheet-header>.rm-country-order{flex:1 1 0;padding:0 2px}
+#map .rm-mobile-detail-sheet:has(.rm-country-order)>.rm-mobile-sheet-toggle{left:calc((100% - 220px)/2)!important}

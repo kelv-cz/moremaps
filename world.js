@@ -891,6 +891,32 @@ function rmEarthNormalizePopupFacts(q, p, withEEZ) {
   if(code==="AM" && q.name==="Armenia"){q.area=29743;q.population=3111200;}
   return q;
 }
+// Sort a navigation list without changing the map's feature collection.
+var rmCountryOrder = {country:"name", eez:"name"};
+function rmSortCountryNav(items, isEez) {
+  var key = rmCountryOrder[isEez ? "eez" : "country"];
+  function number(value) {
+    var raw = String(value ?? "").replace(/[,\s]/g, "");
+    return raw && Number.isFinite(+raw) ? +raw : -Infinity;
+  }
+  var rows = items.map(function(item) {
+    var p = item.properties, value = 0;
+    if (key !== "name") {
+      var facts = rmEarthNormalizePopupFacts({
+        name:p.name, code2:p.code2 ?? p.s_kod,
+        area:p.area ?? p.s_area, population:p.population ?? p.s_population
+      }, p, isEez);
+      value = number(facts[key]);
+      if (key === "eez") {
+        var zone = number(p.eez ?? p.s_eez), total = number(p.areaeez ?? p.s_areaeez), area = number(facts.area);
+        value = zone > 0 ? zone : area > 0 && total > area ? total - area : -Infinity;
+      }
+    }
+    return {item, value, name:String(p.name || ""), id:String(p.id ?? p.s_id ?? "")};
+  });
+  rows.sort((a,b) => b.value - a.value || a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
+  return rows.map(row => row.item);
+}
 function rmCountryPopupHtml(p, withEEZ, withLinks) {
   p = p || {};
   try {
@@ -4510,6 +4536,7 @@ function rmInit_countries_globe() {
             if (!pid) continue;
             out.push({
               id: pid,
+              properties: pp,
               name:
                 window.rmCountriesNavData && window.rmCountriesNavData.pickName
                   ? window.rmCountriesNavData.pickName(pp)
@@ -8367,7 +8394,7 @@ try {
         layer.collectNavItems &&
         layer.findFeatureById
       ) {
-        var items = layer.collectNavItems("img") || [],
+        var items = rmSortCountryNav(layer.collectNavItems("img") || [], !!layer._isEez),
           index = -1;
         for (var i = 0; i < items.length; i++)
           if (String((items[i] && items[i].id) || "") === String(id || "")) {
