@@ -1,0 +1,78 @@
+name: Refresh Time Zones boundaries
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/timezones-data.yml'
+permissions:
+  contents: write
+concurrency:
+  group: moremaps-timezone-boundary-refresh
+  cancel-in-progress: false
+jobs:
+  boundaries:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: data/timezones.geojson
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Download the latest official timezone boundary dataset
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --retry 3 https://api.github.com/repos/evansiroky/timezone-boundary-builder/releases/latest > /tmp/tz-release.json
+          tag=$(jq -er '.tag_name' /tmp/tz-release.json)
+          asset=$(jq -er '.assets[] | select(.name == "timezones-with-oceans-now.geojson.zip") | .browser_download_url' /tmp/tz-release.json)
+          [[ "$tag" =~ ^20[0-9]{2}[a-z]$ ]]
+          [[ "$asset" == https://github.com/evansiroky/timezone-boundary-builder/releases/download/* ]]
+          echo "TZ_RELEASE=$tag" >> "$GITHUB_ENV"
+          curl --fail --location --retry 3 "$asset" -o /tmp/timezones.zip
+          python - <<'PY'
+          import zipfile
+          with zipfile.ZipFile('/tmp/timezones.zip') as archive:
+              names = [name for name in archive.namelist() if name.endswith(('.json','.geojson'))]
+              assert len(names) == 1, names
+              with archive.open(names[0]) as src, open('/tmp/timezones-original.geojson','wb') as out:
+                  import shutil
+                  shutil.copyfileobj(src,out)
+          PY
+      - name: Simplify shared boundaries for web rendering
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
+        run: |
+          npx --yes mapshaper /tmp/timezones-original.geojson -simplify weighted 1% keep-shapes -o format=geojson precision=0.0001 /tmp/timezones-simplified.geojson
+          python - <<'PY'
+          import json, os
+          with open('/tmp/timezones-simplified.geojson') as f:
+              data = json.load(f)
+          assert data['type'] == 'FeatureCollection'
+          assert 50 < len(data['features']) < 1000
+          ids = set()
+          for f in data['features']:
+              ids.add(f['properties']['tzid'])
+              assert f['geometry']['type'] in ('Polygon','MultiPolygon')
+          assert len(ids) > 50
+          assert any(x.startswith('Etc/') for x in ids)
+          data['source'] = {'name':'Timezone Boundary Builder / OpenStreetMap contributors', 'url':'https://github.com/evansiroky/timezone-boundary-builder/releases/tag/'+os.environ['TZ_RELEASE'], 'version':os.environ['TZ_RELEASE'], 'license':'ODbL-1.0', 'oceans':True}
+          with open('/tmp/timezones-final.geojson','w') as f:
+              json.dump(data,f,ensure_ascii=False,separators=(',',':'))
+          assert os.path.getsize('/tmp/timezones-final.geojson') < 12000000
+          print('Validated', len(data['features']), 'features,',len(ids),'IANA identifiers,',os.path.getsize('/tmp/timezones-final.geojson'),'bytes')
+          PY
+      - name: Publish only validated data
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          git reset --hard origin/main
+          cp /tmp/timezones-final.geojson data/timezones.geojson
+          git add data/timezones.geojson
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Update Time Zones boundaries to $TZ_RELEASE"
+          git push origin HEAD:main
