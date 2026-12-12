@@ -5,7 +5,7 @@
  var api='https://api.rainviewer.com/public/weather-maps.json';
  var attribution='Precipitation radar: <a href="https://www.rainviewer.com/" target="_blank" rel="noopener">Weather data by RainViewer</a>';
  var zoom=3,tileSize=256,rainId='52',enabled=false,image=null,liveImage=null,texture=null,busy=false,lastLoad=0,status='Precipitation radar';
- var liveCredit=attribution,currentCredit=attribution,flatEntries=[],globeEntries=[],attributed=false,preloadPending=false,lastAttempt=0,lastFramePath='',paletteLut=null,colorLut=null;
+ var liveController=null,liveCredit=attribution,currentCredit=attribution,flatEntries=[],globeEntries=[],attributed=false,preloadPending=false,lastAttempt=0,lastFramePath='',paletteLut=null,colorLut=null;
  function onEarth(){var p=location.pathname.replace(/^\/cz(?=\/|$)/,'')||'/';return /^\/(earth|countries|eez|flags|coats)(\/|$)/.test(p)||p==='/';}
  function urlHasV(){try{return new URLSearchParams(location.search||'').has('v');}catch(_e){return false;}}
  function urlRainState(){try{var q=new URLSearchParams(location.search||''),ids=String(q.get('v')||'').split('-');if(q.has('v'))return ids.indexOf(rainId)!==-1;}catch(_e){}try{return localStorage.getItem('moremaps-precipitation-v1')==='1';}catch(_e){return false;}}
@@ -33,36 +33,36 @@
   }
   updateRows();
  }
- function getImage(url){return new Promise(function(resolve){var img=new Image(),settled=false,t=setTimeout(done,8000);function done(){if(settled)return;settled=true;clearTimeout(t);resolve(img.naturalWidth?img:null);}img.crossOrigin='anonymous';img.onload=done;img.onerror=done;img.src=url;});}
+ function getImage(url,signal){return new Promise(function(resolve){if(signal.aborted){resolve(null);return;}var img=new Image(),settled=false,t=setTimeout(abort,8000);function done(){if(settled)return;settled=true;clearTimeout(t);signal.removeEventListener('abort',abort);img.onload=img.onerror=null;resolve(img.naturalWidth?img:null);}function abort(){img.removeAttribute('src');done();}signal.addEventListener('abort',abort,{once:true});img.crossOrigin='anonymous';img.onload=done;img.onerror=done;img.src=url;});}
  var rainPalette=('-10:636159 -9:66635a -8:69665c -7:6c685d -6:6f6b5f -5:726e61 -4:757062 -3:787364 -2:7c7565 -1:7f7867 0:827b69 1:857d6a 2:88806c 3:8b826d 4:8e856f 5:928871 6:9e9375 7:aa9e79 8:b6a97e 9:c2b482 10:cec087 11:d2c48b 12:d6c88f 13:dacc93 14:ded097 15:88ddee 16:6cd1eb 17:51c5e8 18:36bae5 19:1baee2 20:00a3e0 21:009ad5 22:0091ca 23:0088bf 24:007fb4 25:0077aa 26:0070a3 27:00699c 28:006295 29:005b8e 30:005588 31:005180 32:004e78 33:004a70 34:004768 35:ffee00 36:ffe000 37:ffd200 38:ffc500 39:ffb700 40:ffaa00 41:ff9f00 42:ff9500 43:ff8b00 44:ff8100 45:ff4400 46:f23600 47:e62800 48:d91b00 49:cd0d00 50:c10000 51:a80000 52:8f0000 53:760000 54:5d0000 55:ffaaff 56:ff9fff 57:ff95ff 58:ff8bff 59:ff81ff 60:ff77ff 61:ff6cff 62:ff62ff 63:ff58ff 64:ff4eff 65:ffffff 75:00ff00').split(' ').map(function(item){var p=item.split(':');return {dbz:+p[0],r:parseInt(p[1].slice(0,2),16),g:parseInt(p[1].slice(2,4),16),b:parseInt(p[1].slice(4,6),16)};});
  function radarColor(dbz){var stops=[[-10,174,211,228],[0,153,202,225],[14,116,181,215],[24,56,132,180],[34,23,91,133],[45,13,57,88],[54,8,35,55],[64,5,20,34],[75,3,8,15]],i=0;while(i<stops.length-2&&dbz>stops[i+1][0])i++;var a=stops[i],b=stops[i+1],t=Math.max(0,Math.min(1,(dbz-a[0])/(b[0]-a[0])));return [Math.round(a[1]+(b[1]-a[1])*t),Math.round(a[2]+(b[2]-a[2])*t),Math.round(a[3]+(b[3]-a[3])*t)];}
  function softenRadar(canvas){try{var ctx=canvas.getContext('2d',{alpha:true}),img=ctx.getImageData(0,0,canvas.width,canvas.height),data=img.data,lut=paletteLut||new Uint8Array(32*32*32),buckets=32;if(!paletteLut){for(var ri=0;ri<buckets;ri++)for(var gi=0;gi<buckets;gi++)for(var bi=0;bi<buckets;bi++){var r=ri*8+4,g=gi*8+4,b=bi*8+4,best=Infinity,dbz=0;for(var pi=0;pi<rainPalette.length;pi++){var p=rainPalette[pi],dr=r-p.r,dg=g-p.g,db=b-p.b,d=dr*dr+dg*dg+db*db;if(d<best){best=d;dbz=p.dbz;}}lut[(ri*buckets+gi)*buckets+bi]=dbz+10;}paletteLut=lut;colorLut=Array.from({length:86},function(_,i){return radarColor(i-10);});}for(var i=0;i<data.length;i+=4){if(data[i+3]===0)continue;var level=lut[((data[i]>>3)*buckets+(data[i+1]>>3))*buckets+(data[i+2]>>3)]-10,color=colorLut[level+10];data[i]=color[0];data[i+1]=color[1];data[i+2]=color[2];}ctx.putImageData(img,0,0);}catch(_e){}return canvas;}
  function load(){
   if(busy||!onEarth()||document.hidden||window.rmEarthWeather?.getFrame())return;
   lastAttempt=Date.now();busy=true;status=image?'Refreshing precipitation radar…':'Loading precipitation radar…';updateRows();
-  var metadataController=new AbortController(),metadataTimeout=setTimeout(()=>metadataController.abort(),10000);fetch(api,{cache:'no-store',signal:metadataController.signal}).then(function(response){if(!response.ok)throw Error('Radar metadata HTTP '+response.status);return response.json();}).finally(()=>clearTimeout(metadataTimeout)).then(function(json){
+  var metadataController=new AbortController();liveController=metadataController;var metadataTimeout=setTimeout(()=>metadataController.abort(),10000);fetch(api,{cache:'no-store',signal:metadataController.signal}).then(function(response){if(!response.ok)throw Error('Radar metadata HTTP '+response.status);return response.json();}).finally(()=>clearTimeout(metadataTimeout)).then(function(json){
    var frames=json&&json.radar&&json.radar.past,frame=frames&&frames[frames.length-1];if(!json.host||!frame||!frame.path)throw Error('Radar frame unavailable');
    if(liveImage&&frame.path===lastFramePath){lastLoad=Date.now();return null;}
    var n=Math.pow(2,zoom),canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{alpha:true});canvas.width=canvas.height=n*tileSize;
    var queue=[];for(var y=0;y<n;y++)for(var x=0;x<n;x++)queue.push({x:x,y:y});
    var cursor=0,loaded=0,failed=0;
-   function worker(){if(cursor>=queue.length)return Promise.resolve();var tile=queue[cursor++],url=json.host+frame.path+'/'+tileSize+'/'+zoom+'/'+tile.x+'/'+tile.y+'/2/1_1.png';return getImage(url).then(function(img){if(img){try{ctx.drawImage(img,tile.x*tileSize,tile.y*tileSize,tileSize,tileSize);loaded++;}catch(_e){failed++;}}else failed++;}).then(worker);}
+   function worker(){if(metadataController.signal.aborted||cursor>=queue.length)return Promise.resolve();var tile=queue[cursor++],url=json.host+frame.path+'/'+tileSize+'/'+zoom+'/'+tile.x+'/'+tile.y+'/2/1_1.png';return getImage(url,metadataController.signal).then(function(img){if(img){try{ctx.drawImage(img,tile.x*tileSize,tile.y*tileSize,tileSize,tileSize);loaded++;}catch(_e){failed++;}}else failed++;}).then(worker);}
    return Promise.all(Array.from({length:16},worker)).then(function(){if(failed||loaded!==queue.length)throw Error('Incomplete radar tiles '+loaded+'/'+queue.length);return {canvas:softenRadar(canvas),time:frame.time,path:frame.path,loaded:loaded,failed:failed};});
   }).then(function(result){
-   if(!result){status='Radar unchanged · latest frame';return;}liveCredit=attribution;liveImage=result.canvas;lastLoad=Date.now();if(!result.failed)lastFramePath=result.path;if(window.rmEarthWeather?.getFrame())return;image=liveImage;
+   if(metadataController.signal.aborted||document.hidden)return;if(!result){status='Radar unchanged · latest frame';return;}liveCredit=attribution;liveImage=result.canvas;lastLoad=Date.now();if(!result.failed)lastFramePath=result.path;if(window.rmEarthWeather?.getFrame())return;image=liveImage;
    if(texture){texture.image=image;texture.needsUpdate=true;}flatEntries.forEach(function(e){e.scene._dirty=true;});globeEntries.forEach(function(e){e.globe.__rmGlobeTilesDirty=true;});
    var stamp=new Date(result.time*1000).toISOString().slice(11,16)+' UTC';status='Radar '+stamp+' · '+result.loaded+' tiles';
   }).catch(async function(){
-   if(!liveImage&&enabled&&!window.rmEarthWeather?.getFrame()){
+   if(document.hidden)return;if(!liveImage&&enabled&&!window.rmEarthWeather?.getFrame()){ 
     try{
-     var c=new AbortController(),result=await window.rmEarthWeather.loadLiveField('rain',Math.floor(Date.now()/10800000)*10800000,c.signal);
-     liveImage=result.grid;liveCredit='Precipitation: NOAA GFS model (not radar)';lastLoad=Date.now();
+     var c=new AbortController();liveController=c;var result=await window.rmEarthWeather.loadLiveField('rain',Math.floor(Date.now()/10800000)*10800000,c.signal);
+     if(c.signal.aborted||document.hidden)return;liveImage=result.grid;liveCredit='Precipitation: NOAA GFS model (not radar)';lastLoad=Date.now();
      status='GFS precipitation '+new Date(result.time).toISOString().slice(11,16)+' UTC';
      if(!window.rmEarthWeather?.getFrame()){image=liveImage;if(texture){texture.image=image;texture.needsUpdate=true;}flatEntries.forEach(e=>e.scene._dirty=true);globeEntries.forEach(e=>e.globe.__rmGlobeTilesDirty=true);}return;
     }catch(e){}
    }
    status=image?'Radar refresh unavailable · showing last frame':'Radar unavailable · retrying';
-  }).finally(function(){busy=false;updateRows();sync();});
+  }).finally(function(){liveController=null;busy=false;if(!document.hidden){updateRows();sync();}});
  }
  function preload(){if(window.rmEarthWeather?.getFrame()||preloadPending||busy||image||document.hidden||!onEarth()||Date.now()-lastAttempt<60000)return;preloadPending=true;var run=function(){preloadPending=false;if(!image&&!busy&&onEarth()&&!document.hidden)load();};if(window.requestIdleCallback)window.requestIdleCallback(run,{timeout:5000});else setTimeout(run,1500);}
  // CanvasTexture flips the north-at-top radar canvas for WebGL. Sample v=1-XYZ_y, just as on the flat map.
@@ -86,6 +86,7 @@
   globeEntries.forEach(function(entry){entry.mesh.material.uniforms.radarMap.value=texture;entry.mesh.visible=enabled&&active;});
  }
  function sync(){
+  if(document.hidden)return;
   if(onEarth()){var routeState=urlRainState();if(routeState!==enabled){enabled=routeState;try{localStorage.setItem('moremaps-precipitation-v1',enabled?'1':'0');}catch(_e){}}else if(enabled&&!urlHasV())writeRainState(true);}
   else enabled=false;
   var active=enabled&&onEarth(),model=window.rmEarthWeather?.getFrame(),nextImage=model?model.rain:liveImage;
@@ -100,8 +101,7 @@
  window.rmEarthRainStatus=function(){return {ready:!!image,loading:busy,status:status,rendered:flatEntries.some(e=>e.mesh.visible)||globeEntries.some(e=>e.mesh.visible)};};
  var syncFrame=0;
  function schedule(){if(document.hidden||syncFrame)return;syncFrame=requestAnimationFrame(function(){syncFrame=0;sync();});}
- map.on('baselayerchange layeradd layerremove rmroute',schedule);window.addEventListener('popstate',schedule);window.addEventListener('rm-earth-weather-time',schedule);window.addEventListener('resize',schedule);document.addEventListener('visibilitychange',schedule);
+ map.on('baselayerchange layeradd layerremove rmroute',schedule);window.addEventListener('popstate',schedule);window.addEventListener('rm-earth-weather-time',schedule);window.addEventListener('resize',schedule);document.addEventListener('visibilitychange',function(){if(document.hidden){liveController?.abort();if(syncFrame)cancelAnimationFrame(syncFrame);syncFrame=0;}else{lastAttempt=0;schedule();}updateTimers();});
  document.addEventListener('change',function(e){if(e.target&&e.target.matches('.rm-precipitation-toggle'))schedule();});
- setInterval(function(){if(enabled&&!document.hidden&&onEarth()&&Date.now()-lastLoad>=600000)load();},30000);
- setInterval(schedule,1000);schedule();
+ var refreshTimer=0,syncTimer=0;function updateTimers(){if(document.hidden){clearInterval(refreshTimer);clearInterval(syncTimer);refreshTimer=syncTimer=0;return;}if(!refreshTimer)refreshTimer=setInterval(function(){if(enabled&&onEarth()&&Date.now()-lastLoad>=600000)load();},30000);if(!syncTimer)syncTimer=setInterval(schedule,1000);}updateTimers();schedule();
 })();
