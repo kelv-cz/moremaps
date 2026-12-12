@@ -197,7 +197,6 @@
   if(!document.getElementById('rm-lg-tools-style')){
     var st=document.createElement('style');st.id='rm-lg-tools-style';st.textContent='.rm-lg-tools{position:absolute;left:10px;bottom:112px;z-index:1001;display:flex;flex-direction:column;align-items:flex-start;gap:4px;pointer-events:none;font:12px Arial,sans-serif}.rm-lg-tools [hidden]{display:none!important}.rm-lg-row{display:flex;background:#f5f2e9;border:1px solid rgba(54,65,51,.34);border-radius:8px;padding:1px;box-shadow:0 2px 6px #0005;pointer-events:auto}.rm-lg-row button{display:flex;align-items:center;justify-content:center;width:26px;height:30px;padding:0;border:0;border-radius:6px;background:transparent;color:#374139;cursor:pointer}.rm-lg-row svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.rm-lg-row button.is-active{background:#a8e69a;color:#17612a}.rm-lg-row button:hover:not(.is-active){background:#e8e5dc}.rm-lg-caption{color:#bad8e8;text-shadow:0 1px 3px #000;font-size:10px}.rm-lg-ring-label{position:absolute;left:0;top:0;color:#bad8e8!important;opacity:1!important;font:11px Arial,sans-serif!important;text-shadow:0 1px 3px #000;white-space:nowrap;pointer-events:none}body.rm-ui-right .rm-lg-tools{left:auto;right:10px;align-items:flex-end}body.rm-ui-hidden .rm-lg-tools,#map.rm-mobile-detail-sheet-open .rm-lg-tools{display:none!important}';document.head.appendChild(st);
   }
-  function narrowScene(w,h){return w<=790||(w<=1100&&h<=520&&w>h);}
   function localFrameChanged(layer){
     var next=[layer._rotX,layer._rotY,layer._dist,layer._group,layer._galaxyPoints,layer._markers,layer._activeFeature,layer._lgGridEnabled,layer._ringLabels,layer._measureLine,layer._measureLabels,layer._pointEl,layer._locateEl,layer._lgWidth,layer._lgHeight];
     var prev=layer._lgFrameState;
@@ -211,9 +210,7 @@
       map.getContainer().appendChild(this._container);
       RMCore.DomEvent.disableClickPropagation(this._container);
       RMCore.DomEvent.disableScrollPropagation(this._container);
-      // Soft point sprites already have alpha-smoothed edges. Avoid multisampling on narrow screens.
-      var narrow=narrowScene(this._container.clientWidth||window.innerWidth,this._container.clientHeight||window.innerHeight);
-      this._renderer = new THREE.WebGLRenderer({ antialias: !narrow, alpha: false });
+      this._renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
       this._lgWidth=this._lgHeight=0;this._lgFrameState=null;this._lgForceRender=true;
       this._lgContextRestored=()=>{this._lgForceRender=true;};
       this._renderer.domElement.addEventListener("webglcontextrestored",this._lgContextRestored);
@@ -297,7 +294,7 @@
         this._container && this._container.parentNode && this._container.parentNode.removeChild(this._container);
       } catch (e) {}
       window.rmReleaseAstroScene?.(this);
-      this._lgTools=null;this._lgGrid=null;
+      this._lgTools=null;this._lgGrid=null;this._lgLabelCanvas=null;this._lgLabelCtx=null;this._lgLabelCache=null;this._lgHits=[];this._lgFocusedMarker=null;
       this._container = null;
     },
     _rebuildWhenFeaturesReady: function () {
@@ -367,95 +364,107 @@
         ),
       );
       this._lgGrid=lgGrid(SCALE,this._lgGridEnabled);g.add(this._lgGrid);
-      // Bake the original elliptical halo/core into a texture atlas once.
-      // Instanced triangles avoid the driver-dependent cost of large GL_POINTS.
-      var feats=this._features(),centers=[],sizes=[],tiles=[],models=[];
-      for(var k=0;k<feats.length;k++){
-        var p=feats[k].properties||{},p3=this._p3(p);if(!p3)continue;
-        var seed=((9301*(k+7)+49297)%233280)/233280,size=galaxySizeUnits(p);
-        models.push({flat:Math.max(.35,galaxyFlatten(p,seed)),rot:2*Math.PI*seed,tint:new THREE.Color(galaxyTint(p)),core:size>.85||isCenter(p)?1:0});
-        centers.push(p3[0],p3[2],-p3[1]);sizes.push(size);
+      // Batch every galaxy into one GPU draw call. The fragment shader draws
+      // the soft aura and (for the brighter objects) its compact core together.
+      var feats = this._features();
+      var positions = [], sizes = [], flats = [], rotations = [], colors = [], cores = [];
+      for (var k = 0; k < feats.length; k++) {
+        var p = feats[k].properties || {};
+        var p3 = this._p3(p);
+        if (!p3) continue;
+        var seed = ((9301 * (k + 7) + 49297) % 233280) / 233280;
+        var size = galaxySizeUnits(p),
+          flat = galaxyFlatten(p, seed),
+          rot = 2 * Math.PI * seed;
+        var tint = new THREE.Color(galaxyTint(p));
+        positions.push(p3[0], p3[2], -p3[1]);
+        sizes.push(size);
+        flats.push(flat);
+        rotations.push(rot);
+        colors.push(tint.r, tint.g, tint.b);
+        cores.push(size > 0.85 || isCenter(p) ? 1 : 0);
       }
-      var cell=128,cols=16,rows=Math.max(1,Math.ceil(models.length/cols)),aw=cols*cell,ah=rows*cell;
-      var pixels=new Uint8Array(aw*ah*4);
-      function smooth(a,b,x){var t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);}
-      function mix(a,b,t){return a+(b-a)*t;}
-      for(var i=0;i<models.length;i++){
-        var m=models[i],tx=(i%cols)*cell,ty=Math.floor(i/cols)*cell,cs=Math.cos(m.rot),sn=Math.sin(m.rot);
-        tiles.push(tx,ty);
-        for(var y=0;y<cell;y++)for(var x=0;x<cell;x++){
-          // Match gl_PointCoord (top-down), while texture rows are bottom-up.
-          var px=2*(x+.5)/cell-1,py=1-2*(y+.5)/cell;
-          var qx=cs*px-sn*py,qy=(sn*px+cs*py)/m.flat,rad=Math.sqrt(qx*qx+qy*qy);
-          if(rad>=1)continue;
-          var halo=mix(.9,.5,smooth(0,.22,rad));
-          halo=mix(halo,.16,smooth(.22,.55,rad))*(1-smooth(.55,1,rad))*.55;
-          var cr=rad/.38,core=m.core*(1-smooth(.3,1,cr));
-          core=mix(core,core*.55,smooth(0,.3,cr))*.5;
-          var alpha=halo+core*(1-halo),t=core*(1-halo)/Math.max(.001,alpha),j=((ty+y)*aw+tx+x)*4;
-          // Store premultiplied colours so transparent-edge interpolation stays correct.
-          pixels[j]=Math.round(255*mix(m.tint.r,1,t)*alpha);
-          pixels[j+1]=Math.round(255*mix(m.tint.g,.98,t)*alpha);
-          pixels[j+2]=Math.round(255*mix(m.tint.b,.9,t)*alpha);
-          pixels[j+3]=Math.round(255*alpha);
-        }
-      }
-      var atlas=new THREE.DataTexture(pixels,aw,ah,THREE.RGBAFormat);
-      atlas.minFilter=atlas.magFilter=THREE.LinearFilter;atlas.generateMipmaps=false;atlas.needsUpdate=true;
-      var geometry=new THREE.InstancedBufferGeometry();
-      geometry.setAttribute("position",new THREE.Float32BufferAttribute([-1,-1,0,1,-1,0,-1,1,0,1,1,0],3));
-      geometry.setAttribute("uv",new THREE.Float32BufferAttribute([0,0,1,0,0,1,1,1],2));
-      geometry.setIndex([0,1,2,2,1,3]);
-      geometry.setAttribute("aCenter",new THREE.InstancedBufferAttribute(new Float32Array(centers),3));
-      geometry.setAttribute("aSize",new THREE.InstancedBufferAttribute(new Float32Array(sizes),1));
-      geometry.setAttribute("aTile",new THREE.InstancedBufferAttribute(new Float32Array(tiles),2));
-      geometry.instanceCount=models.length;
-      var gl=this._renderer.getContext(),pointRange=gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE);
-      var ratio=(this._lgPixelRatio||1)/(this._lgOriginalRatio||1);
-      this._galaxyPointMaterial=new THREE.ShaderMaterial({
-        uniforms:{
-          uMinSize:{value:.0135*this._dist},
-          uViewportHeight:{value:(this._container.clientHeight||1)*ratio},
-          uMaxPointSize:{value:(pointRange&&pointRange[1]?pointRange[1]:128)*ratio},
-          uBufferSize:{value:new THREE.Vector2(Math.max(1,gl.drawingBufferWidth),Math.max(1,gl.drawingBufferHeight))},
-          uAtlasSize:{value:new THREE.Vector2(aw,ah)},
-          uAtlas:{value:atlas}
+      var pointGeo = new THREE.BufferGeometry();
+      pointGeo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+      pointGeo.setAttribute("aSize", new THREE.Float32BufferAttribute(sizes, 1));
+      pointGeo.setAttribute("aFlat", new THREE.Float32BufferAttribute(flats, 1));
+      pointGeo.setAttribute("aRotation", new THREE.Float32BufferAttribute(rotations, 1));
+      pointGeo.setAttribute("aColor", new THREE.Float32BufferAttribute(colors, 3));
+      pointGeo.setAttribute("aCore", new THREE.Float32BufferAttribute(cores, 1));
+      var gl = this._renderer.getContext();
+      var pointRange = gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE);
+      this._galaxyPointMaterial = new THREE.ShaderMaterial({
+        uniforms: {
+          uMinSize: { value: 0.0135 * this._dist },
+          uViewportHeight: { value: (this._container.clientHeight || 1)*(this._lgPixelRatio||1)/(this._lgOriginalRatio||1) },
+          uMaxPointSize: { value: (pointRange && pointRange[1] ? pointRange[1] : 128)*(this._lgPixelRatio||1)/(this._lgOriginalRatio||1) },
         },
-        vertexShader:[
-          "uniform float uMinSize,uViewportHeight,uMaxPointSize;",
-          "uniform vec2 uBufferSize,uAtlasSize;",
-          "attribute vec3 aCenter;",
+        vertexShader: [
+          "uniform float uMinSize;",
+          "uniform float uViewportHeight;",
+          "uniform float uMaxPointSize;",
           "attribute float aSize;",
-          "attribute vec2 aTile;",
-          "varying vec2 vAtlasUv;",
-          "void main(){",
-          " vec4 mv=modelViewMatrix*vec4(aCenter,1.0);",
-          " vec4 clip=projectionMatrix*mv;",
-          " vAtlasUv=(aTile+vec2(0.5)+uv*127.0)/uAtlasSize;",
-          // Clip by center, as GL_POINTS did, before expanding a billboard.
-          " if(clip.w<=0.0||abs(clip.x)>clip.w||abs(clip.y)>clip.w||abs(clip.z)>clip.w){gl_Position=vec4(2.0,2.0,2.0,1.0);return;}",
-          " float minSize=uMinSize*0.5*(aSize>0.8?1.0:0.75);",
-          " float worldSize=max(aSize*0.55,minSize);",
-          " float pointSize=clamp(worldSize*projectionMatrix[1][1]*uViewportHeight/max(0.1,-mv.z),1.0,uMaxPointSize);",
-          " clip.xy+=position.xy*pointSize/uBufferSize*clip.w;",
-          " gl_Position=clip;",
-          "}"
+          "attribute float aFlat;",
+          "attribute float aRotation;",
+          "attribute vec3 aColor;",
+          "attribute float aCore;",
+          "varying vec4 vEllipse;",
+          "varying float vCore;",
+          "varying vec3 vColor;",
+          "void main() {",
+          "  vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);",
+          "  float minSize = uMinSize * 0.5 * (aSize > 0.8 ? 1.0 : 0.75);",
+          "  float worldSize = max(aSize * 0.55, minSize);",
+          "  float pointSize = worldSize * projectionMatrix[1][1] * uViewportHeight / max(0.1, -mvPosition.z);",
+          "  gl_PointSize = clamp(pointSize, 1.0, uMaxPointSize);",
+          "  gl_Position = projectionMatrix * mvPosition;",
+          "  float cs = cos(aRotation), sn = sin(aRotation);",
+          "  float invFlat = 1.0 / max(0.35, aFlat);",
+          "  vEllipse = vec4(cs, -sn, sn * invFlat, cs * invFlat);",
+          "  vCore = aCore;",
+          "  vColor = aColor;",
+          "}",
         ].join("\n"),
-        fragmentShader:[
-          "uniform sampler2D uAtlas;",
-          "varying vec2 vAtlasUv;",
-          "void main(){gl_FragColor=texture2D(uAtlas,vAtlasUv);}"
+        fragmentShader: [
+          "precision mediump float;",
+          "varying vec4 vEllipse;",
+          "varying float vCore;",
+          "varying vec3 vColor;",
+          "void main() {",
+          "  vec2 p = (gl_PointCoord - 0.5) * 2.0;",
+          "  vec2 q = vec2(dot(vEllipse.xy, p), dot(vEllipse.zw, p));",
+          "  float r2 = dot(q, q);",
+          "  if (r2 >= 1.0) discard;",
+          "  float r = sqrt(r2);",
+          "  float halo = mix(0.9, 0.5, smoothstep(0.0, 0.22, r));",
+          "  halo = mix(halo, 0.16, smoothstep(0.22, 0.55, r));",
+          "  halo *= (1.0 - smoothstep(0.55, 1.0, r)) * 0.55;",
+          "  float coreR = r / 0.38;",
+          "  float core = vCore * (1.0 - smoothstep(0.3, 1.0, coreR));",
+          "  core = mix(core, core * 0.55, smoothstep(0.0, 0.3, coreR)) * 0.5;",
+          "  float alpha = halo + core * (1.0 - halo);",
+          "  vec3 rgb = mix(vColor, vec3(1.0, 0.98, 0.9), core * (1.0 - halo) / max(0.001, alpha));",
+          "  gl_FragColor = vec4(rgb, alpha);",
+          "}",
         ].join("\n"),
-        transparent:true,depthWrite:false,premultipliedAlpha:true
+        transparent: true,
+        depthWrite: false,
       });
-      this._galaxyPoints=new THREE.Mesh(geometry,this._galaxyPointMaterial);
-      this._galaxyPoints.frustumCulled=false;
+      this._galaxyPoints = new THREE.Points(pointGeo, this._galaxyPointMaterial);
       g.add(this._galaxyPoints);
     },
     refreshMarkers: function () {
       try {
         if (!this._markerLayer) return;
         this._markerLayer.innerHTML = "";
+        // Static accessible buttons, no per-frame DOM styles for the catalogue.
+        this._lgLabelCanvas=document.createElement("canvas");this._lgLabelCanvas.className="rm-lg-label-canvas";
+        this._lgLabelCanvas.setAttribute("aria-hidden","true");this._lgLabelCanvas.style.cssText="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;";
+        this._markerLayer.appendChild(this._lgLabelCanvas);this._lgLabelCtx=this._lgLabelCanvas.getContext("2d");
+        this._lgLabelCache=new Map();this._lgHits=[];
+        var accessible=document.createElement("div");accessible.className="rm-lg-accessible-markers";
+        accessible.style.cssText="position:absolute;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);pointer-events:none;";
+        this._markerLayer.appendChild(accessible);
         this._markers = [];
         this._ringLabels = [];
         function esc(s) {
@@ -493,7 +502,10 @@
             labelHit.style.cursor = "pointer";
             if (isMilkyWay) labelHit.style.display = "none";
           }
-          b.setAttribute("aria-label", esc(p.name));
+          b.setAttribute("aria-label", String(p.name||""));
+          b.__rmLabel=shortName(p.name);b.__rmMilky=isMilkyWay;
+          b.addEventListener("focus",function(){self._lgFocusedMarker=this;self._lgForceRender=true;});
+          b.addEventListener("blur",function(){self._lgFocusedMarker=null;self._lgForceRender=true;});
           b.__rmP3 = p3;
           b.__rmFeature = f;
           b.__rmLz = Math.max(3, Math.min(5, Number(p.zoom) || 3));
@@ -502,25 +514,10 @@
               ev.stopPropagation();
             } catch (e) {}
           });
-          b.addEventListener("click", function (ev) {
-            try {
-              ev.preventDefault();
-              ev.stopPropagation();
-            } catch (e) {}
-            try {
-              var fp = (this.__rmFeature && this.__rmFeature.properties) || {},
-                q3 = this.__rmP3 || [0, 0, 0],
-                vv = new THREE.Vector3(Number(q3[0]) || 0, Number(q3[2]) || 0, -(Number(q3[1]) || 0));
-              if ("function" == typeof window.rmMeasureTopIsOn && window.rmMeasureTopIsOn())
-                return void self._measureAdd(vv);
-              if ("function" == typeof window.rmCoordsTopIsOn && window.rmCoordsTopIsOn())
-                return void self._coordsShow(vv);
-              self._showFeaturePopup(this.__rmFeature, this.offsetLeft || 0, this.offsetTop || 0);
-            } catch (e) {}
-          });
-          this._markerLayer.appendChild(b);
+          b.addEventListener("click",function(ev){ev.preventDefault();ev.stopPropagation();self._activateCatalogMarker(this);});
+          accessible.appendChild(b);
           this._markers.push(b);
-          var af=self._activeFeature,ap=af&&(af.feature?.properties||af.properties);var selected=!!af&&(af===f||(ap?.id!=null&&String(p.id)===String(ap.id)));b.classList.toggle('rm-space3d-selected',selected);syncSpaceActiveTip(b,selected);
+          var af=self._activeFeature,ap=af&&(af.feature?.properties||af.properties);var selected=!!af&&(af===f||(ap?.id!=null&&String(p.id)===String(ap.id)));b.__rmSelected=selected;b.classList.toggle('rm-space3d-selected',selected);syncSpaceActiveTip(b,selected);
         }
         if (hasMilkyWay) {
           var mwLabel = document.createElement("span");
@@ -584,32 +581,71 @@
         }
       }
     },
+    // One canvas for moving labels; only the few non-catalogue overlays use DOM.
+    _labelRaster: function(text,active){
+      var key=(active?'a:':'n:')+text,old=this._lgLabelCache.get(key);if(old)return old;
+      var c=document.createElement('canvas'),ctx=c.getContext('2d'),dpr=2,font=(active?'700 ':'400 ')+'12px Arial,Helvetica,sans-serif',pad=10,h=16;
+      ctx.font=font;var tw=Math.ceil(ctx.measureText(text).width);
+      c.width=Math.max(1,(tw+2*pad)*dpr);c.height=(h+2*pad)*dpr;
+      ctx.scale(dpr,dpr);ctx.font=font;ctx.textAlign='center';ctx.textBaseline='middle';
+      var x=tw/2+pad,y=h/2+pad;
+      if(active){ctx.strokeStyle='#ffff00';ctx.lineWidth=4;ctx.lineJoin='round';ctx.strokeText(text,x,y);ctx.fillStyle='#202b34';}
+      else{ctx.shadowColor='#000';ctx.shadowBlur=8;ctx.fillStyle='#cfd8ea';ctx.fillText(text,x,y);ctx.shadowBlur=4;}
+      ctx.fillText(text,x,y);
+      old={canvas:c,width:tw+2*pad,height:h+2*pad,textWidth:tw,textHeight:h};this._lgLabelCache.set(key,old);return old;
+    },
+    _projectCatalog: function(w,h,lzMax){
+      var c=this._lgLabelCanvas,ctx=this._lgLabelCtx;if(!c||!ctx)return;
+      var dpr=Math.min(window.devicePixelRatio||1,1.5),bw=Math.max(1,Math.round(w*dpr)),bh=Math.max(1,Math.round(h*dpr));
+      if(c.width!==bw||c.height!==bh){c.width=bw;c.height=bh;}
+      ctx.setTransform(bw/w,0,0,bh/h,0,0);ctx.clearRect(0,0,w,h);
+      var hits=[],selected=null,v=this.__rmProjectScratch||(this.__rmProjectScratch=new THREE.Vector3());
+      for(var i=0;i<this._markers.length;i++){
+        var m=this._markers[i],p=m.__rmP3;
+        v.set(Number(p[0])||0,Number(p[2])||0,-(Number(p[1])||0)).applyMatrix4(this._group.matrixWorld);
+        var distance=v.distanceTo(this._camera.position);v.project(this._camera);
+        var x=Math.round((.5*v.x+.5)*w),y=Math.round((.5-.5*v.y)*h);
+        if(v.z < -1||v.z>1||x < -90||x>w+90||y < -60||y>h+60){m.__rmHit=null;continue;}
+        var active=m.__rmSelected,show=active||(!m.__rmMilky&&(m.__rmLz||3)<=lzMax),raster=show?this._labelRaster(m.__rmLabel,active):null;
+        var t=(distance-(this._dist-30))/60,alpha=active?1:Math.max(.4,Math.min(1,1.05-.65*Math.max(0,Math.min(1,t))));
+        var hit={marker:m,x:x,y:y,raster:raster,alpha:alpha};m.__rmHit=hit;
+        if(active)selected=hit;else{hits.push(hit);this._drawCatalogHit(ctx,hit);}
+      }
+      if(selected){hits.push(selected);this._drawCatalogHit(ctx,selected);}
+      ctx.globalAlpha=1;this._lgHits=hits;
+    },
+    _drawCatalogHit:function(ctx,hit){
+      var m=hit.marker,x=hit.x,y=hit.y,r=hit.raster;ctx.globalAlpha=hit.alpha;
+      if(m.__rmSelected){ctx.save();ctx.globalAlpha=1;ctx.beginPath();ctx.arc(x,y,13.5,0,Math.PI*2);ctx.strokeStyle='#ffff00';ctx.lineWidth=5;ctx.stroke();ctx.restore();}
+      if(r)ctx.drawImage(r.canvas,x-r.width/2,y-5-r.height/2-8,r.width,r.height);
+      if(m===this._lgFocusedMarker){ctx.save();ctx.globalAlpha=1;ctx.strokeStyle='#fff';ctx.lineWidth=1;ctx.strokeRect(x-10,y-10,20,20);ctx.restore();}
+    },
+    _hitCatalog:function(ev){
+      if(!this._container||!this._lgHits)return null;var rect=this._container.getBoundingClientRect(),x=ev.clientX-rect.left,y=ev.clientY-rect.top;
+      for(var i=this._lgHits.length-1;i>=0;i--){
+        var h=this._lgHits[i],r=h.raster;
+        if((Math.abs(x-h.x)<=9&&Math.abs(y-h.y)<=9)||(r&&Math.abs(x-h.x)<=r.textWidth/2&&y>=h.y-21&&y<=h.y-5))return h.marker;
+      }
+      return null;
+    },
+    _activateCatalogMarker:function(m){
+      if(!m)return;
+      var q=m.__rmP3||[0,0,0],v=new THREE.Vector3(Number(q[0])||0,Number(q[2])||0,-(Number(q[1])||0));
+      if(typeof window.rmMeasureTopIsOn==='function'&&window.rmMeasureTopIsOn())return this._measureAdd(v);
+      if(typeof window.rmCoordsTopIsOn==='function'&&window.rmCoordsTopIsOn())return this._coordsShow(v);
+      this._showFeaturePopup(m.__rmFeature,m.__rmHit?.x||0,m.__rmHit?.y||0);
+    },
     _projectMarkers: function () {
       try {
         if (!this._camera || !this._group || !this._container) return;
-        var w = this._container.clientWidth || 1,
-          h = this._container.clientHeight || 1;
+        var w=this._lgWidth||this._container.clientWidth||1,h=this._lgHeight||this._container.clientHeight||1;
         if(!this.__rmProjectedAfterRender){this._group.updateMatrixWorld(true);this._camera.updateMatrixWorld(true);}
-        // label density: lz3 always, lz4/lz5 as the camera moves in
-        var lzMax = this._dist < 32 ? 5 : this._dist < 58 ? 4 : 3;
-        var i;
-        for (i = 0; i < this._markers.length; i++) {
-          var m = this._markers[i];
-          this._projectOne(m, w, h, true);
-          var tip = m.firstChild;
-          if (tip && tip.style) {
-            var tipDisplay = m.classList.contains("rm-space3d-selected") ? "" : m.classList.contains("rm-localgroup-milkyway-marker")
-              ? "none"
-              : (m.__rmLz || 3) <= lzMax ? "" : "none";
-            if (tip.style.display !== tipDisplay) tip.style.display = tipDisplay;
-          }
-        }
-        for (i = 0; i < this._ringLabels.length; i++){if(this._lgGridEnabled)this._projectOne(this._ringLabels[i],w,h,false);else if(this._ringLabels[i].style.display!=='none')this._ringLabels[i].style.display='none';}
-        if (this._measureLabels)
-          for (i = 0; i < this._measureLabels.length; i++) this._projectOne(this._measureLabels[i], w, h, false);
-        if (this._pointEl) this._projectOne(this._pointEl, w, h, false);
-        if (this._locateEl) this._projectOne(this._locateEl, w, h, false);
-      } catch (e) {}
+        this._projectCatalog(w,h,this._dist<32?5:this._dist<58?4:3);
+        for(var i=0;i<this._ringLabels.length;i++){if(this._lgGridEnabled)this._projectOne(this._ringLabels[i],w,h,false);else if(this._ringLabels[i].style.display!=='none')this._ringLabels[i].style.display='none';}
+        if(this._measureLabels)for(var i=0;i<this._measureLabels.length;i++)this._projectOne(this._measureLabels[i],w,h,false);
+        if(this._pointEl)this._projectOne(this._pointEl,w,h,false);
+        if(this._locateEl)this._projectOne(this._locateEl,w,h,false);
+      } catch(e){}
     },
     _readUrlState: function () {
       try {
@@ -669,7 +705,7 @@
         ev.preventDefault();
       };
       this._onMove = function (ev) {
-        if (!self._drag) return;
+        if (!self._drag) {if(ev.pointerType==="mouse"&&self._lgLabelCanvas){var cursor=self._hitCatalog(ev)?"pointer":"";if(self._container.style.cursor!==cursor)self._container.style.cursor=cursor;}return;}
         if (Math.abs(ev.clientX - self._drag.x) + Math.abs(ev.clientY - self._drag.y) > 4) self._dragMoved = true;
         self._rotY = self._drag.ry + 0.006 * (ev.clientX - self._drag.x);
         self._rotX = Math.max(-1.45, Math.min(1.45, self._drag.rx + 0.006 * (ev.clientY - self._drag.y)));
@@ -681,6 +717,7 @@
         self._drag = null;
         try {
           if (!startedHere || self._dragMoved || !ev) return;
+          var marker=self._hitCatalog(ev);if(marker&&self._container.contains(ev.target)){self._activateCatalogMarker(marker);return;}
           var measureOn = "function" == typeof window.rmMeasureTopIsOn && window.rmMeasureTopIsOn(),
             coordsOn = "function" == typeof window.rmCoordsTopIsOn && window.rmCoordsTopIsOn();
           if (!measureOn && !coordsOn) {
@@ -715,7 +752,7 @@
         if (!this._container || !this._renderer || !this._camera) return;
         var w = this._container.clientWidth || 1,
           h = this._container.clientHeight || 1;
-        var originalRatio=Math.min(window.devicePixelRatio||1,1.5),ratio=narrowScene(w,h)?Math.min(originalRatio,1):originalRatio;
+        var originalRatio=Math.min(window.devicePixelRatio||1,1.5),ratio=originalRatio;
         if(w===this._lgWidth&&h===this._lgHeight&&ratio===this._lgPixelRatio&&originalRatio===this._lgOriginalRatio)return;
         this._lgWidth=w;this._lgHeight=h;this._lgPixelRatio=ratio;this._lgOriginalRatio=originalRatio;
         if(this._renderer.getPixelRatio()!==ratio)this._renderer.setPixelRatio(ratio);
@@ -726,7 +763,6 @@
           this._galaxyPointMaterial.uniforms.uViewportHeight.value=h*ratio/originalRatio;
           var gl=this._renderer.getContext(),range=gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE);
           this._galaxyPointMaterial.uniforms.uMaxPointSize.value=(range&&range[1]?range[1]:128)*ratio/originalRatio;
-          this._galaxyPointMaterial.uniforms.uBufferSize.value.set(Math.max(1,gl.drawingBufferWidth),Math.max(1,gl.drawingBufferHeight));
         }
         this._lgForceRender=true;
       } catch (e) {}
@@ -1001,6 +1037,7 @@
           var marker = this._markers[i], item = marker.__rmFeature || marker.__rmBody || null,
             ip = item && item.feature && item.feature.properties ? item.feature.properties : item && item.properties ? item.properties : null,
             active = !!(f && item && (f === item || (fp && ip && fp.id != null && String(fp.id) === String(ip.id)) || (fp && ip && fp.name && String(fp.name) === String(ip.name))));
+          marker.__rmSelected=active;
           marker.classList && marker.classList.toggle("rm-space3d-selected", active);
           syncSpaceActiveTip(marker,active);
           marker.style.zIndex = active ? "3000" : "";
