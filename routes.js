@@ -1217,7 +1217,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
               }
               window.rmLoadScriptOnce("data/zones.js?v=20261130-eez-wiki-link-1", function () {
                 if (!current() || !window.json_eez) return;
-                combinedZones = combinedZones || window.json_eez;
+                combinedZones = combinedZones || window.json_eez; window.rmCombinedEezSource = combinedZones;
                 if (!marine) return apply(combinedZones);
                 if (marineZones) return apply(marineZones);
                 if (!marineRequest) {

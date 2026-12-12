@@ -104,11 +104,167 @@ function feature(data,f){
  if(!f)return f;const base=original(f),l=lookups.get(data);
  if(!l)return base;
  if(l.map.has(base))return l.map.get(base);
- if(!index?.countries[id(base)])return base;
+ if(!l.marine&&!index?.countries[id(base)])return base;
  if(!l.empty.has(base)){const e={...base,geometry:{type:'MultiPolygon',coordinates:[]},__rmOSMCuts:[]};l.empty.set(base,e);originals.set(e,base);}
  return l.empty.get(base);
 }
+// Indexed bundles of gzip-compressed cells. A single cell carries matching
+// national outlines, merged land + sea areas and marine-only polygons.
+const EEZ_ROOT='/data/eez-osm/', eeCache=new Map(), eeExtras=new Map();
+let eeIndex, eeRequest, eeRetry=0, eeSize=0;
+function eeLoad(scene){
+ waiting.add(scene);
+ if(eeRequest||Date.now()<eeRetry)return;
+ eeRequest=fetch(EEZ_ROOT+'index.json?v=1').then(r=>r.json()).then(i=>{
+  if(i.version!==1||i.step!==STEP||!i.cells||!i.blocks)throw Error('EEZ index');
+  eeIndex=i;
+ }).catch(e=>{eeRetry=Date.now()+15000;console.warn('EEZ detail index unavailable',e);})
+ .finally(()=>{eeRequest=null;waiting.forEach(wake);waiting.clear();});
+}
+function eeCells(bounds,regional=false){
+ const set=new Set();
+ for(const b of longitudeWindows(bounds)){
+  const x0=Math.max(0,Math.floor((b[0]+180-3.7e-8)/STEP)),x1=Math.min(255,Math.floor((b[2]+180)/STEP));
+  const y0=Math.max(0,Math.floor((b[1]+90-3.7e-8)/STEP)),y1=Math.min(127,Math.floor((b[3]+90)/STEP));
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
+   const k=regional?'m'+(x-x%4)+'/'+(y-y%4):x+'/'+y;if(eeIndex.cells[k])set.add(k);
+  }
+ }
+ return set;
+}
+function eeDecode(bytes){
+ let pos=0;
+ function uint(){
+  let n=0,factor=1;
+  for(let i=0;i<5&&pos<bytes.length;i++){
+   const b=bytes[pos++];n+=(b&127)*factor;if(b<128)return n;factor*=128;
+  }
+  throw Error('Invalid EEZ cell');
+ }
+ function delta(){const v=uint();return v%2?-(v+1)/2:v/2;}
+ const points=[],count=uint(),decoder=new TextDecoder();
+ let x=0,y=0;
+ for(let i=0;i<count;i++)points.push([(x+=delta())/1e7,(y+=delta())/1e7]);
+ function layer(){
+  const features=[];
+  for(let n=uint();n;n--){
+   const len=uint(),key=decoder.decode(bytes.subarray(pos,pos+len));pos+=len;
+   const polys=[];
+   for(let p=uint();p;p--){
+    const poly=[];
+    for(let r=uint();r;r--){
+     const ring=[];let j=0;
+     for(let q=uint();q;q--){j+=delta();if(!points[j])throw Error('Invalid EEZ vertex');ring.push(points[j]);}
+     ring.push(ring[0]);poly.push(ring);
+    }
+    polys.push(poly);
+   }
+   features.push([key,polys]);
+  }
+  return features;
+ }
+ const result=[layer(),layer(),layer()];
+ if(pos!==bytes.length)throw Error('EEZ trailing data');
+ return result;
+}
+async function eeFetch(block,keys,signal){
+ const rows=keys.map(k=>eeIndex.cells[k]);
+ const start=Math.min(...rows.map(r=>r[1])),end=Math.max(...rows.map(r=>r[1]+r[2]));
+ const r=await fetch(EEZ_ROOT+eeIndex.blocks[block],{signal,headers:{Range:'bytes='+start+'-'+(end-1)}});
+ if(!r.ok)throw Error('EEZ HTTP '+r.status);
+ const buffer=await r.arrayBuffer(),offset=r.status===206?start:0;
+ for(const k of keys){
+  if(signal.aborted)return;
+  const [,at,len,size]=eeIndex.cells[k];
+  const blob=new Blob([buffer.slice(at-offset,at-offset+len)]);
+  const bytes=await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  const cell=eeDecode(new Uint8Array(bytes));
+  if(!eeCache.has(k)){eeSize+=size;eeCache.set(k,cell);}
+ }
+}
+function eeAssemble(source,keys){
+ const groups=new Map(),land=new Map(),map=new Map();
+ function add(target,rows){
+  for(const [key,polys] of rows){
+   let g=target.get(key);
+   if(!g){g={geometry:{type:'MultiPolygon',coordinates:[]},__rmOSMCuts:[],rings:0};target.set(key,g);}
+   for(const poly of polys){
+    g.geometry.coordinates.push(poly);
+    for(const ring of poly){
+     for(let i=0;i<ring.length-1;i++){
+      const a=ring[i],b=ring[i+1];
+      for(let d=0;d<2;d++)if(a[d]===b[d]&&Math.abs(a[d]-Math.round(a[d]/STEP)*STEP)<1e-7){g.__rmOSMCuts.push([g.rings,i]);break;}
+     }
+     g.rings++;
+    }
+   }
+  }
+ }
+ for(const k of keys){
+  const cell=eeCache.get(k);add(land,cell[0]);add(groups,cell[source.marineOnly?2:1]);
+ }
+ const base=sourceMap(source),all=sourceMap(window.rmCombinedEezSource||source),features=[];
+ for(const [key,g] of groups){
+  let f=base.get(key)||all.get(key);
+  if(!f&&eeIndex.names[key]){
+   if(!eeExtras.has(key))eeExtras.set(key,{type:'Feature',properties:{id:key,name:eeIndex.names[key],color:'#bbbbbb'},geometry:g.geometry});
+   f=eeExtras.get(key);
+  }
+  if(!f)continue;
+  const feature={...f,...g};features.push(feature);map.set(f,feature);originals.set(feature,f);
+ }
+ const data={...source,features,__rmOSMTiled:true,__rmRegional:[...keys][0]?.startsWith('m')||false,__rmLand:{features:[...land.values()]}};
+ lookups.set(data,{map,empty:new WeakMap(),marine:true});return data;
+}
+function eeView(scene,source,z,bounds,budget){
+ // 2D uses XYZ zoom. Globe zoom is a camera state: use the same lens
+ // footprint, spatial catalog and limits as Countries on that projection.
+ let regional=false;
+ if(!window.DecompressionStream){cancel(scene);return source;}
+ if(scene._isEez){
+  if(z<MIN||((bounds[2]-bounds[0])/STEP)*((bounds[3]-bounds[1])/STEP)>budget.cells){
+   cancel(scene);return source;
+  }
+  if(!catalog){loadIndex(scene);return source;}
+  const countries=window.json_countries;
+  if(!countries?.features?.length)return source;
+  const full=collect(bounds,sourceMap(countries),budget);
+  if(!full)regional=true;
+ }else if(z<8){cancel(scene);return source;}
+ if(!eeIndex){eeLoad(scene);return source;}
+ let state=states.get(scene);
+ if(!state||state.source!==source){cancel(scene);state={source};states.set(scene,state);}
+ const actual=eeCells(bounds,regional);
+ if(state.view&&covered(state.readyRows,actual))return state.view;
+ const dx=(bounds[2]-bounds[0])*.18,dy=(bounds[3]-bounds[1])*.18;
+ const keys=eeCells([bounds[0]-dx,bounds[1]-dy,bounds[2]+dx,bounds[3]+dy],regional);
+ const key=[...keys].join(',');
+ if(state.key!==key){state.controller?.abort();state.key=key;state.controller=null;state.failedUntil=0;}
+ if(state.controller||Date.now()<state.failedUntil)return source;
+ const missing=new Map();
+ for(const k of keys){
+  if(eeCache.has(k))continue;
+  const block=eeIndex.cells[k][0];
+  if(!missing.has(block))missing.set(block,[]);
+  missing.get(block).push(k);
+ }
+ if(!missing.size){
+  state.readyRows=keys;state.view=eeAssemble(source,keys);
+  for(const k of eeCache.keys()){
+   if(eeSize<800000&&eeCache.size<650)break;
+   if(!keys.has(k)){eeCache.delete(k);eeSize-=eeIndex.cells[k][3];}
+  }
+  return state.view;
+ }
+ const ctrl=state.controller=new AbortController(),queue=[...missing];
+ async function worker(){while(queue.length&&!ctrl.signal.aborted)await eeFetch(...queue.pop(),ctrl.signal);}
+ Promise.all(Array.from({length:Math.min(4,queue.length)},worker)).catch(e=>{
+  if(!ctrl.signal.aborted){ctrl.abort();state.failedUntil=Date.now()+15000;console.warn('EEZ detail unavailable',e);}
+ }).finally(()=>{if(state.controller===ctrl){state.controller=null;wake(scene);}});
+ return source;
+}
 function view(scene,source,z,bounds,budget){
+ if(source&&source===window.json_eez)return eeView(scene,source,z,bounds,budget);
  if(!source?.features?.length||!(z>=MIN)){cancel(scene);return source;}
  if(!catalog){loadIndex(scene);return source;}
  const base=sourceMap(source),actual=collect(bounds,base,budget);
@@ -148,8 +304,9 @@ function flat(s,source){
 }
 function canPaintFlat(s,data,w,h){
  const state=states.get(s);
- if(!data?.__rmOSMTiled||state?.view!==data||!state.readyRows||!catalog)return false;
+ if(!data?.__rmOSMTiled||state?.view!==data||!state.readyRows||(!data.__rmLand&&!catalog))return false;
  const p=s._ppu(),c=s._flatCenter,lat=y=>Math.atan(Math.sinh(-y*Math.PI/180))*180/Math.PI;
+ if(data.__rmLand)return covered(state.readyRows,eeCells([c.x-w/(2*p),lat(c.z+h/(2*p)),c.x+w/(2*p),lat(c.z-h/(2*p))]));
  const needed=collect([c.x-w/(2*p),lat(c.z+h/(2*p)),c.x+w/(2*p),lat(c.z-h/(2*p))],sourceMap(state.source),{vertices:180000,tiles:220,cells:600});
  return !!needed&&covered(state.readyRows,needed);
 }
@@ -2518,11 +2675,11 @@ function rmInit_countries_globe() {
         }
         front.opacity=visible?this._globeFillOpacity():0;
         back.opacity=backOpacity;
-        front.visible=front.opacity>0&&!!front.map&&!(style==='blank'&&this.__rmVectorBordersActive&&!this._isEez&&this.__rmCountryLODData&&this.__rmCountryLODData!==this._sourceData);
+        front.visible=front.opacity>0&&!!front.map&&!(style==='blank'&&this.__rmVectorBordersActive&&this.__rmCountryLODData&&this.__rmCountryLODData!==this._sourceData);
         back.visible=back.opacity>0&&!!back.map;
         if(this._blackCountriesMaterial)this._blackCountriesMaterial.visible=this._blackCountriesMaterial.opacity>0&&!!this._blackCountriesMaterial.map;
         if(this._iconOpaqueMaterial)this._iconOpaqueMaterial.visible=this._iconOpaqueMaterial.opacity>0;
-        if(this._highlightSphere)this._highlightSphere.material.visible=!!this._highlight&&!!(this._hoverFeature||(this._selectedFeature&&(!this.__rmVectorSelectionActive||this._isEez)));
+        if(this._highlightSphere)this._highlightSphere.material.visible=!!this._highlight&&!!(this._hoverFeature||(this._selectedFeature&&(!this.__rmVectorSelectionActive||(this._isEez&&!this.__rmCountryLODData?.__rmLand))));
       },
       _applyBaseTexture: function () {
         try {
@@ -2645,6 +2802,7 @@ function rmInit_countries_globe() {
           if (this._isEez !== !!eez || !data || !data.features || !data.features.length) return;
           if (this._sourceData === data) return;
           this._sourceData = data;
+          this.__rmCountryLODData=null;
           this._hitIndex = null;
           this._hitIndexSourceData = null;
           if (!this._frontGlobeMaterial || !this._backGlobeMaterial) return;
@@ -3453,7 +3611,7 @@ function rmInit_countries_globe() {
             if(this._highlightSphere)this._highlightSphere.material.visible=false;
             this.__rmGlobeTilesDirty=true;return;
           }
-          if(this._selectedFeature&&!this._isEez&&!this._hoverFeature&&this._renderer&&window.rmUpdateEarthCountryVector){
+          if(this._selectedFeature&&(!this._isEez||this.__rmCountryLODData?.__rmLand)&&!this._hoverFeature&&this._renderer&&window.rmUpdateEarthCountryVector){
             this.__rmVectorBordersActive=!!window.rmUpdateEarthCountryVector(this);
             if(this.__rmVectorSelectionActive){
               this._highlightSelectedKey=globeFeatureKey(this._selectedFeature);
@@ -5491,7 +5649,7 @@ function rmInit_countries_globe() {
           } catch (_eIdleRenderGate) {}
         }
         rmEarthGlobeApplyLens(this);
-        var lod=(!this._isEez&&!this._iconMode&&!this._capitalsVisible&&!this._emptyBaseVisible)?window.rmCountryDetailLOD?.globe(this,this._sourceData,cameraToUrlZoom(this._zoom)):(window.rmCountryDetailLOD?.cancel(this),null);
+        var lod=(!this._iconMode&&!this._capitalsVisible&&!this._emptyBaseVisible)?window.rmCountryDetailLOD?.globe(this,this._sourceData,cameraToUrlZoom(this._zoom)):(window.rmCountryDetailLOD?.cancel(this),null);
         if(this.__rmCountryLODData!==lod){this.__rmCountryLODData=lod;this._hitIndex=null;this.__rmGlobeTilesDirty=true;if(this._selectedFeature||this._hoverFeature)this._updateHighlight();}
         if (this._selectedFeature && this._highlight && !this.__rmVectorSelectionActive && this._baseKey !== 'blank') {
           var outlineWidth = this._selectionTextureWidth();

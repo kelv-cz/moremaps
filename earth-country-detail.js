@@ -2,7 +2,7 @@
 window.rmUpdateEarthCountryDetail=function(g,z){
  if(!g||!g._group||!window.THREE)return;
  var old=g.__countryDetail;var baseKey=String(g._baseKey||'physical').toLowerCase();
- if((baseKey!=='blank'||(!g._isEez&&g.__rmCountryLODData&&g.__rmCountryLODData!==g._sourceData))&&g.__rmVectorBordersActive){if(old)old.mesh.visible=false;if(g._countryLinesSphere)g._countryLinesSphere.visible=false;return;}
+ if((baseKey!=='blank'||(g.__rmCountryLODData&&g.__rmCountryLODData!==g._sourceData))&&g.__rmVectorBordersActive){if(old)old.mesh.visible=false;if(g._countryLinesSphere)g._countryLinesSphere.visible=false;return;}
  if(z<6||g._emptyBaseVisible||g._iconMode||g._capitalsVisible){if(old)old.mesh.visible=false;if(g._countryLinesSphere)g._countryLinesSphere.visible=!g.__rmBlankEezBorderActive;return;}
  var data=g.__rmCountryLODData||g._sourceData;if(!data||!data.features||!data.features.length)return;
  function delta(a,b){return ((a-b+540)%360)-180;}
@@ -227,8 +227,9 @@ window.rmUpdateEarthCountryDetail=function(g,z){
     if(data.__rmOSMTiled&&features.length===1)group.__rmCountryParts.set(features[0],{geo:geo,mask:mask,objects:[mask,core,fringe,center]});
    });
   }
-  if(eez&&window.json_countries?.features?.length){
-   group.add(mesh(geometry(window.json_countries.features,'#7a7a7a'),.5,true,1,5.1,'#7a7a7a'));
+  const outlines=data.__rmLand||window.json_countries;
+  if(eez&&outlines?.features?.length){
+   group.add(mesh(geometry(outlines.features,'#7a7a7a'),.5,true,1,5.1,'#7a7a7a'));
   }
   return group;
  }
@@ -237,18 +238,18 @@ window.rmUpdateEarthCountryDetail=function(g,z){
   g.__rmVectorSelectionActive=false;
   var state=g.__rmCountryVector;
   var visible=!g._emptyBaseVisible&&g._globeFillOpacity()>0;
-  var detail=g.__rmCountryLODData,blank=visible&&!g._isEez&&detail&&detail!==g._sourceData&&String(g._baseKey||'').toLowerCase()==='blank';
+  var detail=g.__rmCountryLODData,blank=visible&&detail&&detail!==g._sourceData&&String(g._baseKey||'').toLowerCase()==='blank';
   var enabled=visible&&(String(g._baseKey||'').toLowerCase()!=='blank'||blank);
   var flagFill=g._iconMode==='flags'&&!!window.rmEarthFlagFill?.active()&&!!window.rmEarthFlagFill?.ready();
   // The atlas already includes country borders; do not build normal country vector meshes behind it, even while loading.
   if(g._iconMode==='flags'&&window.rmEarthFlagFill?.active())enabled=false;
   var selected=flagFill?g.__rmFlagFillSelected:enabled?g._selectedFeature:null;
-  var data=detail||g._sourceData,land=g._isEez?window.json_countries:null;
+  var data=detail||g._sourceData,land=g._isEez?(detail?.__rmLand||window.json_countries):null;
   if(selected&&detail&&!flagFill)selected=window.rmCountryDetailLOD.feature(detail,selected);
   // Blank EEZ uses a dedicated screen-space national boundary layer above
   // both the raster fill and the selected yellow fill (renderOrder 5).
   var supportsVector=g._renderer.capabilities.isWebGL2||g._renderer.extensions.has('ANGLE_instanced_arrays');
-  var wantBlankBorders=visible&&!enabled&&g._isEez&&land?.features?.length&&supportsVector;
+  var wantBlankBorders=visible&&(!enabled||blank)&&g._isEez&&land?.features?.length&&supportsVector;
   var borderState=g.__rmBlankEezBorders;
   g.__rmBlankEezBorderActive=false;
   try{
