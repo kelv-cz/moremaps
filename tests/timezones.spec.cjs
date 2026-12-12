@@ -2,7 +2,7 @@ const {test,expect}=require('@playwright/test');
 const base=process.env.BASE_URL||'https://www.moremaps.org';
 const info=page=>page.evaluate(()=>window.rmEarthTimeZones?.stats());
 const projection=async(page,mode)=>{
- await expect.poll(async()=>{const s=await info(page);return s?.ready&&s?.projection===mode&&s?.source?.oceans;},{timeout:45000,intervals:[300,700,1200]}).toBe(true);
+ await expect.poll(async()=>{const s=await info(page);return s?.ready&&s?.landReady&&s?.projection===mode&&s?.source?.oceans;},{timeout:45000,intervals:[300,700,1200]}).toBe(true);
  await expect.poll(()=>page.evaluate(()=>new URLSearchParams(location.search).get('v')?.split('-').includes('61'))).toBe(true);
 };
 const openChoices=async page=>{
@@ -23,7 +23,7 @@ for(const narrow of [false,true])for(const initial of ['2d','3d']){
   await page.setViewportSize(narrow?{width:390,height:844}:{width:1440,height:900});
   const errors=[];page.on('pageerror',e=>{errors.push(e.message);console.log('PAGE ERROR',e.message)});page.on('response',r=>{if(/earth-globe-options\.js|timezones\.geojson/.test(r.url()))console.log('ASSET',r.status(),r.url())});
   try{
-   await expect.poll(async()=>{try{return (await (await page.request.get(base+'/earth',{headers:{'Cache-Control':'no-cache'}})).text()).includes('earth-globe-options.js?v=20261213-timezones-6')}catch{return false}},{timeout:120000,intervals:[3000]}).toBe(true);
+   await expect.poll(async()=>{try{return (await (await page.request.get(base+'/earth',{headers:{'Cache-Control':'no-cache'}})).text()).includes('earth-globe-options.js?v=20261213-timezones-7')}catch{return false}},{timeout:120000,intervals:[3000]}).toBe(true);
    const v=(initial==='3d'?'1-':'')+'33-37';
    await page.goto(base+'/earth?v='+v+'&lat=26&lng=11&z=3',{waitUntil:'domcontentloaded'});
    await expect.poll(()=>page.evaluate(()=>!!window.rmEarthTimeZones),{timeout:30000}).toBe(true);
@@ -50,8 +50,8 @@ for(const narrow of [false,true])for(const initial of ['2d','3d']){
     if(mode==='3d'){const g=[window.layer_countries_globe,window.layer_eez_globe,window.layer_earth_globe].find(g=>g&&map.hasLayer(g)&&g._group?.getObjectByName('rmTimeZonesSphere'));source=g?._group.getObjectByName('rmTimeZonesSphere')?.material.map.image;}
     if(!source)return false;
     const d=source.getContext('2d').getImageData(0,0,source.width,source.height).data;
-    let colors=new Set(),painted=0,translucent=0;for(let i=0;i<d.length;i+=4*97)if(d[i+3]>35){painted++;if(Math.abs(d[i+3]-153)<=1)translucent++;colors.add([d[i],d[i+1],d[i+2]].join(','));}
-    return painted>50&&colors.size>=5&&translucent>painted*.65;
+    let colors=new Set(),painted=0,land=0,ocean=0;for(let i=0;i<d.length;i+=4*97)if(d[i+3]>35){painted++;if(Math.abs(d[i+3]-199)<=2)land++;if(Math.abs(d[i+3]-122)<=2)ocean++;colors.add([d[i],d[i+1],d[i+2]].join(','));}
+    return painted>50&&colors.size>=5&&land>20&&ocean>20;
    });
    expect(paint).toBe(true);
    if(narrow){
