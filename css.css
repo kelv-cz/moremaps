@@ -5504,3 +5504,8 @@ body.rm-ui-right #map#map#map#map#map#map .rm-lighting-icon-group :is(.rm-lighti
   }
 }
 body.rm-ui-hidden #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .mm-top.mm-left>.rm-tools-quickbar{display:none!important;}
+
+/* At 480px and below, the right toolbar uses contiguous 34px buttons. */
+@media (max-width:480px){
+  #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .mm-top.mm-left>.rm-tools-quickbar{gap:0!important;right:44px!important;}
+}
