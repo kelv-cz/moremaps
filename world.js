@@ -2640,9 +2640,9 @@ function rmInit_countries_globe() {
           this._render();
         } catch (_e) {}
       },
-      setSourceData: function (data) {
+      setSourceData: function (data, eez) {
         try {
-          if (this._isEez || !data || !data.features || !data.features.length) return;
+          if (this._isEez !== !!eez || !data || !data.features || !data.features.length) return;
           if (this._sourceData === data) return;
           this._sourceData = data;
           this._hitIndex = null;

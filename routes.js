@@ -1111,7 +1111,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
           onAdd: function (t) {
             var r = RMCore.DomUtil.create("div", "mm-control-layers rm-subcontrol rm-countries-overlay-control");
             ((r.innerHTML =
-              '<div class="mm-control-layers-list"><div class="rm-moon-toprow"><div class="rm-moon-mode rm-countries-spheres-mode" role="tablist" aria-label="Countries spheres mode"><button type="button" class="rm-moon-mode-btn is-active rm-countries-mode-btn" data-mode="classic" title="Classic map" aria-label="Classic map"><span class="rm-countries-mode-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M4.5 6.5l5-1.8 5 1.8 5-1.8v12.8l-5 1.8-5-1.8-5 1.8z"></path><path d="M9.5 4.7v12.8M14.5 6.5v12.8"></path></svg></span></button><button type="button" class="rm-moon-mode-btn rm-countries-mode-btn" data-mode="globe" title="Globe view" aria-label="Globe view"><span class="rm-countries-mode-icon rm-countries-mode-icon-globe" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="12" r="8"></circle><path d="M4 12h16"></path><path d="M12 4c2 2.1 3 4.8 3 8s-1 5.9-3 8"></path><path d="M12 4c-2 2.1-3 4.8-3 8s1 5.9 3 8"></path></svg></span></button></div></div><label class="mm-control-layers-overlays rm-countries-eez-row" style="display:block;white-space:nowrap;margin:0;"><input type="checkbox" class="mm-control-layers-selector rm-countries-eez-cb" data-id="3"><span class="rm-lbl">Countries and Seas</span></label><label class="mm-control-layers-overlays rm-countries-capitals-row" style="display:block;white-space:nowrap;margin:2px 0 2px;"><input type="checkbox" class="mm-control-layers-selector rm-countries-capitals-cb" data-id="4"><span class="rm-lbl">Capitals</span></label><label class="mm-control-layers-overlays rm-countries-flags-row" style="display:block;white-space:nowrap;margin:2px 0 2px;"><input type="checkbox" class="mm-control-layers-selector rm-countries-flags-cb" data-id="5"><span class="rm-lbl">National Flags</span></label><label class="mm-control-layers-overlays rm-countries-coats-row" style="display:block;white-space:nowrap;margin:2px 0 2px;"><input type="checkbox" class="mm-control-layers-selector rm-countries-coats-cb" data-id="6"><span class="rm-lbl">Coats of Arms</span></label></div>'),
+              '<div class="mm-control-layers-list"><div class="rm-moon-toprow"><div class="rm-moon-mode rm-countries-spheres-mode" role="tablist" aria-label="Countries spheres mode"><button type="button" class="rm-moon-mode-btn is-active rm-countries-mode-btn" data-mode="classic" title="Classic map" aria-label="Classic map"><span class="rm-countries-mode-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M4.5 6.5l5-1.8 5 1.8 5-1.8v12.8l-5 1.8-5-1.8-5 1.8z"></path><path d="M9.5 4.7v12.8M14.5 6.5v12.8"></path></svg></span></button><button type="button" class="rm-moon-mode-btn rm-countries-mode-btn" data-mode="globe" title="Globe view" aria-label="Globe view"><span class="rm-countries-mode-icon rm-countries-mode-icon-globe" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="12" r="8"></circle><path d="M4 12h16"></path><path d="M12 4c2 2.1 3 4.8 3 8s-1 5.9-3 8"></path><path d="M12 4c-2 2.1-3 4.8-3 8s1 5.9 3 8"></path></svg></span></button></div></div><label class="mm-control-layers-overlays rm-countries-eez-row" style="display:block;white-space:nowrap;margin:0;"><input type="checkbox" class="mm-control-layers-selector rm-countries-eez-cb" data-id="3"><span class="rm-lbl">Economic Zones</span></label><label class="mm-control-layers-overlays rm-countries-eez-row rm-countries-sea-row" style="display:block;white-space:nowrap;margin:0;"><input type="checkbox" class="mm-control-layers-selector rm-countries-sea-cb" data-id="60"><span class="rm-lbl" title="Exclusive economic zones without land">EEZ</span></label><label class="mm-control-layers-overlays rm-countries-capitals-row" style="display:block;white-space:nowrap;margin:2px 0 2px;"><input type="checkbox" class="mm-control-layers-selector rm-countries-capitals-cb" data-id="4"><span class="rm-lbl">Capitals</span></label><label class="mm-control-layers-overlays rm-countries-flags-row" style="display:block;white-space:nowrap;margin:2px 0 2px;"><input type="checkbox" class="mm-control-layers-selector rm-countries-flags-cb" data-id="5"><span class="rm-lbl">National Flags</span></label><label class="mm-control-layers-overlays rm-countries-coats-row" style="display:block;white-space:nowrap;margin:2px 0 2px;"><input type="checkbox" class="mm-control-layers-selector rm-countries-coats-cb" data-id="6"><span class="rm-lbl">Coats of Arms</span></label></div>'),
               RMCore.DomEvent.disableClickPropagation(r),
               RMCore.DomEvent.disableScrollPropagation(r));
             try {
@@ -1140,7 +1140,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
             }
             function b(e) {
               try {
-                localStorage.setItem(f, e ? "1" : "0");
+                localStorage.setItem(f, e ? (sea.checked ? "60" : "1") : "0");
               } catch (e) {}
             }
             function S() {
@@ -1186,10 +1186,66 @@ function rmMergeEarthLayerIds(current, owned, selected) {
               } catch (e) {}
               e && e(null);
             }
+            var sea = r.querySelector(".rm-countries-sea-cb");
+            var combinedZones, marineZones, marineRequest;
+            function zonesActive() {
+              return !!(i && i.checked || sea.checked);
+            }
+            // Both choices share the EEZ popup, projection and navigation code.
+            // Keep the original features intact when changing the geometry.
+            function loadZones(globe, ready) {
+              var marine = sea.checked;
+              function current() {
+                return v() && zonesActive() && marine === sea.checked && globe === (w === "globe");
+              }
+              function apply(data) {
+                if (!current()) return;
+                if (window.json_eez !== data) {
+                  window.json_eez = data;
+                  var flat = window.layer_eez_map;
+                  if (flat) {
+                    flat.clearLayers();
+                    flat.addData(data);
+                  }
+                  window.layer_eez_globe?.setSourceData(data, true);
+                }
+                ready();
+              }
+              window.rmLoadScriptOnce("data/zones.js?v=20261130-eez-wiki-link-1", function () {
+                if (!current() || !window.json_eez) return;
+                combinedZones = combinedZones || window.json_eez;
+                if (!marine) return apply(combinedZones);
+                if (marineZones) return apply(marineZones);
+                if (!marineRequest) {
+                  marineRequest = fetch("data/eez-sea.json?v=1").then(function (response) {
+                    if (!response.ok) throw Error("EEZ " + response.status);
+                    return response.json();
+                  }).then(function (coordinates) {
+                    // Gabon has two source records merged into a single marine polygon set.
+                    var seen = new Set();
+                    var features = combinedZones.features.filter(function (feature) {
+                      var name = feature.properties.name;
+                      if (!Array.isArray(coordinates[name]) || seen.has(name)) return false;
+                      seen.add(name);
+                      return true;
+                    }).map(function (feature) {
+                      return {type:"Feature", properties:{...feature.properties},
+                        geometry:{type:"MultiPolygon", coordinates:coordinates[feature.properties.name]}};
+                    });
+                    if (!features.length) throw Error("Missing EEZ geometry");
+                    return marineZones = {...combinedZones, features:features, marineOnly:true};
+                  });
+                }
+                marineRequest.then(apply, function (error) {
+                  marineRequest = null;
+                  if (!current()) return;
+                  console.error(error);
+                  sea.checked = false;
+                  sea.dispatchEvent(new Event("change", {bubbles:true}));
+                });
+              });
+            }
             function E(e) {
-              try {
-                if (window.layer_eez_globe) return void (e && e(window.layer_eez_globe));
-              } catch (e) {}
               try {
                 if ("undefined" == typeof THREE && "function" == typeof window.rmLoadScriptOnce)
                   return void window.rmLoadScriptOnce(
@@ -1201,7 +1257,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
               } catch (e) {}
               try {
                 if ("function" == typeof window.rmLoadScriptOnce)
-                  return void window.rmLoadScriptOnce("data/zones.js?v=20261130-eez-wiki-link-1", function () {
+                  return void loadZones(true, function () {
                     try {
                       "function" == typeof window.rmInit_eez_globe && window.rmInit_eez_globe();
                     } catch (e) {}
@@ -1240,11 +1296,8 @@ function rmMergeEarthLayerIds(current, owned, selected) {
                 }
                 !(function (e) {
                   try {
-                    if (window.layer_eez_map) return void (e && e(window.layer_eez_map));
-                  } catch (e) {}
-                  try {
                     if ("function" == typeof window.rmLoadScriptOnce)
-                      return void window.rmLoadScriptOnce("data/zones.js?v=20261130-eez-wiki-link-1", function () {
+                      return void loadZones(false, function () {
                         try {
                           "function" == typeof window.rmInit_eez && window.rmInit_eez();
                         } catch (e) {}
@@ -1371,7 +1424,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
                 }
                 E(function (e) {
                   try {
-                    if (e && t && t.addLayer && v() && i && i.checked && "globe" === w) {
+                    if (e && t && t.addLayer && v() && zonesActive() && "globe" === w) {
                       if (!(t.hasLayer && t.hasLayer(e))) {
                         var incomingView=rmCaptureGlobeView()||globeView;
                         if(incomingView)e.__rmIncomingGlobeView=incomingView;
@@ -1381,7 +1434,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
                       if(previous&&previous!==e&&t.hasLayer(previous))t.removeLayer(previous);
                     } else if (e && t && t.hasLayer && t.hasLayer(e)) t.removeLayer(e);
                   } catch (e) {}
-                  if (!(v() && i && i.checked && "globe" === w)) return;
+                  if (!(v() && zonesActive() && "globe" === w)) return;
                   try {
                     e && e.setIconMode && e.setIconMode(h && h.checked ? "flags" : m && m.checked ? "coats" : "");
                   } catch (e) {}
@@ -1393,7 +1446,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
             }
             function z(globeView) {
               try {
-                if (!(i && i.checked && v())) return (C(!1), x(!1), void ("globe" === w && v() ? null : T(!1)));
+                if (!(zonesActive() && v())) return (C(!1), x(!1), void ("globe" === w && v() ? null : T(!1)));
                 "globe" === w
                   ? (C(!1), x(!1), T(!0, globeView))
                   : "spheres" === w
@@ -1511,6 +1564,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
                 for (
                   var t = [
                       { key: "eez", cb: i },
+                      { key: "sea", cb: sea },
                       { key: "capitals", cb: y },
                       { key: "flags", cb: h },
                       { key: "coats", cb: m },
@@ -1536,7 +1590,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
             }
             function rmCanShowSpheresCountries() {
               try {
-                return !!(v() && i && i.checked && "spheres" === w && !D());
+                return !!(v() && zonesActive() && "spheres" === w && !D());
               } catch (e) {}
               return !1;
             }
@@ -1599,7 +1653,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
                     e.hasLayer(window.layer_zones_spheres) &&
                     e.removeLayer(window.layer_zones_spheres);
                 } catch (e) {}
-                var t = !(!i || !i.checked);
+                var t = zonesActive();
                 if ("globe" === w) {
                   try {
                     window.layer_staty_11 &&
@@ -1822,7 +1876,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
                       );
                     } catch (e) {}
                   })(e),
-                  b(!(!i || !i.checked)));
+                  b(zonesActive()));
               } catch (e) {}
             }
             function q(e) {
@@ -2004,7 +2058,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
                   } catch (e) {}
                   e && e(null);
                 })(function (e) {
-                  var showCountriesGlobe = v() && !(i && i.checked) && "globe" === w;
+                  var showCountriesGlobe = v() && !(zonesActive()) && "globe" === w;
                   try {
                     if (e && t && t.addLayer && showCountriesGlobe) {
                       if (!(t.hasLayer && t.hasLayer(e))) {
@@ -2033,10 +2087,11 @@ function rmMergeEarthLayerIds(current, owned, selected) {
                 var t = new URLSearchParams(location.search || ""),
                   r = [];
                 (v() && "globe" === w ? r.push("1") : v() && "spheres" === w && r.push("2"),
-                  v() && i && i.checked && r.push("3"),
+                  v() && zonesActive() && r.push("3"),
+                  v() && sea.checked && r.push("60"),
                   v() && y && y.checked && r.push("4"),
                   v() && h && h.checked ? r.push("5") : v() && m && m.checked && r.push("6"),
-                  r = rmMergeEarthLayerIds(t.get("v"), ["1", "2", "3", "4", "5", "6"], r),
+                  r = rmMergeEarthLayerIds(t.get("v"), ["1", "2", "3", "4", "5", "6", "60"], r),
                   r.length ? t.set("v", r.join("-")) : t.delete("v"));
                 var a = e(t);
                 history.replaceState(null, "", location.pathname + (a ? "?" + a : "") + (location.hash || ""));
@@ -2119,9 +2174,9 @@ function rmMergeEarthLayerIds(current, owned, selected) {
                   localStorage.setItem(p, "globe" === e ? "globe" : "spheres" === e ? "spheres" : "classic");
                 } catch (e) {}
               })(w),
-                b(!(!i || !i.checked)),
+                b(zonesActive()),
                 U(),
-                i && i.checked
+                zonesActive()
                   ? (q(!1), A(!1), "globe" === w ? null : V(!1))
                   : "globe" === w
                     ? (q(!1), A(!1), V(!0, globeView))
@@ -2171,6 +2226,9 @@ function rmMergeEarthLayerIds(current, owned, selected) {
                   o.addEventListener("click", function (e) {
                     (e.preventDefault(), e.stopPropagation(), F(), Z("globe", { restoreView: !0, clearTools: !0 }));
                   }),
+                sea.addEventListener("change", function () {
+                  G(sea.checked ? "sea" : ""); U(); rmAfterEarthOverlayPaint(function () { Z(w); });
+                }),
                 i &&
                   i.addEventListener("change", function () {
                     G(i.checked ? "eez" : ""); U(); rmAfterEarthOverlayPaint(function () { Z(w); });
@@ -2193,20 +2251,17 @@ function rmMergeEarthLayerIds(current, owned, selected) {
             } catch (e) {}
             function Y() {
               try {
-                ((w = H()),
-                  i &&
-                    (i.checked = (function () {
-                      try {
-                        var e = S();
-                        if (e) return -1 !== e.indexOf("3");
-                      } catch (e) {}
-                      return (function () {
-                        try {
-                          return "1" === String(localStorage.getItem(f) || "");
-                        } catch (e) {}
-                        return !1;
-                      })();
-                    })()));
+                w = H();
+                // The control can be constructed before the base layer is attached.
+                var ids = S();
+                if (!ids && /^\/(earth|countries|eez)(\/|$)/.test(location.pathname)) {
+                  var raw = new URLSearchParams(location.search).get("v");
+                  if (raw !== null) ids = raw.split("-");
+                }
+                var saved = "";
+                try { saved = localStorage.getItem(f); } catch (_) {}
+                sea.checked = ids ? ids.includes("60") && !ids.includes("37") : saved === "60";
+                i.checked = !sea.checked && (ids ? ids.includes("3") : saved === "1");
                 var e = (function () {
                   try {
                     var e = S();
@@ -2250,7 +2305,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
                         for (var r = 0; r < e.length; r++) {
                           var a = String(e[r] || "").trim();
                           "3" === a
-                            ? (t = "eez")
+                            ? (t = sea.checked ? "sea" : "eez")
                             : "4" === a
                               ? (t = "capitals")
                               : "5" === a
@@ -4640,8 +4695,8 @@ function rmMergeEarthLayerIds(current, owned, selected) {
             var projectionButton = target && target.closest && target.closest(".rm-earth-projection-btn, .rm-countries-mode-btn[title='3D View'], .rm-countries-mode-btn[aria-label='3D View'], .rm-countries-mode-btn[title='3D pohled'], .rm-countries-mode-btn[aria-label='3D pohled']");
             if (!projectionButton) return;
             var oldIds = String(new URLSearchParams(location.search || "").get("v") || "").split("-");
-            var choiceSelector = ".rm-countries-base-cb, .rm-countries-eez-cb, .rm-countries-capitals-cb, .rm-countries-flags-cb, .rm-countries-coats-cb";
-            var choiceIds = ["37", "3", "4", "5", "6"];
+            var choiceSelector = ".rm-countries-base-cb, .rm-countries-eez-cb, .rm-countries-sea-cb, .rm-countries-capitals-cb, .rm-countries-flags-cb, .rm-countries-coats-cb";
+            var choiceIds = ["37", "3", "4", "5", "6", "60"];
             var selectedChoices = Array.prototype.slice.call(document.querySelectorAll(choiceSelector)).filter(function (input) { return input.checked; });
             var selectedChoice = selectedChoices.length === 1 ? String(selectedChoices[0].getAttribute("data-id") || "") : "";
             if (choiceIds.indexOf(selectedChoice) === -1) {
@@ -6525,7 +6580,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
       // keeping both in the route starts two competing polygon renderers.
       var eezCheckbox = document.querySelector(".rm-countries-eez-cb");
       var eezOn = !!(eezCheckbox && eezCheckbox.checked);
-      var ids = rmMergeEarthLayerIds(params.get("v"), ["3", "37"], on ? ["37"] : eezOn ? ["3"] : []);
+      var ids = rmMergeEarthLayerIds(params.get("v"), ["3", "37", "60"], on ? ["37"] : document.querySelector(".rm-countries-sea-cb:checked") ? ["3","60"] : eezOn ? ["3"] : []);
       var seen = {};
       ids = ids.filter(function (id) {
         if (!id || seen[id]) return false;
@@ -6644,7 +6699,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
     );
     var alternateGlobeCarrier = mode === "globe" && hasOverlayCarrier;
     var hasAnyOverlay = !!document.querySelector(
-      ".rm-countries-eez-cb:checked, .rm-countries-capitals-cb:checked, .rm-countries-flags-cb:checked, .rm-countries-coats-cb:checked",
+      ".rm-countries-eez-cb:checked, .rm-countries-sea-cb:checked, .rm-countries-capitals-cb:checked, .rm-countries-flags-cb:checked, .rm-countries-coats-cb:checked",
     );
     try {
       var earthGlobe = layer("layer_earth_globe");
@@ -6733,7 +6788,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
   function replacementInputs() {
     return Array.prototype.slice.call(
       document.querySelectorAll(
-        ".rm-countries-eez-cb, .rm-countries-capitals-cb, .rm-countries-flags-cb, .rm-countries-coats-cb",
+        ".rm-countries-eez-cb, .rm-countries-sea-cb, .rm-countries-capitals-cb, .rm-countries-flags-cb, .rm-countries-coats-cb",
       ),
     );
   }
@@ -6822,7 +6877,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
 
     replacementInputs().forEach(function (input) {
       input.addEventListener("change", function (event) {
-        if (input.matches && input.matches(".rm-countries-eez-cb") && (!event || event.isTrusted !== false))
+        if (input.matches && input.matches(".rm-countries-eez-cb, .rm-countries-sea-cb") && (!event || event.isTrusted !== false))
           clearCountriesEezPopupState();
         if (input.checked) {
           countriesCheckbox.checked = false;
@@ -7129,7 +7184,7 @@ window.rmPersistSpaceYears=function(min,max,from,to){
   function sceneLayerName(button) {
     if (button.matches('.rm-earth-projection-btn')) return 'layer_earth_globe';
     if (button.matches('.rm-countries-mode-btn')) {
-      var selected = document.querySelector('.rm-countries-overlay-control input[data-id="3"]');
+      var selected = document.querySelector('.rm-countries-eez-cb:checked, .rm-countries-sea-cb:checked');
       var ids = String(new URLSearchParams(location.search || '').get('v') || '').split('-');
       return selected && selected.checked || ids.indexOf('3') !== -1 && ids.indexOf('37') === -1
         ? 'layer_eez_globe'
@@ -7155,7 +7210,7 @@ window.rmPersistSpaceYears=function(min,max,from,to){
     try { name = String(window.rmCurrentBasemapName && window.rmCurrentBasemapName() || window.__rmLastBasemapName || ''); } catch (_eName) {}
     if (name === 'Earth') return 'layer_earth_globe';
     if (name === 'Countries') {
-      var eezInput = document.querySelector('.rm-countries-overlay-control input[data-id="3"]');
+      var eezInput = document.querySelector('.rm-countries-eez-cb:checked, .rm-countries-sea-cb:checked');
       return eezInput && eezInput.checked ? 'layer_eez_globe' : 'layer_countries_globe';
     }
     if (name === 'Moon') return 'layer_moon_globe';
@@ -7253,7 +7308,7 @@ window.rmPersistSpaceYears=function(min,max,from,to){
  function markEmpty(){
   if(!/^\/earth(?:\/|$)/.test(location.pathname))return;
   var inputs=document.querySelectorAll('.rm-countries-overlay-control input[data-id]');if(!inputs.length)return;
-  var selected=Array.prototype.some.call(inputs,function(input){return /^(37|3|4|5|6)$/.test(input.dataset.id)&&input.checked;});
+  var selected=Array.prototype.some.call(inputs,function(input){return /^(37|3|4|5|6|60)$/.test(input.dataset.id)&&input.checked;});
   var sp=new URLSearchParams(location.search||''),ids=String(sp.get('v')||'').split('-').filter(function(id){return id&&id!=='0';});
   if(!selected&&ids.indexOf('1')!==-1)ids.push('0');
   if(ids.length)sp.set('v',ids.join('-'));else sp.delete('v');
@@ -7323,7 +7378,7 @@ window.rmPersistSpaceYears=function(min,max,from,to){
      if(!choices){choices=document.createElement('div');choices.className='rm-earth-layer-choices';lightList.insertBefore(choices,lightingInList||lightList.firstChild);}
      else if(choices.parentElement!==lightList)lightList.insertBefore(choices,lightingInList||lightList.firstChild);
      else if(lightingInList&&choices.nextElementSibling!==lightingInList)lightList.insertBefore(choices,lightingInList);
-     ['.rm-countries-base-row','.rm-countries-eez-row','.rm-countries-capitals-row','.rm-countries-flags-row','.rm-countries-coats-row'].forEach(function(sel){
+     ['.rm-countries-base-row','.rm-countries-eez-row','.rm-countries-sea-row','.rm-countries-capitals-row','.rm-countries-flags-row','.rm-countries-coats-row'].forEach(function(sel){
       var row=earth.querySelector(sel);
       if(row){var node=row.closest('.rm-flag-fill-row')||row;if(node.parentElement!==choices)choices.appendChild(node);}
      });
@@ -7434,8 +7489,8 @@ window.rmPersistSpaceYears=function(min,max,from,to){
 /* Keep the five Earth content choices mutually exclusive while allowing none. */
 (function () {
   "use strict";
-  var choiceIds = ["37", "3", "4", "5", "6"];
-  var choiceSelector = ".rm-countries-base-cb, .rm-countries-eez-cb, .rm-countries-capitals-cb, .rm-countries-flags-cb, .rm-countries-coats-cb";
+  var choiceIds = ["37", "3", "4", "5", "6", "60"];
+  var choiceSelector = ".rm-countries-base-cb, .rm-countries-eez-cb, .rm-countries-sea-cb, .rm-countries-capitals-cb, .rm-countries-flags-cb, .rm-countries-coats-cb";
   var lastSelected = "";
   var trackedChoices = [];
 
@@ -7451,7 +7506,7 @@ window.rmPersistSpaceYears=function(min,max,from,to){
     try {
       var params = new URLSearchParams(location.search || "");
       var ids = String(params.get("v") || "").split("-").map(function (id) { return id.trim(); }).filter(Boolean);
-      var next = (winner ? [String(winner)] : []).concat(ids.filter(function (id) { return choiceIds.indexOf(id) === -1; }));
+      var next = (winner === "60" ? ["3","60"] : winner ? [String(winner)] : []).concat(ids.filter(function (id) { return choiceIds.indexOf(id) === -1 && !(winner && id === "0"); }));
       next = next.filter(function (id, index) { return id && next.indexOf(id) === index; });
       if (next.length) params.set("v", next.join("-")); else params.delete("v");
       var query = params.toString();
@@ -7465,6 +7520,7 @@ window.rmPersistSpaceYears=function(min,max,from,to){
       // Countries is the base mode and takes precedence in legacy links that
       // accidentally contain both it and a thematic overlay.
       if (ids.indexOf("37") !== -1) return "37";
+      if (ids.includes("60")) return "60";
       for (var i = ids.length - 1; i >= 0; i--) {
         if (choiceIds.indexOf(ids[i]) !== -1) return ids[i];
       }
