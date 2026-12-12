@@ -5656,3 +5656,13 @@ html:lang(cs) #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#m
 @media(min-width:791px) and (min-height:521px), (min-width:1101px){
  #map > .rm-popup-docked > .rm-expanded-sheet-header .rm-detail-action-label{display:block!important;font:400 11px/1.2 Arial,Helvetica,sans-serif;white-space:nowrap;pointer-events:none;}
 }
+
+/* Native popup roots deliberately ignore map pointer events. The independent
+   action header must explicitly opt back in, including on touch devices. */
+#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map :is(.rm-popup-docked,.rm-mobile-detail-sheet-expanded) > .rm-expanded-sheet-header,
+#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map :is(.rm-popup-docked,.rm-mobile-detail-sheet-expanded) > .rm-expanded-sheet-header > .rm-expanded-sheet-action{
+ pointer-events:auto!important;visibility:visible!important;touch-action:manipulation!important;
+}
+#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map :is(.rm-popup-docked,.rm-mobile-detail-sheet-expanded) > .rm-expanded-sheet-header > .rm-expanded-sheet-action:focus-visible{
+ outline:2px solid #66796c!important;outline-offset:-3px!important;
+}
