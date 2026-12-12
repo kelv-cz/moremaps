@@ -281,8 +281,34 @@ function rmNavigationPolygonAnchor(layer){
     var searchCanvas=document.createElement("canvas").getContext("2d");
     var searchLabel=search.querySelector(".rm-search-input")?.placeholder||"Search More Maps";
     if(searchCanvas)searchCanvas.font="13px Arial";
-    var searchFieldWidth=Math.ceil(searchCanvas?searchCanvas.measureText(searchLabel).width:110)+12+34+2;
+    var searchTextWidth=Math.ceil(searchCanvas?searchCanvas.measureText(searchLabel).width:110)+12+2;
+    var searchFieldWidth=searchTextWidth+34+2;
+    top.style.setProperty("--rm-search-text-width",searchTextWidth+"px");
     top.style.setProperty("--rm-search-exact-width",searchFieldWidth+"px");
+    // Menu actions delegate to the original controls; their toolbar layout
+    // and EasyButton state no longer depend on where the menu is rendered.
+    function makeOverflowAction(item,kind){
+      var original=item.element.querySelector("button");
+      var button=document.createElement("button");
+      button.type="button";button.className="rm-overflow-action rm-overflow-"+kind;
+      button.hidden=true;
+      var label=document.createElement("span");
+      var cs=document.documentElement.lang==="cs";
+      label.textContent=cs?(kind==="point"?"Vytvořit bod":"Měření"):item.label;
+      var icon=document.createElement("span");icon.className="rm-overflow-icon";icon.setAttribute("aria-hidden","true");
+      button.append(label,icon);
+      function syncState(){
+        var on=!!original?.classList.contains(kind==="point"?"rm-topcoords-on-active":"rm-topmeasure-on-active");
+        button.classList.toggle("is-active",on);
+        button.setAttribute("aria-pressed",String(on));
+        button.disabled=!!original?.disabled;
+      }
+      button.addEventListener("click",function(event){event.preventDefault();event.stopPropagation();if(original&&!original.disabled){original.click();syncState();closeMenu();}});
+      if(original&&window.MutationObserver)new MutationObserver(syncState).observe(original,{attributes:true,attributeFilter:["class","disabled"]});
+      syncState();menu.insertBefore(button,hideUiControl);
+      return button;
+    }
+    var pointAction=makeOverflowAction(pointControl,"point"),measureAction=makeOverflowAction(measureControl,"measure");
     var lastOverflow=-1, resizeQueued=false;
     function syncWideMenu() {
       resizeQueued=false;
@@ -307,13 +333,13 @@ function rmNavigationPolygonAnchor(layer){
       if(searchWidth+3*34+3*gap>available)overflow=2;
       var moved=overflow===2?[pointControl,measureControl]:overflow===1?[measureControl]:[];
       quickControls.forEach(function(item){
-        if(moved.indexOf(item)!==-1){
-          if(item.element.parentNode!==menu)menu.insertBefore(item.element,hideUiControl);
-        }else if(item.element.parentNode!==quickbar){
+        item.element.classList.toggle("rm-toolbar-overflowed",moved.indexOf(item)!==-1);
+        if(item.element.parentNode!==quickbar){
           var next=quickControls.slice(quickControls.indexOf(item)+1).find(function(candidate){return candidate.element.parentNode===quickbar;});
           quickbar.insertBefore(item.element,next?next.element:null);
         }
       });
+      pointAction.hidden=overflow<2;measureAction.hidden=overflow<1;
       if(hideUiControl.parentNode!==menu)menu.appendChild(hideUiControl);
       quickbar.hidden=false;
       ensureHardReload(hideUiControl);
