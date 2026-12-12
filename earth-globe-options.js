@@ -227,6 +227,8 @@
     cb.addEventListener('change',()=>{var current=isCountry?countryMask:mask;(isCountry?setCountryMask:setMask)(cb.checked?current|(1<<k):current&~(1<<k));});row.append(cb,dot,text,count);filters.appendChild(row);target.push({cb:cb,count:count,row:row});
    });}
    makeRows(['Starlink','Navigation','Geostationary','Space Stations','Other'],lightColors,filterRows,false);makeRows(countryLabels,countryLight,countryRows,true);
+   // Display order only; keep country indices, colours and saved filters unchanged.
+   [0,2,3,1,4,5,6,7].forEach(k=>filters.appendChild(countryRows[k].row));
    var all=document.createElement('button');all.type='button';all.textContent='All';var none=document.createElement('button');none.type='button';none.textContent='None';
    var footer=document.createElement('div');footer.style.cssText='display:flex;gap:5px;border-top:1px solid #ccc9bd;margin-top:3px;padding-top:4px;';
    [all,none].forEach((b,k)=>{b.style.cssText='flex:1;background:#e6e5d9;color:inherit;border:0;border-radius:3px;padding:3px;cursor:pointer;font:inherit;';b.onclick=()=>countryMode?setCountryMask(k?0:255):setMask(k?0:31);footer.appendChild(b);});filters.appendChild(footer);
