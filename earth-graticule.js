@@ -657,7 +657,7 @@
     if(earthInfo.night.hidden===night)earthInfo.night.hidden=!night;
     if(earthInfo.extra.hidden===!!extra)earthInfo.extra.hidden=!extra;
     earthInfo.updateExtra(extra);
-    const compactLegend=terrain?'terrain':night?'night':temp?'temp':geology?'geology':soil?'soil':land?'land':climate?'climate':extra==='rail'?'rail':'';
+    const compactLegend=terrain?'terrain':night?'night':temp?'temp':geology?'geology':soil?'soil':land?'land':climate?'climate':extra==='rail'?'rail':dimensions&&!extra?'dimensions':'';
     if(earthInfo.panel.dataset.compactLegend!==compactLegend)earthInfo.panel.dataset.compactLegend=compactLegend;
 
     if(earthInfo.facts.hidden===dimensions)earthInfo.facts.hidden=!dimensions;
@@ -675,10 +675,10 @@
       earthFacts.className='rm-earth-graticule-facts';
       earthFacts.dataset.body=kind;
       earthFacts.setAttribute('aria-label',body.title);
-      earthFacts.style.cssText='position:absolute;right:12px;bottom:68px;z-index:6;pointer-events:auto;box-sizing:border-box;width:190px;padding:10px 12px;color:#e5f1f8;background:#091d2c;border:1px solid rgba(161,208,233,.34);border-radius:8px;font:11px/1.45 system-ui,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.14)';
+      earthFacts.style.cssText='position:absolute;right:12px;bottom:68px;z-index:6;pointer-events:auto;box-sizing:border-box;width:190px;padding:10px 12px;color:#24322d;background:#f8f6f0;border:1px solid #0004;border-radius:7px;font:11px/1.45 Arial,sans-serif;box-shadow:0 3px 14px #0004';
       const title=document.createElement('div');
       title.textContent=body.title;
-      title.style.cssText='font-size:10px;font-weight:650;letter-spacing:1.2px;color:#a8d7e9;margin-bottom:6px';
+      title.style.cssText='font-size:10px;font-weight:650;letter-spacing:1.2px;color:#24322d;margin-bottom:6px';
       earthFacts.appendChild(title);
       const format=n=>Math.round(n).toLocaleString(czech?'cs-CZ':'en-US')+' km';
       const names=czech?['r · Poloměr','⌀ · Průměr','C · Obvod']:['r · Radius','⌀ · Diameter','C · Equator'];
@@ -687,7 +687,7 @@
         const row=document.createElement('div');
         row.style.cssText='display:flex;justify-content:space-between;align-items:baseline;gap:7px;white-space:nowrap;margin-top:3px';
         const k=document.createElement('span'),v=document.createElement('span');
-        k.textContent=name;k.style.color='#c0d3de';
+        k.textContent=name;k.style.color='inherit';
         v.textContent=value;v.style.cssText='font-weight:600;font-variant-numeric:tabular-nums';
         row.append(k,v);earthFacts.appendChild(row);
       }
@@ -814,6 +814,12 @@
 @media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){#map>.rm-earth-map-info .rm-earth-map-info-toggle{width:34px;height:34px;min-width:34px;min-height:34px}}
 #map>.rm-earth-map-info .rm-earth-map-info-panel{pointer-events:auto;box-sizing:border-box;width:min(290px,calc(100vw - 24px));max-height:calc(100dvh - 180px);overflow:auto;overscroll-behavior:contain;background:#f8f6f0;border:1px solid #0004;border-radius:7px;box-shadow:0 3px 14px #0004;padding:12px}
 #map>.rm-earth-map-info .rm-earth-map-info-panel:is([data-compact-legend='terrain'],[data-compact-legend='rail'],[data-compact-legend='temp'],[data-compact-legend='geology'],[data-compact-legend='soil'],[data-compact-legend='land'],[data-compact-legend='climate']){width:max-content;max-width:calc(100vw - 24px);padding:10px}
+/* Planet dimensions share the existing compact Moon/Mars footprint. */
+#map>.rm-earth-map-info .rm-earth-map-info-panel[data-compact-legend='dimensions']{width:min(178px,calc(100vw - 24px));padding:10px 12px;font:11px/1.45 Arial,sans-serif}
+#map>.rm-earth-map-info .rm-earth-map-info-panel[data-compact-legend='dimensions'] .rm-earth-info-fact{margin:3px 0 0;gap:7px;align-items:baseline;white-space:nowrap}
+#map>.rm-earth-map-info .rm-earth-map-info-panel[data-compact-legend='dimensions'] .rm-earth-info-fact b{font-weight:600}
+#map#map#map#map#map :is(.rm-earth-graticule-facts,.rm-earth-map-info-panel[data-compact-legend='dimensions'])>.rm-mini-panel-header{margin-bottom:0;text-transform:uppercase;letter-spacing:.5px}
+@media(max-width:599px){#map>.rm-earth-map-info .rm-earth-map-info-panel[data-compact-legend='dimensions']{width:min(158px,calc(100vw - 24px));padding:7px 8px;font-size:10px}}
 #map>.rm-earth-map-info .rm-earth-map-info-panel[data-compact-legend='night']{width:min(180px,calc(100vw - 24px));padding:10px}
 #map>.rm-earth-map-info .rm-earth-map-info-panel[data-compact-legend='rail'] .rm-earth-extra-row{grid-template-columns:26px max-content;gap:6px;margin:4px 0}
 #map>.rm-earth-map-info .rm-earth-map-info-panel[data-compact-legend='terrain'] h3{white-space:nowrap}
