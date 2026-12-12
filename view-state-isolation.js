@@ -394,17 +394,17 @@
             target.search = url.search;
           }
         }
-        // Preserve the grid across planetary projections, independent of filters.
+        // Preserve grid and satellite overlays across planetary projections, independent of filters.
         if (modeSwitch && before && (before.key==="moon"||before.key==="mars")) {
-          var sourceGrid=String(new URLSearchParams(location.search).get("v")||"").split("-").includes("53");
+          var sourcePlanetOverlays=String(new URLSearchParams(location.search).get("v")||"").split("-").filter(function(id){return id==="53"||id==="56";});
           var planetQuery=new URLSearchParams(url.search);
-          var planetIds=String(planetQuery.get("v")||"").split("-").filter(function(id){return id&&id!=="53";});
-          if(sourceGrid)planetIds.push("53");
+          var planetIds=String(planetQuery.get("v")||"").split("-").filter(function(id){return id&&id!=="53"&&id!=="56";});
+          planetIds=Array.from(new Set(planetIds.concat(sourcePlanetOverlays)));
           if(planetIds.length)planetQuery.set("v",planetIds.join("-"));else planetQuery.delete("v");
           url.search=planetQuery.toString();
           target.search=url.search;
         }
-        pendingViewRestore = { id: target.id, key: target.key, search: url.search, until: Date.now() + 5000 };
+        pendingViewRestore = { id: target.id, key: target.key, search: url.search, target: target, until: Date.now() + 5000 };
         arguments[2] = url.pathname + url.search + url.hash;
         var result = original.apply(this, arguments);
         saveView(target);
@@ -419,5 +419,5 @@
   }
   wrapHistory("replaceState");
   wrapHistory("pushState");
-  window.rmMapViewStateIsolation = { classify: classify, defaultQuery: defaultQuery, prepareFullNavigation: prepareFullNavigation, shouldUseWidePlanetHome: shouldUseWidePlanetHome, cancelPendingProjection:function(key){if(pendingViewRestore&&pendingViewRestore.key===key){pendingViewRestore=null;settleGeneration++;}}, version: 24 };
+  window.rmMapViewStateIsolation = { classify: classify, defaultQuery: defaultQuery, prepareFullNavigation: prepareFullNavigation, shouldUseWidePlanetHome: shouldUseWidePlanetHome, cancelPendingProjection:function(key){if(pendingViewRestore&&pendingViewRestore.key===key){pendingViewRestore=null;settleGeneration++;}}, setPendingPlanetSatellite:function(key,on){var p=pendingViewRestore;if(!p||p.key!==key||!p.target||Date.now()>=p.until)return;var q=new URLSearchParams(p.search),ids=String(q.get("v")||"").split("-").filter(function(id){return id&&id!=="56";});if(on)ids.push("56");if(ids.length)q.set("v",ids.join("-"));else q.delete("v");p.search=p.target.search="?"+q.toString();}, version: 25 };
 })();
