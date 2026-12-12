@@ -1,0 +1,34 @@
+name: Earth controls lifecycle regression
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/earth-controls-lifecycle.yml'
+      - 'tests/earth-controls-lifecycle.spec.cjs'
+concurrency:
+  group: earth-controls-lifecycle
+  cancel-in-progress: true
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tests
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save @playwright/test@1.56.1
+      - run: npx playwright install --with-deps chromium
+      - run: xvfb-run -a npx playwright test tests/earth-controls-lifecycle.spec.cjs --headed --workers=1 --reporter=line,html --config=tests/playwright.config.cjs
+        env:
+          PLAYWRIGHT_HTML_OPEN: never
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: earth-controls-lifecycle-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
