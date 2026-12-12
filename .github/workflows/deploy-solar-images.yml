@@ -1,0 +1,121 @@
+name: MoreMaps Solar spacecraft images
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'images/space/spacecraft-*.jpg'
+      - '.github/workflows/deploy-solar-images.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: moremaps-sftp
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build 3:2 thumbnails
+        run: |
+          python3 -m pip install --disable-pip-version-check Pillow paramiko==3.5.1
+          python3 - <<'PY'
+          from PIL import Image
+          from pathlib import Path
+          root = Path("images/space")
+          (root/"thumbs").mkdir(exist_ok=True)
+          for name in ("ace", "aditya-l1", "hayabusa2"):
+              file = "spacecraft-"+name+".jpg"
+              with Image.open(root/file) as im:
+                  assert im.format=="JPEG" and im.size==(1536,1024), file
+                  im.convert("RGB").resize((384,256),Image.Resampling.LANCZOS).save(root/"thumbs"/file, quality=86, optimize=True)
+              with Image.open(root/"thumbs"/file) as im:
+                  assert im.format=="JPEG" and im.size==(384,256), file
+                  im.verify()
+              print(file, "1536x1024 + 384x256 verified")
+          PY
+      - name: Deploy only the six Solar spacecraft JPEGs
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.MOREMAPS }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          test -n "$SSH_PRIVATE_KEY"
+          printf '%s' "$SSH_PRIVATE_KEY" | base64 --decode > "$work/key"
+          unset SSH_PRIVATE_KEY
+          printf '%s\n' '37.205.8.44 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICiDksZ3wdz8PV2mYhxNGqta/WuqeiExkHZF4DsYtgEl' > "$work/known_hosts"
+          export SFTP_WORK="$work"
+          python3 - <<'PY'
+          from pathlib import Path
+          import os, stat, hashlib, uuid, posixpath
+          import paramiko
+          work=Path(os.environ["SFTP_WORK"])
+          client=paramiko.SSHClient()
+          client.load_host_keys(str(work/"known_hosts"))
+          client.set_missing_host_key_policy(paramiko.RejectPolicy())
+          client.connect("37.205.8.44",username="moremaps-deploy",port=22,key_filename=str(work/"key"),allow_agent=False,look_for_keys=False,timeout=20,auth_timeout=20,banner_timeout=20)
+          try:
+              with client.open_sftp() as sftp:
+                  sftp.get_channel().settimeout(60)
+                  dirs=("/web/images/space","/web/images/space/thumbs")
+                  for directory in dirs:
+                      if not stat.S_ISDIR(sftp.lstat(directory).st_mode):
+                          raise RuntimeError("Not a real directory: "+directory)
+                  # Check both directories before uploading any actual asset.
+                  for directory in dirs:
+                      probe=directory+"/.rm-solar-probe-"+uuid.uuid4().hex
+                      created=False
+                      try:
+                          with sftp.open(probe,"wx") as f:
+                              created=True
+                              f.write(b"permission check")
+                      finally:
+                          if created:
+                              sftp.remove(probe)
+                      print("Writable:",directory)
+                  for name in ("ace","aditya-l1","hayabusa2"):
+                      for prefix in ("images/space/","images/space/thumbs/"):
+                          local=Path(prefix+"spacecraft-"+name+".jpg")
+                          data=local.read_bytes()
+                          target="/web/"+local.as_posix()
+                          try:
+                              st=sftp.lstat(target)
+                          except FileNotFoundError:
+                              st=None
+                          if st is not None:
+                              if not stat.S_ISREG(st.st_mode):
+                                  raise RuntimeError("Unsafe target: "+target)
+                              with sftp.open(target,"rb") as f:
+                                  if f.read()==data:
+                                      print("Already correct:",target)
+                                      continue
+                          temp=posixpath.dirname(target)+"/.rm-solar-"+uuid.uuid4().hex
+                          created=False
+                          try:
+                              with sftp.open(temp,"wx") as f:
+                                  created=True
+                                  f.write(data)
+                              sftp.chmod(temp,0o644)
+                              with sftp.open(temp,"rb") as f:
+                                  assert f.read()==data, "Integrity mismatch: "+target
+                              if st is None:
+                                  sftp.rename(temp,target)
+                              else:
+                                  sftp.posix_rename(temp,target)
+                              created=False
+                              with sftp.open(target,"rb") as f:
+                                  assert f.read()==data, "Final integrity mismatch: "+target
+                              print("Verified:",target,hashlib.sha256(data).hexdigest())
+                          finally:
+                              if created:
+                                  sftp.remove(temp)
+          finally:
+              client.close()
+          PY

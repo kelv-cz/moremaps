@@ -177,7 +177,7 @@ var rmFeatureCodeForBasemap = (function() {
     'National Flags': earth, 'Coats of Arms': earth,
     'Moon': planet.concat(['moon-flat2d.js' + version]),
     'Mars': planet.concat(['mars-flat2d.js' + version]),
-    'Solar System': ['solar3d.js?v=20261212-solar-approved-images-1'].concat(flat, ['solar-flat2d.js?v=20261212-solar-spacecraft-1']),
+    'Solar System': ['solar3d.js?v=20261212-solar-standard-images-1'].concat(flat, ['solar-flat2d.js?v=20261212-solar-spacecraft-1']),
     'Nearest Stars': ['stars3d.js?v=20261212-shared-layer-state-1'].concat(flat, ['stars-flat2d.js?v=20261210-wide-active-1']),
     'Milky Way': ['milkyway3d.js?v=20261212-shared-layer-state-1'].concat(flat, ['milkyway2d.js?v=20261212-shared-layer-state-1']),
     'Local Galaxies': ['localgroup3d.js?v=20261212-shared-layer-state-1'].concat(flat, ['localgroup2d.js?v=20261212-shared-layer-state-1']),
