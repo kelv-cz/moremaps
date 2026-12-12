@@ -5509,8 +5509,8 @@ window.rmOpenAstroDetail=function(space,id,centerForNavigation){
       return true;
     } catch (_eFit) { return false; }
   }
-  // Only Earth polygon arrow navigation calls this helper. The regular zoom
-  // button retains its previous zoom-in/zoom-out behavior.
+  // Earth globe arrows use the same fit and zoom as the magnifier.
+  // Flat map arrow navigation keeps its existing zoom policy.
   window.rmFitEarthArrowPolygon = function(scene, feature, startingZoom) {
     if(!scene||!geometryOf(feature)||!scene._popup)return;
     var root=scene._popup;
@@ -5521,7 +5521,7 @@ window.rmOpenAstroDetail=function(space,id,centerForNavigation){
     if(window.rmSyncMobileDetailNow)window.rmSyncMobileDetailNow();
     if(scene._popup!==root||!root.isConnected)return;
     if(scene._flatCenter)fitLeaflet(feature,root,scene,null,scene._earthKind==='eez'?'eez':'country',startingZoom);
-    else if(scene.zoomPolygonToFit)scene.zoomPolygonToFit(feature,startingZoom);
+    else if(scene.zoomPolygonToFit)scene.zoomPolygonToFit(feature);
   };
   function fitFlatSpaceFeature(feature, root, scene) {
     if (!feature || !scene || !scene._container || !scene._flatCenter || typeof scene._flatP3 !== "function" || typeof scene._ppu !== "function") return false;
