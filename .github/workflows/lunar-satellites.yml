@@ -1,0 +1,66 @@
+name: Refresh lunar spacecraft ephemerides
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '12 */6 * * *'
+  push:
+    branches: [main]
+    paths: ['.github/workflows/lunar-satellites.yml']
+permissions:
+  contents: write
+concurrency:
+  group: starlink-model-catalogue
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: moremaps-starlink-catalog
+      - name: Fetch Moon-fixed positions from NASA JPL Horizons
+        run: |
+          python3 - <<'PY'
+          import datetime as dt, json, pathlib, urllib.parse, urllib.request, csv, math, time
+          now=dt.datetime.now(dt.timezone.utc)
+          start=now.replace(minute=0,second=0,microsecond=0)-dt.timedelta(hours=3)
+          stop=start+dt.timedelta(hours=36)
+          path=pathlib.Path('lunar-satellites.json')
+          old=json.loads(path.read_text()) if path.exists() else {}
+          rows={}
+          errors={}
+          for ident in [-85,-192,-193,-152,-155]:
+              try:
+                  args=dict(format='json',COMMAND="'301'",CENTER=f"'500@{ident}'",EPHEM_TYPE='OBSERVER',MAKE_EPHEM='YES',START_TIME=start.strftime('%Y-%m-%d %H:%M'),STOP_TIME=stop.strftime('%Y-%m-%d %H:%M'),STEP_SIZE="'5 m'",QUANTITIES="'14,20'",CSV_FORMAT='YES',RANGE_UNITS='KM',TIME_DIGITS='MINUTES',EXTRA_PREC='YES',OBJ_DATA='NO')
+                  url='https://ssd.jpl.nasa.gov/api/horizons.api?'+urllib.parse.urlencode(args)
+                  with urllib.request.urlopen(url,timeout=100) as response: result=json.load(response)
+                  raw=result.get('result','')
+                  if '$$SOE' not in raw or '$$EOE' not in raw: raise ValueError(raw[-400:] or str(result.get('error','No ephemeris')))
+                  samples=[]
+                  for line in raw.split('$$SOE')[1].split('$$EOE')[0].strip().splitlines():
+                      cells=[v.strip() for v in next(csv.reader([line]))]
+                      cells=[v for v in cells if v]
+                      stamp=dt.datetime.strptime(cells[0],'%Y-%b-%d %H:%M').replace(tzinfo=dt.timezone.utc)
+                      lon,lat,r,rate=map(float,cells[-4:])
+                      if not all(map(math.isfinite,[lon,lat,r,rate])) or not (-90<=lat<=90 and 1700<r<100000): raise ValueError('Invalid sample')
+                      samples.append([int(stamp.timestamp()*1000),round(lon,6),round(lat,6),round(r,3)])
+                  if len(samples)<30 or not samples[0][0]<=int(now.timestamp()*1000)<=samples[-1][0]: raise ValueError('No current coverage')
+                  rows[str(ident)]=samples
+                  print(ident,len(samples),samples[0],samples[-1])
+              except Exception as e:
+                  errors[str(ident)]=str(e)
+                  print(ident,e)
+                  previous=old.get('rows',{}).get(str(ident),[])
+                  if previous: rows[str(ident)]=previous
+              time.sleep(2)
+          if not rows: raise ValueError('No ephemerides returned')
+          path.write_text(json.dumps({'updated':int(now.timestamp()*1000),'source':'NASA JPL Horizons; observer sub-longitude / latitude, range, Moon target','rows':rows,'errors':errors},separators=(',',':')))
+          PY
+      - name: Publish ephemerides
+        run: |
+          git add lunar-satellites.json
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Refresh lunar spacecraft ephemerides'
+          git push origin HEAD:moremaps-starlink-catalog
