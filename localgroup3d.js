@@ -367,93 +367,89 @@
         ),
       );
       this._lgGrid=lgGrid(SCALE,this._lgGridEnabled);g.add(this._lgGrid);
-      // Batch every galaxy into one GPU draw call. The fragment shader draws
-      // the soft aura and (for the brighter objects) its compact core together.
-      var feats = this._features();
-      var positions = [], sizes = [], flats = [], rotations = [], colors = [], cores = [];
-      for (var k = 0; k < feats.length; k++) {
-        var p = feats[k].properties || {};
-        var p3 = this._p3(p);
-        if (!p3) continue;
-        var seed = ((9301 * (k + 7) + 49297) % 233280) / 233280;
-        var size = galaxySizeUnits(p),
-          flat = galaxyFlatten(p, seed),
-          rot = 2 * Math.PI * seed;
-        var tint = new THREE.Color(galaxyTint(p));
-        positions.push(p3[0], p3[2], -p3[1]);
-        sizes.push(size);
-        flats.push(flat);
-        rotations.push(rot);
-        colors.push(tint.r, tint.g, tint.b);
-        cores.push(size > 0.85 || isCenter(p) ? 1 : 0);
+      // Bake the original elliptical halo/core into a texture atlas once.
+      // Instanced triangles avoid the driver-dependent cost of large GL_POINTS.
+      var feats=this._features(),centers=[],sizes=[],tiles=[],models=[];
+      for(var k=0;k<feats.length;k++){
+        var p=feats[k].properties||{},p3=this._p3(p);if(!p3)continue;
+        var seed=((9301*(k+7)+49297)%233280)/233280,size=galaxySizeUnits(p);
+        models.push({flat:Math.max(.35,galaxyFlatten(p,seed)),rot:2*Math.PI*seed,tint:new THREE.Color(galaxyTint(p)),core:size>.85||isCenter(p)?1:0});
+        centers.push(p3[0],p3[2],-p3[1]);sizes.push(size);
       }
-      var pointGeo = new THREE.BufferGeometry();
-      pointGeo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-      pointGeo.setAttribute("aSize", new THREE.Float32BufferAttribute(sizes, 1));
-      pointGeo.setAttribute("aFlat", new THREE.Float32BufferAttribute(flats, 1));
-      pointGeo.setAttribute("aRotation", new THREE.Float32BufferAttribute(rotations, 1));
-      pointGeo.setAttribute("aColor", new THREE.Float32BufferAttribute(colors, 3));
-      pointGeo.setAttribute("aCore", new THREE.Float32BufferAttribute(cores, 1));
-      var gl = this._renderer.getContext();
-      var pointRange = gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE);
-      this._galaxyPointMaterial = new THREE.ShaderMaterial({
-        uniforms: {
-          uMinSize: { value: 0.0135 * this._dist },
-          uViewportHeight: { value: (this._container.clientHeight || 1)*(this._lgPixelRatio||1)/(this._lgOriginalRatio||1) },
-          uMaxPointSize: { value: (pointRange && pointRange[1] ? pointRange[1] : 128)*(this._lgPixelRatio||1)/(this._lgOriginalRatio||1) },
+      var cell=128,cols=16,rows=Math.max(1,Math.ceil(models.length/cols)),aw=cols*cell,ah=rows*cell;
+      var pixels=new Uint8Array(aw*ah*4);
+      function smooth(a,b,x){var t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);}
+      function mix(a,b,t){return a+(b-a)*t;}
+      for(var i=0;i<models.length;i++){
+        var m=models[i],tx=(i%cols)*cell,ty=Math.floor(i/cols)*cell,cs=Math.cos(m.rot),sn=Math.sin(m.rot);
+        tiles.push(tx,ty);
+        for(var y=0;y<cell;y++)for(var x=0;x<cell;x++){
+          // Match gl_PointCoord (top-down), while texture rows are bottom-up.
+          var px=2*(x+.5)/cell-1,py=1-2*(y+.5)/cell;
+          var qx=cs*px-sn*py,qy=(sn*px+cs*py)/m.flat,rad=Math.sqrt(qx*qx+qy*qy);
+          if(rad>=1)continue;
+          var halo=mix(.9,.5,smooth(0,.22,rad));
+          halo=mix(halo,.16,smooth(.22,.55,rad))*(1-smooth(.55,1,rad))*.55;
+          var cr=rad/.38,core=m.core*(1-smooth(.3,1,cr));
+          core=mix(core,core*.55,smooth(0,.3,cr))*.5;
+          var alpha=halo+core*(1-halo),t=core*(1-halo)/Math.max(.001,alpha),j=((ty+y)*aw+tx+x)*4;
+          // Store premultiplied colours so transparent-edge interpolation stays correct.
+          pixels[j]=Math.round(255*mix(m.tint.r,1,t)*alpha);
+          pixels[j+1]=Math.round(255*mix(m.tint.g,.98,t)*alpha);
+          pixels[j+2]=Math.round(255*mix(m.tint.b,.9,t)*alpha);
+          pixels[j+3]=Math.round(255*alpha);
+        }
+      }
+      var atlas=new THREE.DataTexture(pixels,aw,ah,THREE.RGBAFormat);
+      atlas.minFilter=atlas.magFilter=THREE.LinearFilter;atlas.generateMipmaps=false;atlas.needsUpdate=true;
+      var geometry=new THREE.InstancedBufferGeometry();
+      geometry.setAttribute("position",new THREE.Float32BufferAttribute([-1,-1,0,1,-1,0,-1,1,0,1,1,0],3));
+      geometry.setAttribute("uv",new THREE.Float32BufferAttribute([0,0,1,0,0,1,1,1],2));
+      geometry.setIndex([0,1,2,2,1,3]);
+      geometry.setAttribute("aCenter",new THREE.InstancedBufferAttribute(new Float32Array(centers),3));
+      geometry.setAttribute("aSize",new THREE.InstancedBufferAttribute(new Float32Array(sizes),1));
+      geometry.setAttribute("aTile",new THREE.InstancedBufferAttribute(new Float32Array(tiles),2));
+      geometry.instanceCount=models.length;
+      var gl=this._renderer.getContext(),pointRange=gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE);
+      var ratio=(this._lgPixelRatio||1)/(this._lgOriginalRatio||1);
+      this._galaxyPointMaterial=new THREE.ShaderMaterial({
+        uniforms:{
+          uMinSize:{value:.0135*this._dist},
+          uViewportHeight:{value:(this._container.clientHeight||1)*ratio},
+          uMaxPointSize:{value:(pointRange&&pointRange[1]?pointRange[1]:128)*ratio},
+          uBufferSize:{value:new THREE.Vector2(Math.max(1,gl.drawingBufferWidth),Math.max(1,gl.drawingBufferHeight))},
+          uAtlasSize:{value:new THREE.Vector2(aw,ah)},
+          uAtlas:{value:atlas}
         },
-        vertexShader: [
-          "uniform float uMinSize;",
-          "uniform float uViewportHeight;",
-          "uniform float uMaxPointSize;",
+        vertexShader:[
+          "uniform float uMinSize,uViewportHeight,uMaxPointSize;",
+          "uniform vec2 uBufferSize,uAtlasSize;",
+          "attribute vec3 aCenter;",
           "attribute float aSize;",
-          "attribute float aFlat;",
-          "attribute float aRotation;",
-          "attribute vec3 aColor;",
-          "attribute float aCore;",
-          "varying vec4 vEllipse;",
-          "varying float vCore;",
-          "varying vec3 vColor;",
-          "void main() {",
-          "  vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);",
-          "  float minSize = uMinSize * 0.5 * (aSize > 0.8 ? 1.0 : 0.75);",
-          "  float worldSize = max(aSize * 0.55, minSize);",
-          "  float pointSize = worldSize * projectionMatrix[1][1] * uViewportHeight / max(0.1, -mvPosition.z);",
-          "  gl_PointSize = clamp(pointSize, 1.0, uMaxPointSize);",
-          "  gl_Position = projectionMatrix * mvPosition;",
-          "  float cs = cos(aRotation), sn = sin(aRotation);",
-          "  float invFlat = 1.0 / max(0.35, aFlat);",
-          "  vEllipse = vec4(cs, -sn, sn * invFlat, cs * invFlat);",
-          "  vCore = aCore;",
-          "  vColor = aColor;",
-          "}",
+          "attribute vec2 aTile;",
+          "varying vec2 vAtlasUv;",
+          "void main(){",
+          " vec4 mv=modelViewMatrix*vec4(aCenter,1.0);",
+          " vec4 clip=projectionMatrix*mv;",
+          " vAtlasUv=(aTile+vec2(0.5)+uv*127.0)/uAtlasSize;",
+          // Clip by center, as GL_POINTS did, before expanding a billboard.
+          " if(clip.w<=0.0||abs(clip.x)>clip.w||abs(clip.y)>clip.w||abs(clip.z)>clip.w){gl_Position=vec4(2.0,2.0,2.0,1.0);return;}",
+          " float minSize=uMinSize*0.5*(aSize>0.8?1.0:0.75);",
+          " float worldSize=max(aSize*0.55,minSize);",
+          " float pointSize=clamp(worldSize*projectionMatrix[1][1]*uViewportHeight/max(0.1,-mv.z),1.0,uMaxPointSize);",
+          " clip.xy+=position.xy*pointSize/uBufferSize*clip.w;",
+          " gl_Position=clip;",
+          "}"
         ].join("\n"),
-        fragmentShader: [
-          "precision mediump float;",
-          "varying vec4 vEllipse;",
-          "varying float vCore;",
-          "varying vec3 vColor;",
-          "void main() {",
-          "  vec2 p = (gl_PointCoord - 0.5) * 2.0;",
-          "  vec2 q = vec2(dot(vEllipse.xy, p), dot(vEllipse.zw, p));",
-          "  float r2 = dot(q, q);",
-          "  if (r2 >= 1.0) discard;",
-          "  float r = sqrt(r2);",
-          "  float halo = mix(0.9, 0.5, smoothstep(0.0, 0.22, r));",
-          "  halo = mix(halo, 0.16, smoothstep(0.22, 0.55, r));",
-          "  halo *= (1.0 - smoothstep(0.55, 1.0, r)) * 0.55;",
-          "  float coreR = r / 0.38;",
-          "  float core = vCore * (1.0 - smoothstep(0.3, 1.0, coreR));",
-          "  core = mix(core, core * 0.55, smoothstep(0.0, 0.3, coreR)) * 0.5;",
-          "  float alpha = halo + core * (1.0 - halo);",
-          "  vec3 rgb = mix(vColor, vec3(1.0, 0.98, 0.9), core * (1.0 - halo) / max(0.001, alpha));",
-          "  gl_FragColor = vec4(rgb, alpha);",
-          "}",
+        fragmentShader:[
+          "uniform sampler2D uAtlas;",
+          "varying vec2 vAtlasUv;",
+          "void main(){gl_FragColor=texture2D(uAtlas,vAtlasUv);}"
         ].join("\n"),
-        transparent: true,
-        depthWrite: false,
+        transparent:true,depthWrite:false,premultipliedAlpha:true
       });
-      this._galaxyPoints = new THREE.Points(pointGeo, this._galaxyPointMaterial);
+      this._galaxyPoints=new THREE.Mesh(geometry,this._galaxyPointMaterial);
+      this._galaxyPoints.frustumCulled=false;
       g.add(this._galaxyPoints);
     },
     refreshMarkers: function () {
@@ -730,6 +726,7 @@
           this._galaxyPointMaterial.uniforms.uViewportHeight.value=h*ratio/originalRatio;
           var gl=this._renderer.getContext(),range=gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE);
           this._galaxyPointMaterial.uniforms.uMaxPointSize.value=(range&&range[1]?range[1]:128)*ratio/originalRatio;
+          this._galaxyPointMaterial.uniforms.uBufferSize.value.set(Math.max(1,gl.drawingBufferWidth),Math.max(1,gl.drawingBufferHeight));
         }
         this._lgForceRender=true;
       } catch (e) {}
