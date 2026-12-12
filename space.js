@@ -2274,8 +2274,8 @@ window.rmBuildAstroObjectPopupData = function (props, schema) {
     var country = String(props.country || "").trim();
     if (country) {
       var countryCode = popupSpace === "moon" ? rmMoonCountryCode(country) : rmMarsCountryCode(country);
-      var countryFlag = /^[a-z0-9-]{2,12}$/.test(countryCode) ? '<img src="markers/flags/' + countryCode + '.png" alt="" aria-hidden="true" style="width:24px;height:16px;object-fit:cover;vertical-align:middle;margin-right:4px;border-radius:2px" onerror="this.remove()">' : "";
-      missionFacts.push("<p><span>Country: </span>" + countryFlag + (countryFlag ? "&nbsp;" : "") + esc(country) + "</p>");
+      var countryFlag = /^[a-z0-9-]{2,12}$/.test(countryCode) ? '<img class="pop-country-flag" src="markers/flags/' + countryCode + '.png" alt="" aria-hidden="true" onerror="this.remove()">' : "";
+      missionFacts.push('<p class="pop-row-country"><span>Country:</span><span class="pop-country-value">' + countryFlag + '<span>' + esc(country) + '</span></span></p>');
     }
   }
 
