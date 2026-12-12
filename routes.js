@@ -16,6 +16,9 @@ function rmMapMenuIcon(name) {
 }
 /* Each Earth control updates only the IDs it owns. Other layers survive
    initialization, projection changes and asynchronous control loading. */
+function rmPlanetPersistentIds(value) { return String(value || '').split('-').filter(function(id){return id==='53'||id==='56';}); }
+function rmPlanetMissionIds(value) { return String(value || '').split('-').filter(function(id){return id&&id!=='53'&&id!=='56';}); }
+function rmSetPlanetMissionIds(params, value, explicitEmpty) { var ids=rmPlanetMissionIds(value); if(!ids.length&&explicitEmpty)ids.push('0'); ids=Array.from(new Set(ids.concat(rmPlanetPersistentIds(params.get('v'))))); if(ids.length)params.set('v',ids.join('-'));else params.delete('v'); }
 function rmMergeEarthLayerIds(current, owned, selected) {
   var ids = String(current || "").split("-").map(function (id) { return id.trim(); }).filter(Boolean);
   var next = (selected || []).concat(ids.filter(function (id) { return owned.indexOf(id) === -1; }));
@@ -27,15 +30,14 @@ function rmMergeEarthLayerIds(current, owned, selected) {
   if (/^\/(moon|mars)(?:\/|$)/.test(location.pathname)) {
     var typeParams = new URLSearchParams(location.search || '');
     if (typeParams.get('m') === 'missions') {
-      if ((typeParams.get('v')||'').split('-').includes('53')) typeParams.set('v','53');
-      else typeParams.delete('v');
+      rmSetPlanetMissionIds(typeParams, '', false);
     }
     typeParams.set('m', 'flags');
     history.replaceState(history.state, '', location.pathname + '?' + typeParams.toString() + location.hash);
   }
   // Preserve the visitor's Moon selection before other controls initialize.
   var moonEntrySelection = /^\/moon(?:\/|$)/.test(location.pathname)
-    ? { ids: (new URLSearchParams(location.search || "").get("v") || "").split("-").filter(function(id){return id !== "53";}).join("-"), applied: false }
+    ? { ids: (new URLSearchParams(location.search || "").get("v") || "").split("-").filter(function(id){return id !== "53" && id !== "56";}).join("-"), applied: false }
     : null;
   // Recover empty startup links produced by the former Earth -> Moon bug.
   // All can still be switched off during the current visit.
@@ -2508,7 +2510,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
                   var stateParams=new URLSearchParams(location.search||'');
                   memory[_]=stateParams.get('v')||'';
                   if(Object.prototype.hasOwnProperty.call(memory,a)){
-                    if(memory[a])stateParams.set('v',memory[a]);else stateParams.delete('v');
+                    rmSetPlanetMissionIds(stateParams, memory[a], false);
                     history.replaceState(null,'',location.pathname+'?'+stateParams.toString()+(location.hash||''));
                     r.fromUrl=true;
                   }
@@ -3401,7 +3403,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
                           var e = new URLSearchParams(location.search || ""),
                             t = moonEntrySelection && !moonEntrySelection.applied
                               ? moonEntrySelection.ids
-                              : u("moon") ? String(e.get("v") || "").split("-").filter(function(id){return id !== "53";}).join("-") : "";
+                              : u("moon") ? String(e.get("v") || "").split("-").filter(function(id){return id !== "53" && id !== "56";}).join("-") : "";
                           if (!t) {
                             // No URL selection means All, including a fresh anonymous visit.
                             for (var a = [], n = 0; n < h.length; n++) {
@@ -3499,7 +3501,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
                           })
                           .filter(Boolean)
                           .join("-");
-                      r.set("v", (a || "0") + (String(r.get("v") || "").split("-").includes("53") ? "-53" : ""));
+                      rmSetPlanetMissionIds(r, a, true);
                       var n = e(r);
                       history.replaceState(null, "", location.pathname + (n ? "?" + n : "") + (location.hash || ""));
                     } catch (e) {}
@@ -3531,7 +3533,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
                           if(!/^\/moon(\/|$)/.test(location.pathname))return;
                           var t = new URLSearchParams(location.search || "");
                           if (!t.has("v")) return;
-                          t.delete("v");
+                          rmSetPlanetMissionIds(t, '', false);
                           var r = e(t);
                           history.replaceState(
                             null,
@@ -4432,7 +4434,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
                     var r = (function () {
                         try {
                           var e = new URLSearchParams(location.search || ""),
-                            t = u("mars") ? String(e.get("v") || "").split("-").filter(function(id){return id !== "53";}).join("-") : "";
+                            t = u("mars") ? String(e.get("v") || "").split("-").filter(function(id){return id !== "53" && id !== "56";}).join("-") : "";
                           if (!t) {
                             // Match Moon: a fresh Mars visit starts with all countries enabled.
                             for (var a = [], n = 0; n < h.length; n++) {
@@ -4534,8 +4536,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
                           })
                           .filter(Boolean)
                           .join("-");
-                      if (String(r.get("v") || "").split("-").includes("53")) r.set("v", (a || "0") + "-53");
-                      else a ? r.set("v", a) : r.delete("v");
+                      rmSetPlanetMissionIds(r, a, true);
                       var n = e(r);
                       history.replaceState(null, "", location.pathname + (n ? "?" + n : "") + (location.hash || ""));
                     } catch (e) {}
@@ -4559,7 +4560,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
                           if(!/^\/mars(\/|$)/.test(location.pathname))return;
                           var t = new URLSearchParams(location.search || "");
                           if (!t.has("v")) return;
-                          t.delete("v");
+                          rmSetPlanetMissionIds(t, '', false);
                           var r = e(t);
                           history.replaceState(
                             null,
