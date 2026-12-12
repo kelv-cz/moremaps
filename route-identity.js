@@ -16,7 +16,7 @@
     var parts = String(url.pathname || "/").replace(/^\/cz(?=\/|$)/,"").split("/").filter(Boolean), segment = parts[0] || "earth";
     var key = hasOwn(EARTH_ALIASES, segment) ? "earth" : hasOwn(PATHS, segment) ? segment : "";
     if (!key) return null;
-    var q = url.searchParams, mode = "2d", values = String(q.get("v") || "").split("-");
+    var q = url.searchParams, mode = "2d", values = ids(q.get("v"));
     if (key === "earth") { if (values.indexOf("1") !== -1 || values.indexOf("8") !== -1) mode = "3d"; }
     else if (key === "moon" || key === "mars") { if (q.get("g") === "1") mode = "3d"; }
     else if (hasLayer(q.get("v"),"2")) mode = "3d";
