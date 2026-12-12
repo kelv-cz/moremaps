@@ -5348,12 +5348,8 @@ body.rm-ui-right #map#map#map#map#map#map .rm-lighting-weather-block>.rm-lightin
  #map#map#map#map#map#map .rm-lighting-icon-group>.rm-lighting-weather-block{width:52px!important;height:60px!important;padding:0!important;}
 }
 
-/* A selected weather layer is not necessarily ready: show a small status dot. */
-#map#map#map#map#map#map .rm-lighting-weather-block .rm-lighting-icon-button:is([data-weather-state="loading"],[data-weather-state="unavailable"])::before{
- content:""!important;position:absolute!important;top:3px!important;right:3px!important;width:5px!important;height:5px!important;
- border-radius:50%!important;background:#777b72!important;border:1px solid #f5f2e9!important;pointer-events:none!important;
-}
-#map#map#map#map#map#map .rm-lighting-weather-block .rm-lighting-icon-button[data-weather-state="unavailable"]::before{background:#d27420!important;}
+/* Keep weather buttons visually stable; detailed availability is shown in the weather panel and tooltip. */
+#map#map#map#map#map#map .rm-lighting-weather-block .rm-lighting-icon-button[data-weather-state]::before{content:none!important;display:none!important;}
 
 /* Satellite settings must clear the adjacent Graticule button on the right-hand dock. */
 body.rm-ui-right #map#map#map#map#map#map .rm-lighting-icon-group :is(.rm-lighting-real-row,.rm-lighting-grid-satellite-pair):has(.rm-lighting-icon-item:not([hidden])>.rm-lighting-icon-graticule)>.rm-lighting-icon-item:has(>.rm-lighting-icon-satellite)>.rm-lighting-options-arrow{right:calc(200% + 6px)!important;}
