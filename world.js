@@ -3,19 +3,20 @@
 if(window.rmCountryDetailLOD)return;
 const ROOT='/data/countries-10m/', MIN=9;
 let index=null,indexRequest=null,indexRetry=0;
-const cache=new Map(), pending=new Map(), failures=new Map(), states=new WeakMap(), originals=new WeakMap(), lookup=new WeakMap(), mappings=new WeakMap();
+const cache=new Map(), pending=new Map(), failures=new Map(), states=new WeakMap(), originals=new WeakMap(), lookup=new WeakMap(), mappings=new WeakMap(), fitPins=new WeakMap();
 const norm=v=>String(v??'').trim().toUpperCase();
 const name=v=>norm(v).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Z0-9]/g,'');
 const valid=v=>v&&v!=='-99'&&v!=='99';
 function wake(scene){scene._dirty=true;scene.__rmGlobeTilesDirty=true;}
 function loadIndex(scene){
- if(index)return;
- if(indexRequest){indexRequest.then(()=>wake(scene));return;}
- if(Date.now()<indexRetry)return;
+ if(index)return Promise.resolve();
+ if(indexRequest)return indexRequest;
+ if(Date.now()<indexRetry)return Promise.resolve();
  indexRequest=fetch(ROOT+'index.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error(r.status);return r.json();}).then(j=>{
   if(!Array.isArray(j.countries))throw Error('Invalid country index');
   index=j.countries.filter(x=>/^[A-Z0-9_-]+\.geojson$/i.test(x.file)&&Array.isArray(x.bbox));
  }).catch(err=>{indexRetry=Date.now()+60000;console.warn('Moremaps: detailed country index unavailable',err);}).finally(()=>{indexRequest=null;wake(scene);});
+ return indexRequest;
 }
 function mapRows(source){
  if(mappings.has(source))return mappings.get(source);
@@ -47,10 +48,14 @@ function load(row){
  pending.set(row.id,request);return request;
 }
 function view(scene,source,z,bounds,selected){
- if(!source?.features?.length||!(z>=MIN)){states.delete(scene);return source;}
- if(!index){loadIndex(scene);return source;}
+ if(!source?.features?.length){states.delete(scene);return source;}
+ const pin=fitPins.get(scene), base=originals.get(selected)||selected;
+ const pinned=pin&&pin===base;
+ if(pin&&!pinned)fitPins.delete(scene);
+ if(!(z>=MIN)&&!pinned){states.delete(scene);return source;}
+ if(!index){loadIndex(scene).then(()=>wake(scene));return source;}
  const rows=mapRows(source), wanted=[];
- for(const [f,row] of rows)if(f===selected||(row.parts?.length?row.parts:[row.bbox]).some(b=>overlaps(b,bounds)))wanted.push([f,row]);
+ for(const [f,row] of rows)if(f===base||(z>=MIN&&(row.parts?.length?row.parts:[row.bbox]).some(b=>overlaps(b,bounds))))wanted.push([f,row]);
  const key=wanted.map(x=>x[1].id).join('|');
  let state=states.get(scene);
  if(!state||state.source!==source){state={source,key:null,view:source,readyKey:null,pendingKey:null};states.set(scene,state);}
@@ -82,7 +87,20 @@ function globe(g,source,z){
  const dx=Math.min(180,span/Math.max(.05,Math.cos(lat*Math.PI/180)));
  return view(g,source,z,[lon-dx,Math.max(-90,lat-span),lon+dx,Math.min(90,lat+span)],g._selectedFeature);
 }
-window.rmCountryDetailLOD={flat,globe,feature,original:f=>originals.get(f)||f};
+async function fitFeature(scene,f){
+ const source=scene._sourceData||window.json_countries, base=originals.get(f)||f;
+ if(!source?.features?.length)return base;
+ await loadIndex(scene);
+ if(!index)return base;
+ const row=mapRows(source).get(base);
+ if(!row)return base;
+ await load(row);
+ if(!cache.has(row.id))return base;
+ const detail={...base,geometry:cache.get(row.id)};originals.set(detail,base);return detail;
+}
+// Keep all selected islands visible after a fit, including below zoom 9.
+function pinFit(scene,detail){const base=originals.get(detail);if(base){fitPins.set(scene,base);wake(scene);}}
+window.rmCountryDetailLOD={flat,globe,feature,fitFeature,pinFit,original:f=>originals.get(f)||f};
 })();
 
 /* Shared area-selection casing: 1px / 7px / 1px, entirely inside polygon. */
