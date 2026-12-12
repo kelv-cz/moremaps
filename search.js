@@ -209,7 +209,9 @@
 
   var input = document.createElement("input");
   input.className = "rm-search-input";
-  input.type = "search";
+  input.type = "text";
+  input.inputMode = "search";
+  input.enterKeyHint = "search";
   input.placeholder = "Search More Maps";
   input.autocomplete = "off";
   input.spellcheck = false;
