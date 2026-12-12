@@ -5415,16 +5415,16 @@ body.rm-ui-right #map#map#map#map#map#map .rm-lighting-icon-group :is(.rm-lighti
 @media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
  #map#map#map#map .rm-mobile-detail-sheet-expanded .pop-wrap .rm-country-flow>.rm-pop-col-media{padding-top:12px!important;}
  #map#map#map#map .rm-mobile-detail-sheet-expanded .rm-country-flow>.rm-country-facts-flow:has(>.rm-pop-ident:not(.rm-pop-ident-empty)){
-  display:grid!important;grid-template-columns:minmax(0,1fr) min(33%,118px)!important;
-  grid-auto-rows:min-content!important;column-gap:12px!important;row-gap:0!important;align-items:start!important;
+  display:grid!important;grid-template-columns:minmax(0,1fr) min(44%,154px) max(0px,calc((100% - 300px)/2))!important;
+  grid-auto-rows:min-content!important;column-gap:0!important;row-gap:0!important;align-items:start!important;
  }
- #map#map#map#map .rm-mobile-detail-sheet-expanded .rm-country-facts-flow:has(>.rm-pop-ident:not(.rm-pop-ident-empty))>.pop-row{grid-column:1;min-width:0!important;}
+ #map#map#map#map .rm-mobile-detail-sheet-expanded .rm-country-facts-flow:has(>.rm-pop-ident:not(.rm-pop-ident-empty))>.pop-row{grid-column:1;min-width:0!important;padding-right:10px!important;}
  #map#map#map#map .rm-mobile-detail-sheet-expanded .rm-country-facts-flow:has(>.rm-pop-ident:not(.rm-pop-ident-empty))>.pop-links{grid-column:1/-1;min-width:0!important;}
  #map#map#map#map .rm-mobile-detail-sheet-expanded .rm-country-facts-flow>.rm-pop-ident:not(.rm-pop-ident-empty){
   grid-column:2;grid-row:1/span 3;align-self:center!important;justify-content:space-between!important;
   gap:10px!important;padding:0!important;margin:0!important;min-height:0!important;
   background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;
-  --rm-symbol-height:36px;--rm-flag-height:36px;
+  --rm-symbol-height:46px;--rm-flag-height:46px;
  }
  #map#map#map#map .rm-mobile-detail-sheet-expanded .rm-country-facts-flow:has(>.pop-row:nth-child(4 of .pop-row))>.rm-pop-ident:not(.rm-pop-ident-empty){grid-row:1/span 4;}
  #map#map#map#map .rm-mobile-detail-sheet-expanded .rm-country-facts-flow>.rm-pop-ident>img{box-shadow:none!important;}
