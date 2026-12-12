@@ -5666,3 +5666,17 @@ html:lang(cs) #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#m
 #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map :is(.rm-popup-docked,.rm-mobile-detail-sheet-expanded) > .rm-expanded-sheet-header > .rm-expanded-sheet-action:focus-visible{
  outline:2px solid #66796c!important;outline-offset:-3px!important;
 }
+
+/* Economic Zones has one optional marine filter, alongside the layer label. */
+body.earth #map .rm-eez-options{display:contents}
+body.earth #map .rm-eez-options:has(input:checked){display:flex;align-items:center;gap:5px;width:max-content;max-width:100%}
+body.earth #map .rm-eez-only{display:none;align-items:center;justify-content:center;gap:4px;padding:5px 10px;border:0;border-radius:16px;background:#f4f1e8;color:#202020;font:inherit;font-size:13px;font-weight:600;line-height:1.2;min-height:28px;cursor:pointer;white-space:nowrap;flex:none}
+body.earth #map .rm-eez-options:has(input:checked) .rm-eez-only{display:inline-flex}
+body.earth #map .rm-eez-only[aria-pressed=true]{background:#a8e69a}
+body.earth #map .rm-eez-only:focus-visible{outline:2px solid #527f50;outline-offset:2px}
+body.earth #map .rm-mobile-earth-drawer .rm-eez-options{width:100%!important}
+body.earth #map#map#map#map#map#map#map#map .rm-mobile-earth-drawer .rm-earth-layer-choices .rm-eez-options .rm-countries-eez-row{flex:1 1 auto!important;min-width:0!important;max-width:none!important;width:100%!important;box-shadow:none!important}
+body.earth #map#map#map#map#map#map .rm-planet-lighting-control .rm-earth-layer-choices:has(.rm-countries-eez-cb:checked){max-width:250px!important}
+#map>.rm-mobile-earth-dock .rm-mobile-earth-drawer-layers:not([hidden]):has(.rm-countries-eez-cb:checked){width:min(248px,calc(100vw - var(--rm-mobile-dock-left,5px) - 48px))!important}
+body.earth #map#map#map#map#map#map#map .mm-bottom.mm-left .rm-planet-lighting-control:has(.rm-countries-eez-cb:checked),
+body.earth #map#map#map#map#map#map#map .mm-bottom.mm-left .rm-planet-lighting-control:has(.rm-countries-eez-cb:checked)>.mm-control-layers-list{width:max-content!important;max-width:250px!important}
