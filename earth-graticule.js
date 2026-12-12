@@ -790,10 +790,10 @@
 
   // RAF only manages visibility, the dimensions panel and flat planet grids.
   // The 3D overlay is painted in the same frame as the globe itself.
-  let lastInfoFrame=-Infinity, lastInfoPath='', lastInfoSearch='';
+  let lastInfoFrame=-Infinity, lastInfoPath='', lastInfoSearch='', infoFrame=0;
   function globeFrame(now) {
-    requestAnimationFrame(globeFrame);
-    if(document.hidden)return;
+    infoFrame=0;if(document.hidden)return;
+    infoFrame=requestAnimationFrame(globeFrame);
     // The WebGL grid is painted in afterGlobeRender. Only flat planet grids
     // require per-frame polling. Static legends need work on URL changes,
     // or a low-frequency check for a newly attached scene.
@@ -866,7 +866,8 @@
 body.rm-ui-hidden #map>.rm-earth-map-info,#map:has(>.rm-popup-docked)>.rm-earth-map-info,#map.rm-mobile-detail-sheet-open>.rm-earth-map-info{display:none!important}
 @media(max-width:600px){#map>.rm-earth-map-info{right:8px;bottom:56px}#map>.rm-earth-map-info .rm-earth-map-info-panel{max-height:calc(100dvh - 160px)}}
 `;document.head.appendChild(infoStyle);
-  requestAnimationFrame(globeFrame);
+  function syncInfoFrame(){if(document.hidden){if(infoFrame)cancelAnimationFrame(infoFrame);infoFrame=0;}else if(!infoFrame){lastInfoFrame=-Infinity;infoFrame=requestAnimationFrame(globeFrame);}}
+  document.addEventListener('visibilitychange',syncInfoFrame);syncInfoFrame();
 
   window.rmEarthGraticule = {active, available, toggle, draw, afterGlobeRender};
 })();
