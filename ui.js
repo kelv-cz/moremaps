@@ -451,7 +451,10 @@ function rmNavigationPolygonAnchor(layer){
       }
     } catch (e) {}
     var p = document.createElement("img");
+    // Recalculate on every lightbox image change, including flag/coat arrows.
+    p.addEventListener("load",function(){if(p.naturalWidth>0&&p.naturalHeight>0)p.style.setProperty("--rm-lb-aspect",String(p.naturalWidth/p.naturalHeight));});
     ((p.src = e), (p.alt = n || ""), s.appendChild(p));
+    if(p.complete&&p.naturalWidth>0&&p.naturalHeight>0)p.style.setProperty("--rm-lb-aspect",String(p.naturalWidth/p.naturalHeight));
     var d = document.createElement("div");
     ((d.className = "lb-desc"), (d.style.display = "none"), s.appendChild(d));
     try {
