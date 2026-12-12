@@ -182,13 +182,23 @@ async function eeFetch(block,keys,signal){
   if(!eeCache.has(k)){eeSize+=size;eeCache.set(k,cell);}
  }
 }
-function eeAssemble(source,keys){
+// Full marine cells can contain tens of thousands of island holes.
+ // Cull only outside a padded globe footprint; never discard an enclosing ring.
+function eeAssemble(source,keys,extent){
+ const windows=extent&&longitudeWindows(extent);
+ function visible(ring){
+  let west=180,east=-180,south=90,north=-90;
+  for(const [x,y] of ring){west=Math.min(west,x);east=Math.max(east,x);south=Math.min(south,y);north=Math.max(north,y);}
+  return windows.some(b=>intersects([west,south,east,north],b));
+ }
  const groups=new Map(),land=new Map(),map=new Map();
  function add(target,rows){
   for(const [key,polys] of rows){
    let g=target.get(key);
    if(!g){g={geometry:{type:'MultiPolygon',coordinates:[]},__rmOSMCuts:[],rings:0};target.set(key,g);}
-   for(const poly of polys){
+   for(const raw of polys){
+    if(windows&&!visible(raw[0]))continue;
+    const poly=windows&&raw.length>1?raw.filter((ring,i)=>!i||visible(ring)):raw;
     g.geometry.coordinates.push(poly);
     for(const ring of poly){
      for(let i=0;i<ring.length-1;i++){
@@ -205,6 +215,7 @@ function eeAssemble(source,keys){
  }
  const base=sourceMap(source),all=sourceMap(window.rmCombinedEezSource||source),features=[];
  for(const [key,g] of groups){
+  if(!g.rings)continue;
   let f=base.get(key)||all.get(key);
   if(!f&&eeIndex.names[key]){
    if(!eeExtras.has(key))eeExtras.set(key,{type:'Feature',properties:{id:key,name:eeIndex.names[key],color:'#bbbbbb'},geometry:g.geometry});
@@ -216,7 +227,7 @@ function eeAssemble(source,keys){
  const data={...source,features,__rmOSMTiled:true,__rmRegional:[...keys][0]?.startsWith('m')||false,__rmLand:{features:[...land.values()]}};
  lookups.set(data,{map,empty:new WeakMap(),marine:true});return data;
 }
-function eeView(scene,source,z,bounds,budget){
+function eeView(scene,source,z,bounds,budget,forceRegional=false){
  // 2D uses XYZ zoom. Globe zoom is a camera state: use the same lens
  // footprint, spatial catalog and limits as Countries on that projection.
  let regional=false;
@@ -229,15 +240,21 @@ function eeView(scene,source,z,bounds,budget){
   const countries=window.json_countries;
   if(!countries?.features?.length)return source;
   const full=collect(bounds,sourceMap(countries),budget);
-  if(!full)regional=true;
+  if(!full||forceRegional)regional=true;
+  const dense=states.get(scene)?.dense;
+  if(dense&&dense.source===source&&bounds[2]-bounds[0]>=dense.width*.85&&
+     bounds[0]>=dense.box[0]&&bounds[1]>=dense.box[1]&&bounds[2]<=dense.box[2]&&bounds[3]<=dense.box[3])regional=true;
  }else if(z<8){cancel(scene);return source;}
  if(!eeIndex){eeLoad(scene);return source;}
  let state=states.get(scene);
  if(!state||state.source!==source){cancel(scene);state={source};states.set(scene,state);}
  const actual=eeCells(bounds,regional);
- if(state.view&&covered(state.readyRows,actual))return state.view;
+ const prev=state.extent;
+ if(state.view&&covered(state.readyRows,actual)&&(!prev||
+    (bounds[0]>=prev[0]&&bounds[1]>=prev[1]&&bounds[2]<=prev[2]&&bounds[3]<=prev[3])))return state.view;
  const dx=(bounds[2]-bounds[0])*.18,dy=(bounds[3]-bounds[1])*.18;
- const keys=eeCells([bounds[0]-dx,bounds[1]-dy,bounds[2]+dx,bounds[3]+dy],regional);
+ const padded=[bounds[0]-dx,bounds[1]-dy,bounds[2]+dx,bounds[3]+dy];
+ const keys=eeCells(padded,regional);
  const key=[...keys].join(',');
  if(state.key!==key){state.controller?.abort();state.key=key;state.controller=null;state.failedUntil=0;}
  if(state.controller||Date.now()<state.failedUntil)return source;
@@ -249,7 +266,15 @@ function eeView(scene,source,z,bounds,budget){
   missing.get(block).push(k);
  }
  if(!missing.size){
-  state.readyRows=keys;state.view=eeAssemble(source,keys);
+  state.readyRows=keys;state.extent=scene._isEez?padded:null;
+  state.view=eeAssemble(source,keys,state.extent);
+  // Very dense archipelagos can exceed the triangulation budget even
+  // when the land catalog contains only a few small intersecting parts.
+  if(scene._isEez&&!regional&&state.view.features.some(f=>f.geometry.coordinates.some(p=>p.length>2048))){
+   state.dense={source,box:padded,width:bounds[2]-bounds[0]};
+   state.view=null;
+   return eeView(scene,source,z,bounds,budget,true);
+  }
   for(const k of eeCache.keys()){
    if(eeSize<800000&&eeCache.size<650)break;
    if(!keys.has(k)){eeCache.delete(k);eeSize-=eeIndex.cells[k][3];}
