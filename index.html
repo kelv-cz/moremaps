@@ -32,11 +32,12 @@
     // after its script chain executes. Only use a known OSM camera/provider.
     var cleanHome=!location.hash&&((!key&&!location.search)||
       (location.pathname==='/earth'&&location.search==='?v=33-37'));
-    var homeView=cleanHome||(location.pathname==='/earth'&&!location.hash&&
-      location.search==='?z=3&lat=26&lng=11&v=33-37');
-    var tileLimit=homeView&&!navigator.connection?.saveData?8:4;
     var otherBase=ids.some(function(id){return /^(31|32|34|35|36|39|41|42|43|44|45|46|47|48|49|50|51)$/.test(id);});
     var explicitView=['z','lat','lng'].every(function(k){return q.has(k)&&q.get(k)!==''&&Number.isFinite(Number(q.get(k)));});
+    var homeView=cleanHome||(location.pathname==='/earth'&&!location.hash&&explicitView&&
+      /^(33-37|37-33)$/.test(q.get('v'))&&Number(q.get('z'))===3&&
+      Number(q.get('lat'))===26&&Number(q.get('lng'))===11);
+    var tileLimit=homeView&&!navigator.connection?.saveData?8:4;
     if(!globe&&!otherBase&&(ids.includes('33')||cleanHome)&&(explicitView||cleanHome)){
       var narrow=innerWidth<=1000;
       var zoom=explicitView?Number(q.get('z')):(narrow?1:3);
