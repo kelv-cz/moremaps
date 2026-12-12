@@ -41,7 +41,8 @@
   }
   function parseQuery(search) {
     var sp = new URLSearchParams(search || "");
-    var z = /^\/(?:universe|laniakea|local-group|milkyway|stars|solar|mars|moon)(?:\/|$)/.test(location.pathname) && (/^(moon|mars)$/.test(location.pathname.split('/')[1])?sp.get('g')!=='1':!window.RMRouteIdentity.hasLayer(sp.get('v'),"2")) ? num(sp.get("z")) : int(sp.get("z"));
+    var identityUrl=new URL(location.href);identityUrl.search=sp.toString();var identity=window.RMRouteIdentity.resolve(identityUrl);
+    var z=identity&&identity.key!=='earth'&&identity.projection==='2d'?num(sp.get('z')):int(sp.get('z'));
     var lat = num(sp.get("lat"));
     var lng = num(sp.get("lng"));
     var p = String(sp.get("p") || "");
@@ -108,7 +109,7 @@
     var routeKey=parsePath(location.pathname).key;
     var nativeUniverseView=window.rmNativeFlatView?window.rmNativeFlatView():null;
     if(nativeUniverseView){c={lat:nativeUniverseView.lat,lng:nativeUniverseView.lng};z=nativeUniverseView.z;}
-    var globeView=(['solar','stars','milkyway','local-group','laniakea','universe'].indexOf(routeKey)!==-1&&window.RMRouteIdentity.hasLayer(sp.get('v'),"2"))||(routeKey==='earth'&&String(sp.get('v')||'').split('-').indexOf('1')!==-1)||((routeKey==='moon'||routeKey==='mars')&&sp.get('g')==='1');
+    var globeView=window.RMRouteIdentity.resolve(location.href)?.projection==='3d';
     if(globeView && ov.lat==null && ov.lng==null && sp.has('lat') && sp.has('lng')){
       c={lat:Number(sp.get('lat')),lng:Number(sp.get('lng'))};
       if(ov.z==null && sp.has('z'))z=Number(sp.get('z'));
@@ -287,7 +288,7 @@
     };
   } catch (_e) {}
   function parsePath(pathname) {
-    var p = String(pathname || "/").replace(/\/+$/, "");
+    var p = String(pathname || "/").replace(/^\/cz(?=\/|$)/, "").replace(/\/+$/, "");
     if (!p) p = "/";
     var parts = p.split("/").filter(Boolean);
     var key = parts[0] || "";
