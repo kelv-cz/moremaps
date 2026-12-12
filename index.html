@@ -5,6 +5,9 @@
 <script>(function(){try{var u=new URL(location.href);if(u.searchParams.has("__rm_reload")){u.searchParams.delete("__rm_reload");history.replaceState(history.state,"",u.pathname+u.search+u.hash);}}catch(e){}})();</script>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="preload" as="script" href="route-identity.js?v=20261212-deep-state-1">
+<link rel="preload" as="script" href="view-state-isolation.js?v=20261212-shared-layer-state-1">
+<link rel="preload" as="style" href="app-core.css?v=20261209-planet-dock-1">
 <script>
 (function(){
   var seen=Object.create(null);
@@ -27,7 +30,9 @@
     window.rmPreloadPlanetScripts(urls);
     // Start the first local Earth tiles in parallel with the renderer, not
     // after its script chain executes. Only use a known OSM camera/provider.
-    var cleanHome=!key&&!location.search&&!location.hash;
+    var cleanHome=!location.hash&&((!key&&!location.search)||
+      (location.pathname==='/earth'&&location.search==='?v=33-37'));
+    var tileLimit=cleanHome&&!navigator.connection?.saveData?8:4;
     var otherBase=ids.some(function(id){return /^(31|32|34|35|36|39|41|42|43|44|45|46|47|48|49|50|51)$/.test(id);});
     var explicitView=['z','lat','lng'].every(function(k){return q.has(k)&&q.get(k)!==''&&Number.isFinite(Number(q.get(k)));});
     if(!globe&&!otherBase&&(ids.includes('33')||cleanHome)&&(explicitView||cleanHome)){
@@ -56,7 +61,7 @@
           preload.rel='preload';preload.as='image';preload.crossOrigin='anonymous';preload.href=tile;
           if(count>0)preload.fetchPriority='low';
           document.head.appendChild(preload);
-          return ++count>=4;
+          return ++count>=tileLimit;
         });
       }
     }
