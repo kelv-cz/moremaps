@@ -266,40 +266,58 @@ function rmNavigationPolygonAnchor(layer){
       if (item.element.parentNode !== menu) menu.appendChild(item.element);
     });
     top.classList.add("rm-tools-ready");
-    // Keep quick tools outside the overflow menu while testing responsive widths.
-    var wideMenu = window.matchMedia("all");
     var quickbar = top.querySelector(".rm-tools-quickbar");
     if (!quickbar) {
       quickbar = document.createElement("div");
       quickbar.className = "rm-tools-quickbar";
       quickbar.setAttribute("role", "toolbar");
       quickbar.setAttribute("aria-label", "Map tools");
-      quickbar.hidden = true;
       top.appendChild(quickbar);
     }
     var hideUiControl = controls[3].element;
     var quickControls = controls.filter(function (item) { return item.element !== hideUiControl; });
+    var pointControl=controls[4], measureControl=controls[5];
+    var lastOverflow=-1, resizeQueued=false;
     function syncWideMenu() {
-      if (wideMenu.matches) {
-        quickControls.forEach(function (item) {
-          if (item.element.parentNode !== quickbar) quickbar.appendChild(item.element);
-        });
-        if (hideUiControl.parentNode !== menu) menu.appendChild(hideUiControl);
-        quickbar.hidden = false;
-      } else {
-        controls.forEach(function (item) {
-          if (item.element.parentNode !== menu) menu.appendChild(item.element);
-        });
-        quickbar.hidden = true;
-      }
+      resizeQueued=false;
+      var leftEdge=0;
+      [mapsControl,home,top.querySelector(".rm-projection-docked")].forEach(function(el){
+        if(!el)return;
+        var face=el===mapsControl?(el.querySelector(".mm-control-layers-toggle")||el):el;
+        var rect=face.getBoundingClientRect();
+        if(rect.width&&rect.height)leftEdge=Math.max(leftEdge,rect.right);
+      });
+      var compact=window.matchMedia("(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px)").matches;
+      var gap=window.matchMedia("(max-width:480px)").matches?0:6;
+      var rightEdge=window.innerWidth-(gap?52:44);
+      var available=rightEdge-leftEdge-2;
+      var searchWidth=compact?34:176;
+      var overflow=0;
+      if(searchWidth+4*34+4*gap>available)overflow=1;
+      if(searchWidth+3*34+3*gap>available)overflow=2;
+      var moved=overflow===2?[pointControl,measureControl]:overflow===1?[measureControl]:[];
+      quickControls.forEach(function(item){
+        if(moved.indexOf(item)!==-1){
+          if(item.element.parentNode!==menu)menu.insertBefore(item.element,hideUiControl);
+        }else if(item.element.parentNode!==quickbar){
+          var next=quickControls.slice(quickControls.indexOf(item)+1).find(function(candidate){return candidate.element.parentNode===quickbar;});
+          quickbar.insertBefore(item.element,next?next.element:null);
+        }
+      });
+      if(hideUiControl.parentNode!==menu)menu.appendChild(hideUiControl);
+      quickbar.hidden=false;
       ensureHardReload(hideUiControl);
-      menu.hidden = true;
-      toggle.setAttribute("aria-expanded", "false");
+      if(lastOverflow!==overflow){closeMenu();lastOverflow=overflow;}
     }
+    function scheduleToolbarFit(){if(!resizeQueued){resizeQueued=true;requestAnimationFrame(syncWideMenu);}}
     syncWideMenu();
     if (!wrap.__rmWideMenuListener) {
-      if (wideMenu.addEventListener) wideMenu.addEventListener("change", syncWideMenu);
-      else if (wideMenu.addListener) wideMenu.addListener(syncWideMenu);
+      window.addEventListener("resize",scheduleToolbarFit);
+      if(window.ResizeObserver){
+        var observer=new ResizeObserver(scheduleToolbarFit);
+        [mapsControl,home,top.querySelector(".rm-projection-docked")].forEach(function(el){if(el)observer.observe(el);});
+        wrap.__rmToolbarResizeObserver=observer;
+      }
       wrap.__rmWideMenuListener = true;
     }
     return true;
