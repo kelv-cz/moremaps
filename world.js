@@ -8021,8 +8021,7 @@ try {
             }
             if (layer._iconMode && layer._openIconPopupForFeature) layer._openIconPopupForFeature(feature,true);
             else if (layer._openFeaturePopup) {
-              var previousDistance=layer._zoom;
-              if(layer._openFeaturePopup(feature, {}) && window.rmFitEarthArrowPolygon)window.rmFitEarthArrowPolygon(layer,feature,previousDistance);
+              if(layer._openFeaturePopup(feature, {}) && window.rmFitEarthArrowPolygon)window.rmFitEarthArrowPolygon(layer,feature);
             }
             layer._syncUrl(true);layer.__rmGlobeTilesDirty=true;
             return;
