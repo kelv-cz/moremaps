@@ -6,7 +6,7 @@
   const mercator = lat => Math.asinh(Math.tan(lat * radians)) / radians;
   const latitude = y => Math.atan(Math.sinh(y * radians)) / radians;
   const steps = [0.0001, 0.0002, 0.0005, 0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 15, 20, 30, 45, 90, 180];
-  const czech = document.documentElement.lang === 'cs';
+  const czech = /^cs(?:-|$)/i.test(document.documentElement.lang) || /^\/cz(?:\/|$)/.test(location.pathname);
   const earthParallels = [
     [66.562, czech ? 'Severní polární kruh' : 'Arctic Circle'],
     [23.438, czech ? 'Obratník Raka' : 'Tropic of Cancer'],
@@ -471,7 +471,7 @@
     const legend=document.createElement('section');legend.className='rm-earth-climate-legend';
     const heading=document.createElement('h3');heading.textContent=czech?'Klimatické zóny':'Climate Zones';legend.appendChild(heading);
     const groups=czech?['Tropické','Suché','Mírné','Chladné','Polární']:['Tropical','Arid','Temperate','Cold','Polar'];
-    const namesCs=['Deštný les','Monzun','Savana','Horká poušť','Studená poušť','Horká step','Studená step'];
+    const namesCs=["Deštný les","Monzun","Savana","Horká poušť","Studená poušť","Horká step","Studená step","Suché, horké léto","Suché, teplé léto","Suché, chladné léto","Suchá zima, horké léto","Suchá zima, teplé léto","Suchá zima, chladné léto","Bez období sucha, horké léto","Bez období sucha, teplé léto","Bez období sucha, chladné léto","Suché, horké léto","Suché, teplé léto","Suché, chladné léto","Suché léto, velmi chladná zima","Suchá zima, horké léto","Suchá zima, teplé léto","Suchá zima, chladné léto","Suchá, velmi chladná zima","Bez období sucha, horké léto","Bez období sucha, teplé léto","Bez období sucha, chladné léto","Bez období sucha, velmi chladná zima","Tundra","Trvalý mráz"];
     let last='',group;
     climateClasses.forEach(([code,description,rgb],i)=>{
       if(code[0]!==last){last=code[0];group=document.createElement('div');group.className='rm-earth-climate-group';const title=document.createElement('h4');title.textContent=last+' · '+groups['ABCDE'.indexOf(last)];group.appendChild(title);legend.appendChild(group);}
@@ -490,10 +490,11 @@
     // Colors sampled from the provider legend previously displayed in this panel.
     const soilNames='Acrisols Albeluvisols Alisols Andosols Arenosols Calcisols Cambisols Chernozems Cryosols Durisols Ferralsols Fluvisols Gleysols Gypsisols Histosols Kastanozems Leptosols Lixisols Luvisols Nitisols Phaeozems Planosols Plinthosols Podzols Regosols Solonchaks Solonetz Stagnosols Umbrisols Vertisols'.split(' ');
     const soilColors='f89d2c 99a163 fbf9ca e53d3a f5dab1 fdee0b fdd26f e2cb41 736e8d e9e6c3 f28e37 08b2ef 9793b9 f9faae 8c898f cd9483 d5d7d6 f8c0c5 ef8589 f3a284 b66754 f38f56 6e0f3f 11ae5d fbe3b2 e33d90 f4cee6 41bde1 648c81 9a5779'.split(' ');
+    const soilNamesCs='Akrisoly Albeluvisoly Alisoly Andosoly Arenosoly Kalcisoly Kambisoly Černozemě Kryosoly Durisoly Ferralsoly Fluvizoly Glejsoly Gypsisoly Histosoly Kastanozemy Leptosoly Lixisoly Luvisoly Nitisoly Feozemy Planosoly Plinthosoly Podzoly Regosoly Solončaky Soloněce Stagnosoly Umbrisoly Vertisoly'.split(' ');
     soilNames.forEach((name,i)=>{
       const row=document.createElement('div');row.className='rm-earth-climate-row rm-earth-land-row';
       const swatch=document.createElement('span');swatch.className='rm-earth-climate-swatch';swatch.style.backgroundColor='#'+soilColors[i];
-      const label=document.createElement('span');label.textContent=name;row.append(swatch,label);soil.appendChild(row);
+      const label=document.createElement('span');label.textContent=czech?soilNamesCs[i]:name;row.append(swatch,label);soil.appendChild(row);
     });
     // ESA WorldCover 2021 v200, standard 11-class palette (CC BY 4.0).
     const land=document.createElement('section');land.className='rm-earth-land-legend';land.hidden=true;
