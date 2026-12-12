@@ -5386,3 +5386,8 @@ body.rm-ui-right #map#map#map#map#map#map .rm-lighting-icon-group :is(.rm-lighti
  #map#map#map .rm-mobile-detail-sheet:not(.rm-mobile-detail-sheet-expanded) .rm-country-facts-flow>:is(.pop-row,.pop-links) .pop-link,
  #map#map#map .rm-mobile-detail-sheet:not(.rm-mobile-detail-sheet-expanded) .rm-country-facts-flow>.pop-row{padding:2px 0!important;line-height:1.35!important;}
 }
+
+/* Official website labels and values share one line, including compact previews. */
+#map#map#map .rm-country-facts-flow>.pop-links>.pop-link{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:baseline!important;justify-content:flex-start!important;min-width:0!important;gap:4px!important;}
+#map#map#map .rm-country-facts-flow>.pop-links>.pop-link>.pop-link-label{display:inline!important;flex:0 0 auto!important;width:auto!important;white-space:nowrap!important;}
+#map#map#map .rm-country-facts-flow>.pop-links>.pop-link>.pop-link-value{display:block!important;flex:0 1 auto!important;min-width:0!important;width:auto!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;}
