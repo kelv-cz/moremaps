@@ -430,6 +430,22 @@
   function put(key,v){var el=panel.querySelector('[data-'+key+']');if(el&&el.textContent!==v)el.textContent=v;}
   put('height',Number.isFinite(a[i+5])?Math.round(a[i+5]).toLocaleString('en-US')+' km':'—');put('speed',Number.isFinite(a[i+6])?a[i+6].toFixed(2)+' km/s':'—');put('lat',Number.isFinite(a[i+4])?a[i+4].toFixed(2)+'°':'—');put('lon',Number.isFinite(a[i+3])?a[i+3].toFixed(2)+'°':'—');
  }
+ function stationDirectionPoint(cam,m,w,h,x,y,z){
+  var d=Math.hypot(cam.x,cam.y,cam.z);
+  if(!(d>1))return null;
+  var nx=cam.x/d,ny=cam.y/d,nz=cam.z/d,dot=x*nx+y*ny+z*nz;
+  var tx=x-dot*nx,ty=y-dot*ny,tz=z-dot*nz,t=Math.hypot(tx,ty,tz);
+  // At the exact antipode no unique direction exists; choose a stable local tangent.
+  if(t<1e-8){tx=m[0];ty=m[4];tz=m[8];dot=tx*nx+ty*ny+tz*nz;tx-=dot*nx;ty-=dot*ny;tz-=dot*nz;t=Math.hypot(tx,ty,tz);}
+  if(!(t>0))return null;
+  var k=Math.sqrt(1-1/(d*d))/t;
+  function screen(x,y,z){var cw=m[3]*x+m[7]*y+m[11]*z+m[15];if(!(cw>0))return null;return [(1+(m[0]*x+m[4]*y+m[8]*z+m[12])/cw)*w/2,(1-(m[1]*x+m[5]*y+m[9]*z+m[13])/cw)*h/2];}
+  var center=screen(0,0,0),rim=screen(nx/d+k*tx,ny/d+k*ty,nz/d+k*tz);
+  if(!center||!rim)return null;
+  var dx=rim[0]-center[0],dy=rim[1]-center[1],l=Math.hypot(dx,dy);if(!(l>0))return null;
+  dx/=l;dy/=l;
+  return {x:Math.max(14,Math.min(w-14,rim[0]+dx*13)),y:Math.max(14,Math.min(h-14,rim[1]+dy*13)),dx:dx,dy:dy};
+}
  function draw(g){
   if(g!==owner||!canvas?.isConnected)init(g);if(!ctx||!frame)return;
   var w=g._container.clientWidth,h=g._container.clientHeight;if(!w||!h)return;
@@ -449,13 +465,20 @@
    var sx=(lon-c.x)*p+w/2,sy=(-my-c.z)*p+h/2;if(sx< -5||sx>w+5||sy< -5||sy>h+5)return null;return [sx,sy];
   }
   if(orbit){ctx.strokeStyle='#ffda65';ctx.lineWidth=1.5;ctx.beginPath();var prev=null;for(var i=0;i<orbit.length;i+=5){var q=project(...orbit.subarray(i,i+5));if(!q){prev=null;continue;}if(prev&&Math.abs(q[0]-prev[0])<w*.5)ctx.lineTo(q[0],q[1]);else ctx.moveTo(q[0],q[1]);prev=q;}ctx.stroke();}
-  var a=frame.a,b=frame.b,f=Math.max(0,Math.min(1,(Date.now()-frame.time)/frame.step)),groups=[[],[],[],[],[]],countryGroups=Array.from({length:8},()=>[]);picked=[];
-  for(var i=0,j=0;i<a.length;i+=7,j++){if(!visibleSatellite(j))continue;if(!Number.isFinite(a[i])||!Number.isFinite(b[i]))continue;var x=a[i]+(b[i]-a[i])*f,y=a[i+1]+(b[i+1]-a[i+1])*f,z=a[i+2]+(b[i+2]-a[i+2])*f,lon=((a[i+3]+(((b[i+3]-a[i+3]+540)%360)-180)*f+540)%360)-180,lat=a[i+4]+(b[i+4]-a[i+4])*f,q=project(x,y,z,lon,lat);if(!q)continue;var row=[j,q[0],q[1]];groups[classes[j]??4].push(row);if(countryMode&&(classes[j]??4)!==3)countryGroups[countryClasses[j]??7].push(row);picked.push(row);}
+  var a=frame.a,b=frame.b,f=Math.max(0,Math.min(1,(Date.now()-frame.time)/frame.step)),groups=[[],[],[],[],[]],countryGroups=Array.from({length:8},()=>[]),hiddenStations=[];picked=[];
+  for(var i=0,j=0;i<a.length;i+=7,j++){if(!visibleSatellite(j))continue;if(!Number.isFinite(a[i])||!Number.isFinite(b[i]))continue;var x=a[i]+(b[i]-a[i])*f,y=a[i+1]+(b[i+1]-a[i+1])*f,z=a[i+2]+(b[i+2]-a[i+2])*f,lon=((a[i+3]+(((b[i+3]-a[i+3]+540)%360)-180)*f+540)%360)-180,lat=a[i+4]+(b[i+4]-a[i+4])*f,q=project(x,y,z,lon,lat);if(globe&&classes[j]===3&&stationName(j)&&(!q||q[0]<0||q[0]>w||q[1]<0||q[1]>h)){var hint=stationDirectionPoint(cam,matrix,w,h,x,y,z);if(hint)hiddenStations.push({index:j,point:hint});continue;}if(!q)continue;var row=[j,q[0],q[1]];groups[classes[j]??4].push(row);if(countryMode&&(classes[j]??4)!==3)countryGroups[countryClasses[j]??7].push(row);picked.push(row);}
   var dark=window.rmEarthGlobeOptions?.get(40)||['blank','dark','night','photo','rail'].includes(g._baseKey||g._earthBase);
   var palette=countryMode?(dark?countryColors:countryLight):(dark?colors:lightColors);drawnCounts=groups.map(list=>list.length);
   (countryMode?countryGroups:groups).forEach((list,k)=>{if(!countryMode&&k===3)return;ctx.beginPath();var radius=1.55;for(var q of list){ctx.moveTo(q[1]+radius,q[2]);ctx.arc(q[1],q[2],radius,0,2*Math.PI);}ctx.fillStyle=palette[k];ctx.globalAlpha=k===0?.8:.93;ctx.fill();});ctx.globalAlpha=1;
   // Station symbols and labels sit above ordinary satellite points.
   for(var q of groups[3]){var x=q[1],y=q[2],name=stationName(q[0]);ctx.save();ctx.translate(x,y);ctx.lineWidth=1.5;ctx.strokeStyle='#15242d';ctx.fillStyle=countryMode?palette[countryClasses[q[0]]??7]:'#ff6969';ctx.fillRect(-13,-6,9,12);ctx.fillRect(4,-6,9,12);ctx.strokeRect(-13,-6,9,12);ctx.strokeRect(4,-6,9,12);ctx.fillStyle='#fff';ctx.fillRect(-4,-3,8,6);ctx.strokeRect(-4,-3,8,6);ctx.strokeStyle='#fff';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-13,0);ctx.lineTo(13,0);ctx.stroke();if(q[0]!==selected){ctx.font='bold 12px Arial';ctx.textAlign='center';ctx.textBaseline='bottom';ctx.lineWidth=3;ctx.strokeStyle='#122531';ctx.strokeText(name,0,-9);ctx.fillStyle='#fff';ctx.fillText(name,0,-9);}ctx.restore();}
+  // Only the two crewed stations get a direction cue when hidden by Earth or outside the view.
+  for(var hi=0;hi<hiddenStations.length;hi++){
+   var hint=hiddenStations[hi],pos=hint.point,ax=pos.x,ay=pos.y;
+   if(hi&&Math.hypot(ax-hiddenStations[0].point.x,ay-hiddenStations[0].point.y)<52){ax=Math.max(14,Math.min(w-14,ax-pos.dy*30));ay=Math.max(14,Math.min(h-14,ay+pos.dx*30));}
+   ctx.save();ctx.translate(ax,ay);ctx.rotate(Math.atan2(pos.dy,pos.dx));ctx.beginPath();ctx.moveTo(-5,-5);ctx.lineTo(3,0);ctx.lineTo(-5,5);ctx.strokeStyle='#132530';ctx.lineWidth=4;ctx.lineCap='round';ctx.lineJoin='round';ctx.stroke();ctx.strokeStyle=hint.index===selected?'#ffff00':'#e6edf2';ctx.lineWidth=1.8;ctx.stroke();ctx.restore();
+   ctx.save();ctx.font='10px Arial';ctx.textAlign='center';ctx.textBaseline='middle';var name=stationName(hint.index),half=ctx.measureText(name).width/2+3,lx=Math.max(half,Math.min(w-half,ax)),ly=Math.max(7,Math.min(h-7,ay+(ay>h-28?-13:13)));ctx.lineWidth=3;ctx.strokeStyle='#132530';ctx.strokeText(name,lx,ly);ctx.fillStyle=hint.index===selected?'#ffff00':'#e6edf2';ctx.fillText(name,lx,ly);ctx.restore();
+  }
   var item=picked.find(q=>q[0]===selected);if(item){var radius=stationName(selected)?17:6;ctx.strokeStyle='#ffdc00';ctx.lineWidth=2;ctx.beginPath();ctx.arc(item[1],item[2],radius,0,2*Math.PI);ctx.stroke();ctx.save();ctx.font='bold 12px Arial';ctx.textAlign='center';ctx.textBaseline='middle';var label=stationName(selected)||names[selected]?.[0]||'',width=ctx.measureText(label).width+8,height=18,x=item[1]-width/2,y=item[2]-radius-5-height;ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,y,width,height,2);else ctx.rect(x,y,width,height);ctx.fillStyle='#ffff00';ctx.fill();ctx.strokeStyle='#111';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#111';ctx.fillText(label,item[1],y+height/2);ctx.restore();}drawn=picked.length;detailUpdate();
  }
  function tick(now){raf=0;if(!active()||document.hidden)return;var g=layer();if(panel&&g!==panelScene){if(panelScene?._popup===panel){panelScene._popup=null;panelScene._popupGlobeAnchor=null;panelScene._camera?.clearViewOffset?.();}panel?.__rmEarthCompactObserver?.disconnect();panel.remove();panel=panelScene=null;}else if(panel&&(!panel.isConnected||panelScene?._popup!==panel))close();if(g&&selected>=0&&!panel)showDetail();if(g&&frame&&now-stamp>=50){stamp=now;draw(g);}else if(!g&&owner)removeCanvas();raf=requestAnimationFrame(tick);}
