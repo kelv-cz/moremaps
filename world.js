@@ -1,106 +1,173 @@
-/* Natural Earth 1:10m country LOD. Existing feature identities/metadata remain canonical. */
+/* OSM High spatial country LOD. Canonical Moremaps IDs and metadata. */
 (function(){'use strict';
-if(window.rmCountryDetailLOD)return;
-const ROOT='/data/countries-10m/', MIN=9;
-let index=null,indexRequest=null,indexRetry=0;
-const cache=new Map(), pending=new Map(), failures=new Map(), states=new WeakMap(), originals=new WeakMap(), lookup=new WeakMap(), mappings=new WeakMap(), fitPins=new WeakMap();
-const norm=v=>String(v??'').trim().toUpperCase();
-const name=v=>norm(v).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Z0-9]/g,'');
-const valid=v=>v&&v!=='-99'&&v!=='99';
-function wake(scene){scene._dirty=true;scene.__rmGlobeTilesDirty=true;}
+const ROOT='/data/countries-osm/', MIN=9, STEP=1.40625;
+let index=null,catalog=null,indexRequest=null,retryAt=0,cacheVertices=0;
+const cache=new Map(),states=new WeakMap(),originals=new WeakMap(),lookups=new WeakMap(),sourceMaps=new WeakMap(),waiting=new Set(),failed=new Map();
+const id=f=>String(f?.properties?.id||'');
+const original=f=>originals.get(f)||f;
+function wake(s){s._dirty=true;s.__rmGlobeTilesDirty=true;}
+async function json(url,signal){
+ const r=await fetch(ROOT+url,{signal});
+ if(!r.ok)throw Error(url+' HTTP '+r.status);
+ const bytes=new Uint8Array(await r.arrayBuffer());
+ if(bytes[0]===31&&bytes[1]===139){
+  if(typeof DecompressionStream!=='function')throw Error('Gzip decompression unavailable');
+  return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
+ }
+ return JSON.parse(new TextDecoder().decode(bytes));
+}
 function loadIndex(scene){
- if(index)return Promise.resolve();
+ if(index&&catalog)return Promise.resolve(true);
+ if(Date.now()<retryAt)return Promise.resolve(false);
+ waiting.add(scene);
  if(indexRequest)return indexRequest;
- if(Date.now()<indexRetry)return Promise.resolve();
- indexRequest=fetch(ROOT+'index.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error(r.status);return r.json();}).then(j=>{
-  if(!Array.isArray(j.countries))throw Error('Invalid country index');
-  index=j.countries.filter(x=>/^[A-Z0-9_-]+\.geojson$/i.test(x.file)&&Array.isArray(x.bbox));
- }).catch(err=>{indexRetry=Date.now()+60000;console.warn('Moremaps: detailed country index unavailable',err);}).finally(()=>{indexRequest=null;wake(scene);});
+ indexRequest=(async()=>{
+  const i=await json('index.json');
+  if(i.version!==2||i.grid?.step!==STEP||i.cells!=='cells.json.gz'||!i.countries)throw Error('Invalid OSM index');
+  const c=await json(i.cells);
+  if(!c||Array.isArray(c)||typeof c!=='object')throw Error('Invalid OSM tile catalog');
+  index=i;catalog=c;return true;
+ })().catch(e=>{retryAt=Date.now()+30000;console.warn('Moremaps OSM country data unavailable',e);return false;}).finally(()=>{indexRequest=null;waiting.forEach(wake);waiting.clear();});
  return indexRequest;
 }
-function mapRows(source){
- if(mappings.has(source))return mappings.get(source);
- const fs=source.features||[], rows=new Map(), used=new Map();
- function one(list){return list.length===1?list[0]:null;}
- for(const f of fs){
-  const p=f.properties||{}, a3=[p.code3,p.ISO_A3,p.iso_a3,p.ADM0_A3,p.id].map(norm).filter(v=>valid(v)&&/^[A-Z]{3}$/.test(v)),a2=[p.code2,p.ISO_A2,p.iso_a2,p.id].map(norm).filter(v=>valid(v)&&/^[A-Z]{2}$/.test(v));
-  let r=one(index.filter(x=>a3.includes(norm(x.ADM0_A3))||a3.includes(norm(x.ISO_A3))));
-  if(!r)r=one(index.filter(x=>a2.includes(norm(x.ISO_A2))));
-  if(!r){const n=name(p.name);if(n)r=one(index.filter(x=>name(x.ADMIN)===n||name(x.NAME)===n));}
-  if(r){rows.set(f,r);used.set(r.id,(used.get(r.id)||0)+1);}
+function sourceMap(source){
+ let m=sourceMaps.get(source);
+ if(!m||m.features!==source.features||m.length!==source.features.length){
+  m={features:source.features,length:source.features.length,map:new Map(source.features.map(f=>[id(f),f]))};sourceMaps.set(source,m);
  }
- for(const [f,r] of rows)if(used.get(r.id)!==1)rows.delete(f);
- mappings.set(source,rows);return rows;
+ return m.map;
 }
-function overlaps(b,v){
- if(!b||b[3]<v[1]||b[1]>v[3])return false;
- for(const offset of [-720,-360,0,360,720])if(b[2]+offset>=v[0]&&b[0]+offset<=v[2])return true;
- return false;
+function intersects(b,v){return b[0]<=v[2]&&b[2]>=v[0]&&b[1]<=v[3]&&b[3]>=v[1];}
+function longitudeWindows(b){
+ const width=b[2]-b[0];if(width>=360)return [[-180,b[1],180,b[3]]];
+ const a=((b[0]+180)%360+360)%360-180,e=a+width;
+ return e<=180?[[a,b[1],e,b[3]]]:[[a,b[1],180,b[3]],[-180,b[1],e-360,b[3]]];
 }
-function load(row){
- if(cache.has(row.id))return Promise.resolve();
- if(pending.has(row.id))return pending.get(row.id);
- if((failures.get(row.id)||0)>Date.now())return Promise.resolve();
- const request=fetch(ROOT+row.file).then(r=>{if(!r.ok)throw Error(r.status);return r.json();}).then(f=>{
-  if(f.id!==row.id||!['Polygon','MultiPolygon'].includes(f.geometry?.type)||!Array.isArray(f.geometry.coordinates))throw Error('Invalid geometry');
-  cache.set(row.id,f.geometry);failures.delete(row.id);
- }).catch(err=>{failures.set(row.id,Date.now()+60000);console.warn('Moremaps: detailed country geometry unavailable',row.id,err);}).finally(()=>pending.delete(row.id));
- pending.set(row.id,request);return request;
+function collect(bounds,base,budget){
+ const rows=new Map();let vertices=0;
+ const gx=x=>Math.max(0,Math.min(255,Math.floor((x+180)/STEP)));
+ const gy=y=>Math.max(0,Math.min(127,Math.floor((y+90)/STEP)));
+ for(const b of longitudeWindows(bounds)){
+  const x0=Math.max(0,gx(b[0])-1),x1=Math.min(255,gx(b[2])+1),y0=Math.max(0,gy(b[1])-1),y1=Math.min(127,gy(b[3])+1);
+  if((x1-x0+1)*(y1-y0+1)>budget.cells)return null;
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
+   for(const e of catalog[x+'/'+y]||[]){
+    if(!base.has(e[0])||rows.has(e[1])||!intersects(e[2],b))continue;
+    if(!/^tiles\/[0-9]+\/[0-9]+\/[A-Za-z0-9_.-]+\.json\.gz$/.test(e[1]))continue;
+    vertices+=e[3];rows.set(e[1],e);
+    if(vertices>budget.vertices||rows.size>budget.tiles)return null;
+   }
+  }
+ }
+ return rows;
 }
-function view(scene,source,z,bounds,selected){
- if(!source?.features?.length){states.delete(scene);return source;}
- const pin=fitPins.get(scene), base=originals.get(selected)||selected;
- const pinned=pin&&pin===base;
- if(pin&&!pinned)fitPins.delete(scene);
- if(!(z>=MIN)&&!pinned){states.delete(scene);return source;}
- if(!index){loadIndex(scene).then(()=>wake(scene));return source;}
- const rows=mapRows(source), wanted=[];
- for(const [f,row] of rows)if(f===base||(z>=MIN&&(row.parts?.length?row.parts:[row.bbox]).some(b=>overlaps(b,bounds))))wanted.push([f,row]);
- const key=wanted.map(x=>x[1].id).join('|');
+function cached(key){
+ const item=cache.get(key);if(!item)return null;
+ cache.delete(key);cache.set(key,item);return item;
+}
+function trim(protectedRows){
+ for(const [key,item] of cache){
+  if(cacheVertices<=650000&&cache.size<=800)break;
+  if(protectedRows.has(key))continue;
+  cache.delete(key);cacheVertices-=item.vertices;
+ }
+}
+async function tile(row,signal){
+ const key=row[1];if(cached(key))return;
+ const f=await json(key,signal);
+ if(signal.aborted)return;
+ if(f?.properties?.id!==row[0]||f.geometry?.type!=='MultiPolygon'||!Array.isArray(f.geometry.coordinates)||!Array.isArray(f.cuts))throw Error('Invalid tile '+key);
+ if(!cache.has(key)){cache.set(key,{f,vertices:row[3]});cacheVertices+=row[3];}
+ failed.delete(key);
+}
+function cancel(scene){const s=states.get(scene);if(s?.controller)s.controller.abort();states.delete(scene);waiting.delete(scene);}
+function covered(old,current){if(!old)return false;for(const k of current.keys())if(!old.has(k))return false;return true;}
+function assemble(source,rows){
+ const groups=new Map(),map=new Map();
+ for(const [key,row] of rows){
+  const item=cached(key);if(!item)throw Error('Missing OSM tile');
+  const f=item.f;let g=groups.get(row[0]);
+  if(!g){g={polys:[],cuts:[],rings:0};groups.set(row[0],g);}
+  for(const cut of f.cuts)g.cuts.push([g.rings+cut[0],cut[1]]);
+  for(const poly of f.geometry.coordinates){g.polys.push(poly);g.rings+=poly.length;}
+ }
+ const features=[];
+ for(const f of source.features){
+  const g=groups.get(id(f));
+  if(!g){if(!index.countries[id(f)])features.push(f);continue;}
+  const d={...f,geometry:{type:'MultiPolygon',coordinates:g.polys},__rmOSMCuts:g.cuts};
+  features.push(d);map.set(f,d);originals.set(d,f);
+ }
+ const derived={...source,features,__rmOSMTiled:true};lookups.set(derived,{map,empty:new WeakMap()});return derived;
+}
+function feature(data,f){
+ if(!f)return f;const base=original(f),l=lookups.get(data);
+ if(!l)return base;
+ if(l.map.has(base))return l.map.get(base);
+ if(!index?.countries[id(base)])return base;
+ if(!l.empty.has(base)){const e={...base,geometry:{type:'MultiPolygon',coordinates:[]},__rmOSMCuts:[]};l.empty.set(base,e);originals.set(e,base);}
+ return l.empty.get(base);
+}
+function view(scene,source,z,bounds,budget){
+ if(!source?.features?.length||!(z>=MIN)){cancel(scene);return source;}
+ if(!catalog){loadIndex(scene);return source;}
+ const base=sourceMap(source),actual=collect(bounds,base,budget);
+ if(!actual){cancel(scene);return source;}
  let state=states.get(scene);
- if(!state||state.source!==source){state={source,key:null,view:source,readyKey:null,pendingKey:null};states.set(scene,state);}
- state.key=key;
- const missing=wanted.filter(x=>!cache.has(x[1].id)&&(failures.get(x[1].id)||0)<=Date.now());
- if(missing.length&&state.pendingKey!==key){
-  state.pendingKey=key;
-  // Small parallel batches prevent a high-latitude view flooding the network.
-  (async()=>{for(let i=0;i<missing.length;i+=4){if(states.get(scene)!==state||state.key!==key)break;await Promise.all(missing.slice(i,i+4).map(x=>load(x[1])));}})().finally(()=>{if(state.pendingKey===key)state.pendingKey=null;wake(scene);});
+ if(!state||state.source!==source||state.sourceFeatures!==source.features||state.length!==source.features.length){cancel(scene);state={source,sourceFeatures:source.features,length:source.features.length};states.set(scene,state);}
+ if(covered(state.readyRows,actual)&&state.view)return state.view;
+ const dx=(bounds[2]-bounds[0])*.25+.015,dy=(bounds[3]-bounds[1])*.25+.015;
+ const padded=[bounds[0]-dx,Math.max(-90,bounds[1]-dy),bounds[2]+dx,Math.min(90,bounds[3]+dy)];
+ const rows=collect(padded,base,budget)||actual;
+ const key=[...rows.keys()].sort().join('|');
+ if(state.key!==key){state.controller?.abort();state.key=key;state.controller=null;}
+ const missing=[...rows.values()].filter(e=>!cache.has(e[1]));
+ if(!missing.length){
+  try{const d=assemble(source,rows);state.readyRows=rows;state.view=d;trim(rows);return d;}catch(e){console.warn(e);return source;}
  }
- if(missing.length)return state.view;
- const ready=wanted.filter(x=>cache.has(x[1].id)), readyKey=ready.map(x=>x[1].id).join('|');
- if(state.readyKey===readyKey)return state.view;
- state.readyKey=readyKey;
- if(!ready.length){state.view=source;return source;}
- const replacements=new Map(ready.map(([f,r])=>{const detail={...f,geometry:cache.get(r.id)};originals.set(detail,f);return [f,detail];}));
- const derived={...source,features:source.features.map(f=>replacements.get(f)||f)};
- lookup.set(derived,replacements);state.view=derived;return derived;
+ if(!state.controller&&missing.every(e=>(failed.get(e[1])||0)<=Date.now())){
+  const ctrl=new AbortController();state.controller=ctrl;
+  let next=0;
+  async function worker(){
+   while(!ctrl.signal.aborted&&next<missing.length){
+    const row=missing[next++];
+    try{await tile(row,ctrl.signal);}
+    catch(e){if(!ctrl.signal.aborted){failed.set(row[1],Date.now()+15000);console.warn('Moremaps OSM tile unavailable',row[1],e);}}
+   }
+  }
+  Promise.all(Array.from({length:Math.min(4,missing.length)},worker)).finally(()=>{
+   if(state.controller===ctrl){state.controller=null;trim(rows);if(states.get(scene)===state)wake(scene);}
+  });
+ }
+ return source;
 }
-function feature(data,f){if(!f)return f;const base=originals.get(f)||f;return lookup.get(data)?.get(base)||base;}
 function flat(s,source){
  const p=s._ppu(),c=s._flatCenter,w=s._container.clientWidth,h=s._container.clientHeight;
  const lat=y=>Math.atan(Math.sinh(-y*Math.PI/180))*180/Math.PI;
- return view(s,source,s._flatZoom,[c.x-w/p,lat(c.z+h/p),c.x+w/p,lat(c.z-h/p)],s._activeFeature);
+ return view(s,source,s._flatZoom,[c.x-w/(2*p),lat(c.z+h/(2*p)),c.x+w/(2*p),lat(c.z-h/(2*p))],{vertices:180000,tiles:220,cells:600});
 }
 function globe(g,source,z){
- const lon=((-g._rotY*180/Math.PI-90+180)%360+360)%360-180,lat=Math.max(-90,Math.min(90,g._rotX*180/Math.PI));
- const span=Math.max(2,360/Math.pow(2,z)*Math.max(g._container.clientWidth,g._container.clientHeight)/128);
- const dx=Math.min(180,span/Math.max(.05,Math.cos(lat*Math.PI/180)));
- return view(g,source,z,[lon-dx,Math.max(-90,lat-span),lon+dx,Math.min(90,lat+span)],g._selectedFeature);
+ if(!g._renderer||!(g._renderer.capabilities.isWebGL2||g._renderer.extensions.has('ANGLE_instanced_arrays'))){cancel(g);return source;}
+ const D=Math.PI/180,lon=((-g._rotY/D-90+180)%360+360)%360-180,lat=Math.max(-90,Math.min(90,g._rotX/D));
+ const lens=rmEarthGlobeDetailLens(g,g._zoom),d=lens.distance,aspect=g._container.clientWidth/Math.max(1,g._container.clientHeight);
+ const a=Math.atan(Math.tan(lens.fov*D/2)*Math.hypot(1,aspect)),horizon=Math.acos(1/d);
+ const r=Math.min(horizon,d*Math.sin(a)>=1?horizon:Math.asin(d*Math.sin(a))-a)*1.12;
+ const dy=r/D,dx=Math.abs(lat)+dy>=90?180:Math.asin(Math.min(1,Math.sin(r)/Math.max(.0001,Math.cos(lat*D))))/D;
+ return view(g,source,z,[lon-dx,Math.max(-90,lat-dy),lon+dx,Math.min(90,lat+dy)],{vertices:85000,tiles:120,cells:300});
 }
 async function fitFeature(scene,f){
- const source=scene._sourceData||window.json_countries, base=originals.get(f)||f;
- if(!source?.features?.length)return base;
- await loadIndex(scene);
- if(!index)return base;
- const row=mapRows(source).get(base);
- if(!row)return base;
- await load(row);
- if(!cache.has(row.id))return base;
- const detail={...base,geometry:cache.get(row.id)};originals.set(detail,base);return detail;
+ const base=original(f);
+ if(!await loadIndex(scene))return base;
+ const row=index.countries[id(base)];
+ if(!row?.fitPoints?.length)return base;
+ const detail={...base,geometry:{type:'MultiPolygon',coordinates:row.fitPoints.map(p=>[[p,p,p,p]])}};
+ originals.set(detail,base);return detail;
 }
-// Keep all selected islands visible after a fit, including below zoom 9.
-function pinFit(scene,detail){const base=originals.get(detail);if(base){fitPins.set(scene,base);wake(scene);}}
-window.rmCountryDetailLOD={flat,globe,feature,fitFeature,pinFit,original:f=>originals.get(f)||f};
+function cutSet(f){
+ if(!f.__rmOSMCuts)return null;
+ const result=new Map();for(const [r,e] of f.__rmOSMCuts){let a=result.get(r);if(!a){a=new Set();result.set(r,a);}a.add(e);}return result;
+}
+window.rmCountryDetailLOD={flat,globe,feature,fitFeature,pinFit(){},original,cutSet,cancel};
 })();
 
 /* Shared area-selection casing: 1px / 7px / 1px, entirely inside polygon. */
@@ -2380,7 +2447,7 @@ function rmInit_countries_globe() {
         return this._hitIndex;
       },
       _syncRearSelection: function () {
-        var mesh = this._rearSelectionSphere, feature = this.__rmCountryLODData?window.rmCountryDetailLOD.feature(this.__rmCountryLODData,this._selectedFeature):this._selectedFeature;
+        var mesh = this._rearSelectionSphere, feature = this._selectedFeature;
         if (!mesh) return;
         // Only Blank already exposes the reverse side; opaque maps stay opaque.
         var show = !!(feature && this._globeBackOpacity() > 0 && this._globeFillOpacity() > 0);
@@ -3148,7 +3215,7 @@ function rmInit_countries_globe() {
             if (rear) {
               // The luminous selected area is painted over other rear polygons.
               var selected = this._selectedFeature;
-              var geometry = selected && (this.__rmCountryLODData?window.rmCountryDetailLOD.feature(this.__rmCountryLODData,selected):selected).geometry;
+              var geometry = selected && selected.geometry;
               var polys = geometry && (geometry.type === "Polygon" ? [geometry.coordinates] : geometry.type === "MultiPolygon" ? geometry.coordinates : []);
               if (this._rearSelectionSphere && this._rearSelectionSphere.visible &&
                   polys && polys.some(function(poly){return inPoly(rear.lng,rear.lat,poly);})) f = selected;
@@ -5417,7 +5484,7 @@ function rmInit_countries_globe() {
           } catch (_eIdleRenderGate) {}
         }
         rmEarthGlobeApplyLens(this);
-        var lod=(!this._isEez&&!this._iconMode&&!this._capitalsVisible&&!this._emptyBaseVisible)?window.rmCountryDetailLOD?.globe(this,this._sourceData,cameraToUrlZoom(this._zoom)):null;
+        var lod=(!this._isEez&&!this._iconMode&&!this._capitalsVisible&&!this._emptyBaseVisible)?window.rmCountryDetailLOD?.globe(this,this._sourceData,cameraToUrlZoom(this._zoom)):(window.rmCountryDetailLOD?.cancel(this),null);
         if(this.__rmCountryLODData!==lod){this.__rmCountryLODData=lod;this._hitIndex=null;this.__rmGlobeTilesDirty=true;if(this._selectedFeature||this._hoverFeature)this._updateHighlight();}
         if (this._selectedFeature && this._highlight && !this.__rmVectorSelectionActive && this._baseKey !== 'blank') {
           var outlineWidth = this._selectionTextureWidth();
