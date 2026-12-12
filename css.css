@@ -3324,17 +3324,17 @@ body.rm-ui-right #map#map#map#map#map#map .rm-lighting-icon-group :is(.rm-lighti
    &>.rm-country-facts-flow{padding:0!important;margin:0!important}
   }
   & .rm-country-facts-flow{
-   &>:is(.pop-row,.pop-links) .pop-link,&>.pop-row{padding:4px 0!important}
+   &>:is(.pop-row,.pop-links) .pop-link,&>:is(.pop-row,p){padding:4px 0!important;margin:0!important;min-height:0!important;line-height:1.35!important}
   }
   &:not(.rm-mobile-detail-sheet-expanded){
-   & .pop-wrap .rm-country-flow:has(>.rm-pop-col-media){display:grid!important;grid-template-columns:minmax(0,1fr) min(30%,112px)!important;grid-auto-rows:min-content!important;column-gap:12px!important;row-gap:2px!important;align-items:start!important;align-content:start!important}
+   & .pop-wrap .rm-country-flow:has(>.rm-pop-col-media){display:grid!important;grid-template-columns:minmax(0,1fr) min(30%,112px)!important;grid-auto-rows:min-content!important;column-gap:12px!important;row-gap:2px!important;align-items:start!important;align-content:start!important;min-height:100px!important}
    & .rm-country-flow{
     &>.rm-pop-head{grid-column:1;grid-row:1;min-width:0!important}
     &:has(>.rm-pop-col-media)>.rm-country-facts-flow{display:contents!important;
      &>:not(.rm-pop-ident){grid-column:1;min-width:0!important}
      &>.pop-links{width:100%!important}
     }
-    &>.rm-pop-col-media{grid-column:2;grid-row:1/span 6;align-self:start!important;min-width:0!important;width:100%!important;max-width:112px!important;margin:4px 0 0!important;padding:0!important;
+    &>.rm-pop-col-media{grid-column:2;grid-row:1/span 6;align-self:start!important;min-width:0!important;width:100%!important;max-width:112px!important;height:0!important;min-height:0!important;overflow:visible!important;margin:4px 0 0!important;padding:0!important;
      & :is(.rm-pop-photo,.rm-pop-img,img[data-rm-kind="img"]){display:block!important;width:100%!important;max-width:100%!important;height:auto!important;aspect-ratio:3/2!important;object-fit:cover!important;margin:0!important}
      & :is(.rm-pop-inline-image,a:has(>img)){max-width:100%!important;width:100%!important;margin:0!important}
     }
@@ -3348,7 +3348,7 @@ body.rm-ui-right #map#map#map#map#map#map .rm-lighting-icon-group :is(.rm-lighti
   &:not(:has(>.rm-pop-col-media)) .rm-pop-ident{display:none!important}
  }
  #map#map#map .rm-mobile-detail-sheet:not(.rm-mobile-detail-sheet-expanded) .rm-country-facts-flow{
-  &>:is(.pop-row,.pop-links) .pop-link,&>.pop-row{padding:2px 0!important;line-height:1.35!important}
+  &>:is(.pop-row,.pop-links) .pop-link,&>:is(.pop-row,p){padding:2px 0!important;margin:0!important;min-height:0!important;line-height:1.35!important}
  }
 }
 #map#map#map .rm-country-facts-flow>.pop-links>.pop-link{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:baseline!important;justify-content:flex-start!important;min-width:0!important;gap:4px!important;
