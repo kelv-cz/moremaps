@@ -5188,8 +5188,8 @@ body.earth #map.rm-flag-fill-active .rm-countries-globe-flag,body.earth #map.rm-
 #map .rm-country-flow>.rm-pop-col-media{display:block;width:100%;max-width:none;flex:none;margin:0;overflow:hidden}
 #map .rm-country-flow>.rm-pop-col-media .rm-pop-photo{display:block;width:100%;max-width:none;height:auto;aspect-ratio:3/2;object-fit:cover;margin:0;box-shadow:none}
 #map .rm-country-flow>.rm-country-facts-flow{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:0;min-width:0;width:100%;box-sizing:border-box}
-#map .rm-country-facts-flow>.rm-pop-ident:not(.rm-pop-ident-empty){display:flex;flex-direction:row;align-items:center;justify-content:space-evenly;gap:12px;width:100%;margin:0 0 12px;transform:none;padding:0}
-#map .rm-country-facts-flow>.rm-pop-ident img{display:block;width:auto;max-width:45%;height:64px;max-height:64px;object-fit:contain;margin:0}
+#map .rm-country-facts-flow>.rm-pop-ident:not(.rm-pop-ident-empty){display:flex;flex-direction:row;align-items:center;justify-content:space-evenly;gap:12px;width:100%;margin:10px 0 4px;transform:none;padding:0}
+#map .rm-country-facts-flow>.rm-pop-ident img{display:block;width:auto;max-width:45%;height:42px;max-height:42px;object-fit:contain;margin:0}
 #map .rm-country-facts-flow>.pop-links{margin:0;gap:0}
 #map .rm-country-facts-flow>:is(.pop-row,.pop-links) .pop-link,#map .rm-country-facts-flow>.pop-row{display:flex;align-items:baseline;gap:5px!important;margin:0!important;padding:5px 0!important;min-height:0;line-height:1.5!important;overflow-wrap:anywhere;font-size:13px!important;border:0}
 #map .rm-country-facts-flow :is(.pop-row,.pop-link)>span{min-height:0;line-height:inherit;display:inline}
@@ -5208,14 +5208,14 @@ body.earth #map.rm-flag-fill-active .rm-countries-globe-flag,body.earth #map.rm-
  #map#map#map#map#map#map#map#map#map#map#map .rm-popup-docked .rm-country-flow>.rm-pop-col-media .rm-pop-photo{border-radius:0!important}
  #map#map#map#map#map#map#map#map#map#map#map .rm-popup-docked .rm-country-flow>.rm-country-facts-flow{padding:4px 20px 0!important;background:transparent;border:0;font-size:13px}
  #map#map#map#map#map#map#map#map#map#map#map .rm-popup-docked .rm-country-flow>.rm-pop-description-block{padding:12px 0 0;margin:8px 20px 0;border-top:1px solid #e9ece9;box-sizing:border-box}
- #map#map#map#map#map#map#map#map#map#map#map .rm-popup-docked .rm-country-facts-flow>.rm-pop-ident img{height:74px;max-height:74px}
+ #map#map#map#map#map#map#map#map#map#map#map .rm-popup-docked  .rm-country-facts-flow>.rm-pop-ident img{height:42px!important;max-height:42px!important;width:auto!important;max-width:45%!important}
 }
 @media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
  #map#map#map .rm-country-flow>.rm-pop-col-media{padding-top:0!important}
  #map#map#map .rm-country-flow>.rm-pop-col-media .rm-pop-photo{max-width:300px!important;height:auto!important;aspect-ratio:3/2!important;object-fit:cover!important;margin:auto!important}
  #map#map#map .rm-country-flow>.rm-country-facts-flow{font-size:13px;line-height:1.5}
  #map#map#map .rm-country-flow>.rm-pop-description-block{border-top:1px solid #e9ece9;padding-top:12px;font-size:13.5px;line-height:1.7}
- #map#map#map .rm-country-facts-flow>.rm-pop-ident img{height:48px!important;max-height:48px!important;max-width:45%!important;width:auto!important}
+ #map#map#map .rm-country-facts-flow>.rm-pop-ident img{height:34px!important;max-height:34px!important;max-width:45%!important;width:auto!important}
  #map#map#map .rm-country-flow>.rm-pop-head{padding-right:0!important}
 }
 
