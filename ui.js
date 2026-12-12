@@ -5545,5 +5545,6 @@ document.addEventListener('load',function(event){
   if(!Number.isFinite(a+b)||a+b<=0)return;
   flag.style.setProperty('--rm-ident-share',String(a/(a+b)));
   coat.style.setProperty('--rm-ident-share',String(b/(a+b)));
+  row.style.setProperty('--rm-ident-max-aspect',String(Math.max(a,b)));
   row.classList.add('rm-ident-ratio-ready');
 },true);
