@@ -3514,7 +3514,6 @@ function rmInit_countries_globe() {
           }
           var mobileArea = window.rmMobileFitArea && window.rmMobileFitArea(this._container, this._popup);
           if (mobileArea) { usableWidth=mobileArea.width; usableHeight=mobileArea.height; targetX=mobileArea.cx; targetY=mobileArea.cy; }
-          var navigation=Number.isFinite(minimumNavigationDistance);
           var safeRadius = Math.max(24, Math.min(usableWidth, usableHeight) / 2 - 36);
           var distance = Math.cos(theta) + Math.sin(theta) * focal / safeRadius;
           // A globally dispersed multipolygon cannot fit on a single visible
@@ -3532,7 +3531,7 @@ function rmInit_countries_globe() {
           if (overview) {
             // A sphere remains centered in the renderer when it rotates.
             // Account for any detail panel covering the right or bottom edge.
-            var overviewRadius = navigation ? safeRadius : Math.max(24, Math.min(
+            var overviewRadius = Math.max(24, Math.min(
               safeRadius,
               usableWidth - width / 2 - 18,
               usableHeight - height / 2 - 18
@@ -3564,8 +3563,8 @@ function rmInit_countries_globe() {
             }
             return (lo + hi) / 2;
           }
-          var deltaLon = navigation || overview ? 0 : offsetAngle(targetX - width / 2, false) / rad;
-          var deltaLat = navigation || overview ? 0 : offsetAngle(targetY - height / 2, true) / rad;
+          var deltaLon = overview ? 0 : offsetAngle(targetX - width / 2, false) / rad;
+          var deltaLat = overview ? 0 : offsetAngle(targetY - height / 2, true) / rad;
           var viewLongitude = lon - deltaLon, viewLatitude = Math.max(-78, Math.min(78, lat - deltaLat));
           this._rotY = -Math.PI / 2 - viewLongitude * rad;
           this._rotX = viewLatitude * rad;
