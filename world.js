@@ -3464,6 +3464,21 @@ function rmInit_countries_globe() {
       getFeatureCenter: function (feature) {
         return this._featureCenter(feature);
       },
+      // Arrow navigation centers the geography on the sphere itself.
+      // Move the entire optical center, not the sphere's rotation, to the
+      // free map's golden section using an off-axis camera projection.
+      _applyArrowPopupOffset: function () {
+        var camera=this._camera,container=this._container;
+        if(!camera||!container||!camera.setViewOffset)return;
+        var area=this.__rmArrowPopupOffset&&this._popup&&window.rmMobileFitArea&&window.rmMobileFitArea(container,this._popup);
+        var w=Math.max(1,container.clientWidth),h=Math.max(1,container.clientHeight);
+        if(!area){if(camera.view&&camera.view.enabled)camera.clearViewOffset();return;}
+        var x=w/2-area.cx,y=h/2-area.cy;
+        if(!camera.view||!camera.view.enabled||camera.view.fullWidth!==w||camera.view.fullHeight!==h||camera.view.offsetX!==x||camera.view.offsetY!==y){
+          camera.setViewOffset(w,h,x,y,w,h);
+          this.__rmLabelFrameState=null;this.__rmGlobeTilesDirty=true;
+        }
+      },
       zoomPolygonToFit: function (feature, minimumNavigationDistance) {
         try {
           var geometry = feature && feature.geometry;
@@ -3514,6 +3529,8 @@ function rmInit_countries_globe() {
           }
           var mobileArea = window.rmMobileFitArea && window.rmMobileFitArea(this._container, this._popup);
           if (mobileArea) { usableWidth=mobileArea.width; usableHeight=mobileArea.height; targetX=mobileArea.cx; targetY=mobileArea.cy; }
+          var navigation=Number.isFinite(minimumNavigationDistance);
+          this.__rmArrowPopupOffset=navigation;
           var safeRadius = Math.max(24, Math.min(usableWidth, usableHeight) / 2 - 36);
           var distance = Math.cos(theta) + Math.sin(theta) * focal / safeRadius;
           // A globally dispersed multipolygon cannot fit on a single visible
@@ -3531,7 +3548,7 @@ function rmInit_countries_globe() {
           if (overview) {
             // A sphere remains centered in the renderer when it rotates.
             // Account for any detail panel covering the right or bottom edge.
-            var overviewRadius = Math.max(24, Math.min(
+            var overviewRadius = navigation ? safeRadius : Math.max(24, Math.min(
               safeRadius,
               usableWidth - width / 2 - 18,
               usableHeight - height / 2 - 18
@@ -3563,8 +3580,8 @@ function rmInit_countries_globe() {
             }
             return (lo + hi) / 2;
           }
-          var deltaLon = overview ? 0 : offsetAngle(targetX - width / 2, false) / rad;
-          var deltaLat = overview ? 0 : offsetAngle(targetY - height / 2, true) / rad;
+          var deltaLon = navigation || overview ? 0 : offsetAngle(targetX - width / 2, false) / rad;
+          var deltaLat = navigation || overview ? 0 : offsetAngle(targetY - height / 2, true) / rad;
           var viewLongitude = lon - deltaLon, viewLatitude = Math.max(-78, Math.min(78, lat - deltaLat));
           this._rotY = -Math.PI / 2 - viewLongitude * rad;
           this._rotX = viewLatitude * rad;
@@ -3573,6 +3590,8 @@ function rmInit_countries_globe() {
             this._group.rotation.y = this._rotY;
             if (this._group.updateMatrixWorld) this._group.updateMatrixWorld(true);
           }
+          this._applyArrowPopupOffset();
+          this.__rmLabelFrameState=null;this.__rmGlobeTilesDirty=true;
           if (this._camera && this._camera.updateMatrixWorld) this._camera.updateMatrixWorld(true);
           this._syncUrl(true);
           return true;
@@ -3580,6 +3599,7 @@ function rmInit_countries_globe() {
       },
       zoomPointToFit: function (lat, lon, targetZoom) {
         try {
+          this.__rmArrowPopupOffset=false;this._applyArrowPopupOffset();
           lat = Number(lat); lon = Number(lon); targetZoom = Number(targetZoom);
           if (!isFinite(lat) || !isFinite(lon)) return false;
           lat = Math.max(-85.051128, Math.min(85.051128, lat));
@@ -4296,6 +4316,7 @@ function rmInit_countries_globe() {
         } catch (_e) {}
         this._popup = null;
         this._popupGlobeAnchor = null;
+        this.__rmArrowPopupOffset=false;this.__rmLabelFrameState=null;this.__rmGlobeTilesDirty=true;
         if (this._camera && this._camera.clearViewOffset) this._camera.clearViewOffset();
         try {
           if (window.rmEarthPointSelection) window.rmEarthPointSelection.clear();
@@ -5277,6 +5298,7 @@ function rmInit_countries_globe() {
         this._camera.fov = rmEarthGlobeDetailLens(this,this._zoom).fov;
         this._camera.updateProjectionMatrix();
         if (this._popup) this._positionPopup(this._popup, w / 2, h / 2);
+        if(this.__rmArrowPopupOffset)this._applyArrowPopupOffset();
       },
       _animate: function (now) {
         var self = this;
