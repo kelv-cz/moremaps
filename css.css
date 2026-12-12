@@ -3295,6 +3295,7 @@ body.earth #map{
     & img{aspect-ratio:3/2!important;object-fit:cover!important}
    }
    &>.rm-pop-description-block{display:none!important}
+   &:not(:has(>.rm-pop-col-text))>.rm-pop-description-block{display:block!important;grid-column:1;grid-row:2;margin:0!important;padding:0!important;border:0!important;overflow:hidden!important;max-height:115px!important}
   }
  }
  #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-mobile-detail-sheet.rm-mobile-detail-sheet-expanded .pop-wrap .rm-pop:has(>.rm-pop-unified):not(.rm-country-flow){
