@@ -37,5 +37,8 @@ function tick(t){raf=0;if(!active()||document.hidden)return;var g=layer();if(g&&
 function sync(){if(!active()||document.hidden){if(raf)cancelAnimationFrame(raf);raf=0;removeCanvas();if(panel)close(true);return;}load();if(!raf)raf=requestAnimationFrame(tick);}
 function toggle(){var u=new URL(location.href),ids=(u.searchParams.get('v')||'').split('-').filter(x=>x&&x!==ID);if(!active())ids.push(ID);else u.searchParams.delete('lsat');if(ids.length)u.searchParams.set('v',ids.join('-'));else u.searchParams.delete('v');history.replaceState(history.state,'',u.pathname+u.search+u.hash);sync();notify();return active();}
 window.rmMoonSatellites={available:moon,active:active,toggle:toggle,status:status,close:close,navigate:navigate,focus:focus,filtersOpen:()=>false,setFiltersOpen:()=>{},updateFilters:()=>{},stats:()=>({ready:!!data,count:missions.filter(m=>position(m.id)).length})};
+// Route the common satellite toolbar and popup navigation to the selected body.
+var earthApi=window.rmEarthSatellites;
+if(earthApi){var moonApi=window.rmMoonSatellites;Object.keys(moonApi).forEach(key=>{var old=earthApi[key];earthApi[key]=function(...args){return moon()?moonApi[key](...args):old?.apply(earthApi,args);};});}
 map.on('layeradd layerremove baselayerchange rmroute',sync);window.addEventListener('popstate',sync);document.addEventListener('visibilitychange',sync);sync();
 })();
