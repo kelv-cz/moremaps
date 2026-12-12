@@ -1727,6 +1727,52 @@ function rmEarthGlobeDetailLens(layer,distance,latitude){
   var progress=Math.max(0,Math.min(1,(RM_EARTH_DETAIL_START-distance)/(RM_EARTH_DETAIL_START-RM_EARTH_DETAIL_MIN)));
   return {distance:Math.max(RM_EARTH_DETAIL_START,distance),fov:2*Math.atan(tangent/Math.pow(factor,progress))*180/Math.PI,factor:factor};
 }
+// Match the simplified rings to the shared +/-180 crossings in the detailed
+// EEZ/land cells (columns 0 and 255). Preserve the two map edges for Mercator.
+const rmJoinedRussianRings=new WeakSet();
+function rmJoinRussianRings(data,eez){
+  if(!data?.features?.length||data.marineOnly||data.__rmOSMTiled||rmJoinedRussianRings.has(data))return;
+  const spans=eez?[[59.7879767,74.9184315]]:[[65.0388028,68.9770235],[70.9754588,71.5313269]];
+  for(const f of data.features){
+    const p=f.properties||{},g=f.geometry;
+    if(!g||!(p.name==='Russia'||p.code2==='RU'||p.s_kod==='RU'||/^(country|eez)-ru$/.test(p.id)))continue;
+    const polys=g.type==='MultiPolygon'?g.coordinates:g.type==='Polygon'?[g.coordinates]:[];
+    for(const [south,north] of spans){
+      const pair=new Map();
+      for(const poly of polys){
+        const ring=poly[0];
+        if(!ring||ring.length<4)continue;
+        const last=ring[ring.length-1],closed=last[0]===ring[0][0]&&last[1]===ring[0][1];
+        const n=ring.length-(closed?1:0),tolerance=Math.min(.55,(north-south)*.3);
+        // Follow only a continuous, north/south cut between the two crossings.
+        for(let start=0;start<n;start++){
+          const a=ring[start],edge=a[0]<0?-180:180;
+          if(Math.abs(a[0]-edge)>.85||Math.abs(a[1]-south)>tolerance)continue;
+          for(const dir of [-1,1]){
+            let prev=a;
+            for(let step=1;step<n-1;step++){
+              const b=ring[(start+dir*step+n)%n];
+              if(Math.abs(b[0]-edge)>.85||b[1]<prev[1]-1e-6||b[1]>north+tolerance)break;
+              prev=b;
+              if(b[1]<north-tolerance)continue;
+              const score=Math.abs(a[0]-edge)+Math.abs(b[0]-edge)+Math.abs(a[1]-south)+Math.abs(b[1]-north);
+              if(!pair.has(edge)||score<pair.get(edge).score)pair.set(edge,{ring,n,closed,start,dir,step,score});
+            }
+          }
+        }
+      }
+      if(pair.size!==2)continue;
+      for(const [edge,{ring,n,closed,start,dir,step}] of pair){
+        for(let j=0;j<=step;j++){
+          const i=(start+dir*j+n)%n;
+          ring[i]=[edge,j===0?south:j===step?north:Math.max(south,Math.min(north,ring[i][1]))];
+        }
+        if(closed)ring[n]=ring[0].slice();
+      }
+    }
+  }
+  rmJoinedRussianRings.add(data);
+}
 // GeoJSON polygons split at +/-180 need closed fills but no border along the cut.
 function rmGlobeDateLineCut(a,b){
   return Math.abs(Math.abs(a[0])-180)<1e-5 && Math.abs(Math.abs(b[0])-180)<1e-5;
@@ -2362,6 +2408,7 @@ function rmInit_countries_globe() {
         opts = opts || {};
         this._sourceData = opts.data || json_countries;
         this._isEez = !!opts.eez;
+        rmJoinRussianRings(this._sourceData,this._isEez);
         this._emptyBaseVisible = !this._isEez;
         this._countriesVisible = false;
         this.layerName = opts.layerName || (this._isEez ? "layer_eez_globe" : "layer_countries_globe");
@@ -2885,6 +2932,7 @@ function rmInit_countries_globe() {
       setSourceData: function (data, eez) {
         try {
           if (this._isEez !== !!eez || !data || !data.features || !data.features.length) return;
+          rmJoinRussianRings(data,this._isEez);
           if (this._sourceData === data) return;
           this._sourceData = data;
           this.__rmCountryLODData=null;

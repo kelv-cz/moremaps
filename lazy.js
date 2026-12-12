@@ -15,6 +15,7 @@ function rmCountriesDataReady() {
 function rmHydrateCountriesData() {
   try {
     if (!rmCountriesDataReady()) return !1;
+    rmJoinRussianRings(window.json_countries,false);
     var sameData=window.__rmHydratedCountryData===window.json_countries,changed=!sameData;
     [window.layer_staty_11, window.layer_staty_1, window.layer_staty_2].forEach(function (layer) {
       try {
