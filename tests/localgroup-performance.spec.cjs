@@ -1,6 +1,6 @@
 const { test, expect } = require('@playwright/test');
 const base = 'https://www.moremaps.org';
-const version = '20261212-localgroup3d-atlas-2';
+const version = '20261212-localgroup3d-canvas-labels-3';
 const baseline = '40cc7e4e26e00f3b41ac68846f7bae5a5fa447b3';
 test('Live Local Galaxies 3D performance, before/after and neighbouring maps', async ({ browser, request }) => {
   test.setTimeout(300000);
@@ -17,7 +17,7 @@ test('Live Local Galaxies 3D performance, before/after and neighbouring maps', a
     let sourceSeen=false;
     if(key==='localgroup')await page.route('**/localgroup3d.js?*',async route=>{
       const response=await route.fetch();const body=await response.text();
-      if(!body.includes('new THREE.InstancedBufferGeometry()'))throw Error('Unexpected live renderer version');
+      if(!body.includes('_projectCatalog: function'))throw Error('Unexpected live renderer version');
       sourceSeen=true;
       await route.fulfill({response,body:before?oldScript:body});
     });
@@ -46,7 +46,7 @@ test('Live Local Galaxies 3D performance, before/after and neighbouring maps', a
           }
           const diagnostics=[];
           const sprite=s._galaxyPoints,layer=s._markerLayer;
-          if(k==='localgroup'&&trials.some(t=>t.fps<20)){
+          if(k==='localgroup'&&s._lgLabelCanvas&&trials.some(t=>t.fps<20)){
             const project=s._projectMarkers,display=layer.style.display,visible=sprite.visible;
             async function probe(mode){
               const start=performance.now(),y=s._rotY;let callbacks=0;
@@ -60,20 +60,34 @@ test('Live Local Galaxies 3D performance, before/after and neighbouring maps', a
               r.render=()=>{};await probe('no-webgl-or-markers');
             }finally{sprite.visible=visible;layer.style.display=display;s._projectMarkers=project;r.render=original;}
           }
-          return {idle,markers:s._markers.length,width:s._container.clientWidth,height:s._container.clientHeight,pixelRatio:r.getPixelRatio(),buffer:[gl.drawingBufferWidth,gl.drawingBufferHeight],antialias:gl.getContextAttributes().antialias,trials,diagnostics,instances:s._galaxyPoints?.geometry?.instanceCount||0};
+          return {idle,markers:s._markers.length,width:s._container.clientWidth,height:s._container.clientHeight,pixelRatio:r.getPixelRatio(),buffer:[gl.drawingBufferWidth,gl.drawingBufferHeight],antialias:gl.getContextAttributes().antialias,trials,diagnostics,galaxyCount:s._galaxyPoints?.geometry?.attributes?.position?.count||0,labelHits:s._lgHits?.length||0,canvasLabels:!!s._lgLabelCanvas};
         }finally{r.render=original;}
       },key);
       expect(data.markers).toBeGreaterThan(0);expect(data.trials.every(t=>t.draws>0)).toBe(true);
       const out={kind,key,width,height,dpr,...data,errors,shaderErrors};
       results.push(out);console.log('PERF_RESULT '+JSON.stringify(out));
       expect(shaderErrors).toEqual([]);
-      if(key==='localgroup'&&!before){expect(data.idle).toBe(0);expect(data.instances).toBe(data.markers);await page.screenshot({path:'test-results/localgroup-'+width+'-'+dpr+'.png'});}
+      if(key==='localgroup'&&!before){
+        expect(data.idle).toBe(0);expect(data.galaxyCount).toBe(data.markers);expect(data.canvasLabels).toBe(true);expect(data.labelHits).toBeGreaterThan(0);
+        const point=await page.evaluate(()=>{
+          const s=window.layer_localgroup_3d,c=s._lgLabelCanvas,ctx=s._lgLabelCtx,rect=s._container.getBoundingClientRect();
+          const pix=ctx.getImageData(0,0,c.width,c.height).data;let nonzero=0;for(let i=3;i<pix.length;i+=4)if(pix[i])nonzero++;
+          const candidates=s._lgHits.filter(h=>h.raster&&h.x>60&&h.x<rect.width-60&&h.y>110&&h.y<rect.height-110);
+          for(const h of candidates){const x=h.x+rect.left,y=h.y+rect.top;const m=s._hitCatalog({clientX:x,clientY:y});if(m)return {x,y,name:m.__rmFeature.properties.name,nonzero};}
+          return {nonzero};
+        });
+        expect(point.nonzero).toBeGreaterThan(0);expect(point.name).toBeTruthy();
+        await page.mouse.click(point.x,point.y);
+        await expect.poll(()=>page.evaluate(()=>window.layer_localgroup_3d._activeFeature?.properties?.name),{timeout:5000}).toBe(point.name);
+        await expect(page.locator('#map .pop-wrap[data-rm-id]:visible').first()).toBeVisible({timeout:5000});
+        await page.screenshot({path:'test-results/localgroup-'+width+'-'+dpr+'.png'});
+        console.log('CLICK_RESULT '+JSON.stringify({width,dpr,name:point.name,nonzero:point.nonzero}));
+        expect(errors).toEqual([]);
+      }
     }finally{await context.close();}
   }
-  for(const [w,h,dpr] of [[390,844,1],[390,844,2],[1440,900,1]]){
-    await measure('before','localgroup',w,h,dpr,true);
-    await measure('after','localgroup',w,h,dpr,false);
-  }
+  await measure('before','localgroup',390,844,1,true);
+  for(const [w,h,dpr] of [[390,844,1],[390,844,2],[1440,900,1]])await measure('after','localgroup',w,h,dpr,false);
   await measure('comparison','stars',390,844,1,false);
   await measure('comparison','laniakea',390,844,1,false);
   console.log('PERF_COMPLETE '+JSON.stringify(results));
