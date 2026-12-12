@@ -751,7 +751,9 @@
         if (this._galaxyPointMaterial) {
           var uniform=this._galaxyPointMaterial.uniforms.uMinSize,size=0.0135*this._dist;if(uniform.value!==size)uniform.value=size;
         }
+        var frame=this._renderer.info.render.frame;
         this._renderer.render(this._scene, this._camera);
+        if(this._renderer.info.render.frame===frame)this._lgForceRender=true;
         this.__rmProjectedAfterRender=true;try{this._projectMarkers();}finally{this.__rmProjectedAfterRender=false;}
       } catch (e) {}
     },
