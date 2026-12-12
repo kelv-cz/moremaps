@@ -126,7 +126,7 @@
     var out = [];
     var count = (x1 - x0 + 1) * (y1 - y0 + 1);
     // The same regional artwork is visible on the whole overview globe.
-    var overviewBasic=layer._baseKey==='osm'&&zoom===5&&rmEarthGlobeStateToZoom(layer._zoom)<5;
+    var overviewBasic=layer._baseKey==='osm'&&zoom===5&&d>1.875;
     if (count > (overviewBasic?1024:120) || y1 < y0) return { tiles: out, center: centerTile };
     for (var y = y0; y <= y1; y++) {
       for (var x = x0; x <= x1; x++) out.push({ z: zoom, x: (x + n) % n, y: y });
@@ -218,8 +218,9 @@
     var distance = camera.position.z - 1;
     var focal = layer._container.clientHeight / (2 * Math.tan(camera.fov * Math.PI / 360));
     var cosLat = Math.max(0.087, Math.abs(Math.cos(layer._rotX)));
-    // Basic Map uses the canonical URL zoom, not a second camera-derived LOD.
-    var basicZoom=base==="osm"?rmEarthGlobeStateToZoom(layer._zoom):null;
+    // Tile resolution follows projected pixels, independently of the shared camera zoom.
+    var projectedZoom=Math.round(Math.log2(2*Math.PI*focal*cosLat/(256*Math.max(.000001,distance))));
+    var basicZoom=base==="osm"?Math.max(0,Math.min(profile.max,projectedZoom)):null;
     var useLocalTiles = base==="osm"?basicZoom<=5:layer._zoom > 1.475;
     var maxTileZoom = useLocalTiles ? Math.min(5, profile.max) : profile.max;
     var zoom = base==="osm"?Math.max(5,Math.min(profile.max,basicZoom)):Math.max(4, Math.min(maxTileZoom, Math.round(Math.log2(2 * Math.PI * focal * cosLat / (256 * distance)))));
@@ -319,7 +320,7 @@
         image.onerror = function () {
           image.onerror = null;
           if (detailedTiles.layer === layer && cache.get(key) === entry && layer._baseKey === base) {
-            if(rmEarthGlobeStateToZoom(layer._zoom)>=5) image.src = profile.detail + path + ".png";
+            if(basicZoom>=5) image.src = profile.detail + path + ".png";
             else entry.failed=true;
           }
         };
