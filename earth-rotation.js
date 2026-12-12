@@ -18,7 +18,7 @@
  }
  readState();
  function globes(){
-  if(!/^\/(earth|countries|eez|flags|coats)(\/|$)/.test(location.pathname)&&location.pathname!=='/')return [];
+  var p=location.pathname.replace(/^\/cz(?=\/|$)/,'')||'/';if(!/^\/(earth|countries|eez|flags|coats)(\/|$)/.test(p)&&p!=='/')return [];
   return [window.layer_countries_globe,window.layer_eez_globe,window.layer_earth_globe].filter(function(g,i,a){return g&&a.indexOf(g)===i&&map.hasLayer(g)&&g._group;});
  }
  function controls(){

@@ -855,7 +855,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
               try {
                 var r = new URLSearchParams(location.search || ""),
                   a = t && -1 !== t.indexOf("2") ? "2" : "";
-                a ? r.set("v", a) : r.delete("v");
+                var keep=rmMergeEarthLayerIds(r.get("v"),["2"],a?[a]:[]); if(keep.length)r.set("v",keep.join("-"));else r.delete("v");
                 var n = e(r);
                 history.replaceState(null, "", location.pathname + (n ? "?" + n : "") + (location.hash || ""));
               } catch (e) {}
@@ -865,7 +865,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
                 if(!/^\/(earth|eez)(\/|$)/.test(location.pathname))return;
                 var t = new URLSearchParams(location.search || "");
                 if (!t.has("v")) return;
-                t.delete("v");
+                var keep=rmMergeEarthLayerIds(t.get("v"),["2"],[]);if(keep.length)t.set("v",keep.join("-"));else t.delete("v");
                 var r = e(t);
                 history.replaceState(null, "", location.pathname + (r ? "?" + r : "") + (location.hash || ""));
               } catch (e) {}
@@ -4682,7 +4682,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
                 var identity = window.RMRouteIdentity && window.RMRouteIdentity.resolve(location.href);
                 if (token !== rmProjectionBaseSyncToken || identity && identity.key !== "earth") return;
                 var params = new URLSearchParams(location.search || "");
-                var keep = oldIds.filter(function (id) { return id && id !== "1" && id !== "2" && id !== "8" && choiceIds.indexOf(id) === -1 && !/^(31|32|33|34|35|36|39|41|42|43|44|45|46|47|48|49|50|51)$/.test(id); });
+                var keep = String(params.get("v") || "").split("-").filter(function (id) { return id && id !== "1" && id !== "2" && id !== "8" && choiceIds.indexOf(id) === -1 && !/^(31|32|33|34|35|36|39|41|42|43|44|45|46|47|48|49|50|51)$/.test(id); });
                 var next = (globe ? ["1"] : []).concat([baseId], selectedChoice ? [selectedChoice] : [], keep);
                 var seen = {};
                 next = next.filter(function (id) { if (seen[id]) return false; seen[id] = true; return true; });

@@ -99,11 +99,13 @@
     q.delete("lbf");
     q.delete("lbc");
     if (key === "earth") {
+      var explicitEarthLayers = q.has("v");
       var v = String(q.get("v") || "").split("-").filter(Boolean);
       v = v.filter(function (id) { return id !== "1" && id !== "8"; });
       if (mode === "3d") v.unshift("1");
-      if (!v.some(function (id) { return /^(31|32|33|34|35|36)$/.test(id); })) v.push("33");
-      if (mode === "2d" && !v.some(function (id) { return /^(37|3|4|5|6)$/.test(id); })) v.push("37");
+      if (!v.some(function (id) { return /^(31|32|33|34|35|36|39|41|42|43|44|45|46|47|48|49|50|51)$/.test(id); })) v.push("33");
+      if (mode === "2d" && !explicitEarthLayers) v.push("37");
+      q.delete("sat");
       q.set("v", Array.from(new Set(v)).join("-"));
     } else if (key === "moon" || key === "mars") {
       if (mode === "3d") q.set("g", "1"); else q.delete("g");
@@ -112,6 +114,31 @@
       if (mode === "3d") q.set("v", "2"); else if (q.get("v") === "2") q.delete("v");
     }
     return q;
+  }
+  /* Projection switches change the camera and projection only. The source
+     projection owns the active auxiliary layers, including explicit OFF. */
+  function mergeEarthProjectionLayers(source,requested,target,mode) {
+    var ids=function(q){return String(q.get("v")||"").split("-").filter(Boolean);};
+    var sourceIds=ids(source),requestedIds=ids(requested),targetIds=ids(target);
+    var basePattern=/^(31|32|33|34|35|36|39|41|42|43|44|45|46|47|48|49|50|51)$/;
+    var themePattern=/^(0|3|4|5|6|37)$/;
+    var auxPattern=/^(38|40|52|53|54|55|56|57)$/;
+    var base=requestedIds.find(id=>basePattern.test(id))||sourceIds.find(id=>basePattern.test(id))||targetIds.find(id=>basePattern.test(id))||"33";
+    if(mode==="3d"&&(base==="50"||base==="51"))base="31";
+    var themes=source.has("v")?sourceIds.filter(id=>themePattern.test(id)):requestedIds.filter(id=>themePattern.test(id));
+    var extra=sourceIds.filter(id=>auxPattern.test(id));
+    var rest=targetIds.filter(id=>!basePattern.test(id)&&!themePattern.test(id)&&!auxPattern.test(id)&&!["1","2","8"].includes(id));
+    target.set("v",Array.from(new Set((mode==="3d"?["1"]:[]).concat(base,themes,extra,rest))).join("-"));
+    if(extra.includes("56")&&source.has("sat")){target.set("sat",source.get("sat"));if(source.has("lb"))target.set("lb","");}
+    else {target.delete("sat");}
+    return target;
+  }
+  /* A current-projection layer change is authoritative during camera settling. */
+  function reconcileEarthPendingLayers(pending,url,after) {
+    if(!pending||pending.key!=="earth"||!pending.target||!after||after.id!==pending.id||!url.searchParams.has("v"))return;
+    var q=new URLSearchParams(pending.search);
+    q.set("v",url.searchParams.get("v"));
+    pending.search=pending.target.search="?"+q.toString();
   }
   function makeTargetUrl(url, target) {
     var saved = getViewState(target.key, target.mode), q;
@@ -273,7 +300,13 @@
       if (index === 4) {
         if (!ensureTargetHomeCamera(target)) captureTargetCamera(target);
         applyTargetView(target);
-        if (target.search) try { history.replaceState(history.state, "", location.pathname + target.search + (location.hash || "")); } catch (_eRestoreTargetUrl) {}
+        if (target.search) try {
+          if(target.key==="earth"){
+            var currentQuery=new URLSearchParams(location.search),settledQuery=new URLSearchParams(target.search);
+            ["lat","lng","z","v","space3d"].forEach(function(name){if(settledQuery.has(name))currentQuery.set(name,settledQuery.get(name));else currentQuery.delete(name);});
+            history.replaceState(history.state,"",location.pathname+"?"+currentQuery.toString()+(location.hash||""));
+          }else history.replaceState(history.state, "", location.pathname + target.search + (location.hash || ""));
+        } catch (_eRestoreTargetUrl) {}
       }
       saveView(target);
       if (index === 4 && pendingViewRestore && pendingViewRestore.id === target.id) pendingViewRestore = null;
@@ -321,6 +354,7 @@
          still publish its URL. Keep the destination camera/mode authoritative
          for same-map history writes until the target scene has settled. */
       if (pendingViewRestore && Date.now() < pendingViewRestore.until && routeKey(url) === pendingViewRestore.key && pendingViewRestore.search) {
+        reconcileEarthPendingLayers(pendingViewRestore,url,after);
         var expected = new URLSearchParams(pendingViewRestore.search);
         ["lat", "lng", "z", "v", "space3d"].forEach(function (name) {
           if (expected.has(name)) url.searchParams.set(name, expected.get(name));
@@ -357,6 +391,9 @@
            camera. Persist those two states under their own projection IDs. */
         saveEarthProjectionView(before, location.search);
         if (earthNativeHasTarget) {
+          var nativeSource=new URLSearchParams(location.search),nativeRequested=new URLSearchParams(url.search);
+          mergeEarthProjectionLayers(nativeSource,nativeRequested,url.searchParams,after.mode);
+          arguments[2]=url.pathname+url.search+url.hash;
           saveView({ key: "earth", mode: after.mode, id: after.id, search: url.search });
         }
       }
@@ -371,28 +408,11 @@
            the requested URL. Keep that explicit selection while the shared
            owner restores this projection's independent camera snapshot. */
         if (modeSwitch && before && before.key === "earth") {
-          var requestedEarthV = String(new URLSearchParams(requestedEarthSearch).get("v") || "").split("-");
-          var requestedEarthBase = requestedEarthV.filter(function (id) { return /^(31|32|33|34|35|36|39|41|42|43|44|45|46|47|48|49|50|51)$/.test(id); })[0] || "";
-          var requestedOverlays = requestedEarthV.filter(function (id) { return id === "3" || id === "4" || id === "5" || id === "6" || id === "37" || id === "52"; });
-          var graticule = requestedEarthV.indexOf("53") !== -1;
-          var sourceEarthIds=String(new URLSearchParams(location.search).get("v") || "").split("-");
-          var wind=sourceEarthIds.includes("54"), flagFill=sourceEarthIds.includes("55"), satellites=sourceEarthIds.includes("56");
-          if (requestedEarthBase || requestedOverlays.length || graticule || wind || flagFill || satellites || String(new URLSearchParams(url.search).get("v") || "").split("-").some(id=>id==="54"||id==="55"||id==="56")) {
-            var targetEarthQuery = new URLSearchParams(url.search), targetEarthV = String(targetEarthQuery.get("v") || "").split("-").filter(Boolean);
-            targetEarthV = targetEarthV.filter(function (id) {
-              return id !== "53" && id !== "54" && id !== "55" && id !== "56" && !(requestedEarthBase && /^(31|32|33|34|35|36|39|41|42|43|44|45|46|47|48|49|50|51)$/.test(id)) &&
-                !(requestedOverlays.length && /^(3|4|5|6|37)$/.test(id)) && requestedOverlays.indexOf(id) === -1;
-            });
-            if (requestedEarthBase) targetEarthV.unshift(requestedEarthBase);
-            targetEarthV = targetEarthV.concat(requestedOverlays.filter(function (id, index, all) { return all.indexOf(id) === index; }));
-            if (graticule) targetEarthV.push("53");
-            if (wind) targetEarthV.push("54");
-            if(flagFill)targetEarthV.push("55");
-            if(satellites)targetEarthV.push("56");
-            targetEarthQuery.set("v", targetEarthV.join("-"));
-            url.search = targetEarthQuery.toString();
-            target.search = url.search;
-          }
+          var earthSource=new URLSearchParams(location.search), earthRequested=new URLSearchParams(requestedEarthSearch);
+          var targetEarthQuery=new URLSearchParams(url.search);
+          mergeEarthProjectionLayers(earthSource,earthRequested,targetEarthQuery,after.mode);
+          url.search=targetEarthQuery.toString();
+          target.search=url.search;
         }
         // Preserve grid and satellite overlays across planetary projections, independent of filters.
         if (modeSwitch && before && (before.key==="moon"||before.key==="mars")) {
@@ -417,7 +437,9 @@
       return result;
     };
   }
+  /* A new explicit projection click supersedes any older Earth restoration. */
+  document.addEventListener("click",function(event){if(event.isTrusted&&event.target?.closest?.(".rm-earth-projection-btn,.rm-countries-mode-btn")&&classify(location.href)?.key==="earth"&&pendingViewRestore?.key==="earth"){pendingViewRestore=null;settleGeneration++;}},true);
   wrapHistory("replaceState");
   wrapHistory("pushState");
-  window.rmMapViewStateIsolation = { classify: classify, defaultQuery: defaultQuery, prepareFullNavigation: prepareFullNavigation, shouldUseWidePlanetHome: shouldUseWidePlanetHome, cancelPendingProjection:function(key){if(pendingViewRestore&&pendingViewRestore.key===key){pendingViewRestore=null;settleGeneration++;}}, setPendingPlanetSatellite:function(key,on){var p=pendingViewRestore;if(!p||p.key!==key||!p.target||Date.now()>=p.until)return;var q=new URLSearchParams(p.search),ids=String(q.get("v")||"").split("-").filter(function(id){return id&&id!=="56";});if(on)ids.push("56");if(ids.length)q.set("v",ids.join("-"));else q.delete("v");p.search=p.target.search="?"+q.toString();}, version: 25 };
+  window.rmMapViewStateIsolation = { classify: classify, defaultQuery: defaultQuery, prepareFullNavigation: prepareFullNavigation, shouldUseWidePlanetHome: shouldUseWidePlanetHome, cancelPendingProjection:function(key){if(pendingViewRestore&&pendingViewRestore.key===key){pendingViewRestore=null;settleGeneration++;}}, setPendingPlanetSatellite:function(key,on){var p=pendingViewRestore;if(!p||p.key!==key||!p.target||Date.now()>=p.until)return;var q=new URLSearchParams(p.search),ids=String(q.get("v")||"").split("-").filter(function(id){return id&&id!=="56";});if(on)ids.push("56");if(ids.length)q.set("v",ids.join("-"));else q.delete("v");p.search=p.target.search="?"+q.toString();}, version: 26 };
 })();

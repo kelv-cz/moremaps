@@ -86,7 +86,7 @@
   if(lastFlatEnabled!==enabled){lastFlatEnabled=enabled;markEarthFlatDirty();}
   if(!enabled||!earthPageActive())stopDayPlayback(true);
   var active=globes(),T=window.THREE;
-  var earthPath=/^\/(earth|countries|eez|flags|coats)(\/|$)/.test(location.pathname)||location.pathname==='/';
+  var earthPath=earthPageActive();
   var rotations=document.querySelectorAll('.rm-rotation-row');
   if(earthPath&&!document.querySelector('.rm-day-night-row')&&!rotations.length){
    var cloud=document.querySelector('.rm-clouds-row'),parent=cloud&&cloud.parentNode;

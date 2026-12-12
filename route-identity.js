@@ -8,7 +8,7 @@
     var url;
     try { url = input instanceof URL ? input : new URL(String(input || window.location.href), window.location.href); }
     catch (_) { return null; }
-    var parts = String(url.pathname || "/").split("/").filter(Boolean), segment = parts[0] || "earth";
+    var parts = String(url.pathname || "/").replace(/^\/cz(?=\/|$)/,"").split("/").filter(Boolean), segment = parts[0] || "earth";
     var key = hasOwn(EARTH_ALIASES, segment) ? "earth" : hasOwn(PATHS, segment) ? segment : "";
     if (!key) return null;
     var q = url.searchParams, mode = "2d", values = String(q.get("v") || "").split("-");
@@ -18,7 +18,7 @@
     return { key:key, mode:mode, projection:mode, id:key+":"+mode, slug:parts[1] || "" };
   }
   function parsePath(pathname) {
-    var p = String(pathname || "/").replace(/\/+$/, "") || "/", parts=p.split("/").filter(Boolean), segment=parts[0] || "earth";
+    var p = String(pathname || "/").replace(/^\/cz(?=\/|$)/,"").replace(/\/+$/, "") || "/", parts=p.split("/").filter(Boolean), segment=parts[0] || "earth";
     var key=hasOwn(EARTH_ALIASES, segment) ? "earth" : hasOwn(PATHS, segment) ? segment : "earth";
     return { key:key, slug:parts[1] || "" };
   }
