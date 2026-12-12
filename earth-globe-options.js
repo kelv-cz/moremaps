@@ -444,7 +444,14 @@
   if(!center||!rim)return null;
   var dx=rim[0]-center[0],dy=rim[1]-center[1],l=Math.hypot(dx,dy);if(!(l>0))return null;
   dx/=l;dy/=l;
-  return {x:Math.max(14,Math.min(w-14,rim[0]+dx*13)),y:Math.max(14,Math.min(h-14,rim[1]+dy*13)),dx:dx,dy:dy};
+  return {x:Math.max(14,Math.min(w-14,rim[0]+dx*13)),y:Math.max(14,Math.min(h-14,rim[1]+dy*13)),dx:dx,dy:dy,target:screen(x,y,z),center:center};
+}
+ function stationArrowAngle(pos,ax,ay){
+  // Point from the actual arrow position to the station's projected location.
+  // A station behind the camera has no screen projection; keep the outward bearing.
+  var tx=pos.target?pos.target[0]-ax:pos.dx,ty=pos.target?pos.target[1]-ay:pos.dy;
+  if(Math.hypot(tx,ty)<1e-6){tx=pos.center[0]-ax;ty=pos.center[1]-ay;}
+  return Math.atan2(ty,tx);
 }
  function draw(g){
   if(g!==owner||!canvas?.isConnected)init(g);if(!ctx||!frame)return;
@@ -476,7 +483,7 @@
   for(var hi=0;hi<hiddenStations.length;hi++){
    var hint=hiddenStations[hi],pos=hint.point,ax=pos.x,ay=pos.y;
    if(hi&&Math.hypot(ax-hiddenStations[0].point.x,ay-hiddenStations[0].point.y)<52){ax=Math.max(14,Math.min(w-14,ax-pos.dy*30));ay=Math.max(14,Math.min(h-14,ay+pos.dx*30));}
-   ctx.save();ctx.translate(ax,ay);ctx.rotate(Math.atan2(pos.dy,pos.dx));ctx.beginPath();ctx.moveTo(-5,-5);ctx.lineTo(3,0);ctx.lineTo(-5,5);ctx.strokeStyle='#132530';ctx.lineWidth=4;ctx.lineCap='round';ctx.lineJoin='round';ctx.stroke();ctx.strokeStyle=hint.index===selected?'#ffff00':'#e6edf2';ctx.lineWidth=1.8;ctx.stroke();ctx.restore();
+   ctx.save();ctx.translate(ax,ay);ctx.rotate(stationArrowAngle(pos,ax,ay));ctx.beginPath();ctx.moveTo(-5,-5);ctx.lineTo(3,0);ctx.lineTo(-5,5);ctx.strokeStyle='#132530';ctx.lineWidth=4;ctx.lineCap='round';ctx.lineJoin='round';ctx.stroke();ctx.strokeStyle=hint.index===selected?'#ffff00':'#e6edf2';ctx.lineWidth=1.8;ctx.stroke();ctx.restore();
    ctx.save();ctx.font='10px Arial';ctx.textAlign='center';ctx.textBaseline='middle';var name=stationName(hint.index),half=ctx.measureText(name).width/2+3,lx=Math.max(half,Math.min(w-half,ax)),ly=Math.max(7,Math.min(h-7,ay+(ay>h-28?-13:13)));ctx.lineWidth=3;ctx.strokeStyle='#132530';ctx.strokeText(name,lx,ly);ctx.fillStyle=hint.index===selected?'#ffff00':'#e6edf2';ctx.fillText(name,lx,ly);ctx.restore();
   }
   var item=picked.find(q=>q[0]===selected);if(item){var radius=stationName(selected)?17:6;ctx.strokeStyle='#ffdc00';ctx.lineWidth=2;ctx.beginPath();ctx.arc(item[1],item[2],radius,0,2*Math.PI);ctx.stroke();ctx.save();ctx.font='bold 12px Arial';ctx.textAlign='center';ctx.textBaseline='middle';var label=stationName(selected)||names[selected]?.[0]||'',width=ctx.measureText(label).width+8,height=18,x=item[1]-width/2,y=item[2]-radius-5-height;ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,y,width,height,2);else ctx.rect(x,y,width,height);ctx.fillStyle='#ffff00';ctx.fill();ctx.strokeStyle='#111';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#111';ctx.fillText(label,item[1],y+height/2);ctx.restore();}drawn=picked.length;detailUpdate();
