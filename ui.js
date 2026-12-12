@@ -5535,11 +5535,22 @@ window.rmMakePanelClosable=function(panel,title,onClose){
   close.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();onClose();});
 };
 
+/* A missing emblem must not reserve a place in the national symbol pair. */
+document.addEventListener('error',function(event){
+  var img=event.target;
+  if(!img.matches||!img.matches('.rm-country-facts-flow>.rm-pop-ident>img'))return;
+  var row=img.parentElement,full=img.getAttribute('data-rm-full');
+  if(full&&!img.__rmIdentTriedFull&&img.getAttribute('src')!==full){img.__rmIdentTriedFull=true;img.src=full;return;}
+  img.remove();row.classList.remove('rm-ident-ratio-ready');
+  row.style.removeProperty('--rm-ident-max-aspect');
+  if(!row.querySelector('img'))row.classList.add('rm-pop-ident-empty');
+},true);
 /* Fit the two national symbols to the thumbnail width without stretching. */
 document.addEventListener('load',function(event){
   var img=event.target;
   if(!img.matches||!img.matches('.rm-country-facts-flow>.rm-pop-ident>img'))return;
   var row=img.parentElement,flag=row.querySelector('img.rm-pop-flag'),coat=row.querySelector('img.rm-pop-coat');
+  if(img.naturalWidth&&img.naturalHeight)img.style.setProperty('--rm-ident-single-aspect',String(img.naturalWidth/img.naturalHeight));
   if(!flag||!coat||!flag.naturalWidth||!flag.naturalHeight||!coat.naturalWidth||!coat.naturalHeight)return;
   var a=flag.naturalWidth/flag.naturalHeight,b=coat.naturalWidth/coat.naturalHeight;
   if(!Number.isFinite(a+b)||a+b<=0)return;
