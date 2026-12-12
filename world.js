@@ -1727,6 +1727,26 @@ function rmEarthGlobeDetailLens(layer,distance,latitude){
   var progress=Math.max(0,Math.min(1,(RM_EARTH_DETAIL_START-distance)/(RM_EARTH_DETAIL_START-RM_EARTH_DETAIL_MIN)));
   return {distance:Math.max(RM_EARTH_DETAIL_START,distance),fov:2*Math.atan(tangent/Math.pow(factor,progress))*180/Math.PI,factor:factor};
 }
+// GeoJSON polygons split at +/-180 need closed fills but no border along the cut.
+function rmGlobeDateLineCut(a,b){
+  return Math.abs(Math.abs(a[0])-180)<1e-5 && Math.abs(Math.abs(b[0])-180)<1e-5;
+}
+function rmGlobeBorderPath(ctx,rings,xOf,yOf){
+  // Keep the existing canvas path for ordinary polygons.
+  if(!rings.some(r=>r.some((p,i)=>rmGlobeDateLineCut(p,r[(i+1)%r.length]))))return;
+  ctx.beginPath();
+  for(const ring of rings){
+    if(ring.length<2)continue;
+    ctx.moveTo(xOf(ring[0][0]),yOf(ring[0][1]));
+    for(let i=1;i<ring.length;i++){
+      const p=ring[i],x=xOf(p[0]),y=yOf(p[1]);
+      if(rmGlobeDateLineCut(ring[i-1],p))ctx.moveTo(x,y);
+      else ctx.lineTo(x,y);
+    }
+    const first=ring[0],last=ring[ring.length-1];
+    if(!rmGlobeDateLineCut(last,first))ctx.lineTo(xOf(first[0]),yOf(first[1]));
+  }
+}
 // Polygon fitting works in screen pixels. The globe
 // itself stays fixed at the renderer center; only its orientation/lens change.
 function rmEarthPolygonScreenFit(layer,points,area,lon,lat){
@@ -1965,6 +1985,7 @@ function rmInit_countries_globe() {
             if (outlineOnly) {
               ctx.save();
               try { ctx.clip("evenodd"); } catch (_eClip) { ctx.clip(); }
+              rmGlobeBorderPath(ctx,poly,xOf,yOf);
               ctx.strokeStyle = featureColor || "#808080";
               ctx.globalAlpha = 0.8;
               ctx.lineWidth = countryOutlineWidth;
@@ -1980,6 +2001,7 @@ function rmInit_countries_globe() {
               } catch (_eFill) {
                 ctx.fill();
               }
+              rmGlobeBorderPath(ctx,poly,xOf,yOf);
               ctx.stroke();
             }
           }
@@ -2049,6 +2071,7 @@ function rmInit_countries_globe() {
           else ctx.lineTo(x, y);
         }
         ctx.closePath();
+        rmGlobeBorderPath(ctx,[ring],xOf,yOf);
         ctx.stroke();
       }
       function drawPoly(poly) {
@@ -2120,6 +2143,7 @@ function rmInit_countries_globe() {
         } catch (_eFill) {
           ctx.fill();
         }
+        rmGlobeBorderPath(ctx,poly,xOf,yOf);
         ctx.stroke();
       }
       try {
@@ -2182,6 +2206,7 @@ function rmInit_countries_globe() {
           if (!ring || ring.length < 2) return;
           ctx.beginPath();
           traceRing(ring);
+          rmGlobeBorderPath(ctx,[ring],xOf,yOf);
           ctx.stroke();
         }
         function fillPoly(poly) {

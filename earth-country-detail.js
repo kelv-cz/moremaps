@@ -27,10 +27,11 @@ window.rmUpdateEarthCountryDetail=function(g,z){
   var first=Math.ceil((west-xmax)/360),last=Math.floor((east-xmin)/360);
   for(var copy=first;copy<=last;copy++){
    var shift=copy*360;
+   function borderPath(){rmGlobeBorderPath(c,rings,x=>(x+shift-west)/(east-west)*4096,y=>(north-y)/(north-south)*4096);}
    c.beginPath();rings.forEach(function(points){points.forEach(function(p,i){var x=(p[0]+shift-west)/(east-west)*4096,y=(north-p[1])/(north-south)*4096;if(i)c.lineTo(x,y);else c.moveTo(x,y);});c.closePath();});
-   if(mode==='band'&&outlineOnly){c.save();try{c.clip('evenodd');}catch(_eClip){c.clip();}c.strokeStyle=featureColor||'#808080';c.globalAlpha=.8;c.lineWidth=outlineWidth;c.stroke();c.globalAlpha=1;c.strokeStyle='#808080';c.lineWidth=centerWidth;c.stroke();c.restore();}
-   else if(mode==='center'){c.strokeStyle='#808080';c.globalAlpha=1;c.lineWidth=centerWidth;c.stroke();}
-   else{c.globalAlpha=1;try{c.fill('evenodd');}catch(_eFill){c.fill();}c.stroke();}
+   if(mode==='band'&&outlineOnly){c.save();try{c.clip('evenodd');}catch(_eClip){c.clip();}borderPath();c.strokeStyle=featureColor||'#808080';c.globalAlpha=.8;c.lineWidth=outlineWidth;c.stroke();c.globalAlpha=1;c.strokeStyle='#808080';c.lineWidth=centerWidth;c.stroke();c.restore();}
+   else if(mode==='center'){borderPath();c.strokeStyle='#808080';c.globalAlpha=1;c.lineWidth=centerWidth;c.stroke();}
+   else{c.globalAlpha=1;try{c.fill('evenodd');}catch(_eFill){c.fill();}borderPath();c.stroke();}
   }
  }
  data.features.forEach(function(f){c.fillStyle=rmSolidColorFromFeature(f,'color');var geo=f.geometry||{};if(geo.type==='Polygon')draw(geo.coordinates,outlineOnly?'band':'fill',c.fillStyle);if(geo.type==='MultiPolygon')geo.coordinates.forEach(function(p){draw(p,outlineOnly?'band':'fill',c.fillStyle);});});
@@ -91,7 +92,7 @@ window.rmUpdateEarthCountryDetail=function(g,z){
     for(var i=0;i<pts.length;i++){var p=pts[i],q=pts[(i+1)%pts.length];area+=p[0]*q[1]-q[0]*p[1];}
     var inward=(area>=0?1:-1)*(ri===0?1:-1);
     for(var j=0;j<pts.length;j++){
-     if(skip?.has(j))continue;
+     if(skip?.has(j)||rmGlobeDateLineCut(ring[j],ring[(j+1)%ring.length]))continue;
      var p=pts[j],q=pts[(j+1)%pts.length],dx=lonDelta(p[0],q[0]),dy=q[1]-p[1];
      if(!isFinite(dx)||!isFinite(dy)||Math.abs(dx)+Math.abs(dy)<1e-8)continue;
      var steps=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dy))/.5));
