@@ -501,8 +501,8 @@
    Current civil offsets are computed from the browser's IANA timezone rules. */
 (function(){
  'use strict';
- const ID='61', DEG=Math.PI/180, FILL_OPACITY=.60, DATA='/data/timezones.geojson', CREDIT='Time zone boundaries © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL)';
- const COLORS=['#96bdce','#e4ba98','#a8c9a6','#c9b9de','#e0d29e','#9dcac2','#dbaebc','#adbfdf','#d4c3a9','#b5cda0','#c8acd2'];
+ const ID='61', DEG=Math.PI/180, OCEAN_OPACITY=.48, LAND_OPACITY=.78, DATA='/data/timezones.geojson', LAND_DATA='/data/timezones-land.geojson', CREDIT='Time zone boundaries © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL)';
+ const COLORS=['#77bfd6','#ffc476','#9acb85','#d7a4d5','#f5d875','#7ecbbf','#f3a5a2','#9daee9','#e9b181','#c2d97e','#b9a1e2'];
  const root=document.getElementById('map');if(!root)return;
  const cs=()=>/^cs(?:-|$)/i.test(document.documentElement.lang)||/^\/cz(?:\/|$)/.test(location.pathname);
  const tr=(en,cz)=>cs()?cz:en;
@@ -519,6 +519,7 @@
  const timeText=(m,minute=stamp())=>Number.isFinite(m)?new Date((minute+m)*60000).toISOString().slice(11,16):'—';
  let data=null,source=null,load=null,loadError='',retryAt=0,polygons=[],zones=new Map(),formats=new Map(),offsets=new Map(),colors=new Map(),minute=-1,revision=0;
  let sharedEdges=[],boundaryCache=null,sharedCount=0,hiddenCount=0;
+ let land=null,landLoad=null,landError='',landRetry=0,landMask=null;
  let owner=null,canvas=null,ctx=null,mesh=null,texture=null,atlas=null,atlasKey='',frameKey='',raf=0,card=null,cardKey='',selected='',down=null,creditOn=false,hover=null,hoverStamp=0;
  const hit=document.createElement('canvas').getContext('2d');
  function readOffset(id,date){
@@ -633,6 +634,7 @@
  }
  function drawBoundaries(c,scale,spherical){
   const b=boundaryPaths();c.save();c.globalAlpha=1;c.lineCap='round';c.lineJoin='round';
+  c.strokeStyle='rgba(92,65,48,.85)';c.lineWidth=(spherical?2.5:1.55)/scale;c.stroke(spherical?b.sphere:b.flat);
   if(selected){c.strokeStyle='#75681f';c.lineWidth=3.3/scale;c.stroke(spherical?b.selectedSphere:b.selectedFlat);
    c.strokeStyle='#ffeb00';c.lineWidth=2.1/scale;c.stroke(spherical?b.selectedSphere:b.selectedFlat);}
   c.restore();
@@ -659,6 +661,34 @@
   ps.sort((a,b)=>Number(b.nautical)-Number(a.nautical)||b.area-a.area);
   polygons=ps;zones=zs;source=d.source||{name:'Timezone Boundary Builder',version:'unknown',oceans:true};buildEdges(d.features);
   data=d;minute=-1;revision++;refreshOffsets();
+ }
+ // Independent coastline geometry gives the SAME land/ocean styling on
+ // every basemap and both projections. Natural Earth land is cut at ±180°.
+ function prepareLand(d){
+  if(d?.type!=='FeatureCollection'||!Array.isArray(d.features)||d.features.length<500)throw Error('Invalid land mask');
+  const flat=new Path2D(),sphere=new Path2D();let count=0;
+  for(const f of d.features){
+   const g=f.geometry;if(!g)continue;
+   for(const p of g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[]){
+    for(const ring of p){
+     if(ring.length<4)continue;
+     ring.forEach(([lon,lat],i)=>{
+      if(i){flat.lineTo(lon,-merc(lat));sphere.lineTo(lon,-lat);}
+      else{flat.moveTo(lon,-merc(lat));sphere.moveTo(lon,-lat);}
+     });flat.closePath();sphere.closePath();count+=ring.length;
+    }
+   }
+  }
+  if(count<10000)throw Error('Incomplete land mask');
+  land={flat,sphere,count};landError='';revision++;frameKey='';cardKey='';
+ }
+ function ensureLand(){
+  if(land||landLoad||Date.now()<landRetry)return;
+  landLoad=(async()=>{
+   try{const r=await fetch(LAND_DATA,{cache:'default'});if(r.ok){const d=await r.json();prepareLand(d);return;}}catch(e){}
+   const r=await fetch('https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/timezones-land.geojson',{cache:'default'});
+   if(!r.ok)throw Error('Land mask HTTP '+r.status);prepareLand(await r.json());
+  })().catch(e=>{landError=String(e.message||e);landRetry=Date.now()+30000;console.warn('Moremaps timezone land:',e);}).finally(()=>{landLoad=null;cardKey='';});
  }
  function ensure(){
   if(data||load||Date.now()<retryAt)return;
@@ -702,9 +732,21 @@
   // The entire fill is composited once, before the independent UTC outlines.
   c.globalAlpha=1;c.fill(path,'evenodd');c.strokeStyle=c.fillStyle;c.lineWidth=.65/scale;c.lineJoin='round';c.stroke(path);c.restore();
  }
- function fadeFills(c){
-  c.save();c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='destination-in';
-  c.globalAlpha=FILL_OPACITY;c.fillStyle='#fff';c.fillRect(0,0,c.canvas.width,c.canvas.height);c.restore();
+ // Fill all zones once, then shade by real coastline geometry. Applying
+ // one alpha mask to the completed image avoids doubled internal seams.
+ function fadeFills(c,spherical){
+  const w=c.canvas.width,h=c.canvas.height,p=land&&(spherical?land.sphere:land.flat);
+  c.save();
+  if(p){
+   c.globalCompositeOperation='source-atop';c.globalAlpha=.16;c.fillStyle='#594b44';c.fill(p,'evenodd');
+  }
+  if(!landMask)landMask=document.createElement('canvas');
+  if(landMask.width!==w)landMask.width=w;if(landMask.height!==h)landMask.height=h;
+  const m=landMask.getContext('2d');m.setTransform(1,0,0,1,0,0);m.globalCompositeOperation='source-over';m.globalAlpha=1;m.clearRect(0,0,w,h);
+  m.fillStyle='#fff';m.globalAlpha=OCEAN_OPACITY;m.fillRect(0,0,w,h);
+  if(p){m.setTransform(c.getTransform());m.globalAlpha=(LAND_OPACITY-OCEAN_OPACITY)/(1-OCEAN_OPACITY);m.fill(p,'evenodd');}
+  m.globalAlpha=1;m.setTransform(1,0,0,1,0,0);
+  c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='destination-in';c.globalAlpha=1;c.drawImage(landMask,0,0);c.restore();
  }
  function drawFlat(g,s){
   const {w,h,r}=s,p=g._ppu(),cx=g._flatCenter.x,cy=g._flatCenter.z;
@@ -717,7 +759,7 @@
    for(const dx of [-360,0,360])if(z.max+dx>=west&&z.min+dx<=east)drawShape(ctx,z,z.flat,dx,p,z.id===selected);
   }
   for(const z of polygons)paint(z);
-  fadeFills(ctx);
+  fadeFills(ctx,false);
   drawBoundaries(ctx,p,false);
   ctx.restore();ctx.setTransform(r,0,0,r,0,0);
   labels(s,z=>{
@@ -730,7 +772,7 @@
   const p=width/360;x.setTransform(p,0,0,p,width/2,c.height/2);
   function paint(z){for(const dx of [-360,0,360])if(z.max+dx>=-180&&z.min+dx<=180)drawShape(x,z,z.sphere,dx,p,z.id===selected);}
   for(const z of polygons)paint(z);
-  fadeFills(x);
+  fadeFills(x,true);
   drawBoundaries(x,p,true);
   return c;
  }
@@ -863,18 +905,19 @@
    if(!source?.oceans)card.append(make('p','rm-tz-note',tr('Ocean bands are schematic.','Pásma na oceánech jsou orientační.')));
   }
   const link=make('a','rm-tz-credit',tr('OSM boundaries','Hranice OSM')+' · '+String(source?.version||''));link.href=source?.url?.startsWith('https://github.com/evansiroky/timezone-boundary-builder')?source.url:'https://github.com/evansiroky/timezone-boundary-builder';link.target='_blank';link.rel='noopener';card.append(link);
+  const landLink=make('a','rm-tz-credit',' · Natural Earth');landLink.href='https://www.naturalearthdata.com/';landLink.target='_blank';landLink.rel='noopener';card.append(landLink);
  }
  function attribute(on){
   if(creditOn===on)return;creditOn=on;
   if(on)window.map?.attributionControl?.addAttribution(CREDIT);else window.map?.attributionControl?.removeAttribution(CREDIT);
  }
  function stop(){
-  if(raf)cancelAnimationFrame(raf);raf=0;detach();card?.remove();card=null;cardKey='';atlas=null;atlasKey='';attribute(false);
+  if(raf)cancelAnimationFrame(raf);raf=0;detach();card?.remove();card=null;cardKey='';atlas=null;atlasKey='';landMask=null;attribute(false);
  }
  function tick(){
   raf=0;if(!active()||document.hidden){stop();return;}
   raf=requestAnimationFrame(tick);
-  ensure();refreshOffsets();const sel=new URLSearchParams(location.search).get('tz')||'';
+  ensure();ensureLand();refreshOffsets();const sel=new URLSearchParams(location.search).get('tz')||'';
   if(sel!==selected){selected=sel;frameKey='';cardKey='';}
   renderCard();const g=scene();if(!g||!data){if(owner)detach();return;}
   attach(g);attribute(true);if(globe(g))globeMesh(g);
@@ -908,7 +951,7 @@
 body.rm-ui-hidden #map>.rm-timezones-card,#map:has(>.rm-popup-docked)>.rm-timezones-card,#map.rm-mobile-detail-sheet-open>.rm-timezones-card{display:none!important}
 @media(max-width:790px){#map>.rm-timezones-card{bottom:54px;right:8px;width:190px;padding:8px 9px;font-size:11px}}
 `;document.head.appendChild(style);
- window.rmEarthTimeZones={active,available:earth,stats:()=>({ready:!!data,features:data?.features.length||0,polygons:polygons.length,zones:zones.size,source,offsets:colors.size,boundaries:sharedCount,hiddenInternalEdges:hiddenCount,selected,projection:owner?(globe(owner)?'3d':'2d'):null,error:loadError}),offset:(id)=>readOffset(id,new Date()),pick:(lat,lng)=>pick(lng,lat)?.id||null,sync};
+ window.rmEarthTimeZones={active,available:earth,stats:()=>({ready:!!data,features:data?.features.length||0,polygons:polygons.length,zones:zones.size,source,offsets:colors.size,landReady:!!land,landError,landVertices:land?.count||0,landOpacity:LAND_OPACITY,oceanOpacity:OCEAN_OPACITY,boundaries:sharedCount,hiddenInternalEdges:hiddenCount,selected,projection:owner?(globe(owner)?'3d':'2d'):null,error:loadError}),offset:(id)=>readOffset(id,new Date()),pick:(lat,lng)=>pick(lng,lat)?.id||null,sync};
  window.map?.on('layeradd layerremove baselayerchange rmroute',sync);
  window.addEventListener('rmroute',sync);window.addEventListener('popstate',sync);window.addEventListener('rm-earth-globe-options',sync);
  document.addEventListener('change',()=>queueMicrotask(sync));document.addEventListener('visibilitychange',sync);
