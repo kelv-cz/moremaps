@@ -9,7 +9,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: moremaps-sftp
+  group: moremaps-solar-images-sftp
   cancel-in-progress: false
 jobs:
   publish:

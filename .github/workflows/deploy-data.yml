@@ -19,7 +19,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: moremaps-sftp
+  group: moremaps-data-sftp
   cancel-in-progress: false
 
 jobs:

@@ -281,7 +281,7 @@
     {
       "id": "spacecraft-ace",
       "name": "ACE",
-      "horizons": "ACE",
+      "horizons": -92,
       "status": "active",
       "region": "Sun–Earth L1",
       "wiki": "https://en.wikipedia.org/wiki/Advanced_Composition_Explorer",

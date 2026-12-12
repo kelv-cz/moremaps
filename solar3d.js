@@ -15,7 +15,7 @@
   panel.className='rm-satellite-filters rm-solar-satellite-list';panel.hidden=true;
   line.append(button,arrow,panel);
   var row=tools.querySelector('.rm-solar-orbit-row');row.after(line);
-  var enabled=window.RMRouteIdentity.activeLayer('56'),open=false,items=[],total=0,state='loading';
+  var requestedPath=decodeURIComponent(location.pathname.split('/')[2]||'');var enabled=window.RMRouteIdentity.activeLayer('56')||requestedPath.startsWith('spacecraft-'),open=false,items=[],total=0,state='loading';
   function render(){button.classList.toggle('is-active',enabled);button.setAttribute('aria-pressed',String(enabled));arrow.hidden=!enabled;arrow.setAttribute('aria-expanded',String(enabled&&open));panel.hidden=!(enabled&&open);}
   function list(){
     panel.replaceChildren();
@@ -26,6 +26,7 @@
   button.addEventListener('click',function(e){e.stopPropagation();enabled=!enabled;window.RMRouteIdentity.writeLayer('56',enabled);apply();});
   arrow.addEventListener('click',function(e){e.stopPropagation();if(enabled){open=!open;render();}});
   scene.__rmSolarSatNav=function(id,dir){var i=items.findIndex(function(o){return o.id===id;});if(i<0||!enabled)return false;focus(items[(i+(dir<0?-1:1)+items.length)%items.length].id,false);return true;};
+  if(enabled&&!window.RMRouteIdentity.activeLayer('56'))window.RMRouteIdentity.writeLayer('56',true);
   apply();
  }
  var style=document.createElement('style');style.textContent=`
@@ -510,7 +511,7 @@
         self._bodies=self._bodies.filter(function(b){return b.kind!=='spacecraft';});
         items.forEach(function(o){var p=o.position_au,v=new THREE.Vector3(p[0]*6,p[2]*6,-p[1]*6),props=window.rmSolarSatellites.props(o);props.p3=[v.x,-v.z,v.y];self._bodies.push({name:o.name,kind:'spacecraft',p:{name:o.name},v:v,feature:{type:'Feature',properties:props},spacecraft:o});});
         self.refreshMarkers();
-      },function(id,restore){var body=self._bodies.find(function(b){return b.kind==='spacecraft'&&b.feature.properties.id===id;});if(!body)return;self._focusBody=body;if(!restore)self._dist=Math.max(.15,Math.min(self._dist,12));self._showFeaturePopup(body,0,0);});
+      },function(id,restore){var body=self._bodies.find(function(b){return b.kind==='spacecraft'&&b.feature.properties.id===id;});if(!body)return;self._focusBody=body;self._dist=Math.max(.15,Math.min(self._dist,12));self._showFeaturePopup(body,0,0);});
     },
     _clearSolarGrid:function(){
       if(this._solarGridGroup){this._group.remove(this._solarGridGroup);this._solarGridGroup.children.forEach(function(line){line.geometry.dispose();line.material.dispose();});this._solarGridGroup=null;}

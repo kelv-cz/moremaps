@@ -145,10 +145,10 @@
       .join(" · ");
   }
 
-  function prepareIndex() {
+  function prepareIndex(extra) {
     var payload = window.RM_SEARCH_INDEX;
     if (!payload || !Array.isArray(payload.items)) throw new Error("Invalid More Maps search index");
-    prepared = payload.items
+    prepared = payload.items.concat(extra || [])
       .filter(function (item) {
         var name = normalize(item[FIELD.name]);
         return normalize(item[FIELD.kind]) !== "volcano" && name.indexOf("overlapping") !== 0;
@@ -172,30 +172,18 @@
 
   function loadIndex() {
     if (prepared) return Promise.resolve(prepared);
-    if (window.RM_SEARCH_INDEX) {
-      try {
-        return Promise.resolve(prepareIndex());
-      } catch (error) {
-        return Promise.reject(error);
-      }
-    }
     if (loading) return loading;
-    loading = new Promise(function (resolve, reject) {
-      var script = document.createElement("script");
-      script.src = INDEX_URL;
-      script.async = true;
-      script.onload = function () {
-        try {
-          resolve(prepareIndex());
-        } catch (error) {
-          reject(error);
-        }
-      };
-      script.onerror = function () {
-        reject(new Error("More Maps search index could not be loaded"));
-      };
-      document.head.appendChild(script);
+    var base = window.RM_SEARCH_INDEX ? Promise.resolve() : new Promise(function(resolve,reject){
+      var script=document.createElement("script");script.src=INDEX_URL;script.async=true;script.onload=resolve;script.onerror=function(){reject(new Error("Search index unavailable"));};document.head.appendChild(script);
     });
+    var probes=fetch("/data/solar-satellites.json",{cache:"no-cache"}).then(function(r){if(!r.ok)throw Error("HTTP "+r.status);return r.json();}).then(function(d){
+      if(d.version!==1||!Array.isArray(d.objects))throw Error("Invalid spacecraft catalog");
+      return d.objects.filter(function(o){return /^spacecraft-[a-z0-9-]+$/.test(o.id)&&Array.isArray(o.position_au)&&o.position_au.length===3&&o.position_au.every(Number.isFinite)&&typeof o.epoch==="string";}).map(function(o){
+        var aliases={"spacecraft-ace":"Advanced Composition Explorer","spacecraft-aditya-l1":"Aditya Aditya L1 AdityaL1 Aditia","spacecraft-james-webb-space-telescope":"JWST Webb","spacecraft-bepicolombo-mpo":"MPO Mercury Planetary Orbiter","spacecraft-bepicolombo-mio":"Mio MMO Mercury Magnetospheric Orbiter"}[o.id]||"";
+        return [o.name,"solar",o.id,"Solar System","Spacecraft",o.region,null,null,"56",null,aliases];
+      });
+    }).catch(function(){return null;});
+    loading=Promise.all([base,probes]).then(function(v){var result=prepareIndex(v[1]||[]);if(v[1]===null)prepared=null;return result;}).finally(function(){loading=null;});
     return loading;
   }
 
@@ -471,6 +459,7 @@
       params.set("lng", lng.toFixed(6).replace(/\.?0+$/, ""));
     }
     if (route === "earth" && item[FIELD.layer]) params.set("v", currentEarthBaseId() + "-" + item[FIELD.layer]);
+    if (route === "solar" && item[FIELD.layer] === "56") { var keep3d=location.pathname.split("/")[1]==="solar"&&String(new URLSearchParams(location.search).get("v")||"").split("-").includes("2");params.set("v",keep3d?"2-56":"56"); }
     var query = params.toString();
     return path + (query ? "?" + query : "");
   }
