@@ -2,9 +2,9 @@
 window.rmUpdateEarthCountryDetail=function(g,z){
  if(!g||!g._group||!window.THREE)return;
  var old=g.__countryDetail;var baseKey=String(g._baseKey||'physical').toLowerCase();
- if(baseKey!=='blank'&&g.__rmVectorBordersActive){if(old)old.mesh.visible=false;if(g._countryLinesSphere)g._countryLinesSphere.visible=false;return;}
+ if((baseKey!=='blank'||(!g._isEez&&g.__rmCountryLODData&&g.__rmCountryLODData!==g._sourceData))&&g.__rmVectorBordersActive){if(old)old.mesh.visible=false;if(g._countryLinesSphere)g._countryLinesSphere.visible=false;return;}
  if(z<6||g._emptyBaseVisible||g._iconMode||g._capitalsVisible){if(old)old.mesh.visible=false;if(g._countryLinesSphere)g._countryLinesSphere.visible=!g.__rmBlankEezBorderActive;return;}
- var data=g._sourceData;if(!data||!data.features||!data.features.length)return;
+ var data=g.__rmCountryLODData||g._sourceData;if(!data||!data.features||!data.features.length)return;
  function delta(a,b){return ((a-b+540)%360)-180;}
  var lon=((-g._rotY*180/Math.PI-90+180)%360+360)%360-180,lat=Math.max(-78,Math.min(78,g._rotX*180/Math.PI));
  var span=Math.max(12,132-(z-6)*13);
@@ -113,7 +113,7 @@ window.rmUpdateEarthCountryDetail=function(g,z){
  // Triangulate the selected polygon (including holes) into a spherical stencil.
  // Boundary subdivision matches the stroke geometry; interior triangles are
  // further subdivided to follow the globe rather than cutting through it.
- function polygonMask(features,ref,order){
+ function polygonMask(features,ref,order,fillColor){
   var pos=[];
   function ringPoints(ring,anchor){
    var pts=[],prev=anchor;
@@ -156,8 +156,8 @@ window.rmUpdateEarthCountryDetail=function(g,z){
   var geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
   var material=new THREE.ShaderMaterial({
    vertexShader:'varying vec3 vPos;varying vec3 vCenter;void main(){vPos=(modelViewMatrix*vec4(position,1.)).xyz;vCenter=(modelViewMatrix*vec4(0.,0.,0.,1.)).xyz;gl_Position=projectionMatrix*vec4(vPos,1.);}',
-   fragmentShader:'varying vec3 vPos;varying vec3 vCenter;void main(){if(dot(vPos-vCenter,-vPos)<=0.)discard;gl_FragColor=vec4(0.);}',
-   colorWrite:false,depthTest:false,depthWrite:false,transparent:true,side:THREE.DoubleSide,
+   fragmentShader:'uniform vec3 fillColor;varying vec3 vPos;varying vec3 vCenter;void main(){if(dot(vPos-vCenter,-vPos)<=0.)discard;gl_FragColor=vec4(fillColor,1.);}',
+   uniforms:{fillColor:{value:new THREE.Color(fillColor||'#000000')}},colorWrite:!!fillColor,depthTest:false,depthWrite:false,transparent:true,side:THREE.DoubleSide,
    stencilWrite:true,stencilRef:ref,stencilFunc:THREE.AlwaysStencilFunc,stencilZPass:THREE.ReplaceStencilOp
   });
   var obj=new THREE.Mesh(geo,material);obj.renderOrder=order;obj.frustumCulled=false;obj.raycast=function(){};return obj;
@@ -179,8 +179,14 @@ window.rmUpdateEarthCountryDetail=function(g,z){
   m.stencilWriteMask=core?128:0;
   return obj;
  }
- function make(data,eez,selected,flagFill){
+ function make(data,eez,selected,flagFill,blank){
   var group=new THREE.Group();
+  if(blank){
+   if(selected){group.add(polygonMask(data.features,127,2.7,'#ffff00'));return group;}
+   var colors=new Map();data.features.forEach(function(f){var c=rmSolidColorFromFeature(f,'color');if(!colors.has(c))colors.set(c,[]);colors.get(c).push(f);});
+   var ref=0;colors.forEach(function(fs,c){group.add(polygonMask(fs,++ref,2.4,c));});
+   group.add(mesh(geometry(data.features,'#808080'),.5,true,1,2.6));return group;
+  }
   if(selected){
    var g=geometry(data.features,'#ffff00');
    // Separate ID prevents a normal country mask from leaking yellow outside
@@ -227,12 +233,14 @@ window.rmUpdateEarthCountryDetail=function(g,z){
   g.__rmVectorSelectionActive=false;
   var state=g.__rmCountryVector;
   var visible=!g._emptyBaseVisible&&g._globeFillOpacity()>0;
-  var enabled=visible&&String(g._baseKey||'').toLowerCase()!=='blank';
+  var detail=g.__rmCountryLODData,blank=visible&&!g._isEez&&detail&&detail!==g._sourceData&&String(g._baseKey||'').toLowerCase()==='blank';
+  var enabled=visible&&(String(g._baseKey||'').toLowerCase()!=='blank'||blank);
   var flagFill=g._iconMode==='flags'&&!!window.rmEarthFlagFill?.active()&&!!window.rmEarthFlagFill?.ready();
   // The atlas already includes country borders; do not build normal country vector meshes behind it, even while loading.
   if(g._iconMode==='flags'&&window.rmEarthFlagFill?.active())enabled=false;
   var selected=flagFill?g.__rmFlagFillSelected:enabled?g._selectedFeature:null;
-  var data=g._sourceData,land=g._isEez?window.json_countries:null;
+  var data=detail||g._sourceData,land=g._isEez?window.json_countries:null;
+  if(selected&&detail&&!flagFill)selected=window.rmCountryDetailLOD.feature(detail,selected);
   // Blank EEZ uses a dedicated screen-space national boundary layer above
   // both the raster fill and the selected yellow fill (renderOrder 5).
   var supportsVector=g._renderer.capabilities.isWebGL2||g._renderer.extensions.has('ANGLE_instanced_arrays');
@@ -261,15 +269,15 @@ window.rmUpdateEarthCountryDetail=function(g,z){
    return false;
   }
   try{
-   if(!state||state.data!==data||state.land!==land||state.parent!==g._group){
+   if(!state||state.data!==data||state.land!==land||state.parent!==g._group||state.blank!==!!blank){
     if(state){release(state.group);release(state.selection);}
-    state=g.__rmCountryVector={group:null,data:data,land:land,parent:g._group,selected:null,selection:null};
+    state=g.__rmCountryVector={group:null,data:data,land:land,parent:g._group,selected:null,selection:null,blank:!!blank};
    }
-   if(enabled&&!flagFill&&!state.group){state.group=make(data,g._isEez,false);g._group.add(state.group);}
+   if(enabled&&!flagFill&&!state.group){state.group=make(data,g._isEez,false,false,blank);g._group.add(state.group);}
    if(state.selected!==selected||state.flagFill!==flagFill){
     state.flagFill=flagFill;
     release(state.selection);state.selection=null;state.selected=null;
-    if(selected){state.selection=make({features:[selected]},false,true,flagFill);g._group.add(state.selection);state.selected=selected;}
+    if(selected){state.selection=make({features:[selected]},false,true,flagFill,blank);g._group.add(state.selection);state.selected=selected;}
    }
    var rect=g._renderer.domElement.getBoundingClientRect(),w=rect.width||1,h=rect.height||1;
    [state.group,state.selection].forEach(function(group){if(group&&(group.__rmViewportW!==w||group.__rmViewportH!==h)){group.__rmViewportW=w;group.__rmViewportH=h;group.children.forEach(function(o){if(o.material.uniforms.viewport)o.material.uniforms.viewport.value.set(w,h);});}});
