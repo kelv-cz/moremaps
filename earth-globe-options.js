@@ -343,6 +343,40 @@
  function loadOtherModels(){if(otherCatalogue||otherLoading||Date.now()-otherLastAttempt<60000)return;otherLastAttempt=Date.now();
   otherLoading=fetch('https://raw.githubusercontent.com/kelv-cz/moremaps/moremaps-starlink-catalog/other-models.json',{cache:'default'}).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json();}).then(data=>{if(!data.rows||Object.keys(data.rows).length<1400)throw Error('Incomplete model catalogue');otherCatalogue=data.rows;if(active()&&panel&&otherModel(names[selected]))showDetail();}).catch(e=>console.warn('Moremaps spacecraft models:',e.message)).finally(()=>{otherLoading=null;});
  }
+ // Additional documented spacecraft images, independent of GCAT model assignments.
+ var documentedSatelliteImages=[
+  [/^CYGNSS[ -]?0?[1-8]$/i,"CYGNSS","CYGNSS_NASA_Satellite_--drawing.png","f0","NASA","PD","illustration","Cyclone-monitoring microsatellite.",[]],
+  [/^TROPICS[ -]?0?[3-6]$/i,"TROPICS","Tropics_artist_concept.png","5c","NASA","PD","illustration","Microwave weather-observation CubeSat.",[]],
+  [/^MMS[ -]?[1-4]$/i,"Magnetospheric Multiscale (MMS)","Artist_depiction_of_MMS_spacecraft_(SVS12239).png","b3","NASA/GSFC","PD","illustration","Spacecraft studying magnetic reconnection.",[]],
+  [/^THEMIS[ -]?[ADE]$/i,"THEMIS","THEMIS.jpg","36","NASA","PD","illustration","Spacecraft studying Earth's magnetosphere.",[]],
+  [/^GRACE[ -]FO[ -]?[12AB]$/i,"GRACE Follow-On","GRACE-FO.jpg","39","NASA/JPL-Caltech","PD","illustration","Twin spacecraft measuring changes in Earth's gravity.",[]],
+  [/^GOES[ -]?(?:16|17|18|19)$/i,"GOES-R series","Artist's_rendition_of_GOES_R_satellite_with_Earth_reflecting_off_solar_panel_(2268-658).jpg","4b","NOAA/NESDIS","PD","illustration","Geostationary weather satellite of the GOES-R series.",[]],
+  [/^SENTINEL[ -]?1[ABCD]$/i,"Sentinel-1","Sentinel_1-IMG_5874-black.jpg","c8","Rama","by-sa/2.0/fr","model","Radar Earth observation satellite. The photographed scale model lacks its radar antenna.",[]],
+  [/^SENTINEL[ -]?2[ABCD]$/i,"Sentinel-2","Sentinel-2A_satellite_-_Fully_deployed.jpg","d9","ESA_events","by-sa/2.0","photo","Optical Earth observation satellite. Photograph of the Sentinel-2A spacecraft.",[]],
+  [/^SENTINEL[ -]?3[ABCD]$/i,"Sentinel-3","Sentinel-3_spacecraft_model.svg","f7","SkywalkerPL","by/4.0","illustration","Ocean and land observation satellite.",[]],
+  [/^SENTINEL[ -]?6[AB](?: [(]MICHAEL FREILICH[)])?$/i,"Sentinel-6","Copernicus_Sentinel-6_in_orbit_ESA21459422.jpeg","fd","ESA","by-sa/3.0/igo","illustration","Satellite monitoring sea-surface height.",[]],
+  [/^METOP[ -]?[ABC]$/i,"MetOp (first generation)","EUMETSAT_METOP_model.jpg","bd","Ysangkok","PD","model","Polar-orbiting meteorological satellite.",[]],
+  [/^METOP[ -]?SG[ -]?A[1-3]$/i,"MetOp-SG A","MetOp_Second_Generation_A-type_satellite_above_Earth_ESA511188.jpg","0f","ESA","by-sa/3.0/igo","illustration","Second-generation polar-orbiting meteorological satellite, A-type.",[]],
+  [/^LANDSAT[ -]?8(?: [(]LDCM[)])?$/i,"Landsat 8","Landsat_8_(LDCM)_Satellite.jpg","ba","NASA","PD","illustration","Optical and thermal Earth observation satellite.",[39084]],
+  [/^LANDSAT[ -]?9$/i,"Landsat 9","LANDSAT-9.jpg","43","NASA","PD","illustration","Optical and thermal Earth observation satellite.",[49260]],
+  [/^NOAA[ -]?20(?: [(]JPSS-1[)])?$/i,"JPSS-1 (NOAA-20)","NOAA-20_JPSS-1_spacecraft_model_1.png","64","NASA","PD","illustration","Polar-orbiting weather observation satellite.",[43013]],
+  [/^NOAA[ -]?21(?: [(]JPSS-2[)])?$/i,"JPSS-2 (NOAA-21)","Artist's_rendering_of_NOAA-21.png","9a","NOAA","PD","illustration","Polar-orbiting weather observation satellite.",[54234]],
+  [/^GPM[ -]?CORE$/i,"GPM Core Observatory","Artist_concept_of_the_GPM_Core_Observatory_satellite.jpg","c2","NASA","PD","illustration","Satellite measuring global precipitation.",[39574]],
+  [/^SWOT$/i,"SWOT","Surface_Water_and_Ocean_Topography_(SWOT).jpg","51","NASA/JPL-Caltech","PD","illustration","Satellite measuring surface water and ocean topography.",[54754]],
+  [/^SENTINEL[ -]?5P$/i,"Sentinel-5P","Sentinel_5P_model.jpg","aa","SkywalkerPL","by/3.0","model","Atmospheric composition monitoring satellite.",[42969]],
+  [/^(?:HST|HUBBLE(?: SPACE TELESCOPE)?)$/i,"Hubble Space Telescope","Hubble_Space_Telescope_in_Earth_Orbit_(2024-025).jpg","53","NASA","PD","photo","Space telescope photographed in orbit in 2009.",[20580]]
+ ];
+ function documentedSatelliteImage(row){
+  var name=String(row?.[0]||'').trim(),id=Number(row?.[1]);
+  var m=documentedSatelliteImages.find(entry=>entry[8].length?entry[8].includes(id):entry[0].test(name));
+  if(!m)return null;
+  var file=encodeURIComponent(m[2]).replace(/'/g,'%27'),base='https://upload.wikimedia.org/wikipedia/commons/',dir=m[3][0]+'/'+m[3]+'/',source='https://commons.wikimedia.org/wiki/File:'+file;
+  var src=base+dir+file;
+  var kind=m[6]==='photo'?satTr('Photograph','Fotografie'):m[6]==='model'?satTr('Scale model','Model družice'):satTr('Representative illustration','Ilustrace typu družice');
+  var license=m[5]==='PD'?satTr('Public domain','Volné dílo'):'CC '+m[5].toUpperCase().split('/').join(' ');
+  var lic=m[5]==='PD'?license:'<a class="pop-link" href="https://creativecommons.org/licenses/'+m[5]+'/" target="_blank" rel="noopener noreferrer">'+license+'</a>';
+  return {src:src,desc:m[7],facts:'<div class="pop-row"><span>'+satTr('Model','Typ')+': <strong>'+m[1]+'</strong></span></div>',credit:'<div class="pop-row"><span>'+kind+' · <a class="pop-link" href="'+source+'" target="_blank" rel="noopener noreferrer">'+m[4]+'</a> · '+lic+'</span></div>'};
+ }
  function stationName(i){return names[i]?.[1]===25544?'ISS':names[i]?.[1]===48274?'Tiangong':null;}
  function selectSatellite(index,restore){if(!names[index]||!visibleSatellite(index))return false;var g=layer();if(g?._popup&&g._popup!==panel){if(g._closePopupAndUrl)g._closePopupAndUrl();else if(g._closePopupToBase)g._closePopupToBase();else g._closePopup?.();}selected=index;orbit=null;worker?.postMessage({type:'orbit',index:index});if(!restore){var q=new URLSearchParams(location.search);q.set('sat',String(names[index][1]));history.replaceState(history.state,'',location.pathname+'?'+q.toString()+location.hash);}showDetail();return true;}
  function click(e){
@@ -391,6 +425,7 @@
    facts='<div class="pop-row"><span>Model: <strong>'+other.info[0]+'</strong></span></div>'+facts+'<div class="pop-row"><span><a class="pop-link" href="https://planet4589.org/space/gcat/" target="_blank" rel="noopener">GCAT · Jonathan C. McDowell</a> (CC BY 4.0) · <a class="pop-link" href="'+other.info[2]+'" target="_blank" rel="noopener">Design reference</a></span></div>';
    src='https://raw.githubusercontent.com/kelv-cz/moremaps/moremaps-station-images/images/satellites/'+other.family+'-generated.jpg';desc=other.info[1];
   }
+  if(!src){var documented=documentedSatelliteImage(row);if(documented){src=documented.src;desc=documented.desc;facts=documented.facts+facts+documented.credit;}}
   var body=Array.from(panel.children).find(el=>el.tagName==='DIV'),closeButton=panel.querySelector('.rm-countries-globe-popup-close');
   if(closeButton&&closeButton.parentNode!==panel)panel.insertBefore(closeButton,body);
   body.innerHTML=window.rmUniversalPopupHtml({type:'satellite',id:row[1],name:name,desc:desc,img:src,__rm_nav:'satellites',__rm_facts_html:facts});
