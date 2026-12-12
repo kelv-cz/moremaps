@@ -6,7 +6,7 @@ on:
     paths:
       - '.github/workflows/timezones-browser.yml'
       - 'tests/timezones.spec.cjs'
-      - 'earth-timezones.js'
+      - 'earth-globe-options.js'
 permissions:
   contents: read
 jobs:
@@ -22,7 +22,7 @@ jobs:
           node-version: '22'
       - run: npm install --no-save @playwright/test@1.56.1
       - run: npx playwright install --with-deps chromium
-      - run: npx playwright test tests/timezones.spec.cjs --workers=2 --reporter=line --config=tests/playwright.config.cjs
+      - run: npx playwright test tests/timezones.spec.cjs --workers=2 --fully-parallel --reporter=line --config=tests/playwright.config.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
