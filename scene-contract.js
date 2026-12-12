@@ -44,12 +44,13 @@
       return view ? { status: "captured", owner: normalizedOwner, view: view } : result("error", normalizedOwner);
     } catch (_captureError) { return result("error", normalizedOwner); }
   };
+  function validViewNumber(value){return (typeof value==='number'||typeof value==='string'&&value.trim()!=='')&&Number.isFinite(Number(value));}
   host.applyView = function (owner, view) {
     var normalizedOwner = ownerOf(owner), adapter = host.get(normalizedOwner);
     if (!adapter || !adapter.view || typeof adapter.view.apply !== "function") return result("unsupported", normalizedOwner);
     try {
       if (typeof adapter.isActive === "function" && !adapter.isActive()) return result("inactive", normalizedOwner);
-      if (!view || !view.center || view.center.length < 2 || !isFinite(Number(view.center[0])) || !isFinite(Number(view.center[1])) || !isFinite(Number(view.zoom))) return result("error", normalizedOwner);
+      if (!view || !view.center || view.center.length < 2 || !validViewNumber(view.center[0]) || !validViewNumber(view.center[1]) || !validViewNumber(view.zoom)) return result("error", normalizedOwner);
       return result(adapter.view.apply(view) === true ? "applied" : "error", normalizedOwner);
     } catch (_applyError) { return result("error", normalizedOwner); }
   };
