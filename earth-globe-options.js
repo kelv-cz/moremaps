@@ -501,7 +501,7 @@
    Current civil offsets are computed from the browser's IANA timezone rules. */
 (function(){
  'use strict';
- const ID='61', DEG=Math.PI/180, OCEAN_OPACITY=.48, LAND_OPACITY=.78, DATA='/data/timezones.geojson', LAND_DATA='/data/timezones-land.geojson', CREDIT='Time zone boundaries © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL)';
+ const ID='61', DEG=Math.PI/180, OCEAN_OPACITY=.48, LAND_OPACITY=.85, DATA='/data/timezones.geojson', LAND_DATA='/data/timezones-land.geojson', CREDIT='Time zone boundaries © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL)';
  const COLORS=['#77bfd6','#ffc476','#9acb85','#d7a4d5','#f5d875','#7ecbbf','#f3a5a2','#9daee9','#e9b181','#c2d97e','#b9a1e2'];
  const root=document.getElementById('map');if(!root)return;
  const cs=()=>/^cs(?:-|$)/i.test(document.documentElement.lang)||/^\/cz(?:\/|$)/.test(location.pathname);
@@ -521,6 +521,7 @@
  let sharedEdges=[],boundaryCache=null,sharedCount=0,hiddenCount=0;
  let land=null,landLoad=null,landError='',landRetry=0,landMask=null;
  let owner=null,canvas=null,ctx=null,mesh=null,texture=null,atlas=null,atlasKey='',frameKey='',raf=0,card=null,cardKey='',selected='',down=null,creditOn=false,hover=null,hoverStamp=0;
+ let panel=null,panelScene=null,panelBody=null,panelKey='';
  const hit=document.createElement('canvas').getContext('2d');
  function readOffset(id,date){
   const n=oceanOffset(id);if(n!==null)return n;
@@ -708,7 +709,7 @@
   mesh=null;texture=null;
  }
  function detach(){
-  clearMesh();
+  hideDetail();clearMesh();
   if(owner){owner._container?.removeEventListener('pointerdown',onDown,true);owner._container?.removeEventListener('pointerup',onUp,true);owner._container?.removeEventListener('pointercancel',onCancel,true);owner._container?.removeEventListener('pointermove',onMove,true);owner._container?.removeEventListener('pointerleave',hideHover,true);}
   canvas?.remove();hover?.remove();hover=null;canvas=null;ctx=null;owner=null;down=null;frameKey='';
  }
@@ -738,7 +739,7 @@
   const w=c.canvas.width,h=c.canvas.height,p=land&&(spherical?land.sphere:land.flat);
   c.save();
   if(p){
-   c.globalCompositeOperation='source-atop';c.globalAlpha=.16;c.fillStyle='#594b44';c.fill(p,'evenodd');
+   c.globalCompositeOperation='source-atop';c.globalAlpha=.20;c.fillStyle='#594b44';c.fill(p,'evenodd');
   }
   if(!landMask)landMask=document.createElement('canvas');
   if(landMask.width!==w)landMask.width=w;if(landMask.height!==h)landMask.height=h;
@@ -870,6 +871,146 @@
   hover.style.top=clamp(e.clientY-rect.top+16,4,Math.max(4,rect.height-hover.offsetHeight-4))+'px';
  }
  function onCancel(){down=null;hideHover();}
+
+ // Original short notes, with the corresponding Wikipedia offset article.
+ // The nominal meridian is computed from the offset, not a political boundary.
+ const NOTES={
+ '-720':['Baker and Howland islands are uninhabited. This is the latest civil date on Earth.','Bakerův a Howlandův ostrov jsou neobydlené. Zde končí kalendářní den nejpozději.'],
+ '-660':['American Samoa and Niue use this offset. They lie on the late side of the International Date Line.','Tento posun používá Americká Samoa a Niue, na pozdní straně datové hranice.'],
+ '-600':['Hawaii and the Cook Islands use this offset throughout the year.','Havaj a Cookovy ostrovy používají tento posun po celý rok.'],
+ '-570':['The Marquesas Islands in French Polynesia use a half-hour offset from neighbouring Pacific zones.','Markézy ve Francouzské Polynésii používají půlhodinový posun vůči okolním pásmům.'],
+ '-540':['Most of Alaska uses this offset in winter; the Gambier Islands use it year-round.','Většina Aljašky používá tento posun v zimě, Gambierovy ostrovy celoročně.'],
+ '-480':['Pacific Standard Time in western North America uses this offset in winter.','Západ Severní Ameriky používá tento posun v zimě jako pacifický standardní čas.'],
+ '-420':['This is Mountain Standard Time in much of western North America; Pacific summer time shares the offset.','Horský standardní čas západu Severní Ameriky a pacifický letní čas sdílejí tento posun.'],
+ '-360':['Central North American standard time shares this offset with much of Central America.','Střední standardní čas Severní Ameriky má stejný posun jako velká část Střední Ameriky.'],
+ '-300':['Eastern North American winter time shares this offset with Colombia and Peru.','Východní zimní čas Severní Ameriky sdílí tento posun s Kolumbií a Peru.'],
+ '-240':['Atlantic Standard Time and parts of the Caribbean and South America share this offset.','Atlantický standardní čas a části Karibiku a Jižní Ameriky sdílejí tento posun.'],
+ '-210':['Newfoundland uses this half-hour offset in winter, unlike most other North American zones.','Newfoundland používá v zimě tento neobvyklý půlhodinový posun.'],
+ '-180':['Argentina and much of eastern Brazil use this offset. Some southern countries join it in summer.','Tento posun používá Argentina a značná část východní Brazílie; některé jižní země se přidávají v létě.'],
+ '-150':['This is Newfoundland daylight time during the northern summer.','Jde o letní čas Newfoundlandu během severního léta.'],
+ '-120':['South Georgia and Brazil’s Fernando de Noronha islands use this Atlantic offset.','Tento atlantický posun používá Jižní Georgie a brazilské souostroví Fernando de Noronha.'],
+ '-60':['Cape Verde uses this offset year-round; the Azores use it during winter.','Kapverdy používají tento posun celoročně, Azory v zimě.'],
+ '0':['Greenwich is the reference meridian. UTC itself does not change with daylight saving time.','Greenwich je nultý poledník. Samotné UTC se při změnách letního času nemění.'],
+ '60':['Central European winter time shares this offset with several countries in western and central Africa.','Středoevropský zimní čas má stejný posun jako řada zemí západní a střední Afriky.'],
+ '120':['Central Africa uses this offset year-round. Eastern Europe commonly uses it in winter and Central Europe in summer.','Střední Afrika používá tento posun celoročně, východní Evropa obvykle v zimě a střední Evropa v létě.'],
+ '180':['Moscow, much of East Africa and the Arabian Peninsula share this offset.','Moskva, velká část východní Afriky a Arabského poloostrova sdílejí tento posun.'],
+ '210':['Iran uses this half-hour offset rather than a whole-hour time zone.','Írán používá tento půlhodinový posun místo celohodinového pásma.'],
+ '240':['The Gulf states of Oman and the United Arab Emirates, and parts of the Caucasus, use this offset.','Tento posun používají Omán, Spojené arabské emiráty a části Kavkazu.'],
+ '270':['Afghanistan uses a half-hour offset between neighbouring UTC+04:00 and UTC+05:00 zones.','Afghánistán má půlhodinový posun mezi sousedními pásmy UTC+04:00 a UTC+05:00.'],
+ '300':['Pakistan and several Central Asian countries use this offset. Kazakhstan unified its clocks at UTC+05:00 in 2024.','Tento posun používá Pákistán a několik středoasijských zemí. Kazachstán na něj sjednotil čas v roce 2024.'],
+ '330':['India and Sri Lanka use a half-hour offset. India has one official time across the country.','Indie a Srí Lanka používají půlhodinový posun. Indie má jediný oficiální čas pro celou zemi.'],
+ '345':['Nepal uses a quarter-hour offset, 15 minutes ahead of neighbouring India.','Nepál používá čtvrthodinový posun, o 15 minut napřed oproti sousední Indii.'],
+ '360':['Bangladesh and Bhutan use this offset, as do several regions farther north.','Tento posun používá Bangladéš, Bhútán a několik oblastí dále na sever.'],
+ '390':['Myanmar and Australia’s Cocos Islands use this half-hour offset.','Myanmar a australské Kokosové ostrovy používají tento půlhodinový posun.'],
+ '420':['Thailand, Vietnam, Cambodia and Laos share this offset with western Indonesia.','Thajsko, Vietnam, Kambodža a Laos sdílejí tento posun se západní Indonésií.'],
+ '480':['China uses one official time across its entire territory. Singapore and Western Australia also use this offset.','Čína používá jediný oficiální čas na celém území. Stejný posun má Singapur a Západní Austrálie.'],
+ '525':['An unofficial quarter-hour offset is used around Eucla on the border of Western and South Australia.','V okolí Eucly na hranici Západní a Jižní Austrálie se používá neoficiální čtvrthodinový posun.'],
+ '540':['Japan and both Koreas use this offset throughout the year.','Japonsko a obě Koreje používají tento posun po celý rok.'],
+ '570':['Central Australian standard time uses a half-hour offset, including the Northern Territory.','Střední australský standardní čas má půlhodinový posun, včetně Severního teritoria.'],
+ '600':['Queensland and Papua New Guinea use this offset all year. Eastern Australia also uses it in winter.','Queensland a Papua Nová Guinea používají tento posun celoročně, východní Austrálie také v zimě.'],
+ '630':['South Australian daylight time uses this offset. Lord Howe Island uses it as standard time.','Tento posun používá letní čas Jižní Austrálie a standardní čas ostrova Lord Howe.'],
+ '660':['The Solomon Islands and Vanuatu share this offset with eastern Australian summer time.','Šalomounovy ostrovy a Vanuatu sdílejí tento posun s východoaustralským letním časem.'],
+ '720':['Fiji, Tuvalu and the Marshall Islands use this offset. New Zealand uses it in winter.','Tento posun používá Fidži, Tuvalu a Marshallovy ostrovy; Nový Zéland v zimě.'],
+ '765':['New Zealand’s Chatham Islands use a 45-minute offset in winter.','Novozélandské Chathamské ostrovy mají v zimě posun o 45 minut proti celým hodinám.'],
+ '780':['Samoa and Tonga use this offset; New Zealand joins it during southern summer.','Samoa a Tonga používají tento posun, Nový Zéland se přidává během jižního léta.'],
+ '825':['This is Chatham Islands daylight time, 45 minutes ahead of mainland New Zealand.','Jde o letní čas Chathamských ostrovů, 45 minut před hlavními ostrovy Nového Zélandu.'],
+ '840':['Kiribati’s Line Islands use the earliest civil date on Earth.','Liniové ostrovy Kiribati mají nejčasnější kalendářní datum na Zemi.']
+ };
+ // Capital names paired with actual IANA identifiers rather than assigning
+ // a coastal capital by a simplified polygon. Cities sharing rules are grouped.
+ const CAPITAL_GROUPS=[
+ ['Pacific/Pago_Pago','Pago Pago'],['Pacific/Niue','Alofi'],['Pacific/Rarotonga','Avarua'],['Pacific/Tahiti','Papeete'],
+ ['America/Juneau','Juneau'],['America/Los_Angeles','Sacramento'],['America/Phoenix','Phoenix'],
+ ['America/Denver','Denver'],['America/Mexico_City','Mexico City'],['America/Guatemala','Guatemala City'],
+ ['America/Belize','Belmopan'],['America/El_Salvador','San Salvador'],['America/Tegucigalpa','Tegucigalpa'],['America/Managua','Managua'],['America/Costa_Rica','San José'],
+ ['America/New_York','Washington, D.C.'],['America/Toronto','Ottawa'],['America/Havana','Havana'],['America/Nassau','Nassau'],['America/Port-au-Prince','Port-au-Prince'],['America/Jamaica','Kingston'],['America/Panama','Panama City'],['America/Bogota','Bogotá'],['America/Lima','Lima'],['America/Guayaquil','Quito'],
+ ['America/Caracas','Caracas'],['America/La_Paz','Sucre|La Paz'],['America/Guyana','Georgetown'],['America/Santo_Domingo','Santo Domingo'],['America/Puerto_Rico','San Juan'],['America/Barbados','Bridgetown'],['America/Port_of_Spain','Port of Spain'],['America/Antigua',"St. John's (Antigua)"],['America/Dominica','Roseau'],['America/Grenada',"St. George's"],['America/St_Lucia','Castries'],['America/St_Vincent','Kingstown'],['America/St_Kitts','Basseterre'],['America/Halifax','Halifax'],
+ ['America/St_Johns',"St. John's (Newfoundland)"],['America/Sao_Paulo','Brasília'],['America/Argentina/Buenos_Aires','Buenos Aires'],['America/Montevideo','Montevideo'],['America/Asuncion','Asunción'],['America/Santiago','Santiago'],['America/Paramaribo','Paramaribo'],['America/Cayenne','Cayenne'],['America/Nuuk','Nuuk'],['Atlantic/Stanley','Stanley'],['Atlantic/Cape_Verde','Praia'],
+ ['Europe/London','London'],['Europe/Dublin','Dublin'],['Europe/Lisbon','Lisbon'],['Atlantic/Reykjavik','Reykjavík'],
+ ['Africa/Accra','Accra'],['Africa/Abidjan','Yamoussoukro'],['Africa/Dakar','Dakar'],['Africa/Bamako','Bamako'],['Africa/Banjul','Banjul'],['Africa/Bissau','Bissau'],['Africa/Conakry','Conakry'],['Africa/Freetown','Freetown'],['Africa/Monrovia','Monrovia'],['Africa/Nouakchott','Nouakchott'],['Africa/Ouagadougou','Ouagadougou'],['Africa/Lome','Lomé'],['Africa/Sao_Tome','São Tomé'],['Africa/Casablanca','Rabat'],
+ ['Europe/Paris','Paris|Monaco'],['Europe/Berlin','Berlin'],['Europe/Prague','Prague'],['Europe/Rome','Rome|Vatican City|San Marino'],['Europe/Madrid','Madrid'],['Europe/Andorra','Andorra la Vella'],['Europe/Vienna','Vienna'],['Europe/Brussels','Brussels'],['Europe/Amsterdam','Amsterdam'],['Europe/Luxembourg','Luxembourg'],['Europe/Zurich','Bern'],['Europe/Vaduz','Vaduz'],['Europe/Warsaw','Warsaw'],['Europe/Bratislava','Bratislava'],['Europe/Budapest','Budapest'],['Europe/Ljubljana','Ljubljana'],['Europe/Zagreb','Zagreb'],['Europe/Sarajevo','Sarajevo'],['Europe/Belgrade','Belgrade'],['Europe/Podgorica','Podgorica'],['Europe/Skopje','Skopje'],['Europe/Tirane','Tirana'],['Europe/Malta','Valletta'],['Europe/Oslo','Oslo'],['Europe/Stockholm','Stockholm'],['Europe/Copenhagen','Copenhagen'],
+ ['Africa/Algiers','Algiers'],['Africa/Tunis','Tunis'],['Africa/Lagos','Abuja'],['Africa/Porto-Novo','Porto-Novo'],['Africa/Niamey','Niamey'],['Africa/Ndjamena',"N'Djamena"],['Africa/Douala','Yaoundé'],['Africa/Libreville','Libreville'],['Africa/Malabo','Ciudad de la Paz'],['Africa/Bangui','Bangui'],['Africa/Brazzaville','Brazzaville'],['Africa/Kinshasa','Kinshasa'],['Africa/Luanda','Luanda'],
+ ['Europe/Helsinki','Helsinki'],['Europe/Tallinn','Tallinn'],['Europe/Riga','Riga'],['Europe/Vilnius','Vilnius'],['Europe/Kyiv','Kyiv'],['Europe/Chisinau','Chișinău'],['Europe/Bucharest','Bucharest'],['Europe/Sofia','Sofia'],['Europe/Athens','Athens'],['Asia/Nicosia','Nicosia'],['Asia/Beirut','Beirut'],['Asia/Jerusalem','Jerusalem'],['Asia/Hebron','Ramallah'],['Africa/Cairo','Cairo'],
+ ['Africa/Tripoli','Tripoli'],['Africa/Johannesburg','Pretoria|Cape Town|Bloemfontein'],['Africa/Windhoek','Windhoek'],['Africa/Gaborone','Gaborone'],['Africa/Maseru','Maseru'],['Africa/Mbabane','Mbabane'],['Africa/Maputo','Maputo'],['Africa/Harare','Harare'],['Africa/Lusaka','Lusaka'],['Africa/Blantyre','Lilongwe'],['Africa/Kigali','Kigali'],['Africa/Bujumbura','Gitega'],['Africa/Khartoum','Khartoum'],['Africa/Juba','Juba'],
+ ['Europe/Moscow','Moscow'],['Europe/Minsk','Minsk'],['Europe/Istanbul','Ankara'],['Asia/Amman','Amman'],['Asia/Damascus','Damascus'],['Asia/Baghdad','Baghdad'],['Asia/Riyadh','Riyadh'],['Asia/Kuwait','Kuwait City'],['Asia/Bahrain','Manama'],['Asia/Qatar','Doha'],['Asia/Aden',"Sana'a"],['Africa/Nairobi','Nairobi'],['Africa/Dar_es_Salaam','Dodoma'],['Africa/Kampala','Kampala'],['Africa/Addis_Ababa','Addis Ababa'],['Africa/Asmara','Asmara'],['Africa/Djibouti','Djibouti'],['Africa/Mogadishu','Mogadishu'],['Indian/Antananarivo','Antananarivo'],['Indian/Comoro','Moroni'],
+ ['Asia/Tehran','Tehran'],['Asia/Dubai','Abu Dhabi'],['Asia/Muscat','Muscat'],['Asia/Tbilisi','Tbilisi'],['Asia/Yerevan','Yerevan'],['Asia/Baku','Baku'],['Indian/Mauritius','Port Louis'],['Indian/Mahe','Victoria'],['Asia/Kabul','Kabul'],
+ ['Asia/Karachi','Islamabad'],['Asia/Tashkent','Tashkent'],['Asia/Ashgabat','Ashgabat'],['Asia/Dushanbe','Dushanbe'],['Asia/Almaty','Astana'],['Indian/Maldives','Malé'],
+ ['Asia/Kolkata','New Delhi'],['Asia/Colombo','Sri Jayawardenepura Kotte'],['Asia/Kathmandu','Kathmandu'],['Asia/Dhaka','Dhaka'],['Asia/Thimphu','Thimphu'],['Asia/Bishkek','Bishkek'],['Asia/Yangon','Naypyidaw'],
+ ['Asia/Bangkok','Bangkok'],['Asia/Ho_Chi_Minh','Hanoi'],['Asia/Phnom_Penh','Phnom Penh'],['Asia/Vientiane','Vientiane'],['Asia/Jakarta','Jakarta'],
+ ['Asia/Shanghai','Beijing'],['Asia/Taipei','Taipei'],['Asia/Ulaanbaatar','Ulaanbaatar'],['Asia/Manila','Manila'],['Asia/Kuala_Lumpur','Kuala Lumpur'],['Asia/Singapore','Singapore'],['Asia/Brunei','Bandar Seri Begawan'],
+ ['Asia/Tokyo','Tokyo'],['Asia/Seoul','Seoul'],['Asia/Pyongyang','Pyongyang'],['Asia/Dili','Dili'],
+ ['Australia/Sydney','Canberra'],['Pacific/Port_Moresby','Port Moresby'],['Pacific/Guam','Hagåtña'],['Pacific/Saipan','Saipan'],
+ ['Pacific/Guadalcanal','Honiara'],['Pacific/Efate','Port Vila'],['Pacific/Noumea','Nouméa'],['Pacific/Pohnpei','Palikir'],['Pacific/Palau','Ngerulmud'],
+ ['Pacific/Auckland','Wellington'],['Pacific/Fiji','Suva'],['Pacific/Majuro','Majuro'],['Pacific/Nauru','Yaren'],['Pacific/Tarawa','South Tarawa'],['Pacific/Funafuti','Funafuti'],['Pacific/Apia','Apia'],['Pacific/Tongatapu',"Nukuʻalofa"]
+ ];
+ let capitalMinute=-1,capitalByOffset=new Map();
+ function capitals(m){
+  if(capitalMinute!==minute){
+   capitalMinute=minute;capitalByOffset=new Map();
+   const date=new Date(minute*60000);
+   for(const [zone,names] of CAPITAL_GROUPS){const off=readOffset(zone,date);if(!Number.isFinite(off))continue;if(!capitalByOffset.has(off))capitalByOffset.set(off,new Set());for(const name of names.split('|'))capitalByOffset.get(off).add(name);}
+  }
+  return [...(capitalByOffset.get(m)||[])].sort((a,b)=>a.localeCompare(b,cs()?'cs':'en'));
+ }
+ function wikiOffset(m){const sign=m<0?'−':'+';return 'https://en.wikipedia.org/wiki/UTC'+encodeURIComponent(sign+String(Math.floor(Math.abs(m)/60)).padStart(2,'0')+':'+String(Math.abs(m)%60).padStart(2,'0'));}
+ function meridian(m){const lon=m/4,wrapped=lon>180?lon-360:lon;return Math.abs(wrapped).toLocaleString(cs()?'cs-CZ':'en-US',{maximumFractionDigits:2})+'°'+(Math.abs(wrapped)===180||wrapped===0?'':wrapped<0?(cs()?' z. d.':' W'):(cs()?' v. d.':' E'));}
+ function detailFacts(m){
+  const note=NOTES[String(m)]||[ 'This offset differs from UTC by '+Math.abs(m)+' minutes. Local civil time can change seasonally.','Tento posun se od UTC liší o '+Math.abs(m)+' minut. Místní čas se může sezónně měnit.'];
+  return {name:offsetText(m),time:timeText(m),date:new Date((minute+m)*60000).toISOString().slice(0,10),meridian:meridian(m),capitals:capitals(m),desc:note[cs()?1:0],wiki:wikiOffset(m)};
+ }
+ const escapeHtml=v=>String(v??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
+ function hideDetail(){
+  const had=!!panel;
+  if(panelScene?._popup===panel){panelScene._popup=null;panelScene._popupGlobeAnchor=null;panelScene._camera?.clearViewOffset?.();}
+  panel?.__rmEarthCompactObserver?.disconnect();panel?.remove();panel=panelScene=panelBody=null;panelKey='';
+  if(had){window.rmSyncWideDetailNow?.();window.rmSyncMobileDetailNow?.();}
+ }
+ function closeDetail(){selected='';writeSelection('');frameKey='';cardKey='';hideDetail();}
+ function choose(id){if(!zones.has(id))return false;selected=id;writeSelection(id);frameKey='';cardKey='';panelKey='';return true;}
+ function focusDetail(zoom=true){
+  if(!owner||!selected)return false;
+  const m=offsets.get(selected),ps=polygons.filter(p=>offsets.get(p.id)===m&&p.label).sort((a,b)=>b.area-a.area);
+  const a=ps[0]?.label;if(!a)return false;
+  const g=owner,z=zoom?3:Number(new URLSearchParams(location.search).get('z')||3);
+  if(typeof g.setViewLatLng==='function')g.setViewLatLng(a.lat,wrap(a.lon),z,true);
+  else if(g._flatCenter){g._flatCenter.set(wrap(a.lon),0,-merc(a.lat));g._flatZoom=z;g._dirty=true;g._syncUrl?.();}
+  return true;
+ }
+ function navigateDetail(dir){
+  if(!selected)return false;const values=[...colors.keys()].sort((a,b)=>a-b),i=values.indexOf(offsets.get(selected));
+  if(i<0||!values.length)return false;
+  const next=values[(i+(dir<0?-1:1)+values.length)%values.length],id=[...zones.keys()].find(id=>offsets.get(id)===next);
+  if(!id||!choose(id))return false;focusDetail(false);return true;
+ }
+ function showDetail(g){
+  if(!g||!selected||!zones.has(selected)||!Number.isFinite(offsets.get(selected))||typeof window.rmUniversalPopupHtml!=='function'){hideDetail();return;}
+  if(panel&&(!panel.isConnected||panelScene!==g))hideDetail();
+  const m=offsets.get(selected),d=detailFacts(m),key=[m,cs()].join('|');
+  if(!panel){
+   window.rmEarthSatellites?.close();
+   if(g._popup&&g._popup!==panel)g._closePopup?.();
+   panel=document.createElement('div');panel.className='rm-countries-globe-popup rm-no-click-ring rm-timezones-popup'+(g._flatCenter?' rm-earth-flat-popup':'');
+   const b=document.createElement('button');b.type='button';b.className='rm-countries-globe-popup-close';b.setAttribute('aria-label',tr('Close detail','Zavřít detail'));b.textContent='×';
+   const dismiss=e=>{e.preventDefault();e.stopImmediatePropagation();closeDetail();};['pointerdown','mousedown','touchstart','click'].forEach(t=>b.addEventListener(t,dismiss,true));
+   panelBody=document.createElement('div');panel.append(b,panelBody);g._container.appendChild(panel);panelScene=g;g._popup=panel;g._popupGlobeAnchor=null;
+   ['pointerdown','mousedown','touchstart','click','dblclick','wheel'].forEach(t=>panel.addEventListener(t,e=>e.stopPropagation()));
+  }
+  if(panelKey!==key){
+   panelKey=key;
+   const facts='<div class="pop-row rm-tz-selected"><span>'+tr('Current time','Aktuální čas')+': <strong data-tz-clock></strong></span></div>'+
+    '<div class="pop-row"><span>'+tr('Local date','Místní datum')+': <strong data-tz-date></strong></span></div>'+
+    '<div class="pop-row"><span>'+tr('Central meridian (nominal)','Střední poledník (teoretický)')+': '+escapeHtml(d.meridian)+'</span></div>'+
+    '<div class="pop-row"><span>'+tr('Capitals at this offset','Hlavní města v tomto pásmu')+': <span data-tz-capitals></span></span></div>'+
+    '<div class="pop-wiki-links"><a href="'+escapeHtml(d.wiki)+'" target="_blank" rel="noopener noreferrer">'+tr('Wikipedia','Wikipedie')+'</a></div>';
+   panelBody.innerHTML=window.rmUniversalPopupHtml({type:'timezone',id:String(m),name:d.name,desc:escapeHtml(d.desc),__rm_nav:'timezones',__rm_facts_html:facts});
+   g._positionPopup?.(panel,g._container.clientWidth/2,g._container.clientHeight/2);
+   window.rmUiOnPopupOpen?.(panel,null,g);window.rmSyncWideDetailNow?.();window.rmSyncMobileDetailNow?.();
+  }
+  const put=(q,v)=>{const el=panel.querySelector(q);if(el&&el.textContent!==v)el.textContent=v;};
+  put('[data-tz-clock]',d.time);put('[data-tz-date]',d.date);
+  put('[data-tz-capitals]',d.capitals.length?d.capitals.join(', '):tr('No capital city in the list at this offset.','V seznamu není žádné hlavní město s tímto posunem.'));
+ }
+
  function writeSelection(id){
   const q=new URLSearchParams(location.search);if(id)q.set('tz',id);else q.delete('tz');
   history.replaceState(history.state,'',location.pathname+(q.size?'?'+q.toString():'')+location.hash);
@@ -877,7 +1018,7 @@
  function onUp(e){
   const d=down;down=null;if(!d||d.id!==e.pointerId||mapGesture(e)||Math.hypot(e.clientX-d.x,e.clientY-d.y)>6)return;
   const ll=point(e),z=ll&&pick(ll.lng,ll.lat);if(!z)return;
-  selected=z.id;writeSelection(selected);frameKey='';cardKey='';
+  choose(z.id);
  }
  function ensureCard(){
   if(card?.isConnected)return;
@@ -885,6 +1026,7 @@
   card.addEventListener('pointerdown',e=>e.stopPropagation());card.addEventListener('click',e=>e.stopPropagation());card.addEventListener('wheel',e=>e.stopPropagation(),{passive:true});
  }
  function renderCard(){
+  if(selected&&zones.has(selected)){card?.remove();card=null;cardKey='';return;}
   ensureCard();const key=[selected,minute,revision,loadError,!!data,cs()].join('|');if(cardKey===key)return;cardKey=key;
   card.replaceChildren();
   const make=(tag,cls,value)=>{const e=document.createElement(tag);e.className=cls;if(value!==undefined)e.textContent=value;return e;};
@@ -920,7 +1062,7 @@
   ensure();ensureLand();refreshOffsets();const sel=new URLSearchParams(location.search).get('tz')||'';
   if(sel!==selected){selected=sel;frameKey='';cardKey='';}
   renderCard();const g=scene();if(!g||!data){if(owner)detach();return;}
-  attach(g);attribute(true);if(globe(g))globeMesh(g);
+  attach(g);attribute(true);if(globe(g))globeMesh(g);showDetail(g);
   const key=globe(g)?[canvas.clientWidth,canvas.clientHeight,devicePixelRatio,revision,minute,selected,...g._group.matrixWorld.elements,...g._camera.matrixWorld.elements,...g._camera.projectionMatrix.elements].join('|'):[canvas.clientWidth,canvas.clientHeight,devicePixelRatio,revision,minute,selected,g._flatCenter.x,g._flatCenter.z,g._ppu()].join('|');
   if(key===frameKey)return;frameKey=key;const s=canvasSize();if(!s)return;
   if(globe(g))drawGlobe(g,s);else drawFlat(g,s);
@@ -951,9 +1093,9 @@
 body.rm-ui-hidden #map>.rm-timezones-card,#map:has(>.rm-popup-docked)>.rm-timezones-card,#map.rm-mobile-detail-sheet-open>.rm-timezones-card{display:none!important}
 @media(max-width:790px){#map>.rm-timezones-card{bottom:54px;right:8px;width:190px;padding:8px 9px;font-size:11px}}
 `;document.head.appendChild(style);
- window.rmEarthTimeZones={active,available:earth,stats:()=>({ready:!!data,features:data?.features.length||0,polygons:polygons.length,zones:zones.size,source,offsets:colors.size,landReady:!!land,landError,landVertices:land?.count||0,landOpacity:LAND_OPACITY,oceanOpacity:OCEAN_OPACITY,boundaries:sharedCount,hiddenInternalEdges:hiddenCount,selected,projection:owner?(globe(owner)?'3d':'2d'):null,error:loadError}),offset:(id)=>readOffset(id,new Date()),pick:(lat,lng)=>pick(lng,lat)?.id||null,sync};
+ window.rmEarthTimeZones={active,available:earth,close:closeDetail,navigate:navigateDetail,focus:()=>focusDetail(true),detailFacts,stats:()=>({ready:!!data,features:data?.features.length||0,polygons:polygons.length,zones:zones.size,source,offsets:colors.size,landReady:!!land,landError,landVertices:land?.count||0,landOpacity:LAND_OPACITY,oceanOpacity:OCEAN_OPACITY,boundaries:sharedCount,hiddenInternalEdges:hiddenCount,selected,projection:owner?(globe(owner)?'3d':'2d'):null,error:loadError}),offset:(id)=>readOffset(id,new Date()),pick:(lat,lng)=>pick(lng,lat)?.id||null,sync};
  window.map?.on('layeradd layerremove baselayerchange rmroute',sync);
  window.addEventListener('rmroute',sync);window.addEventListener('popstate',sync);window.addEventListener('rm-earth-globe-options',sync);
  document.addEventListener('change',()=>queueMicrotask(sync));document.addEventListener('visibilitychange',sync);
- window.addEventListener('pageshow',sync);window.addEventListener('focus',sync);sync();
+ window.addEventListener('pageshow',sync);window.addEventListener('focus',sync);document.addEventListener('keydown',e=>{if(e.key==='Escape'&&panel&&!document.querySelector('.rm-lightbox'))closeDetail();});sync();
 })();
