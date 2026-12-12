@@ -82,14 +82,16 @@ window.rmUpdateEarthCountryDetail=function(g,z){
   var aa=[],bb=[],cc=[],ss=[];
   features.forEach(function(f){
    var geom=f.geometry||{},polys=geom.type==='Polygon'?[geom.coordinates]:geom.type==='MultiPolygon'?geom.coordinates:[];
-   var color=new THREE.Color(override||rmSolidColorFromFeature(f,'color'));
+   var color=new THREE.Color(override||rmSolidColorFromFeature(f,'color')),cuts=window.rmCountryDetailLOD?.cutSet(f),ringIndex=0;
    polys.forEach(function(poly){(poly||[]).forEach(function(ring,ri){
+    var skip=cuts?.get(ringIndex++);
     if(!ring||ring.length<2)return;
     var pts=[],prev=Number(ring[0][0]),area=0;
     ring.forEach(function(p){var x=prev+lonDelta(prev,Number(p[0]));pts.push([x,Number(p[1])]);prev=x;});
     for(var i=0;i<pts.length;i++){var p=pts[i],q=pts[(i+1)%pts.length];area+=p[0]*q[1]-q[0]*p[1];}
     var inward=(area>=0?1:-1)*(ri===0?1:-1);
     for(var j=0;j<pts.length;j++){
+     if(skip?.has(j))continue;
      var p=pts[j],q=pts[(j+1)%pts.length],dx=lonDelta(p[0],q[0]),dy=q[1]-p[1];
      if(!isFinite(dx)||!isFinite(dy)||Math.abs(dx)+Math.abs(dy)<1e-8)continue;
      var steps=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dy))/.5));
@@ -264,7 +266,7 @@ window.rmUpdateEarthCountryDetail=function(g,z){
     if(g._countryLinesSphere)g._countryLinesSphere.visible=false;
    }else if(borderState)borderState.group.visible=false;
   }catch(e){if(borderState)borderState.group.visible=false;}
-  if((!enabled&&!selected)||!data?.features?.length||!supportsVector){
+  if((!enabled&&!selected)||!data?.features||(!data.features.length&&!data.__rmOSMTiled)||!supportsVector){
    if(state){if(state.group)state.group.visible=false;if(state.selection)state.selection.visible=false;}
    return false;
   }
