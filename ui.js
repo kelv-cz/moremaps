@@ -5435,12 +5435,14 @@ window.rmOpenAstroDetail=function(space,id,centerForNavigation){
     }else if(pr.right>=cr.right-8&&pr.left>cr.left+cr.width*.30){
       right=Math.max(pad,cr.right-pr.left+pad);
     }
-    var toolbar=0;
-    container.querySelectorAll('.mm-top.mm-left > .rm-maps-control > .mm-control-layers-toggle,.mm-top.mm-left > .rm-home-standalone,.mm-top.mm-left > .rm-projection-docked,.mm-top.mm-left > .rm-tools-quickbar,.mm-top.mm-left > .rm-tools-control > .rm-tools-toggle').forEach(function(el){
-      var r=el.getBoundingClientRect();
-      if(r.width&&r.height&&r.top<cr.top+100&&getComputedStyle(el).visibility!=='hidden')toolbar=Math.max(toolbar,r.bottom-cr.top);
+    // Earth globe canvas is a sibling of the map controls, not their parent.
+    var toolbar=0, mapRoot=container.closest('#map')||document.getElementById('map')||document;
+    mapRoot.querySelectorAll('.mm-top.mm-left > .rm-maps-control > .mm-control-layers-toggle,.mm-control-zoomhome-home,.mm-top.mm-left > .rm-home-standalone,.mm-top.mm-left > .rm-projection-docked,.mm-top.mm-left > .rm-tools-quickbar,.mm-top.mm-left > .rm-tools-control > .rm-tools-toggle').forEach(function(el){
+      var r=el.getBoundingClientRect(),style=getComputedStyle(el);
+      if(r.width&&r.height&&r.top<cr.top+100&&style.visibility!=='hidden'&&style.display!=='none')toolbar=Math.max(toolbar,r.bottom-cr.top);
     });
-    top=Math.max(pad,toolbar+pad);
+    // Always reserve the top 42px toolbar even before controls finish mounting.
+    top=Math.max(50,toolbar+pad);
     var w=cr.width-left-right,h=cr.height-top-bottom;
     if(w<16||h<16)return null;
     return {left:left,right:right,top:top,bottom:bottom,width:w,height:h,cx:left+w/2,cy:top+h/2};
