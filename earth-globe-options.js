@@ -189,7 +189,7 @@
  'use strict';
  var ID='56',root=document.getElementById('map'),map=window.map;if(!root||!map)return;
  var worker=null,owner=null,canvas=null,ctx=null,raf=0,stamp=0,frame=null,names=[],classes=[],selected=-1,orbit=null,panel=null,panelScene=null,status='Satellites',activeState=false,attributed=false,drawn=0,picked=[],lastPointer=null,stats={count:0,updated:0};
- var colors=['#75e7a0','#f4bd6d','#e1e6ed','#ff7770','#91c6ee'],lightColors=['#187044','#936022','#535e6c','#bb4137','#315e82'];
+ var colors=['#61e991','#66b7ff','#ffad4c','#ff6262','#c6d0dc'],lightColors=['#087d49','#1266bf','#ad5d00','#d71e31','#566774'];
  var mask=31,filters=null,filtersOpen=false,filterRows=[],categoryCounts=[0,0,0,0,0],drawnCounts=[0,0,0,0,0];
  var countryMode=false,countryMask=255,countryRows=[],countryCounts=Array(8).fill(0),countryClasses=[],countryData=null,countryLoading=false,countryAttempt=0,modeSelect,countryNote;
  var satelliteCzech=/^cs(?:-|$)/i.test(document.documentElement.lang)||/^\/cz(?:\/|$)/.test(location.pathname),satTr=(en,cs)=>satelliteCzech?cs:en;
@@ -421,33 +421,20 @@
   else {p=g._ppu();c=g._flatCenter;}
   function project(x,y,z,lon,lat){
    if(globe){
-    var dx=x-cam.x,dy=y-cam.y,dz=z-cam.z,dd=dx*dx+dy*dy+dz*dz,t=-(cam.x*dx+cam.y*dy+cam.z*dz)/dd,onDisc=false;
-    if(t>0){var qx=cam.x+t*dx,qy=cam.y+t*dy,qz=cam.z+t*dz;onDisc=qx*qx+qy*qy+qz*qz<.99999;if(onDisc&&t<1)return null;}
+    var dx=x-cam.x,dy=y-cam.y,dz=z-cam.z,dd=dx*dx+dy*dy+dz*dz,t=-(cam.x*dx+cam.y*dy+cam.z*dz)/dd;
+    if(t>0&&t<1){var qx=cam.x+t*dx,qy=cam.y+t*dy,qz=cam.z+t*dz;if(qx*qx+qy*qy+qz*qz<.99999)return null;}
     var m=matrix,cw=m[3]*x+m[7]*y+m[11]*z+m[15];if(cw<=0)return null;
-    var nx=(m[0]*x+m[4]*y+m[8]*z+m[12])/cw,ny=(m[1]*x+m[5]*y+m[9]*z+m[13])/cw,nz=(m[2]*x+m[6]*y+m[10]*z+m[14])/cw;if(Math.abs(nx)>1.03||Math.abs(ny)>1.03||Math.abs(nz)>1)return null;return [(nx+1)*w/2,(1-ny)*h/2,onDisc];
+    var nx=(m[0]*x+m[4]*y+m[8]*z+m[12])/cw,ny=(m[1]*x+m[5]*y+m[9]*z+m[13])/cw,nz=(m[2]*x+m[6]*y+m[10]*z+m[14])/cw;if(Math.abs(nx)>1.03||Math.abs(ny)>1.03||Math.abs(nz)>1)return null;return [(nx+1)*w/2,(1-ny)*h/2];
    }
    if(Math.abs(lat)>85.05112878)return null;var my=Math.log(Math.tan(Math.PI/4+lat*Math.PI/360))*180/Math.PI;
-   var sx=(lon-c.x)*p+w/2,sy=(-my-c.z)*p+h/2;if(sx< -5||sx>w+5||sy< -5||sy>h+5)return null;return [sx,sy,true];
+   var sx=(lon-c.x)*p+w/2,sy=(-my-c.z)*p+h/2;if(sx< -5||sx>w+5||sy< -5||sy>h+5)return null;return [sx,sy];
   }
   if(orbit){ctx.strokeStyle='#ffda65';ctx.lineWidth=1.5;ctx.beginPath();var prev=null;for(var i=0;i<orbit.length;i+=5){var q=project(...orbit.subarray(i,i+5));if(!q){prev=null;continue;}if(prev&&Math.abs(q[0]-prev[0])<w*.5)ctx.lineTo(q[0],q[1]);else ctx.moveTo(q[0],q[1]);prev=q;}ctx.stroke();}
   var a=frame.a,b=frame.b,f=Math.max(0,Math.min(1,(Date.now()-frame.time)/frame.step)),groups=[[],[],[],[],[]],countryGroups=Array.from({length:8},()=>[]);picked=[];
-  for(var i=0,j=0;i<a.length;i+=7,j++){if(!visibleSatellite(j))continue;if(!Number.isFinite(a[i])||!Number.isFinite(b[i]))continue;var x=a[i]+(b[i]-a[i])*f,y=a[i+1]+(b[i+1]-a[i+1])*f,z=a[i+2]+(b[i+2]-a[i+2])*f,lon=((a[i+3]+(((b[i+3]-a[i+3]+540)%360)-180)*f+540)%360)-180,lat=a[i+4]+(b[i+4]-a[i+4])*f,q=project(x,y,z,lon,lat);if(!q)continue;var row=[j,q[0],q[1],q[2]];groups[classes[j]??4].push(row);if(countryMode&&(classes[j]??4)!==3)countryGroups[countryClasses[j]??7].push(row);picked.push(row);}
+  for(var i=0,j=0;i<a.length;i+=7,j++){if(!visibleSatellite(j))continue;if(!Number.isFinite(a[i])||!Number.isFinite(b[i]))continue;var x=a[i]+(b[i]-a[i])*f,y=a[i+1]+(b[i+1]-a[i+1])*f,z=a[i+2]+(b[i+2]-a[i+2])*f,lon=((a[i+3]+(((b[i+3]-a[i+3]+540)%360)-180)*f+540)%360)-180,lat=a[i+4]+(b[i+4]-a[i+4])*f,q=project(x,y,z,lon,lat);if(!q)continue;var row=[j,q[0],q[1]];groups[classes[j]??4].push(row);if(countryMode&&(classes[j]??4)!==3)countryGroups[countryClasses[j]??7].push(row);picked.push(row);}
   var dark=window.rmEarthGlobeOptions?.get(40)||['blank','dark','night','photo','rail'].includes(g._baseKey||g._earthBase);
-  var brightPalette=countryMode?countryColors:colors,groundPalette=countryMode?countryLight:lightColors,palette=dark?brightPalette:groundPalette;drawnCounts=groups.map(list=>list.length);
-  // A single globe contains both the bright surface and dark space. Classify
-  // each projected point by the ray's intersection with the Earth's disk.
-  // Keep the batched paths, with a thin opposite-luminance rim for mixed terrain.
-  (countryMode?countryGroups:groups).forEach((list,k)=>{
-   if(!countryMode&&k===3)return;
-   var radius=!countryMode&&k===0?1.7:1.9;
-   for(var bright of [false,true]){
-    ctx.beginPath();var count=0;
-    for(var q of list){if((dark||!q[3])!==bright)continue;ctx.moveTo(q[1]+radius,q[2]);ctx.arc(q[1],q[2],radius,0,2*Math.PI);count++;}
-    if(!count)continue;
-    ctx.globalAlpha=1;ctx.lineWidth=1.1;ctx.strokeStyle=bright?'#162833':'#f6f3e7';ctx.stroke();
-    ctx.fillStyle=(bright?brightPalette:groundPalette)[k];ctx.fill();
-   }
-  });ctx.globalAlpha=1;
+  var palette=countryMode?(dark?countryColors:countryLight):(dark?colors:lightColors);drawnCounts=groups.map(list=>list.length);
+  (countryMode?countryGroups:groups).forEach((list,k)=>{if(!countryMode&&k===3)return;ctx.beginPath();var radius=1.55;for(var q of list){ctx.moveTo(q[1]+radius,q[2]);ctx.arc(q[1],q[2],radius,0,2*Math.PI);}ctx.fillStyle=palette[k];ctx.globalAlpha=k===0?.8:.93;ctx.fill();});ctx.globalAlpha=1;
   // Station symbols and labels sit above ordinary satellite points.
   for(var q of groups[3]){var x=q[1],y=q[2],name=stationName(q[0]);ctx.save();ctx.translate(x,y);ctx.lineWidth=1.5;ctx.strokeStyle='#15242d';ctx.fillStyle=countryMode?palette[countryClasses[q[0]]??7]:'#ff6969';ctx.fillRect(-13,-6,9,12);ctx.fillRect(4,-6,9,12);ctx.strokeRect(-13,-6,9,12);ctx.strokeRect(4,-6,9,12);ctx.fillStyle='#fff';ctx.fillRect(-4,-3,8,6);ctx.strokeRect(-4,-3,8,6);ctx.strokeStyle='#fff';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-13,0);ctx.lineTo(13,0);ctx.stroke();if(q[0]!==selected){ctx.font='bold 12px Arial';ctx.textAlign='center';ctx.textBaseline='bottom';ctx.lineWidth=3;ctx.strokeStyle='#122531';ctx.strokeText(name,0,-9);ctx.fillStyle='#fff';ctx.fillText(name,0,-9);}ctx.restore();}
   var item=picked.find(q=>q[0]===selected);if(item){var radius=stationName(selected)?17:6;ctx.strokeStyle='#ffdc00';ctx.lineWidth=2;ctx.beginPath();ctx.arc(item[1],item[2],radius,0,2*Math.PI);ctx.stroke();ctx.save();ctx.font='bold 12px Arial';ctx.textAlign='center';ctx.textBaseline='middle';var label=stationName(selected)||names[selected]?.[0]||'',width=ctx.measureText(label).width+8,height=18,x=item[1]-width/2,y=item[2]-radius-5-height;ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,y,width,height,2);else ctx.rect(x,y,width,height);ctx.fillStyle='#ffff00';ctx.fill();ctx.strokeStyle='#111';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#111';ctx.fillText(label,item[1],y+height/2);ctx.restore();}drawn=picked.length;detailUpdate();
