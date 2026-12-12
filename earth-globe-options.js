@@ -501,7 +501,7 @@
    Current civil offsets are computed from the browser's IANA timezone rules. */
 (function(){
  'use strict';
- const ID='61', DEG=Math.PI/180, DATA='/data/timezones.geojson', CREDIT='Time zone boundaries © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL)';
+ const ID='61', DEG=Math.PI/180, FILL_OPACITY=.60, DATA='/data/timezones.geojson', CREDIT='Time zone boundaries © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL)';
  const COLORS=['#96bdce','#e4ba98','#a8c9a6','#c9b9de','#e0d29e','#9dcac2','#dbaebc','#adbfdf','#d4c3a9','#b5cda0','#c8acd2'];
  const root=document.getElementById('map');if(!root)return;
  const cs=()=>/^cs(?:-|$)/i.test(document.documentElement.lang)||/^\/cz(?:\/|$)/.test(location.pathname);
@@ -699,10 +699,13 @@
  }
  function drawShape(c,p,path,dx,scale,selectedZone){
   c.save();c.translate(dx,0);c.fillStyle=color(p.id);
-  // Opaque thematic colors prevent political borders, roads and terrain
-  // from showing through a single UTC region. Same-color hairline covers
-  // antialias cracks; all real outlines are drawn separately from shared arcs.
+  // Paint opaque first to avoid double-opacity seams at shared polygon edges.
+  // The entire fill is composited once, before the independent UTC outlines.
   c.globalAlpha=1;c.fill(path,'evenodd');c.strokeStyle=c.fillStyle;c.lineWidth=.65/scale;c.lineJoin='round';c.stroke(path);c.restore();
+ }
+ function fadeFills(c){
+  c.save();c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='destination-in';
+  c.globalAlpha=FILL_OPACITY;c.fillStyle='#fff';c.fillRect(0,0,c.canvas.width,c.canvas.height);c.restore();
  }
  function drawFlat(g,s){
   const {w,h,r}=s,p=g._ppu(),cx=g._flatCenter.x,cy=g._flatCenter.z;
@@ -715,6 +718,7 @@
    for(const dx of [-360,0,360])if(z.max+dx>=west&&z.min+dx<=east)drawShape(ctx,z,z.flat,dx,p,z.id===selected);
   }
   for(const z of polygons)paint(z);
+  fadeFills(ctx);
   drawBoundaries(ctx,p,false);
   ctx.restore();ctx.setTransform(r,0,0,r,0,0);
   labels(s,z=>{
@@ -727,6 +731,7 @@
   const p=width/360;x.setTransform(p,0,0,p,width/2,c.height/2);
   function paint(z){for(const dx of [-360,0,360])if(z.max+dx>=-180&&z.min+dx<=180)drawShape(x,z,z.sphere,dx,p,z.id===selected);}
   for(const z of polygons)paint(z);
+  fadeFills(x);
   drawBoundaries(x,p,true);
   return c;
  }
