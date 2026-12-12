@@ -5,10 +5,13 @@ on:
     paths:
       - '.github/workflows/moremaps-layer-persistence.yml'
       - 'tests/layer-persistence.spec.cjs'
+concurrency:
+  group: moremaps-layer-persistence-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   browser:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -22,7 +25,7 @@ jobs:
           node-version: '22'
       - run: npm install --no-save @playwright/test@1.56.1
       - run: npx playwright install --with-deps chromium
-      - run: npx playwright test tests/layer-persistence.spec.cjs --workers=2 --shard=${{ matrix.shard }}/4 --reporter=html,line --config=tests/playwright.config.cjs
+      - run: npx playwright test tests/layer-persistence.spec.cjs --fully-parallel --workers=2 --shard=${{ matrix.shard }}/4 --reporter=html,line --config=tests/playwright.config.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
