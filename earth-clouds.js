@@ -104,7 +104,7 @@
  'use strict';
  var map=window.map;if(!map)return;
  var windId='54',enabled=false,raf=0,canvas=null,gl=null,program=null,buffer=null,texture=null,owner=null,loc=null,field=null,fieldTime=0,fieldSlot=0,loading=null,lastAttempt=0,status='Wind',attributed=false;
- var particleMax=12000,particleCount=2000,particleBudget=10000,frameAvg=16.7,lastFrame=0,lastAdapt=0,epoch=0,animationTime=0,quality=1,texVersion=0,uploadedVersion=-1,uploadedField=null,retryAfter=0,gpuRetryAt=0,viewBounds=null;
+ var particleMax=12000,particleCount=2000,particleBudget=10000,frameAvg=16.7,lastFrame=0,lastAdapt=0,epoch=0,animationTime=0,quality=1,texVersion=0,uploadedVersion=-1,uploadedField=null,retryAfter=0,gpuRetryAt=0,viewBounds=null,globeFootprint=null;
  var hosts=['https://upwell.pfeg.noaa.gov/erddap/griddap/ncep_global.csv0','https://pae-paha.pacioos.hawaii.edu/erddap/griddap/ncep_global.csv0'];
  var attribution='Wind: <a href="https://www.nco.ncep.noaa.gov/pmb/products/gfs/" target="_blank" rel="noopener">NOAA GFS</a> / <a href="https://www.pacioos.hawaii.edu/" target="_blank" rel="noopener">PacIOOS</a> · 10 m';
  function earth(){return /^\/(earth|countries|eez|flags|coats)(\/|$)/.test(location.pathname.replace(/^\/cz(?=\/|$)/,''))||location.pathname==='/'||location.pathname==='/cz/';}
@@ -130,7 +130,7 @@
   return {bytes:bytes,time:stamp};
  }
  async function load(){
-  if(!enabled||document.hidden||!earth()||loading||window.rmEarthWeather?.getFrame()||Date.now()<retryAfter)return;
+  if(!enabled||document.hidden||!earth()||loading||window.rmEarthWeather?.getFrame()||Date.now()<retryAfter||!window.rmEarthWeather?.loadLiveField)return;
   var slot=Math.floor(Date.now()/10800000)*10800000;
   if(field&&fieldSlot===slot)return;
   if(Date.now()-lastAttempt<(field?60000:20000))return;lastAttempt=Date.now();
@@ -228,7 +228,7 @@
  function destroy(){
   if(canvas)canvas.remove();
   if(gl){if(buffer)gl.deleteBuffer(buffer);if(texture)gl.deleteTexture(texture);if(program)gl.deleteProgram(program);var ext=gl.getExtension('WEBGL_lose_context');if(ext)ext.loseContext();}
-  canvas=null;gl=null;program=null;buffer=null;texture=null;owner=null;loc=null;viewBounds=null;uploadedVersion=-1;uploadedField=null;
+  canvas=null;gl=null;program=null;buffer=null;texture=null;owner=null;loc=null;viewBounds=null;globeFootprint=null;uploadedVersion=-1;uploadedField=null;
  }
  function init(g){
   destroy();owner=g;canvas=document.createElement('canvas');canvas.className='rm-earth-wind';canvas.setAttribute('aria-hidden','true');
@@ -257,11 +257,39 @@
  function updateBounds(cx,cy,dx,dy,isGlobe){
   // Stable geographic seeds across small pan/zoom changes.
   if(viewBounds&&viewBounds.globe===isGlobe&&Math.abs(cx-viewBounds.cx)<dx*.14&&Math.abs(cy-viewBounds.cy)<dy*.14&&dx/viewBounds.dx>.75&&dx/viewBounds.dx<1.33&&dy/viewBounds.dy>.75&&dy/viewBounds.dy<1.33)return viewBounds.rect;
-  var pad=isGlobe?1.12:1.22;
+  var pad=1.22;
   var x0=cx-dx*pad,x1=cx+dx*pad,y0=clamp(cy-dy*pad,-89.5,89.5),y1=clamp(cy+dy*pad,-89.5,89.5);
   if(!isGlobe){y0=clamp(y0,-85,85);y1=clamp(y1,-85,85);}
   else if(x1-x0>360){x0=-180;x1=180;}
   viewBounds={globe:isGlobe,cx:cx,cy:cy,dx:dx,dy:dy,rect:[x0,y0,Math.max(.001,x1-x0),Math.max(.001,y1-y0)]};return viewBounds.rect;
+ }
+ // Match the flat map's display detail to equivalent Mercator pixels per degree.
+ function windDisplayScale(p,w){
+  var detail=clamp((Math.log2(Math.max(.01,360*p/w))+.25)/3,0,1);
+  var zoomDetail=clamp(Math.log2(Math.max(.01,p)/1.5)/3,0,1);
+  return {detail:detail,zoomDetail:zoomDetail,trail:.28+(.57+.30*detail)*zoomDetail,motion:.35+.65*zoomDetail};
+ }
+ // Screen rays, not the entire visible hemisphere, define the seed footprint.
+ // At a close zoom the horizon may be thousands of km outside the viewport.
+ function globeWindBounds(T,matrix,cam,cx,cy,p,w,h){
+  var d=cam.length(),projection=matrix.elements;
+  if(globeFootprint&&Math.abs(cx-globeFootprint.cx)<globeFootprint.dx*.06&&Math.abs(cy-globeFootprint.cy)<globeFootprint.dy*.06&&Math.abs(p/globeFootprint.p-1)<.05&&w===globeFootprint.w&&h===globeFootprint.h&&Math.abs(projection[12]-globeFootprint.tx)<.04&&Math.abs(projection[13]-globeFootprint.ty)<.04)return globeFootprint.rect;
+  var inv=matrix.clone().invert(),n=cam.clone().multiplyScalar(1/d),ray=new T.Vector3(),v=new T.Vector3();
+  var horizon=Math.acos(clamp(1/d,0,1)),x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity,maxReach=0;
+  for(var iy=0;iy<=4;iy++)for(var ix=0;ix<=4;ix++){
+   ray.set(ix*.5-1,iy*.5-1,0).applyMatrix4(inv).sub(cam).normalize();
+   var cosTheta=clamp(-ray.dot(n),0,1),theta=Math.acos(cosTheta),sinTheta=Math.sin(theta);
+   var reach=d*sinTheta>=1?horizon:Math.max(0,Math.asin(clamp(d*sinTheta,0,1))-theta);
+   maxReach=Math.max(maxReach,reach);
+   v.copy(ray).addScaledVector(n,cosTheta);
+   if(v.lengthSq()>1e-14)v.normalize().multiplyScalar(Math.sin(reach)).addScaledVector(n,Math.cos(reach));else v.copy(n);
+   var lat=Math.asin(clamp(v.y,-1,1))*180/Math.PI,lon=Math.atan2(-v.z,v.x)*180/Math.PI;
+   lon=cx+((lon-cx+540)%360)-180;
+   x0=Math.min(x0,lon);x1=Math.max(x1,lon);y0=Math.min(y0,lat);y1=Math.max(y1,lat);
+  }
+  if(Math.abs(cy)+maxReach*180/Math.PI>=89){x0=cx-180;x1=cx+180;}
+  var dx=Math.max(.001,(x1-x0)/2),dy=Math.max(.001,(y1-y0)/2),rect=updateBounds((x0+x1)/2,(y0+y1)/2,dx,dy,true);
+  globeFootprint={cx:cx,cy:cy,dx:dx,dy:dy,p:p,w:w,h:h,tx:projection[12],ty:projection[13],rect:rect};return rect;
  }
  var identity=new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);
  function render(g,now,displayField){
@@ -274,28 +302,28 @@
   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texture);
   if(uploadedField!==displayField){gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,361,181,0,gl.RGBA,gl.UNSIGNED_BYTE,displayField);uploadedField=displayField;}
   gl.uniform1i(loc.wind,0);gl.uniform2f(loc.size,w,h);if(lastFrame)animationTime+=Math.min(50,Math.max(0,now-lastFrame))/2000;gl.uniform1f(loc.time,animationTime);
-  var globe=!!window.rmEarthGlobeOptions?.isGlobe(),p,rect,detail=0;
+  var globe=!!window.rmEarthGlobeOptions?.isGlobe(),p,rect,displayP;
   if(globe){
    var T=window.THREE,cam=g._group.worldToLocal(g._camera.getWorldPosition(new T.Vector3())),d=cam.length();
-   var reach=Math.acos(clamp(1/d,0,1))*180/Math.PI,cy=Math.asin(clamp(cam.y/d,-1,1))*180/Math.PI,cx=Math.atan2(-cam.z,cam.x)*180/Math.PI;
-   var dx=Math.min(180,reach/Math.max(.2,Math.cos(cy*Math.PI/180))),dy=Math.max(.1,reach);if(Math.abs(cy)+reach>=89)dx=180;
-   detail=clamp((65-reach)/55,0,1);
-   rect=updateBounds(cx,cy,dx,dy,true);p=Math.max(1,Math.min(w,h)/(2*Math.max(1,reach)),h*Math.abs(g._camera.projectionMatrix.elements[5])*Math.PI/(360*Math.max(.00001,d-1)));
+   var cy=Math.asin(clamp(cam.y/d,-1,1))*180/Math.PI,cx=Math.atan2(-cam.z,cam.x)*180/Math.PI;
+   p=Math.max(.05,h*Math.abs(g._camera.projectionMatrix.elements[5])*Math.PI/(360*Math.max(.00001,d-1)));
+   displayP=p*Math.max(.087,Math.cos(cy*Math.PI/180));
    var matrix=new T.Matrix4().multiplyMatrices(g._camera.projectionMatrix,g._camera.matrixWorldInverse).multiply(g._group.matrixWorld);
+   rect=globeWindBounds(T,matrix,cam,cx,cy,p,w,h);
    gl.uniformMatrix4fv(loc.mvp,false,matrix.elements);gl.uniform3f(loc.cam,cam.x,cam.y,cam.z);gl.uniform2f(loc.center,0,0);
   }else{
    p=g._ppu();if(!p)return;var c=g._flatCenter,lat=function(y){return Math.atan(Math.sinh(y*Math.PI/180))*180/Math.PI;};
    var north=lat(-c.z+h/(2*p)),south=lat(-c.z-h/(2*p));
-   rect=updateBounds(c.x,(north+south)/2,w/(2*p),Math.max(.001,(north-south)/2),false);detail=clamp((Math.log2(Math.max(.01,360*p/w))+0.25)/3,0,1);
+   rect=updateBounds(c.x,(north+south)/2,w/(2*p),Math.max(.001,(north-south)/2),false);displayP=p;
    gl.uniform2f(loc.center,c.x,c.z);gl.uniformMatrix4fv(loc.mvp,false,identity);gl.uniform3f(loc.cam,0,0,0);
   }
   gl.uniform4fv(loc.bounds,rect);gl.uniform1f(loc.globe,globe?1:0);gl.uniform1f(loc.ppu,p);
   // At world zoom a long streak spans several degrees and can curl back on itself.
   // Use absolute projection scale in 2D so small screens get the same protection.
-  var zoomDetail=globe?detail:clamp(Math.log2(Math.max(.01,p)/1.5)/3,0,1);
+  var visual=windDisplayScale(displayP,w),detail=visual.detail,zoomDetail=visual.zoomDetail;
   gl.uniform1f(loc.scale,1/Math.max(.05,p));
-  gl.uniform1f(loc.trailScale,.28+(.57+.30*detail)*zoomDetail);
-  gl.uniform1f(loc.motionScale,.35+.65*zoomDetail);
+  gl.uniform1f(loc.trailScale,visual.trail);
+  gl.uniform1f(loc.motionScale,visual.motion);
   // Keep wind pure white on every background, including temperature shading.
   gl.uniform3f(loc.ink,1,1,1);
   gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.enableVertexAttribArray(loc.seed);gl.vertexAttribPointer(loc.seed,4,gl.FLOAT,false,0,0);
@@ -303,7 +331,7 @@
   if(lastFrame){var dt=now-lastFrame;if(dt<200)frameAvg=frameAvg*.94+dt*.06;}
   lastFrame=now;if(now-lastAdapt>700){if(frameAvg>23)quality=Math.max(.22,quality*.72);else if(frameAvg<18)quality=Math.min(1,quality+.035);lastAdapt=now;}
   // Budget is driven by screen area and zoom, never by an unbounded recovery loop.
-  var target=clamp(Math.round(w*h/(340-145*detail)*(globe?1.45:1)*(.78+.22*zoomDetail)*quality),400,particleBudget);
+  var target=clamp(Math.round(w*h/(340-145*detail)*(globe?1.15:1)*(.78+.22*zoomDetail)*quality),400,particleBudget);
   particleCount=Math.min(particleBudget,Math.round(particleCount+(target-particleCount)*.20));
   gl.drawArrays(gl.LINES,0,particleCount*4);
  }
