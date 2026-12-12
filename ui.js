@@ -5575,8 +5575,17 @@ window.rmOpenAstroDetail=function(space,id,centerForNavigation){
     if(window.rmSyncMobileDetailNow)window.rmSyncMobileDetailNow();
     if(scene._popup!==root||!root.isConnected)return;
     if(root.classList.contains('rm-mobile-detail-sheet-expanded')){var toggle=root.querySelector('.rm-mobile-sheet-toggle');if(toggle)toggle.click();}
-    if(scene._flatCenter)return window.rmFitEarthFlatPolygon(scene,feature,root);
-    else if(scene.zoomPolygonToFit)return scene.zoomPolygonToFit(feature);
+    var fit=function(f){if(scene._flatCenter)return window.rmFitEarthFlatPolygon(scene,f,root);if(scene.zoomPolygonToFit)return scene.zoomPolygonToFit(f);};
+    var lod=window.rmCountryDetailLOD;
+    var country=scene._flatCenter?scene._earthKind==='countries':!scene._isEez&&scene.layerName==='layer_countries_globe'&&!scene._iconMode&&!scene._capitalsVisible;
+    if(!country||!lod)return fit(feature);
+    var request=scene.__rmCountryFitRequest=(scene.__rmCountryFitRequest||0)+1;
+    var selected=lod.original(scene._activeFeature||scene._selectedFeature||feature);
+    lod.fitFeature(scene,selected).then(function(detail){
+      if(scene.__rmCountryFitRequest!==request||scene._popup!==root||!root.isConnected||!map.hasLayer(scene)||lod.original(scene._activeFeature||scene._selectedFeature)!==selected)return;
+      lod.pinFit(scene,detail);fit(detail);
+    }).catch(function(){if(scene.__rmCountryFitRequest===request&&scene._popup===root&&root.isConnected&&map.hasLayer(scene)&&lod.original(scene._activeFeature||scene._selectedFeature)===selected)fit(feature);});
+    return true;
   };
   function fitFlatSpaceFeature(feature, root, scene) {
     if (!feature || !scene || !scene._container || !scene._flatCenter || typeof scene._flatP3 !== "function" || typeof scene._ppu !== "function") return false;
