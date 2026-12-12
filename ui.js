@@ -3535,18 +3535,12 @@ function createCustomIcon(e, t) {
           });
         });
         var related=rmRelatedMapLinks(l);if(related)desc.innerHTML+=related;
-        if(['country','a','eez'].includes(c))return {
+        return {
           heading:heading?'<div class="rm-pop-head">'+heading+'</div>':'',
           media:media.innerHTML.trim()?'<div class="rm-pop-col rm-pop-col-media">'+media.innerHTML+'</div>':'',
           facts:facts.innerHTML.trim()?'<div class="rm-pop-main rm-pop-col rm-pop-col-text rm-country-facts-flow">'+facts.innerHTML+'</div>':'',
           extra:'',description:desc.innerHTML.trim()?'<div class="rm-pop-description-block">'+desc.innerHTML+'</div>':''
         };
-        return (heading ? '<div class="rm-pop-head">'+heading+'</div>' : '')+
-          '<div class="rm-pop-main rm-pop-unified">'+
-          (media.innerHTML.trim()?'<div class="rm-pop-col rm-pop-col-media">'+media.innerHTML+'</div>':'')+
-          (facts.innerHTML.trim()?'<div class="rm-pop-col rm-pop-col-text">'+facts.innerHTML+'</div>':'')+
-          (desc.innerHTML.trim()?'<div class="rm-pop-description-block">'+desc.innerHTML+'</div>':'')+
-          '</div>';
       }
       function d(t) {
         if (!t) return "";
@@ -3711,8 +3705,7 @@ function createCustomIcon(e, t) {
           }
         }
         if (b) {
-          var RMCore = p(S, '<div class="pop-desc">' + b + "</div>", h);
-          return u((RMCore = RMCore.replace('<div class="rm-pop-main">', '<div class="rm-pop-main rm-pop-main-hasdesc">')));
+          return u(p(S, '<div class="pop-desc">' + b + "</div>", h));
         }
         return u(p(S, "", h));
       }
