@@ -1,6 +1,6 @@
 /* OSM High spatial country LOD. Canonical Moremaps IDs and metadata. */
 (function(){'use strict';
-const ROOT='/data/countries-osm/', MIN=9, STEP=1.40625;
+const ROOT='/data/countries-osm/', MIN=7, STEP=1.40625;
 let index=null,catalog=null,indexRequest=null,retryAt=0,cacheVertices=0;
 const cache=new Map(),states=new WeakMap(),originals=new WeakMap(),lookups=new WeakMap(),sourceMaps=new WeakMap(),waiting=new Set(),failed=new Map();
 const id=f=>String(f?.properties?.id||'');
