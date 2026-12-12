@@ -192,7 +192,8 @@
  var colors=['#61e991','#66b7ff','#ffad4c','#ff6262','#c6d0dc'],lightColors=['#087d49','#1266bf','#ad5d00','#d71e31','#566774'];
  var mask=31,filters=null,filtersOpen=false,filterRows=[],categoryCounts=[0,0,0,0,0],drawnCounts=[0,0,0,0,0];
  var countryMode=false,countryMask=255,countryRows=[],countryCounts=Array(8).fill(0),countryClasses=[],countryData=null,countryLoading=false,countryAttempt=0,modeSelect,countryNote;
- var countryLabels=['United States','Russia / USSR','China','Europe','Japan','India','Other countries','Unknown'];
+ var satelliteCzech=/^cs(?:-|$)/i.test(document.documentElement.lang)||/^\/cz(?:\/|$)/.test(location.pathname),satTr=(en,cs)=>satelliteCzech?cs:en;
+ var countryLabels=satelliteCzech?['USA','Rusko / SSSR','Čína','Evropa','Japonsko','Indie','Ostatní země','Neznámé']:['United States','Russia / USSR','China','Europe','Japan','India','Other countries','Unknown'];
  var countryColors=['#57baff','#ff6767','#ffcf4c','#58dfaa','#f3a5f8','#ff994f','#bca7ff','#c6d0dc'],countryLight=['#0862aa','#c32929','#987100','#087e58','#a037a3','#b25a0a','#6747a4','#566774'];
  var europe=new Set('UK GB F FR D DE I IT E ES P PT NL B BE L LU CH A AT S SE N NO DK FIN FI IS IRL IE PL CZ CS SK H HU RO BG GR EL HR SI SLO EE EST LV LT UA BY BELA MD RS YU AL MK ME BA MT CY ESA EU EUTEL EUM EUMET EUMETSAT I-EU I-ESA I-EUM MC'.split(' '));
  try{countryMode=localStorage.getItem('rm-satellite-colour-mode')==='country';var cm=localStorage.getItem('rm-satellite-country-mask');if(cm!==null&&/^\d+$/.test(cm))countryMask=Number(cm)&255;}catch(e){}
@@ -217,7 +218,7 @@
    filters=document.createElement('div');filters.className='rm-satellite-filters';filters.setAttribute('role','group');filters.setAttribute('aria-label','Satellite types');
    filters.style.cssText='position:absolute;width:156px;box-sizing:border-box;padding:5px 7px;background:#f5f2e9;color:#292e28;border:1px solid #99978c;border-radius:6px;box-shadow:0 2px 6px #0004;z-index:1002;font:11px/1.3 Arial,sans-serif;pointer-events:auto;';
    
-   modeSelect=document.createElement('select');modeSelect.setAttribute('aria-label','Satellite colour by');modeSelect.style.cssText='width:100%;margin:4px 0;font:inherit;';[['type','By type'],['country','By country']].forEach(([v,t])=>{var o=document.createElement('option');o.value=v;o.textContent=t;modeSelect.appendChild(o);});modeSelect.onchange=()=>setCountryMode(modeSelect.value==='country');filters.appendChild(modeSelect);
+   modeSelect=document.createElement('select');modeSelect.setAttribute('aria-label','Satellite colour by');modeSelect.style.cssText='width:100%;margin:4px 0;font:inherit;';[['type',satTr('By type','Podle typu')],['country',satTr('By country','Podle země')]].forEach(([v,t])=>{var o=document.createElement('option');o.value=v;o.textContent=t;modeSelect.appendChild(o);});modeSelect.onchange=()=>setCountryMode(modeSelect.value==='country');filters.appendChild(modeSelect);
    countryNote=document.createElement('div');countryNote.style.cssText='font-size:10px;white-space:normal;margin:3px 0;';filters.appendChild(countryNote);
    function makeRows(labels,palette,target,isCountry){labels.forEach((label,k)=>{
     var row=document.createElement('label');row.style.cssText='display:flex;align-items:center;gap:5px;min-height:23px;cursor:pointer;white-space:nowrap;';
@@ -226,15 +227,15 @@
     var text=document.createElement('span');text.textContent=label;var count=document.createElement('span');count.style.cssText='margin-left:auto;font-size:10px;color:#686e65;font-variant-numeric:tabular-nums;';
     cb.addEventListener('change',()=>{var current=isCountry?countryMask:mask;(isCountry?setCountryMask:setMask)(cb.checked?current|(1<<k):current&~(1<<k));});row.append(cb,dot,text,count);filters.appendChild(row);target.push({cb:cb,count:count,row:row});
    });}
-   makeRows(['Starlink','Navigation','Geostationary','Space Stations','Other'],lightColors,filterRows,false);makeRows(countryLabels,countryLight,countryRows,true);
+   makeRows(satelliteCzech?['Starlink','Navigační','Geostacionární','Vesmírné stanice','Ostatní']:['Starlink','Navigation','Geostationary','Space Stations','Other'],lightColors,filterRows,false);makeRows(countryLabels,countryLight,countryRows,true);
    // Display order only; keep country indices, colours and saved filters unchanged.
    [0,2,3,1,4,5,6,7].forEach(k=>filters.appendChild(countryRows[k].row));
-   var all=document.createElement('button');all.type='button';all.textContent='All';var none=document.createElement('button');none.type='button';none.textContent='None';
+   var all=document.createElement('button');all.type='button';all.textContent=satTr('All','Vše');var none=document.createElement('button');none.type='button';none.textContent=satTr('None','Nic');
    var footer=document.createElement('div');footer.style.cssText='display:flex;gap:5px;border-top:1px solid #ccc9bd;margin-top:3px;padding-top:4px;';
    [all,none].forEach((b,k)=>{b.style.cssText='flex:1;background:#e6e5d9;color:inherit;border:0;border-radius:3px;padding:3px;cursor:pointer;font:inherit;';b.onclick=()=>countryMode?setCountryMask(k?0:255):setMask(k?0:31);footer.appendChild(b);});filters.appendChild(footer);
-   ['pointerdown','click','dblclick','wheel'].forEach(e=>filters.addEventListener(e,ev=>ev.stopPropagation()));root.appendChild(filters);window.rmMakePanelClosable(filters,'Satellites',function(){filtersOpen=false;updateFilters();signal();});
+   ['pointerdown','click','dblclick','wheel'].forEach(e=>filters.addEventListener(e,ev=>ev.stopPropagation()));root.appendChild(filters);window.rmMakePanelClosable(filters,satTr('Satellites','Družice'),function(){filtersOpen=false;updateFilters();signal();});
   }
-  modeSelect.value=countryMode?'country':'type';if(countryMode)loadCountries();countryNote.hidden=!countryMode||!!countryData;countryNote.textContent=countryData?'':countryLoading?'Loading country data…':'Country data unavailable · retrying';countryNote.style.display=countryNote.hidden?'none':'';
+  modeSelect.value=countryMode?'country':'type';if(countryMode)loadCountries();countryNote.hidden=!countryMode||!!countryData;countryNote.textContent=countryData?'':countryLoading?satTr('Loading country data…','Načítání států…'):satTr('Country data unavailable · retrying','Údaje o státech nedostupné · opakuji');countryNote.style.display=countryNote.hidden?'none':'';
   filterRows.forEach((r,k)=>{r.row.hidden=countryMode;r.row.style.display=countryMode?'none':'flex';r.cb.checked=!!(mask&(1<<k));r.count.textContent=stats.count?categoryCounts[k].toLocaleString('en-US'):'';});countryRows.forEach((r,k)=>{r.row.hidden=!countryMode;r.row.style.display=countryMode?'flex':'none';r.cb.checked=!!(countryMask&(1<<k));r.count.textContent=stats.count?countryCounts[k].toLocaleString('en-US'):'';});
   var anchor=root.querySelector('.rm-lighting-icon-satellite')?.parentNode.querySelector('.rm-lighting-options-arrow');if(!anchor?.getClientRects().length)anchor=root.querySelector('.rm-lighting-mobile-toggle');
   if(!anchor?.getClientRects().length){filters.hidden=true;return;}filters.hidden=false;
