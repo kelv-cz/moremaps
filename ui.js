@@ -5376,7 +5376,7 @@ window.rmOpenAstroDetail=function(space,id,centerForNavigation){
           zoom=Math.max(isFinite(scene._flatMinZoom)?scene._flatMinZoom:0,Math.min(isFinite(scene._flatMaxZoom)?scene._flatMaxZoom:20,zoom));
           ppu=scene._ppu()*Math.pow(2,zoom-scene._flatZoom);
         }
-        if(Number.isFinite(maxNavigationZoom)){zoom=Math.min(zoom,maxNavigationZoom);ppu=scene._ppu()*Math.pow(2,zoom-scene._flatZoom);}
+        if(Number.isFinite(maxNavigationZoom)){zoom=Math.min(zoom,maxNavigationZoom);ppu=scene._ppu()*Math.pow(2,zoom-scene._flatZoom);} else { zoom=Math.min(Number.isFinite(scene._flatMaxZoom)?scene._flatMaxZoom:(Number.isFinite(scene.options?.maxZoom)?scene.options.maxZoom:20),zoom+1); ppu=scene._ppu()*Math.pow(2,zoom-scene._flatZoom); }
         var usableCx = mobileArea ? mobileArea.cx : left + usableW / 2, usableCy = mobileArea ? mobileArea.cy : top + usableH / 2;
         var fitX=(lonBounds[0]+lonBounds[1])/2-(usableCx-cr.width/2)/ppu,fitY=(minY+maxY)/2-(usableCy-cr.height/2)/ppu;
         if(Number.isFinite(maxNavigationZoom)){
