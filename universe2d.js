@@ -48,7 +48,7 @@
   function fromGeo(lat,lng) { return new THREE.Vector3((lng-CX)*K,0,-(merc(lat)-CY)*K); }
   function toGeo(v) { return {lat:Math.atan(Math.sinh((CY-v.z/K)*Math.PI/180))*180/Math.PI,lng:CX+v.x/K}; }
   var minimumZoom=cfg.minZoom==null?1:cfg.minZoom;
-  function clampZoom(z){return Math.max(minimumZoom,Math.min(cfg.maxZoom||12,Math.round(Number(z))));}
+  function clampZoom(z){var n=Number(z);return Math.max(minimumZoom,Math.min(cfg.maxZoom||12,key==='earth'?Math.round(n*10)/10:Math.round(n)));}
   var Flat = Base.extend({
     _flat: true,
     _flatK: K,
