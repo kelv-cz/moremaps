@@ -169,7 +169,7 @@ function rmEnsureBasemapData(a, r) {
 var rmFeatureCodeForBasemap = (function() {
   var version = '?v=20261129-earth-horizontal-wrap-1';
   var tileVersion = '?v=20261209-switch-cache-2';
-  var flat = ['universe3d.js?v=20261212-shared-layer-state-1', 'universe2d.js?v=20261212-earth-fit-all-1'];
+  var flat = ['universe3d.js?v=20261212-shared-layer-state-1', 'universe2d.js?v=20261212-earth-manual-integer-1'];
   var planet = flat.concat(['native-tiles.js' + tileVersion, 'planet-flat2d.js?v=20261210-space-arrow-center-1']);
   var earth = flat.concat(['native-tiles.js' + tileVersion, 'earth-flat2d.js?v=20261212-earth-fit-runtime-fix-2']);
   var plans = {
@@ -182,7 +182,7 @@ var rmFeatureCodeForBasemap = (function() {
     'Milky Way': ['milkyway3d.js?v=20261212-shared-layer-state-1'].concat(flat, ['milkyway2d.js?v=20261212-shared-layer-state-1']),
     'Local Galaxies': ['localgroup3d.js?v=20261212-shared-layer-state-1'].concat(flat, ['localgroup2d.js?v=20261212-shared-layer-state-1']),
     'Laniakea Supercluster': ['laniakea3d.js?v=20261212-shared-layer-state-1'].concat(flat, ['laniakea2d.js?v=20261210-wide-active-1']),
-    'Universe': ['universe3d.js?v=20261212-shared-layer-state-1', 'universe2d.js?v=20261212-earth-fit-all-1', 'hyperion-explorer.js?v=20261207-hst-1', 'saraswati-explorer.js?v=20261207-whl-1', 'shapley-explorer.js?v=20261207-cds-1', 'sloan-explorer.js?v=20261207-sdss-1', 'coma-explorer.js?v=20261207-coma-explorer-1', 'perseus-pisces-explorer.js?v=20261207-perseus-pisces-explorer-1', 'universe-catalog-explorer.js?v=20261207-laniakea-named-objects-2']
+    'Universe': ['universe3d.js?v=20261212-shared-layer-state-1', 'universe2d.js?v=20261212-earth-manual-integer-1', 'hyperion-explorer.js?v=20261207-hst-1', 'saraswati-explorer.js?v=20261207-whl-1', 'shapley-explorer.js?v=20261207-cds-1', 'sloan-explorer.js?v=20261207-sdss-1', 'coma-explorer.js?v=20261207-coma-explorer-1', 'perseus-pisces-explorer.js?v=20261207-perseus-pisces-explorer-1', 'universe-catalog-explorer.js?v=20261207-laniakea-named-objects-2']
   };
   return function(name) {
     var urls = Object.prototype.hasOwnProperty.call(plans, name) ? plans[name] : null;
