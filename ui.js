@@ -309,6 +309,26 @@ function rmNavigationPolygonAnchor(layer){
       return button;
     }
     var pointAction=makeOverflowAction(pointControl,"point"),measureAction=makeOverflowAction(measureControl,"measure");
+    // Hide/Show UI uses a real flat menu row, not legacy CSS pseudo-elements.
+    var originalHide=hideUiControl.querySelector(".rm-ui-toggle");
+    var hideAction=document.createElement("button");
+    hideAction.type="button";hideAction.className="rm-menu-visibility";
+    hideAction.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="rm-visibility-slash" d="M3 3l18 18"/></svg><span></span>';
+    function syncHideAction(){
+      var hidden=document.body.classList.contains("rm-ui-hidden"),cs=document.documentElement.lang==="cs";
+      var label=cs?(hidden?"Zobrazit ovládání":"Skrýt ovládání"):(hidden?"Show UI":"Hide UI");
+      var span=hideAction.querySelector("span");
+      if(span.textContent!==label)span.textContent=label;
+      hideAction.querySelector(".rm-visibility-slash").style.display=hidden?"none":"";
+      hideAction.setAttribute("aria-label",label);
+      hideAction.disabled=!originalHide||originalHide.disabled;
+    }
+    hideAction.addEventListener("click",function(event){event.preventDefault();event.stopPropagation();if(originalHide&&!originalHide.disabled){originalHide.click();syncHideAction();closeMenu();}});
+    if(window.MutationObserver)new MutationObserver(syncHideAction).observe(document.body,{attributes:true,attributeFilter:["class"]});
+    hideUiControl.classList.add("rm-menu-visibility-original");
+    menu.insertBefore(hideAction,hideUiControl);
+    syncHideAction();
+
     var lastOverflow=-1, resizeQueued=false;
     function syncWideMenu() {
       resizeQueued=false;
