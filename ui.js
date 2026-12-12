@@ -5423,6 +5423,28 @@ window.rmOpenAstroDetail=function(space,id,centerForNavigation){
     var h=visibleH*(3-Math.sqrt(5)), cy=top+h/2;
     return {left:left,top:top,right:cr.width-left-w,bottom:cr.height-top-h,width:w,height:h,cx:left+w/2,cy:cy};
   };
+  // Earth 3D polygon fit: the entire free rectangle, not the golden section.
+  window.rmEarthPolygonFitArea=function(container,panel){
+    if(!container||!panel)return null;
+    var cr=container.getBoundingClientRect(),pr=panel.getBoundingClientRect();
+    if(!cr.width||!cr.height||!pr.width||!pr.height)return null;
+    var pad=8,left=pad,right=pad,top=pad,bottom=pad;
+    var narrow=panel.classList.contains('rm-mobile-detail-sheet')||cr.width<=790||window.matchMedia('(orientation:landscape) and (max-height:520px) and (max-width:1100px)').matches;
+    if(narrow||pr.bottom>=cr.bottom-8&&pr.top>cr.top+cr.height*.35){
+      bottom=Math.max(pad,cr.bottom-pr.top+pad);
+    }else if(pr.right>=cr.right-8&&pr.left>cr.left+cr.width*.30){
+      right=Math.max(pad,cr.right-pr.left+pad);
+    }
+    var toolbar=0;
+    container.querySelectorAll('.mm-top.mm-left > .rm-maps-control > .mm-control-layers-toggle,.mm-top.mm-left > .rm-home-standalone,.mm-top.mm-left > .rm-projection-docked,.mm-top.mm-left > .rm-tools-quickbar,.mm-top.mm-left > .rm-tools-control > .rm-tools-toggle').forEach(function(el){
+      var r=el.getBoundingClientRect();
+      if(r.width&&r.height&&r.top<cr.top+100&&getComputedStyle(el).visibility!=='hidden')toolbar=Math.max(toolbar,r.bottom-cr.top);
+    });
+    top=Math.max(pad,toolbar+pad);
+    var w=cr.width-left-right,h=cr.height-top-bottom;
+    if(w<16||h<16)return null;
+    return {left:left,right:right,top:top,bottom:bottom,width:w,height:h,cx:left+w/2,cy:top+h/2};
+  };
   function fitLeaflet(feature, root, scene, popup, type, maxNavigationZoom) {
     var geometry = geometryOf(feature), point = pointOf(feature), points = geometry && pointsFor(geometry), map = window.map || popup && popup._source && popup._source._map;
     if (point) {
