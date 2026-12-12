@@ -480,6 +480,7 @@
     return true;
   }
   function sync() {
+    if(document.hidden)return;
     var kind = mapKind();
     hideTextControls();
     group.hidden = !kind || document.body.classList.contains('rm-ui-hidden');
@@ -548,8 +549,5 @@
   window.addEventListener('rm-earth-satellites',sync);
   window.addEventListener('rm-earth-weather-time',sync);
   if (window.map && typeof window.map.on === 'function') window.map.on('rmroute', sync);
-  setInterval(sync, 400);
-  // Refresh only the clock during accelerated playback, not the controls/layout.
-  setInterval(function(){var p=window.rmEarthNightDayPlayback;if(!document.hidden&&!group.hidden&&!playbackMenu.hidden&&p)syncDayTime(dayButton);},100);
-  sync();
+  var uiTimer=0,clockTimer=0;function syncTimers(){if(document.hidden){clearInterval(uiTimer);clearInterval(clockTimer);uiTimer=clockTimer=0;return;}if(!uiTimer)uiTimer=setInterval(sync,400);if(!clockTimer)clockTimer=setInterval(function(){var p=window.rmEarthNightDayPlayback;if(!group.hidden&&!playbackMenu.hidden&&p)syncDayTime(dayButton);},100);sync();}document.addEventListener('visibilitychange',syncTimers);syncTimers();
 })();
