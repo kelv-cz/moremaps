@@ -48,7 +48,8 @@
   function fromGeo(lat,lng) { return new THREE.Vector3((lng-CX)*K,0,-(merc(lat)-CY)*K); }
   function toGeo(v) { return {lat:Math.atan(Math.sinh((CY-v.z/K)*Math.PI/180))*180/Math.PI,lng:CX+v.x/K}; }
   var minimumZoom=cfg.minZoom==null?1:cfg.minZoom;
-  function clampZoom(z){var n=Number(z);return Math.max(minimumZoom,Math.min(cfg.maxZoom||12,key==='earth'?Math.round(n*10)/10:Math.round(n)));}
+  function clampZoom(z,restoreFit){var n=Number(z);return Math.max(minimumZoom,Math.min(cfg.maxZoom||12,key==='earth'&&restoreFit?Math.round(n*10)/10:Math.round(n)));}
+  function earthStep(z,dir){return dir>0?Math.floor(z+1e-8)+1:Math.ceil(z-1e-8)-1;}
   var Flat = Base.extend({
     _flat: true,
     _flatK: K,
@@ -84,9 +85,9 @@
       map.on('move zoom moveend zoomend',this._fromHost,this);
       this._fromHost();
       var boot=window['__'+api+'Boot'],planetKey=/^(moon|mars)$/.test(key)?'__rm'+key.charAt(0).toUpperCase()+key.slice(1)+'2DView':null,planetView=planetKey&&window[planetKey];
-      if(planetView){window['__'+api+'Boot']=null;this._flatCenter=fromGeo(planetView.lat,planetView.lng);this._flatZoom=clampZoom(planetView.zoom);this._syncUrl();this._dirty=true;}
-      else if(boot){window['__'+api+'Boot']=null;if(boot.lat!=null&&boot.lng!=null&&boot.z!=null&&[boot.lat,boot.lng,boot.z].every(function(n){return isFinite(Number(n));})){this._flatCenter=fromGeo(Number(boot.lat),Number(boot.lng));this._flatZoom=clampZoom(boot.z);this._syncUrl();this._dirty=true;}}
-      if(this._resumeFlatView){this._flatCenter=this._resumeFlatView.center;this._flatZoom=clampZoom(this._resumeFlatView.zoom);this._resumeFlatView=null;this._syncUrl();this._dirty=true;}
+      if(planetView){window['__'+api+'Boot']=null;this._flatCenter=fromGeo(planetView.lat,planetView.lng);this._flatZoom=clampZoom(planetView.zoom,true);this._syncUrl();this._dirty=true;}
+      else if(boot){window['__'+api+'Boot']=null;if(boot.lat!=null&&boot.lng!=null&&boot.z!=null&&[boot.lat,boot.lng,boot.z].every(function(n){return isFinite(Number(n));})){this._flatCenter=fromGeo(Number(boot.lat),Number(boot.lng));this._flatZoom=clampZoom(boot.z,true);this._syncUrl();this._dirty=true;}}
+      if(this._resumeFlatView){this._flatCenter=this._resumeFlatView.center;this._flatZoom=clampZoom(this._resumeFlatView.zoom,true);this._resumeFlatView=null;this._syncUrl();this._dirty=true;}
       this._restoreLegacyMeasure();if(cfg.onAdd)cfg.onAdd.call(this);
       if(/^(stars|laniakea|universe)$/.test(key)){
         var d=key==='stars'?[10,3,'ly','Distance grid · 10 ly / ring']:key==='laniakea'?[50,5,'Mly','Projected distance grid · 50 million ly / ring']:[10,4,'Gly','Distance grid · 10 billion ly / ring'];
@@ -201,16 +202,16 @@
     _fromHost: function() {
       if(this._writingHost || !this._container)return;
       if(!wanted())return;
-      var c=this._map.getCenter(),hostZoom=clampZoom(this._map.getZoom()),expected=this.__rmExpectedHostView;
+      var c=this._map.getCenter(),hostZoom=clampZoom(this._map.getZoom(),true),expected=this.__rmExpectedHostView;
       if(expected&&Math.abs(c.lat-expected.lat)<1e-7&&Math.abs(c.lng-expected.lng)<1e-7&&Math.abs(hostZoom-expected.zoom)<1e-6){this.__rmExpectedHostView=null;return;}
-      this.__rmExpectedHostView=null;this._lastHostView=null;
+      this.__rmExpectedHostView=null;this._lastHostView=null;hostZoom=clampZoom(hostZoom);
       var center=fromGeo(c.lat,c.lng);
       if(this._flatCenter&&Math.abs(center.x-this._flatCenter.x)<1e-8&&Math.abs(center.z-this._flatCenter.z)<1e-8&&this._flatZoom===hostZoom)return;
       this._popupFitFlight=null;this._flatCenter=center;this._flatZoom=hostZoom;this._dirty=true;
     },
     _syncUrl: function() {
       if(!this._container || this._syncing)return;
-      this._flatZoom=clampZoom(this._flatZoom);
+      this._flatZoom=clampZoom(this._flatZoom,true);
       this._syncing=true;
       try {
         var ll=toGeo(this._flatCenter);
@@ -348,17 +349,17 @@
         if(cfg.pointerUp)cfg.pointerUp.call(self,e);
         self._drag=null;self._dirty=true;
       };
-      this._onWheel=function(e){if(e.target.closest('.rm-countries-globe-popup'))return;e.preventDefault();var r=el.getBoundingClientRect();self._zoomAt(self._flatZoom+(e.deltaY>0?-1:1),e.clientX-r.left,e.clientY-r.top);self._syncUrl();};
+      this._onWheel=function(e){if(e.target.closest('.rm-countries-globe-popup'))return;e.preventDefault();var r=el.getBoundingClientRect();self._zoomAt(key==='earth'?earthStep(self._flatZoom,e.deltaY>0?-1:1):self._flatZoom+(e.deltaY>0?-1:1),e.clientX-r.left,e.clientY-r.top);self._syncUrl();};
       this._onDoubleClick=function(e){
         if(e.target.closest('button,.rm-countries-globe-popup'))return;
-        var r=el.getBoundingClientRect();self._zoomAt(self._flatZoom+(e.shiftKey?-1:1),e.clientX-r.left,e.clientY-r.top);self._syncUrl();e.preventDefault();e.stopPropagation();
+        var r=el.getBoundingClientRect();self._zoomAt(key==='earth'?earthStep(self._flatZoom,e.shiftKey?-1:1):self._flatZoom+(e.shiftKey?-1:1),e.clientX-r.left,e.clientY-r.top);self._syncUrl();e.preventDefault();e.stopPropagation();
       };
       this._onKey=function(e){
         if(e.target!==el)return;self._popupFitFlight=null;var p=self._ppu(),step=60/p;
         if(e.key==='ArrowLeft')self._flatCenter.x-=step;else if(e.key==='ArrowRight')self._flatCenter.x+=step;
         else if(e.key==='ArrowUp')self._flatCenter.z-=step;else if(e.key==='ArrowDown')self._flatCenter.z+=step;
-        else if(e.key==='+'||e.key==='=')self._zoomAt(self._flatZoom+1,el.clientWidth/2,el.clientHeight/2);
-        else if(e.key==='-')self._zoomAt(self._flatZoom-1,el.clientWidth/2,el.clientHeight/2);
+        else if(e.key==='+'||e.key==='=')self._zoomAt(key==='earth'?earthStep(self._flatZoom,1):self._flatZoom+1,el.clientWidth/2,el.clientHeight/2);
+        else if(e.key==='-')self._zoomAt(key==='earth'?earthStep(self._flatZoom,-1):self._flatZoom-1,el.clientWidth/2,el.clientHeight/2);
         else if(e.key==='Escape')self._closePopupToBase();else return;
         e.preventDefault();self._syncUrl();self._dirty=true;
       };
@@ -520,7 +521,7 @@
   window[api+'ApplyView']=function(lat,lng,z){var s=window[flatName];if(!s||!s._container||!wanted())return;var center=fromGeo(lat,lng),zoom=clampZoom(z);if(Math.abs(center.x-s._flatCenter.x)<1e-8&&Math.abs(center.z-s._flatCenter.z)<1e-8&&zoom===s._flatZoom)return;s._flatCenter=center;s._flatZoom=zoom;s._syncUrl();s._dirty=true;};
   window.addEventListener('popstate',function(){
     var q=new URLSearchParams(location.search),restore=location.pathname.split('/')[1]===routeKey&&(cfg.keepFilters?q.get('g')!=='1':!window.RMRouteIdentity.hasLayer(q.get('v'),'2'))&&['lat','lng','z'].every(function(k){return q.has(k)&&isFinite(Number(q.get(k)));});
-    setTimeout(function(){sync();var s=window[flatName];if(s&&s._container){if(restore){s._flatCenter=fromGeo(Number(q.get('lat')),Number(q.get('lng')));s._flatZoom=clampZoom(q.get('z'));s._syncUrl();s._dirty=true;}s._closePopup();s._restorePopupSoon();}},100);
+    setTimeout(function(){sync();var s=window[flatName];if(s&&s._container){if(restore){s._flatCenter=fromGeo(Number(q.get('lat')),Number(q.get('lng')));s._flatZoom=clampZoom(q.get('z'),true);s._syncUrl();s._dirty=true;}s._closePopup();s._restorePopupSoon();}},100);
   },true);
   // Existing projection buttons emit layer events, which also cover direct URLs.
   var nav=window.rmSpacePopupNav;
