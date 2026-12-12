@@ -3211,6 +3211,10 @@ body.earth #map{
  &>.pop-links{margin:0;gap:0}
  &>:is(.pop-row,.pop-links) .pop-link,&>.pop-row{display:flex;align-items:baseline;gap:5px!important;margin:0!important;padding:5px 0!important;min-height:0;line-height:1.5!important;overflow-wrap:anywhere;font-size:13px!important;border:0}
  & :is(.pop-row,.pop-link)>span{min-height:0;line-height:inherit;display:inline}
+ &>.pop-row-country{align-items:center!important;flex-wrap:wrap;column-gap:6px!important;row-gap:2px!important;
+  &>.pop-country-value{display:inline-flex!important;align-items:center!important;gap:6px!important;min-width:0}
+  & img.pop-country-flag{display:block!important;flex:0 0 24px!important;width:24px!important;min-width:24px!important;max-width:24px!important;height:16px!important;max-height:16px!important;object-fit:contain!important;margin:0!important;padding:0!important;border-radius:1px!important}
+ }
 }
 #map .rm-country-flow{
  &>.rm-country-facts-flow{gap:0!important}
