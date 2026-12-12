@@ -5428,7 +5428,7 @@ window.rmOpenAstroDetail=function(space,id,centerForNavigation){
     if(!container||!panel)return null;
     var cr=container.getBoundingClientRect(),pr=panel.getBoundingClientRect();
     if(!cr.width||!cr.height||!pr.width||!pr.height)return null;
-    var pad=8,left=pad,right=pad,top=pad,bottom=pad;
+    var pad=4,left=pad,right=pad,top=pad,bottom=pad;
     var narrow=panel.classList.contains('rm-mobile-detail-sheet')||cr.width<=790||window.matchMedia('(orientation:landscape) and (max-height:520px) and (max-width:1100px)').matches;
     if(narrow||pr.bottom>=cr.bottom-8&&pr.top>cr.top+cr.height*.35){
       bottom=Math.max(pad,cr.bottom-pr.top+pad);
@@ -5442,7 +5442,7 @@ window.rmOpenAstroDetail=function(space,id,centerForNavigation){
       if(r.width&&r.height&&r.top<cr.top+100&&style.visibility!=='hidden'&&style.display!=='none')toolbar=Math.max(toolbar,r.bottom-cr.top);
     });
     // Always reserve the top 42px toolbar even before controls finish mounting.
-    top=Math.max(50,toolbar+pad);
+    top=Math.max(42+pad,toolbar+pad);
     var w=cr.width-left-right,h=cr.height-top-bottom;
     if(w<16||h<16)return null;
     return {left:left,right:right,top:top,bottom:bottom,width:w,height:h,cx:left+w/2,cy:top+h/2};
