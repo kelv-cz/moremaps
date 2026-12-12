@@ -1396,7 +1396,7 @@ function rmEarthPolygonScreenFit(layer,points,area,lon,lat){
   // first successful step. Every accepted view checks the complete geometry.
   var best=null,partial=null;
   function consider(result){
-    if(result.box.visible&&(!partial||result.error<partial.error&&result.box.r-result.box.l<=area.width&&result.box.b-result.box.t<=area.height))partial=result;
+    if(result.box.visible){var box=result.box,overflow=Math.max(0,area.left-box.l)+Math.max(0,box.r-(w-area.right))+Math.max(0,area.top-box.t)+Math.max(0,box.b-(h-area.bottom));result.penalty=overflow*10+result.error;if(!partial||result.penalty<partial.penalty)partial=result;}
     return result;
   }
   for(var z=19;z>=1;z--){
