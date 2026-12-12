@@ -3866,10 +3866,10 @@ function createCustomIcon(e, t) {
             var countryFeature = rmCountryFeatureFromProps({ name: de });
             var countryProps = countryFeature && countryFeature.properties;
             var countryFlagCode = String(countryProps && (countryProps.flag || countryProps.code2 || countryProps.iso_a2) || "").toLowerCase();
-            if (/^[a-z0-9-]{2,12}$/.test(countryFlagCode)) countryFlag = '<img class="pop-country-flag" src="markers/flags/' + countryFlagCode + '.png" alt="" aria-hidden="true" style="width:24px;height:16px;object-fit:cover;vertical-align:middle;border-radius:2px" onerror="this.remove()"> ';
+            if (/^[a-z0-9-]{2,12}$/.test(countryFlagCode)) countryFlag = '<img class="pop-country-flag" src="markers/flags/' + countryFlagCode + '.png" alt="" aria-hidden="true" onerror="this.remove()">';
           } catch (countryFlagError) {}
         }
-        return ((he += f("", "")), u(p(ge, (he += ve + v(fe, ye, !1, !0) + (de ? '<div class="pop-row pop-row-capital-country"><span>Country: ' + countryFlag + e(de) + "</span></div>" : "")), photo)));
+        return ((he += f("", "")), u(p(ge, (he += ve + v(fe, ye, !1, !0) + (de ? '<div class="pop-row pop-row-capital-country pop-row-country"><span>Country:</span><span class="pop-country-value">' + countryFlag + '<span>' + e(de) + "</span></span></div>" : "")), photo)));
       }
       var we = "";
       function _e(a, l) {
