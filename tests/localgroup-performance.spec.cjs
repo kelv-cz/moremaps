@@ -1,9 +1,9 @@
 const { test, expect } = require('@playwright/test');
 const base = 'https://www.moremaps.org';
-const version = '20261212-localgroup3d-perf-1';
+const version = '20261212-localgroup3d-atlas-2';
 const baseline = '40cc7e4e26e00f3b41ac68846f7bae5a5fa447b3';
 test('Live Local Galaxies 3D performance, before/after and neighbouring maps', async ({ browser, request }) => {
-  test.setTimeout(240000);
+  test.setTimeout(300000);
   await expect.poll(async()=>{try{const r=await request.get(base+'/local-group?perf='+Date.now(),{headers:{'Cache-Control':'no-cache'}});return (await r.text()).includes('lazy.js?v='+version);}catch{return false;}},{timeout:60000,intervals:[3000]}).toBe(true);
   const old=await fetch('https://api.github.com/repos/kelv-cz/moremaps/contents/localgroup3d.js?ref='+baseline,{headers:{Authorization:'Bearer '+process.env.GITHUB_TOKEN,Accept:'application/vnd.github.raw+json'}});
   if(!old.ok)throw Error('Baseline retrieval HTTP '+old.status);
@@ -17,7 +17,7 @@ test('Live Local Galaxies 3D performance, before/after and neighbouring maps', a
     let sourceSeen=false;
     if(key==='localgroup')await page.route('**/localgroup3d.js?*',async route=>{
       const response=await route.fetch();const body=await response.text();
-      if(!body.includes('function localFrameChanged'))throw Error('Unexpected live renderer version');
+      if(!body.includes('new THREE.InstancedBufferGeometry()'))throw Error('Unexpected live renderer version');
       sourceSeen=true;
       await route.fulfill({response,body:before?oldScript:body});
     });
@@ -44,14 +44,30 @@ test('Live Local Galaxies 3D performance, before/after and neighbouring maps', a
             trials.push({fps:draws*1000/elapsed,draws,elapsedMs:elapsed,p95FrameMs:frames[Math.floor(frames.length*.95)],meanSubmitMs:draws?submitMs/draws:null});
             s._rotY=y;s._rotX=x;await sleep(200);
           }
-          return {idle,markers:s._markers.length,width:s._container.clientWidth,height:s._container.clientHeight,pixelRatio:r.getPixelRatio(),buffer:[gl.drawingBufferWidth,gl.drawingBufferHeight],antialias:gl.getContextAttributes().antialias,trials};
+          const diagnostics=[];
+          const sprite=s._galaxyPoints,layer=s._markerLayer;
+          if(k==='localgroup'&&trials.some(t=>t.fps<20)){
+            const project=s._projectMarkers,display=layer.style.display,visible=sprite.visible;
+            async function probe(mode){
+              const start=performance.now(),y=s._rotY;let callbacks=0;
+              await new Promise(resolve=>{function tick(now){callbacks++;s._rotY=y+(now-start)*.0006;if(now-start<1200)requestAnimationFrame(tick);else resolve();}requestAnimationFrame(tick);});
+              diagnostics.push({mode,fps:callbacks*1000/(performance.now()-start)});
+            }
+            try{
+              sprite.visible=false;await probe('no-galaxy-mesh');
+              sprite.visible=visible;layer.style.display='none';await probe('hidden-dom-markers');
+              s._projectMarkers=()=>{};await probe('no-marker-projection');
+              r.render=()=>{};await probe('no-webgl-or-markers');
+            }finally{sprite.visible=visible;layer.style.display=display;s._projectMarkers=project;r.render=original;}
+          }
+          return {idle,markers:s._markers.length,width:s._container.clientWidth,height:s._container.clientHeight,pixelRatio:r.getPixelRatio(),buffer:[gl.drawingBufferWidth,gl.drawingBufferHeight],antialias:gl.getContextAttributes().antialias,trials,diagnostics,instances:s._galaxyPoints?.geometry?.instanceCount||0};
         }finally{r.render=original;}
       },key);
       expect(data.markers).toBeGreaterThan(0);expect(data.trials.every(t=>t.draws>0)).toBe(true);
       const out={kind,key,width,height,dpr,...data,errors,shaderErrors};
       results.push(out);console.log('PERF_RESULT '+JSON.stringify(out));
       expect(shaderErrors).toEqual([]);
-      if(key==='localgroup'&&!before)expect(data.idle).toBe(0);
+      if(key==='localgroup'&&!before){expect(data.idle).toBe(0);expect(data.instances).toBe(data.markers);await page.screenshot({path:'test-results/localgroup-'+width+'-'+dpr+'.png'});}
     }finally{await context.close();}
   }
   for(const [w,h,dpr] of [[390,844,1],[390,844,2],[1440,900,1]]){
@@ -61,4 +77,5 @@ test('Live Local Galaxies 3D performance, before/after and neighbouring maps', a
   await measure('comparison','stars',390,844,1,false);
   await measure('comparison','laniakea',390,844,1,false);
   console.log('PERF_COMPLETE '+JSON.stringify(results));
+  for(const entry of results.filter(r=>r.kind==='after'))expect(entry.trials.map(t=>t.fps).reduce((a,b)=>a+b)/entry.trials.length,`Local Galaxies ${entry.width}px DPR ${entry.dpr}`).toBeGreaterThan(20);
 });
