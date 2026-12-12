@@ -81,10 +81,44 @@ jobs:
               time.sleep(2)
           if not rows: raise ValueError('No ephemerides returned')
           path.write_text(json.dumps({'updated':int(now.timestamp()*1000),'source':'NASA JPL Horizons; Moon-fixed observer tables and ICRF vectors rotated with NAIF DE440 MOON_ME','rows':rows,'errors':errors},separators=(',',':')))
+          # Mars: inertial spacecraft positions rotated to IAU_MARS, east-positive.
+          import spiceypy as spice
+          root='https://naif.jpl.nasa.gov/pub/naif/generic_kernels/'
+          for kernel in ['lsk/naif0012.tls','pck/pck00011.tpc']:
+              target='/tmp/'+kernel.split('/')[-1]
+              urllib.request.urlretrieve(root+kernel,target)
+              spice.furnsh(target)
+          path=pathlib.Path('mars-satellites.json')
+          old=json.loads(path.read_text()) if path.exists() else {}
+          rows,errors={},{}
+          for ident in [-41,-74,-143,-62,-9901491]:
+              try:
+                  args=dict(format='json',COMMAND=f"'{ident}'",CENTER="'500@499'",EPHEM_TYPE='VECTORS',START_TIME=start.strftime('%Y-%m-%d %H:%M'),STOP_TIME=stop.strftime('%Y-%m-%d %H:%M'),STEP_SIZE="'2 m'" if ident in (-74,-143) else "'5 m'",REF_PLANE='FRAME',REF_SYSTEM='ICRF',VEC_CORR='NONE',VEC_TABLE='2',OUT_UNITS='KM-S',CSV_FORMAT='YES',OBJ_DATA='NO')
+                  with urllib.request.urlopen('https://ssd.jpl.nasa.gov/api/horizons.api?'+urllib.parse.urlencode(args),timeout=100) as response: raw=json.load(response).get('result','')
+                  if '$SOE' not in raw or '$EOE' not in raw: raise ValueError(raw[-400:])
+                  samples=[]
+                  for line in raw.split('$SOE')[1].split('$EOE')[0].strip().splitlines():
+                      c=[v.strip() for v in next(csv.reader([line]))]
+                      et=(float(c[0])-2451545.0)*86400
+                      v=spice.mxv(spice.pxform('J2000','IAU_MARS',et),list(map(float,c[2:5])))
+                      radius,lon,lat=spice.reclat(v)
+                      stamp=dt.datetime.fromisoformat(spice.et2utc(et,'ISOC',3)).replace(tzinfo=dt.timezone.utc)
+                      if not 3300<radius<150000: raise ValueError('Invalid radius')
+                      samples.append([int(stamp.timestamp()*1000),round(math.degrees(lon),6),round(math.degrees(lat),6),round(float(radius),3)])
+                  if len(samples)<30 or not samples[0][0]<=int(now.timestamp()*1000)<=samples[-1][0]: raise ValueError('No current coverage')
+                  rows[str(ident)]=samples
+                  print('Mars',ident,len(samples),samples[0],samples[-1])
+              except Exception as e:
+                  errors[str(ident)]=str(e)
+                  print('Mars',ident,e)
+                  previous=old.get('rows',{}).get(str(ident),[])
+                  if previous: rows[str(ident)]=previous
+              time.sleep(2)
+          path.write_text(json.dumps({'updated':int(now.timestamp()*1000),'source':'NASA JPL Horizons; ICRF vectors rotated with NAIF IAU_MARS','rows':rows,'errors':errors},separators=(',',':')))
           PY
       - name: Publish ephemerides
         run: |
-          git add lunar-satellites.json
+          git add lunar-satellites.json mars-satellites.json
           if git diff --cached --quiet; then exit 0; fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
