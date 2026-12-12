@@ -5,7 +5,7 @@
  var api='https://api.rainviewer.com/public/weather-maps.json';
  var attribution='Precipitation radar: <a href="https://www.rainviewer.com/" target="_blank" rel="noopener">Weather data by RainViewer</a>';
  var zoom=3,tileSize=256,rainId='52',enabled=false,image=null,liveImage=null,texture=null,busy=false,lastLoad=0,status='Precipitation radar';
- var currentCredit=attribution,flatEntries=[],globeEntries=[],attributed=false,preloadPending=false,lastAttempt=0,lastFramePath='',paletteLut=null,colorLut=null;
+ var liveCredit=attribution,currentCredit=attribution,flatEntries=[],globeEntries=[],attributed=false,preloadPending=false,lastAttempt=0,lastFramePath='',paletteLut=null,colorLut=null;
  function onEarth(){var p=location.pathname.replace(/^\/cz(?=\/|$)/,'')||'/';return /^\/(earth|countries|eez|flags|coats)(\/|$)/.test(p)||p==='/';}
  function urlHasV(){try{return new URLSearchParams(location.search||'').has('v');}catch(_e){return false;}}
  function urlRainState(){try{var q=new URLSearchParams(location.search||''),ids=String(q.get('v')||'').split('-');if(q.has('v'))return ids.indexOf(rainId)!==-1;}catch(_e){}try{return localStorage.getItem('moremaps-precipitation-v1')==='1';}catch(_e){return false;}}
@@ -40,19 +40,29 @@
  function load(){
   if(busy||!onEarth()||document.hidden||window.rmEarthWeather?.getFrame())return;
   lastAttempt=Date.now();busy=true;status=image?'Refreshing precipitation radar…':'Loading precipitation radar…';updateRows();
-  fetch(api,{cache:'no-store'}).then(function(response){if(!response.ok)throw Error('Radar metadata HTTP '+response.status);return response.json();}).then(function(json){
+  var metadataController=new AbortController(),metadataTimeout=setTimeout(()=>metadataController.abort(),10000);fetch(api,{cache:'no-store',signal:metadataController.signal}).then(function(response){if(!response.ok)throw Error('Radar metadata HTTP '+response.status);return response.json();}).finally(()=>clearTimeout(metadataTimeout)).then(function(json){
    var frames=json&&json.radar&&json.radar.past,frame=frames&&frames[frames.length-1];if(!json.host||!frame||!frame.path)throw Error('Radar frame unavailable');
    if(liveImage&&frame.path===lastFramePath){lastLoad=Date.now();return null;}
    var n=Math.pow(2,zoom),canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{alpha:true});canvas.width=canvas.height=n*tileSize;
    var queue=[];for(var y=0;y<n;y++)for(var x=0;x<n;x++)queue.push({x:x,y:y});
    var cursor=0,loaded=0,failed=0;
    function worker(){if(cursor>=queue.length)return Promise.resolve();var tile=queue[cursor++],url=json.host+frame.path+'/'+tileSize+'/'+zoom+'/'+tile.x+'/'+tile.y+'/2/1_1.png';return getImage(url).then(function(img){if(img){try{ctx.drawImage(img,tile.x*tileSize,tile.y*tileSize,tileSize,tileSize);loaded++;}catch(_e){failed++;}}else failed++;}).then(worker);}
-   return Promise.all(Array.from({length:8},worker)).then(function(){if(!loaded)throw Error('No radar tiles loaded');return {canvas:softenRadar(canvas),time:frame.time,path:frame.path,loaded:loaded,failed:failed};});
+   return Promise.all(Array.from({length:16},worker)).then(function(){if(failed||loaded!==queue.length)throw Error('Incomplete radar tiles '+loaded+'/'+queue.length);return {canvas:softenRadar(canvas),time:frame.time,path:frame.path,loaded:loaded,failed:failed};});
   }).then(function(result){
-   if(!result){status='Radar unchanged · latest frame';return;}liveImage=result.canvas;lastLoad=Date.now();if(!result.failed)lastFramePath=result.path;if(window.rmEarthWeather?.getFrame())return;image=liveImage;
+   if(!result){status='Radar unchanged · latest frame';return;}liveCredit=attribution;liveImage=result.canvas;lastLoad=Date.now();if(!result.failed)lastFramePath=result.path;if(window.rmEarthWeather?.getFrame())return;image=liveImage;
    if(texture){texture.image=image;texture.needsUpdate=true;}flatEntries.forEach(function(e){e.scene._dirty=true;});globeEntries.forEach(function(e){e.globe.__rmGlobeTilesDirty=true;});
    var stamp=new Date(result.time*1000).toISOString().slice(11,16)+' UTC';status='Radar '+stamp+' · '+result.loaded+' tiles';
-  }).catch(function(){status=image?'Radar refresh unavailable · showing last frame':'Radar unavailable · try again later';}).finally(function(){busy=false;updateRows();sync();});
+  }).catch(async function(){
+   if(!liveImage&&enabled&&!window.rmEarthWeather?.getFrame()){
+    try{
+     var c=new AbortController(),result=await window.rmEarthWeather.loadLiveField('rain',Math.floor(Date.now()/10800000)*10800000,c.signal);
+     liveImage=result.grid;liveCredit='Precipitation: NOAA GFS model (not radar)';lastLoad=Date.now();
+     status='GFS precipitation '+new Date(result.time).toISOString().slice(11,16)+' UTC';
+     if(!window.rmEarthWeather?.getFrame()){image=liveImage;if(texture){texture.image=image;texture.needsUpdate=true;}flatEntries.forEach(e=>e.scene._dirty=true);globeEntries.forEach(e=>e.globe.__rmGlobeTilesDirty=true);}return;
+    }catch(e){}
+   }
+   status=image?'Radar refresh unavailable · showing last frame':'Radar unavailable · retrying';
+  }).finally(function(){busy=false;updateRows();sync();});
  }
  function preload(){if(window.rmEarthWeather?.getFrame()||preloadPending||busy||image||document.hidden||!onEarth()||Date.now()-lastAttempt<60000)return;preloadPending=true;var run=function(){preloadPending=false;if(!image&&!busy&&onEarth()&&!document.hidden)load();};if(window.requestIdleCallback)window.requestIdleCallback(run,{timeout:5000});else setTimeout(run,1500);}
  // CanvasTexture flips the north-at-top radar canvas for WebGL. Sample v=1-XYZ_y, just as on the flat map.
@@ -80,12 +90,12 @@
   else enabled=false;
   var active=enabled&&onEarth(),model=window.rmEarthWeather?.getFrame(),nextImage=model?model.rain:liveImage;
   if(image!==nextImage){image=nextImage;if(texture&&image){texture.image=image;texture.needsUpdate=true;}flatEntries.forEach(e=>e.scene._dirty=true);globeEntries.forEach(e=>e.globe.__rmGlobeTilesDirty=true);}
-  var credit=model?'Precipitation: NOAA GFS model (not radar)':attribution;if(attributed&&credit!==currentCredit&&map.attributionControl){map.attributionControl.removeAttribution(currentCredit);attributed=false;}currentCredit=credit;
+  var credit=model?'Precipitation: NOAA GFS model (not radar)':liveCredit;if(attributed&&credit!==currentCredit&&map.attributionControl){map.attributionControl.removeAttribution(currentCredit);attributed=false;}currentCredit=credit;
   insertControl();updateRows();
   if(active&&!attributed&&map.attributionControl){map.attributionControl.addAttribution(currentCredit);attributed=true;}
   if(!active&&attributed&&map.attributionControl){map.attributionControl.removeAttribution(currentCredit);attributed=false;}
   syncFlat(active&&!!image);syncGlobes(active&&!!image);
-  if(active&&!image&&!busy&&Date.now()-lastAttempt>=60000)load();else preload();
+  if(active&&!model&&!busy&&(!liveImage||liveCredit!==attribution)&&Date.now()-lastAttempt>=20000)load();else preload();
  }
  window.rmEarthRainStatus=function(){return {ready:!!image,loading:busy,status:status,rendered:flatEntries.some(e=>e.mesh.visible)||globeEntries.some(e=>e.mesh.visible)};};
  var syncFrame=0;
