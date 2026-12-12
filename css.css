@@ -3320,7 +3320,7 @@ body.rm-ui-right #map#map#map#map#map#map .rm-lighting-icon-group :is(.rm-lighti
 /* Country details and national symbols */
 @media(max-width:790px),(orientation:landscape) and (max-height:520px) and (max-width:1100px){
  #map#map#map .rm-mobile-detail-sheet{
-  & .pop-wrap .rm-country-flow{gap:4px!important;
+  & .pop-wrap .rm-country-flow{gap:4px!important;padding-inline:20px!important;box-sizing:border-box!important;
    &>.rm-pop-head{margin:4px 0!important;padding:0!important}
    &>.rm-country-facts-flow{padding:0!important;margin:0!important}
   }
