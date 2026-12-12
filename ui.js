@@ -5471,18 +5471,21 @@ window.rmOpenAstroDetail=function(space,id,centerForNavigation){
     }else if((panel.classList.contains('rm-popup-docked')||pr.right>=cr.right-18)&&pr.left>cr.left+cr.width*.30){
       right=Math.max(pad,cr.right-pr.left+pad);
     }
-    // Earth globe canvas is a sibling of the map controls, not their parent.
-    var toolbar=0, mapRoot=container.closest('#map')||document.getElementById('map')||document;
-    mapRoot.querySelectorAll('.mm-top.mm-left > .rm-maps-control > .mm-control-layers-toggle,.mm-control-zoomhome-home,.mm-top.mm-left > .rm-home-standalone,.mm-top.mm-left > .rm-projection-docked,.mm-top.mm-left > .rm-tools-quickbar,.mm-top.mm-left > .rm-tools-control > .rm-tools-toggle').forEach(function(el){
-      var r=el.getBoundingClientRect(),style=getComputedStyle(el);
-      if(r.width&&r.height&&r.top<cr.top+100&&style.visibility!=='hidden'&&style.display!=='none')toolbar=Math.max(toolbar,r.bottom-cr.top);
-    });
-    // Always reserve the top 42px toolbar even before controls finish mounting.
-    top=Math.max(42+pad,toolbar+pad);
-    if(!bottomSheet)bottom=top;
+    if(bottomSheet){
+      // Earth globe canvas is a sibling of the map controls, not their parent.
+      var toolbar=0, mapRoot=container.closest('#map')||document.getElementById('map')||document;
+      mapRoot.querySelectorAll('.mm-top.mm-left > .rm-maps-control > .mm-control-layers-toggle,.mm-control-zoomhome-home,.mm-top.mm-left > .rm-home-standalone,.mm-top.mm-left > .rm-projection-docked,.mm-top.mm-left > .rm-tools-quickbar,.mm-top.mm-left > .rm-tools-control > .rm-tools-toggle').forEach(function(el){
+        var r=el.getBoundingClientRect(),style=getComputedStyle(el);
+        if(r.width&&r.height&&r.top<cr.top+100&&style.visibility!=='hidden'&&style.display!=='none')toolbar=Math.max(toolbar,r.bottom-cr.top);
+      });
+      // Always reserve the top 42px toolbar even before controls finish mounting.
+      top=Math.max(42+pad,toolbar+pad);
+    }else{
+      top=bottom=10;
+    }
     var w=cr.width-left-right,h=cr.height-top-bottom;
     if(w<16||h<16)return null;
-    return {left:left,right:right,top:top,bottom:bottom,width:w,height:h,cx:left+w/2,cy:top+h/2};
+    return {preciseFit:!bottomSheet,left:left,right:right,top:top,bottom:bottom,width:w,height:h,cx:left+w/2,cy:top+h/2};
   };
   // Fit the actual projected Earth polygon, using the same free rectangle as 3D.
   function earthFlatFitValues(points,area,w,h,baseZoom,basePpu,minZoom,maxZoom){
@@ -5495,7 +5498,7 @@ window.rmOpenAstroDetail=function(space,id,centerForNavigation){
     // straddling the date line must keep both of its rendered halves in view.
     var sx=Math.max(1e-10,maxX-minX),sy=Math.max(1e-10,maxY-minY);
     var exact=baseZoom+Math.log2(Math.min(area.width/sx,area.height/sy)/basePpu);
-    var zoom=Math.max(minZoom,Math.min(maxZoom,Math.floor(exact*10+1e-8)/10));
+    var zoom=Math.max(minZoom,Math.min(maxZoom,area.preciseFit?exact:Math.floor(exact*10+1e-8)/10));
     var ppu=basePpu*Math.pow(2,zoom-baseZoom);
     return {zoom:zoom,x:(minX+maxX)/2-(area.cx-w/2)/ppu,y:(minY+maxY)/2-(area.cy-h/2)/ppu,ppu:ppu};
   }

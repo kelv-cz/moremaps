@@ -1727,7 +1727,7 @@ function rmEarthGlobeDetailLens(layer,distance,latitude){
   var progress=Math.max(0,Math.min(1,(RM_EARTH_DETAIL_START-distance)/(RM_EARTH_DETAIL_START-RM_EARTH_DETAIL_MIN)));
   return {distance:Math.max(RM_EARTH_DETAIL_START,distance),fov:2*Math.atan(tangent/Math.pow(factor,progress))*180/Math.PI,factor:factor};
 }
-// Polygon fitting works in screen pixels and tenth zoom levels. The globe
+// Polygon fitting works in screen pixels. The globe
 // itself stays fixed at the renderer center; only its orientation/lens change.
 function rmEarthPolygonScreenFit(layer,points,area,lon,lat){
   var w=layer._container.clientWidth,h=layer._container.clientHeight;
@@ -1789,6 +1789,15 @@ function rmEarthPolygonScreenFit(layer,points,area,lon,lat){
   for(var z=19;z>=1;z--){
     var candidate=consider(evaluate(z));
     if(candidate.fit){best=candidate;for(var tenth=9;tenth>=1;tenth--){if(z===19)break;var finer=consider(evaluate(z+tenth/10));if(finer.fit){best=finer;break;}}break;}
+  }
+  // Refine the last tenth on desktop to avoid extra space around the polygon.
+  if(area.preciseFit&&best&&best.z<19){
+    var high=Math.min(19,best.z+.1);
+    for(var step=0;step<8;step++){
+      var trial=evaluate((best.z+high)/2);
+      if(trial.fit)best=trial;
+      else high=trial.z;
+    }
   }
   // Some polar or scattered territories cannot be fully seen in the target
   // rectangle without translating the globe. Prefer a visible overview.
