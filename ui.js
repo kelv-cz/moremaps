@@ -2854,6 +2854,7 @@ function rmNavigationPolygonAnchor(layer){
                   } catch (e) {}
                   if (!l) return;
                   if(o==="satellites"){window.rmEarthSatellites?.navigate(a);return;}
+                  if(o==="timezones"){window.rmEarthTimeZones?.navigate(a);return;}
                   if (("milkyway" === String(i).toLowerCase() && (i = "milkyway"), !i && "countries" !== o)) return;
                   if (window.rmFlashPopupArrow) window.rmFlashPopupArrow(a);
                   i
@@ -2927,7 +2928,7 @@ function rmNavigationPolygonAnchor(layer){
                       l = "";
                     }
                     if (("milkyway" === String(i).toLowerCase() && (i = "milkyway"), !l)) return;
-                    if (!i && "countries" !== o && "satellites" !== o) return;
+                    if (!i && "countries" !== o && "satellites" !== o && "timezones" !== o) return;
                     var s = "ArrowLeft" === e.key ? -1 : 1;
                     if (window.rmFlashPopupArrow) window.rmFlashPopupArrow(s);
                     try {
@@ -2940,7 +2941,7 @@ function rmNavigationPolygonAnchor(layer){
                       e.stopImmediatePropagation();
                     } catch (e) {}
                     try {
-                      o==="satellites" ? window.rmEarthSatellites?.navigate(s) : i
+                      o==="satellites" ? window.rmEarthSatellites?.navigate(s) : o==="timezones" ? window.rmEarthTimeZones?.navigate(s) : i
                         ? window.rmSpacePopupNav && window.rmSpacePopupNav(i, l, s)
                         : "countries" === o && window.rmCountriesPopupNav && window.rmCountriesPopupNav(l, s);
                     } catch (e) {}
@@ -3477,8 +3478,8 @@ function createCustomIcon(e, t) {
         } catch (e) {
           n = "";
         }
-        var arrows = '<div class="arrows rm-pop-arrows'+((l.__rm_space||["countries","satellites"].includes(String(l.__rm_nav||"").toLowerCase()))?"":" rm-pop-share-only")+'" aria-hidden="false">'+
-            ((l.__rm_space||["countries","satellites"].includes(String(l.__rm_nav||"").toLowerCase()))&&!l.__rm_skip_nav_arrows?
+        var arrows = '<div class="arrows rm-pop-arrows'+((l.__rm_space||["countries","satellites","timezones"].includes(String(l.__rm_nav||"").toLowerCase()))?"":" rm-pop-share-only")+'" aria-hidden="false">'+
+            ((l.__rm_space||["countries","satellites","timezones"].includes(String(l.__rm_nav||"").toLowerCase()))&&!l.__rm_skip_nav_arrows?
                 '<button type="button" class="rm-pop-arrow rm-pop-prev" data-rm-dir="-1" aria-label="Previous">‹</button><button type="button" class="rm-pop-arrow rm-pop-next" data-rm-dir="1" aria-label="Next">›</button>':"")+
             '<button type="button" class="rm-pop-arrow rm-pop-share" aria-label="Share" title="Share"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4m-6.8 7 6.8 4"/></svg></button></div>';
         var countryFlow=!!(t&&typeof t==="object");
@@ -5667,7 +5668,7 @@ window.rmOpenAstroDetail=function(space,id,centerForNavigation){
   window.rmUiOnPopupOpen = function (root, popup, scene) {
     try {
       if (!root || !root.querySelector) return;
-      var wrap = root.querySelector('.pop-wrap[data-rm-type="country"],.pop-wrap[data-rm-type="eez"],.pop-wrap[data-rm-type="capital"],.pop-wrap[data-rm-type="flag"],.pop-wrap[data-rm-type="coat"],.pop-wrap[data-rm-type="satellite"]');
+      var wrap = root.querySelector('.pop-wrap[data-rm-type="country"],.pop-wrap[data-rm-type="eez"],.pop-wrap[data-rm-type="capital"],.pop-wrap[data-rm-type="flag"],.pop-wrap[data-rm-type="coat"],.pop-wrap[data-rm-type="satellite"],.pop-wrap[data-rm-type="timezone"]');
       var isSpace = !wrap && !!(scene && scene._flat && scene._spaceKey && scene._spaceKey !== "earth" && scene._popup === root && root.querySelector('.pop-wrap[data-rm-space]'));
       if (isSpace) wrap = root.querySelector('.pop-wrap[data-rm-space]');
       if (!wrap) return;
@@ -5690,6 +5691,7 @@ window.rmOpenAstroDetail=function(space,id,centerForNavigation){
       button.addEventListener("click", function (event) {
         event.preventDefault(); event.stopPropagation();
         if(type==="satellite"){window.rmEarthSatellites?.focus();return;}
+        if(type==="timezone"){window.rmEarthTimeZones?.focus();return;}
         if (isSpace) {
           if (scene && scene._popup === root) fitFlatSpaceFeature(scene._activeFeature, root, scene);
           return;
