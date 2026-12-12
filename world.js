@@ -359,8 +359,8 @@ function cutSet(f){
 window.rmCountryDetailLOD={flat,globe,feature,fitFeature,pinFit(){},original,cutSet,cancel,canPaintFlat};
 })();
 
-/* Shared area-selection casing: 1px / 7px / 1px, entirely inside polygon. */
-window.rmEarthActiveAreaStyle=Object.freeze({band:7,edge:1,dark:'#65634d',yellow:'#ffff00'});
+/* Shared area-selection casing: 1px / 5px / 1px, entirely inside polygon. */
+window.rmEarthActiveAreaStyle=Object.freeze({band:5,edge:1,dark:'#65634d',yellow:'#ffff00'});
 window.rmEarthStrokeActiveArea=function(ctx,stroke,scale){
  var s=window.rmEarthActiveAreaStyle;
  ctx.globalAlpha=1;ctx.lineJoin='round';ctx.lineCap='round';
@@ -397,7 +397,7 @@ window.rmEarthCapitalSelection=function(marker,selected){
  marker.classList.toggle('rm-capital-active',selected);
  var dot=svg.querySelector('.rm-capital-dot');
  if(dot){
-  var areaStyle=window.rmEarthActiveAreaStyle;
+  var areaStyle={...window.rmEarthActiveAreaStyle,band:7};
   // Preserve the original white disk. Add a separate, fixed-width halo
   // outside its radius: dark 1px / yellow 7px / dark 1px.
   ['rm-capital-halo-outer','rm-capital-halo-yellow'].forEach(function(cls,i){
@@ -3748,7 +3748,7 @@ function rmInit_countries_globe() {
         var height = this._container ? this._container.clientHeight : 800;
         var fov = this._camera ? this._camera.fov : 38;
         var pixelsPerRadian = height / (2 * Math.tan(fov * Math.PI / 360) * Math.max(.05, this._zoom - 1));
-        return 14 * this._highlight.canvas.width / (2 * Math.PI * pixelsPerRadian);
+        return 2 * window.rmEarthActiveAreaStyle.band * this._highlight.canvas.width / (2 * Math.PI * pixelsPerRadian);
       },
       _updateHighlight: function () {
         try {
