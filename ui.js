@@ -3565,7 +3565,7 @@ function createCustomIcon(e, t) {
                 ? '<a class="pop-link pop-link-tour" target="_blank" href="' +
                   e(a) +
                   '">' +
-                  (countryLabels ? '<span class="pop-link-label">Tourism website:</span>' : '<svg class="link-ico link-ico-tour" viewBox="0 0 24 24" aria-hidden="true"><path fill="#06b6d4" d="M12 2.2a7 7 0 0 0-7 7c0 5 7 12.6 7 12.6S19 14.2 19 9.2a7 7 0 0 0-7-7z"/><circle cx="12" cy="9.2" r="2.4" fill="#e0f2fe"/><path fill="#0ea5e9" d="M18.8 18.4l1.8 1.8-1.2 1.2-1.8-1.8z"/></svg>') +
+                  (countryLabels ? '<span class="pop-link-label">Tourism:</span>' : '<svg class="link-ico link-ico-tour" viewBox="0 0 24 24" aria-hidden="true"><path fill="#06b6d4" d="M12 2.2a7 7 0 0 0-7 7c0 5 7 12.6 7 12.6S19 14.2 19 9.2a7 7 0 0 0-7-7z"/><circle cx="12" cy="9.2" r="2.4" fill="#e0f2fe"/><path fill="#0ea5e9" d="M18.8 18.4l1.8 1.8-1.2 1.2-1.8-1.8z"/></svg>') +
                   '<span class="pop-link-value">' +
                   e(t(a)) +
                   "</span></a>"
@@ -3574,7 +3574,7 @@ function createCustomIcon(e, t) {
                 ? '<a class="pop-link pop-link-gov" target="_blank" href="' +
                   e(r) +
                   '">' +
-                  (countryLabels ? '<span class="pop-link-label">Government website:</span>' : '<svg class="link-ico link-ico-gov" viewBox="0 0 24 24" aria-hidden="true"><path fill="#f59e0b" d="M7.5 4.5h9l2.2 3.2v11.8H5.3V7.7z"/><path fill="#fff3c4" d="M9 8h6.2v1.8H9zm0 3.1h6.2v1.8H9zm0 3.1h4.2V16H9z"/><path fill="#b45309" d="M4 19.5h16v1.8H4z"/><path fill="#fde68a" d="M14.8 4.5l1.7-2h1.8l-1.9 2z"/></svg>') +
+                  (countryLabels ? '<span class="pop-link-label">Government:</span>' : '<svg class="link-ico link-ico-gov" viewBox="0 0 24 24" aria-hidden="true"><path fill="#f59e0b" d="M7.5 4.5h9l2.2 3.2v11.8H5.3V7.7z"/><path fill="#fff3c4" d="M9 8h6.2v1.8H9zm0 3.1h6.2v1.8H9zm0 3.1h4.2V16H9z"/><path fill="#b45309" d="M4 19.5h16v1.8H4z"/><path fill="#fde68a" d="M14.8 4.5l1.7-2h1.8l-1.9 2z"/></svg>') +
                   '<span class="pop-link-value">' +
                   e(t(r)) +
                   "</span></a>"
