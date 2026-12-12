@@ -633,7 +633,6 @@
  }
  function drawBoundaries(c,scale,spherical){
   const b=boundaryPaths();c.save();c.globalAlpha=1;c.lineCap='round';c.lineJoin='round';
-  c.strokeStyle='rgba(65,83,79,.46)';c.lineWidth=.85/scale;c.stroke(spherical?b.sphere:b.flat);
   if(selected){c.strokeStyle='#75681f';c.lineWidth=3.3/scale;c.stroke(spherical?b.selectedSphere:b.selectedFlat);
    c.strokeStyle='#ffeb00';c.lineWidth=2.1/scale;c.stroke(spherical?b.selectedSphere:b.selectedFlat);}
   c.restore();
