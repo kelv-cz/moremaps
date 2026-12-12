@@ -5248,12 +5248,12 @@ window.rmOpenAstroDetail=function(space,id,centerForNavigation){
   function restoreClose(p){var close=mobileClose(p),home=close&&close.__rmMobileCloseHome;if(!home)return;var next=home.next&&home.next.parentNode===home.parent?home.next:null;home.parent.insertBefore(close,next);delete close.__rmMobileCloseHome;}  function restoreStyles(p){var saved=p.__rmMobileSheetStyles;if(saved)Object.keys(saved).forEach(function(k){var v=saved[k];if(v[0])p.style.setProperty(k,v[0],v[1]);else p.style.removeProperty(k);});var body=p.__rmMobileSheetBody,bs=p.__rmMobileSheetBodyStyles;if(body&&bs)Object.keys(bs).forEach(function(k){var v=bs[k];if(v[0])body.style.setProperty(k,v[0],v[1]);else body.style.removeProperty(k);});delete p.__rmMobileSheetStyles;delete p.__rmMobileSheetBody;delete p.__rmMobileSheetBodyStyles;}
   // Keep the native actions in their detail markup (navigation and zoom bind
   // there). A fixed header delegates to those same actions only while expanded.
-  function syncExpandedHeader(p,expanded){
+  function syncExpandedHeader(p,expanded,desktop){
     var header=p.querySelector(':scope > .rm-expanded-sheet-header');
     if(!expanded){if(header)header.remove();return;}
     if(!header){header=document.createElement('nav');header.className='rm-expanded-sheet-header';header.setAttribute('aria-label','Detail controls');p.appendChild(header);}
     var arrows=p.querySelector('.rm-pop-arrows');
-    var sources=arrows?Array.from(arrows.querySelectorAll('button,a')).filter(function(el){return !el.hidden&&getComputedStyle(el).display!=='none'&&el.getClientRects().length;}):[];
+    var sources=arrows?Array.from(arrows.querySelectorAll('button,a')).filter(function(el){return !el.hidden&&!el.matches('.rm-pop-share')&&(desktop||(getComputedStyle(el).display!=='none'&&el.getClientRects().length));}):[];
     var close=mobileClose(p);if(close)sources.push(close);
     var old=header.__rmSources||[];
     if(old.length===sources.length&&sources.every(function(el,i){return el===old[i];}))return;
@@ -5280,8 +5280,8 @@ window.rmOpenAstroDetail=function(space,id,centerForNavigation){
   }
   function clear(p){if(!p||!p.__rmMobileSheetStyles)return;syncExpandedHeader(p,false);if(p.__rmMobileSheetBody)p.__rmMobileSheetBody.classList.remove('rm-sheet-scroll-body');restoreClose(p);p.classList.remove('rm-mobile-detail-sheet','rm-mobile-detail-sheet-expanded');var b=p.querySelector(':scope > .rm-mobile-sheet-toggle');if(b)b.remove();if(p.matches('.rm-countries-globe-popup')){styleKeys.forEach(function(k){p.style.removeProperty(k);});var body=p.__rmMobileSheetBody;if(body)['max-height','overflow-y','overscroll-behavior','box-sizing','padding-top'].forEach(function(k){body.style.removeProperty(k);});delete p.__rmMobileSheetStyles;delete p.__rmMobileSheetBody;delete p.__rmMobileSheetBodyStyles;}else restoreStyles(p);var scrolled=p.__rmMobileSheetScrolled,ss=p.__rmMobileSheetScrolledStyles;if(scrolled&&ss)Object.keys(ss).forEach(function(k){var v=ss[k];if(v[0])scrolled.style.setProperty(k,v[0],v[1]);else scrolled.style.removeProperty(k);});delete p.__rmMobileSheetScrolled;delete p.__rmMobileSheetScrolledStyles;}
   function apply(){queued=false;var narrow=root.clientWidth<=790||window.matchMedia('(orientation:landscape) and (max-height:520px) and (max-width:1100px)').matches,found=null;root.querySelectorAll('.mm-popup,.rm-countries-globe-popup').forEach(function(p){if(isDetail(p)&&getComputedStyle(p).display!=='none'&&p.getBoundingClientRect().width>0)found=p;});
-    if(active&&active!==found)clear(active);active=found;root.classList.toggle('rm-mobile-detail-sheet-open',!!(narrow&&found));document.body.classList.toggle('rm-mobile-detail-sheet-open',!!(narrow&&found));
-    if(!found||!narrow){if(found)clear(found);return;}
+    if(active&&active!==found){syncExpandedHeader(active,false);clear(active);}active=found;root.classList.toggle('rm-mobile-detail-sheet-open',!!(narrow&&found));document.body.classList.toggle('rm-mobile-detail-sheet-open',!!(narrow&&found));
+    if(!found||!narrow){if(found){clear(found);syncExpandedHeader(found,true,true);}return;}
     saveStyles(found);found.classList.add('rm-mobile-detail-sheet');pinClose(found);
     var button=found.querySelector(':scope > .rm-mobile-sheet-toggle');
     if(!button){button=document.createElement('button');button.type='button';button.className='rm-mobile-sheet-toggle';button.setAttribute('aria-label','Rozbalit panel');button.setAttribute('aria-expanded','false');button.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();var panel=found,btn=button,expanded=panel.classList.toggle('rm-mobile-detail-sheet-expanded');btn.setAttribute('aria-expanded',expanded?'true':'false');btn.setAttribute('aria-label',expanded?'Sbalit panel':'Rozbalit panel');if(!expanded){var body=panel.__rmMobileSheetBody;if(body)body.scrollTop=0;var scrolled=panel.querySelector('.mm-popup-scrolled');if(scrolled)scrolled.scrollTop=0;}applyLayout(panel,expanded);});found.appendChild(button);}
