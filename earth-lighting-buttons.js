@@ -547,7 +547,7 @@
       }
       if(key==='satellite'){
         var arrow=button.parentNode.querySelector('.rm-lighting-options-arrow');
-        arrow.hidden=mapKind()==='moon'||!(available&&active);arrow.setAttribute('aria-expanded',String(!!(available&&active&&satelliteApi()?.filtersOpen())));
+        arrow.hidden=!(available&&active);arrow.setAttribute('aria-expanded',String(!!(available&&active&&satelliteApi()?.filtersOpen())));
       }
     });
     weatherBlock.hidden=!weatherKeys.some(function(key){return !group.querySelector('.rm-lighting-icon-'+key).parentNode.hidden;});
@@ -555,7 +555,7 @@
     weatherArrow.hidden=!weatherAvailable;
     weatherArrow.setAttribute('aria-expanded',String(weatherAvailable&&!!window.rmEarthWeather?.isOpen()));
     if (positionGroup()) group.style.visibility = '';
-    window.rmEarthSatellites?.updateFilters();
+    satelliteApi()?.updateFilters();
   }
   document.addEventListener('change', function (event) {
     if (event.target && event.target.matches('.rm-day-night-row input,.rm-clouds-row input,.rm-precipitation-row input,.rm-rotation-row input,.rm-planet-night-row input,.rm-planet-rotation-toggle')) sync();
