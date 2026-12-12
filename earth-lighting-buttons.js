@@ -183,7 +183,7 @@
     });
   }
   function isAvailable(input, key) {
-    if(key==='satellite')return mapKind()==='earth'&&!!window.rmEarthSatellites?.available();
+    if(key==='satellite')return (mapKind()==='earth'||mapKind()==='moon')&&!!window.rmEarthSatellites?.available();
     if(key==='temperature')return mapKind()==='earth'&&!!window.rmEarthTemperature?.available();
     if(key==='wind')return mapKind()==='earth'&&!!window.rmEarthWind?.available();
     if (key === 'graticule') return !!window.rmEarthGraticule?.available();
@@ -543,7 +543,7 @@
       }
       if(key==='satellite'){
         var arrow=button.parentNode.querySelector('.rm-lighting-options-arrow');
-        arrow.hidden=!(available&&active);arrow.setAttribute('aria-expanded',String(!!(available&&active&&window.rmEarthSatellites?.filtersOpen())));
+        arrow.hidden=mapKind()==='moon'||!(available&&active);arrow.setAttribute('aria-expanded',String(!!(available&&active&&window.rmEarthSatellites?.filtersOpen())));
       }
     });
     weatherBlock.hidden=!weatherKeys.some(function(key){return !group.querySelector('.rm-lighting-icon-'+key).parentNode.hidden;});
