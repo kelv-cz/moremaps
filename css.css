@@ -4501,7 +4501,7 @@ img.mm-marker-icon.rm-earth-point-icon.rm-selected[src*="markers/gold.svg"]{
 
 /* Wide screens start with the More functions tools expanded at the upper-right.
    Keep extracted controls hidden until ui.js has moved them into the menu. */
-@media (min-width: 791px) and (min-height: 521px), (min-width: 1101px){
+@media all{
   #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map {
  & .mm-top.mm-left:not(.rm-tools-ready) :is(.rm-search-control,.rm-share-control,.mm-control-locate,.rm-ui-bar-control,.easy-button-container:has(.rm-topcoords),.easy-button-container:has(.rm-topmeasure)){visibility:hidden!important;opacity:0!important;pointer-events:none!important;}
   & .rm-tools-toggle[aria-expanded='true']{height:36px!important;border-radius:6px!important;}
@@ -4513,7 +4513,7 @@ img.mm-marker-icon.rm-earth-point-icon.rm-selected[src*="markers/gold.svg"]{
 }
 /* Wide tools: a search field and icon-only actions left of the ellipsis.
    Place the standalone Hide UI icon directly beneath the ellipsis. */
-@media (min-width: 791px) and (min-height: 521px), (min-width: 1101px){
+@media all{
   #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map {
  & .rm-tools-panel{max-width:calc(100vw - 120px)!important;max-height:none!important;}
   & .rm-tools-panel>.mm-control{position:relative!important;inset:auto!important;display:flex!important;flex:0 0 36px!important;width:36px!important;min-width:36px!important;max-width:36px!important;height:36px!important;min-height:36px!important;max-height:36px!important;margin:0!important;overflow:visible!important;}
@@ -4528,19 +4528,19 @@ img.mm-marker-icon.rm-earth-point-icon.rm-selected[src*="markers/gold.svg"]{
   & .rm-tools-panel>.rm-share-control .button-state:after,& .rm-tools-panel>.mm-control:after{content:none!important;display:none!important;}
   & .rm-tools-panel>.mm-control-locate a,& .rm-tools-panel>.easy-button-container:has(.rm-topcoords) .easy-button-button,& .rm-tools-panel>.easy-button-container:has(.rm-topmeasure) .easy-button-button,& .rm-tools-panel>.rm-ui-bar-control .easy-button-button{flex:0 0 34px!important;width:34px!important;min-width:34px!important;max-width:34px!important;height:34px!important;}
 }
-}@media (min-width: 791px) and (min-height: 521px), (min-width: 1101px){
+}@media all{
   #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map {
  & .rm-tools-panel>.mm-control.mm-bar,& .rm-tools-panel>.mm-control>.mm-bar{display:flex!important;flex:0 0 36px!important;width:36px!important;min-width:36px!important;max-width:36px!important;height:36px!important;min-height:36px!important;max-height:36px!important;}
   & .rm-tools-panel>.mm-control:not(.rm-search-control) :is(a,button,.button-state){flex:0 0 34px!important;width:34px!important;min-width:34px!important;max-width:34px!important;height:34px!important;min-height:34px!important;max-height:34px!important;}
 }
-}@media (min-width: 791px) and (min-height: 521px), (min-width: 1101px){
+}@media all{
   #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map {
  & .rm-tools-panel>.mm-language-switch{flex:0 0 46px!important;}
   & .rm-tools-panel>.mm-language-switch>a{flex:0 0 22px!important;}
 }
 }
 /* Wide screens keep the main actions as separate buttons; the ellipsis opens secondary controls. */
-@media (min-width: 791px) and (min-height: 521px), (min-width: 1101px){
+@media all{
   #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map {
  & .mm-top.mm-left>.rm-tools-quickbar{position:fixed!important;top:10px!important;right:52px!important;left:auto!important;z-index:1249!important;display:flex!important;flex-direction:row!important;align-items:center!important;gap:6px!important;width:max-content!important;max-width:calc(100vw - 120px)!important;height:36px!important;margin:0!important;padding:0!important;overflow:visible!important;pointer-events:auto!important;}
   & .rm-tools-quickbar[hidden]{display:none!important;}
@@ -4566,13 +4566,13 @@ img.mm-marker-icon.rm-earth-point-icon.rm-selected[src*="markers/gold.svg"]{
   & .rm-tools-panel>.mm-language-switch>a>svg{flex:0 0 18px!important;width:18px!important;height:12px!important;}
   & .rm-tools-panel>.rm-tools-earth-lighting{display:none!important;}
 }
-}@media (min-width: 791px) and (min-height: 521px), (min-width: 1101px){
+}@media all{
   #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map {
  & .rm-tools-panel[hidden]{display:none!important;}
   & .rm-tools-quickbar>.rm-search-control{position:relative!important;top:auto!important;right:auto!important;bottom:auto!important;left:auto!important;transform:none!important;}
   & .rm-tools-quickbar>.rm-search-control .rm-search-form{position:relative!important;top:auto!important;right:auto!important;bottom:auto!important;left:auto!important;display:grid!important;grid-template-columns:minmax(0,1fr) 34px!important;gap:0!important;width:100%!important;min-width:100%!important;max-width:100%!important;height:34px!important;margin:0!important;transform:none!important;}
 }
-}@media (min-width: 791px) and (min-height: 521px), (min-width: 1101px){
+}@media all{
   #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map {
  & .rm-tools-quickbar>.rm-search-control{order:0!important;}
   & .rm-tools-quickbar>.rm-share-control{order:1!important;}
@@ -4580,11 +4580,11 @@ img.mm-marker-icon.rm-earth-point-icon.rm-selected[src*="markers/gold.svg"]{
   & .rm-tools-quickbar>.easy-button-container:has(.rm-topcoords){order:3!important;}
   & .rm-tools-quickbar>.easy-button-container:has(.rm-topmeasure){order:4!important;}
 }
-}@media (min-width: 791px) and (min-height: 521px), (min-width: 1101px){
+}@media all{
   #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel>.mm-language-switch{flex:0 0 36px!important;}
 }
 /* Fix the wide menu icon, English flag and search suggestions. */
-@media (min-width: 791px) and (min-height: 521px), (min-width: 1101px){
+@media all{
   #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map {
  & .rm-tools-panel>.rm-ui-bar-control .easy-button-button.rm-ui-toggle .button-state{position:relative!important;background-image:none!important;}
   & .rm-tools-panel>.rm-ui-bar-control .easy-button-button.rm-ui-toggle .button-state:before{position:absolute!important;left:11px!important;right:auto!important;top:50%!important;bottom:auto!important;width:18px!important;height:18px!important;transform:translateY(-50%)!important;background:#202020!important;-webkit-mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M2%2012s3.7-7%2010-7%2010%207%2010%207-3.7%207-10%207-10-7-10-7z%22%2F%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%223%22%2F%3E%3Cpath%20d%3D%22M3%203l18%2018%22%2F%3E%3C%2Fsvg%3E")!important;mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M2%2012s3.7-7%2010-7%2010%207%2010%207-3.7%207-10%207-10-7-10-7z%22%2F%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%223%22%2F%3E%3Cpath%20d%3D%22M3%203l18%2018%22%2F%3E%3C%2Fsvg%3E")!important;-webkit-mask-position:center!important;mask-position:center!important;-webkit-mask-repeat:no-repeat!important;mask-repeat:no-repeat!important;-webkit-mask-size:18px 18px!important;mask-size:18px 18px!important;}
@@ -4595,7 +4595,7 @@ img.mm-marker-icon.rm-earth-point-icon.rm-selected[src*="markers/gold.svg"]{
   & .rm-tools-panel>.mm-language-switch>a#mm-language-en svg>*{display:none!important;}
 }
 }
-@media (min-width: 791px) and (min-height: 521px), (min-width: 1101px){
+@media all{
   #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map {
  & .rm-tools-panel>.rm-ui-bar-control{position:relative!important;}
   & .rm-tools-panel>.rm-ui-bar-control:before{content:''!important;display:block!important;position:absolute!important;left:11px!important;top:9px!important;width:18px!important;height:18px!important;z-index:4!important;pointer-events:none!important;background:#202020!important;-webkit-mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M2%2012s3.7-7%2010-7%2010%207%2010%207-3.7%207-10%207-10-7-10-7z%22%2F%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%223%22%2F%3E%3Cpath%20d%3D%22M3%203l18%2018%22%2F%3E%3C%2Fsvg%3E")!important;mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M2%2012s3.7-7%2010-7%2010%207%2010%207-3.7%207-10%207-10-7-10-7z%22%2F%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%223%22%2F%3E%3Cpath%20d%3D%22M3%203l18%2018%22%2F%3E%3C%2Fsvg%3E")!important;-webkit-mask-position:center!important;mask-position:center!important;-webkit-mask-repeat:no-repeat!important;mask-repeat:no-repeat!important;-webkit-mask-size:18px 18px!important;mask-size:18px 18px!important;}
@@ -4604,7 +4604,7 @@ img.mm-marker-icon.rm-earth-point-icon.rm-selected[src*="markers/gold.svg"]{
 }
 
 /* Fill the 36px quickbar height with the full search control. */
-@media (min-width: 791px) and (min-height: 521px), (min-width: 1101px){
+@media all{
   #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map {
  & .rm-tools-quickbar>.rm-search-control .rm-search-form{margin:0!important;align-self:stretch!important;}
   & .rm-tools-quickbar>.rm-search-control .rm-search-input{height:34px!important;min-height:34px!important;max-height:34px!important;align-self:stretch!important;box-sizing:border-box!important;}
@@ -4613,7 +4613,7 @@ img.mm-marker-icon.rm-earth-point-icon.rm-selected[src*="markers/gold.svg"]{
 }
 
 /* Match Search's action button and icon sizing to the other quickbar controls. */
-@media (min-width: 791px) and (min-height: 521px), (min-width: 1101px){
+@media all{
   #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map {
  & .rm-tools-quickbar>.rm-search-control{box-shadow:0 2px 4px rgba(0,0,0,.32)!important;}
   & .rm-tools-quickbar>.rm-search-control .rm-search-form{grid-template-columns:minmax(0,1fr) 36px!important;}
@@ -4626,7 +4626,7 @@ img.mm-marker-icon.rm-earth-point-icon.rm-selected[src*="markers/gold.svg"]{
   & .rm-tools-quickbar>.mm-control:not(.rm-search-control) .button-state:before{left:50%!important;top:50%!important;right:auto!important;bottom:auto!important;width:18px!important;height:18px!important;transform:translate(-50%,-50%)!important;background-size:18px 18px!important;-webkit-mask-size:18px 18px!important;mask-size:18px 18px!important;opacity:.84!important;}
 }
 }
-@media (min-width: 791px) and (min-height: 521px), (min-width: 1101px){
+@media all{
   #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map {
  & .rm-tools-quickbar>.rm-search-control .rm-search-submit svg{width:16px!important;height:16px!important;flex:0 0 16px!important;opacity:.84!important;}
   & .rm-tools-quickbar>.rm-search-control .rm-search-submit:before{left:50%!important;top:50%!important;width:16px!important;height:16px!important;transform:translate(-50%,-50%)!important;background-size:16px 16px!important;-webkit-mask-size:16px 16px!important;mask-size:16px 16px!important;opacity:.84!important;}
@@ -4634,7 +4634,7 @@ img.mm-marker-icon.rm-earth-point-icon.rm-selected[src*="markers/gold.svg"]{
 }
 
 /* Match icon-button faces to Share; keep the search field's outer row at 36px. */
-@media (min-width: 791px) and (min-height: 521px), (min-width: 1101px){
+@media all{
   #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map {
  & .rm-tools-quickbar>.rm-search-control .rm-search-form{height:34px!important;min-height:34px!important;max-height:34px!important;box-sizing:border-box!important;border:0!important;padding:0!important;grid-template-columns:minmax(0,1fr) 34px!important;align-items:center!important;border-radius:5px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(90,78,53,.12)!important;}
   & .rm-tools-quickbar>.rm-search-control .rm-search-submit{flex:0 0 34px!important;width:34px!important;min-width:34px!important;max-width:34px!important;height:34px!important;min-height:34px!important;max-height:34px!important;align-self:center!important;justify-self:center!important;border:1px solid rgba(60,53,39,.38)!important;background:linear-gradient(to bottom,#fffef9 0%,#f4f1e8 55%,#e8e4d9 100%)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(90,78,53,.12)!important;border-radius:5px!important;}
@@ -4643,7 +4643,7 @@ img.mm-marker-icon.rm-earth-point-icon.rm-selected[src*="markers/gold.svg"]{
 }
 
 /* Share defines the visible 34px square for the three adjacent map controls. */
-@media (min-width: 791px) and (min-height: 521px), (min-width: 1101px){
+@media all{
   #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map {
  & .rm-tools-quickbar>:is(.rm-share-control,.mm-control-locate,.easy-button-container:has(.rm-topcoords),.easy-button-container:has(.rm-topmeasure)){display:grid!important;place-items:center!important;flex:0 0 34px!important;width:34px!important;min-width:34px!important;max-width:34px!important;height:34px!important;min-height:34px!important;max-height:34px!important;margin:0!important;padding:0!important;border:0!important;border-radius:5px!important;background:transparent!important;box-shadow:none!important;}
   & .rm-tools-quickbar>:is(.mm-control-locate,.easy-button-container:has(.rm-topcoords),.easy-button-container:has(.rm-topmeasure)).mm-bar,& .rm-tools-quickbar>:is(.mm-control-locate,.easy-button-container:has(.rm-topcoords),.easy-button-container:has(.rm-topmeasure))>.mm-bar{width:34px!important;min-width:34px!important;max-width:34px!important;height:34px!important;min-height:34px!important;max-height:34px!important;border:0!important;border-radius:5px!important;background:transparent!important;box-shadow:none!important;}
@@ -4655,7 +4655,7 @@ img.mm-marker-icon.rm-earth-point-icon.rm-selected[src*="markers/gold.svg"]{
 
 
 /* Correct target: ui.js moves each tool's nearest .mm-control into the quickbar. */
-@media (min-width: 791px) and (min-height: 521px), (min-width: 1101px){
+@media all{
   #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map {
  & .rm-tools-quickbar>:is(.rm-share-control,.mm-control-locate,.mm-control:has(.rm-topcoords),.mm-control:has(.rm-topmeasure)){display:grid!important;place-items:center!important;flex:0 0 34px!important;width:34px!important;min-width:34px!important;max-width:34px!important;height:34px!important;min-height:34px!important;max-height:34px!important;margin:0!important;padding:0!important;border:0!important;border-radius:5px!important;background:transparent!important;box-shadow:none!important;}
   & .rm-tools-quickbar>.mm-control:has(.rm-topcoords)>.mm-bar,& .rm-tools-quickbar>.mm-control:has(.rm-topmeasure)>.mm-bar,& .rm-tools-quickbar>.mm-control-locate.mm-bar,& .rm-tools-quickbar>.mm-control-locate>.mm-bar{width:34px!important;min-width:34px!important;max-width:34px!important;height:34px!important;min-height:34px!important;max-height:34px!important;border:0!important;border-radius:5px!important;background:transparent!important;box-shadow:none!important;}
@@ -4664,7 +4664,7 @@ img.mm-marker-icon.rm-earth-point-icon.rm-selected[src*="markers/gold.svg"]{
 }
 
 /* Direct element fallback for the controls moved by ui.js. */
-@media (min-width: 791px) and (min-height: 521px), (min-width: 1101px){
+@media all{
   #map .rm-tools-quickbar .mm-control:has(.rm-topcoords),
   #map .rm-tools-quickbar .easy-button-container:has(.rm-topcoords){width:34px!important;min-width:34px!important;max-width:34px!important;height:34px!important;min-height:34px!important;max-height:34px!important;}
   #map .rm-tools-quickbar .rm-topcoords{width:34px!important;min-width:34px!important;max-width:34px!important;height:34px!important;min-height:34px!important;max-height:34px!important;}
@@ -4672,7 +4672,7 @@ img.mm-marker-icon.rm-earth-point-icon.rm-selected[src*="markers/gold.svg"]{
 
 
 /* Match the standalone More toggle to the five-button toolbar faces. */
-@media (min-width: 791px) and (min-height: 521px), (min-width: 1101px){
+@media all{
   #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map {
  & .mm-top.mm-left>.rm-tools-control .rm-tools-toggle{width:34px!important;min-width:34px!important;max-width:34px!important;height:34px!important;min-height:34px!important;max-height:34px!important;border-radius:5px!important;}
   & .mm-top.mm-left>.rm-tools-control .rm-tools-toggle[aria-expanded='true']{border-radius:5px!important;}
@@ -4681,13 +4681,13 @@ img.mm-marker-icon.rm-earth-point-icon.rm-selected[src*="markers/gold.svg"]{
 }
 
 /* Remove the extra outer frame around toolbar controls and localize Hide UI. */
-@media (min-width: 791px) and (min-height: 521px), (min-width: 1101px){
+@media all{
   #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-quickbar>.mm-control.mm-bar{display:grid!important;place-items:center!important;flex:0 0 34px!important;width:34px!important;min-width:34px!important;max-width:34px!important;height:34px!important;min-height:34px!important;max-height:34px!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;overflow:visible!important;}
   html:lang(cs) #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel>.rm-ui-bar-control::after{content:'Skrýt ovládání'!important;}
 }
 
 /* Match the native toolbar buttons to the location and More button shadows. */
-@media (min-width: 791px) and (min-height: 521px), (min-width: 1101px){
+@media all{
   #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-quickbar>.rm-share-control>.easy-button-button,
   #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-quickbar>.mm-control:has(.rm-topcoords)>.easy-button-button,
   #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-quickbar>.mm-control:has(.rm-topmeasure)>.easy-button-button{appearance:none!important;-webkit-appearance:none!important;position:relative!important;z-index:2!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(90,78,53,.12),0 2px 4px rgba(0,0,0,.32)!important;}
@@ -4700,7 +4700,7 @@ img.mm-marker-icon.rm-earth-point-icon.rm-selected[src*="markers/gold.svg"]{
 #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-quickbar>.mm-control:has(.rm-topmeasure)::after{content:none!important;display:none!important;}
 
 /* One shared face and interaction for all five top-right map tool buttons. */
-@media (min-width: 791px) and (min-height: 521px), (min-width: 1101px){
+@media all{
   #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map {
  & .mm-top.mm-left .rm-tools-toggle,& .rm-tools-quickbar>.rm-share-control>.easy-button-button,& .rm-tools-quickbar>.mm-control-locate a,& .rm-tools-quickbar>.mm-control:has(.rm-topcoords)>.easy-button-button,& .rm-tools-quickbar>.mm-control:has(.rm-topmeasure)>.easy-button-button{
     -webkit-appearance:none!important;appearance:none!important;box-sizing:border-box!important;
@@ -4722,7 +4722,7 @@ img.mm-marker-icon.rm-earth-point-icon.rm-selected[src*="markers/gold.svg"]{
 }
 /* The button paints the face. The inner span only carries its icon. */
 @layer toolbar-icons {
-  @media (min-width: 791px) and (min-height: 521px), (min-width: 1101px) {
+  @media all {
     .rm-tools-quickbar .easy-button-button > .button-state {
       background-color: transparent !important;
       border: 0 !important;
@@ -4788,7 +4788,7 @@ img.mm-marker-icon.rm-earth-point-icon.rm-selected[src*="markers/gold.svg"]{
   .rm-ui-hidden .rm-tools-panel .rm-ui-toggle::before {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23222' stroke-width='1.8'%3E%3Cpath d='M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E") !important;
   }
-  @media (min-width: 791px) and (min-height: 521px), (min-width: 1101px) {
+  @media all {
     .rm-tools-panel { width: 136px !important; min-width: 0 !important; }
     .rm-tools-panel > :is(.rm-ui-bar-control, .mm-language-switch) {
       width: 100% !important;
@@ -5473,3 +5473,31 @@ body.rm-ui-right #map#map#map#map#map#map .rm-lighting-icon-group :is(.rm-lighti
  #map#map#map#map#map#map#map#map#map#map#map#map .rm-mobile-detail-sheet .rm-country-flow>.rm-pop-arrows>.rm-pop-arrow{width:44px!important;min-width:44px!important;max-width:44px!important;height:44px!important;box-sizing:border-box!important;}
  #map#map#map#map#map#map#map#map#map#map#map#map .rm-mobile-detail-sheet .rm-country-flow>:is(.mm-popup-close-button,.rm-countries-globe-popup-close,.rm-moon-globe-popup-close,.rm-mars-globe-popup-close){right:1px!important;width:44px!important;min-width:44px!important;max-width:44px!important;height:44px!important;padding:0!important;}
 }
+
+/* Keep all quick tools visible; on narrow layouts only search becomes a loupe.
+   The existing search controller owns opening, focus, results and dismissal. */
+@media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
+  #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-quickbar>.rm-search-control{
+    flex:0 0 34px!important;width:34px!important;min-width:34px!important;max-width:34px!important;
+    height:34px!important;min-height:34px!important;max-height:34px!important;
+    padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;
+  }
+  #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-quickbar>.rm-search-control>.rm-search-mobile-toggle{
+    display:grid!important;place-items:center!important;width:34px!important;height:34px!important;
+    border:1px solid rgba(60,53,39,.38)!important;border-radius:5px!important;
+    background:linear-gradient(to bottom,#fffef9 0%,#f4f1e8 55%,#e8e4d9 100%)!important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(90,78,53,.12),0 2px 4px rgba(0,0,0,.32)!important;
+  }
+  #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-quickbar>.rm-search-control>.rm-search-form{
+    display:none!important;position:fixed!important;top:56px!important;right:10px!important;left:auto!important;bottom:auto!important;
+    width:min(320px,calc(100vw - 20px))!important;min-width:0!important;max-width:calc(100vw - 20px)!important;
+    height:36px!important;min-height:36px!important;max-height:36px!important;transform:none!important;
+    border:1px solid rgba(0,0,0,.3)!important;background:#f4f1e8!important;box-shadow:0 2px 5px rgba(0,0,0,.3)!important;
+  }
+  #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-quickbar>.rm-search-control.is-mobile-open>.rm-search-form{display:grid!important;}
+  #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-quickbar>.rm-search-control>.rm-search-panel{
+    position:fixed!important;top:102px!important;right:10px!important;left:auto!important;bottom:auto!important;
+    width:min(320px,calc(100vw - 20px))!important;max-width:calc(100vw - 20px)!important;
+  }
+}
+body.rm-ui-hidden #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .mm-top.mm-left>.rm-tools-quickbar{display:none!important;}
