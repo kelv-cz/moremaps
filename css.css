@@ -2122,7 +2122,7 @@ body.earth #map#map#map#map#map#map{
   }
  }
  & .rm-earth-layer-choices{
-  & :is(.rm-countries-base-row,.rm-countries-eez-row,.rm-countries-capitals-row,.rm-countries-flags-row,.rm-countries-coats-row){align-items:center!important;justify-content:flex-start!important;gap:8px!important;margin:0!important;box-sizing:border-box!important;border:0!important;font:13px/20px Arial,Helvetica,sans-serif!important;white-space:nowrap!important;cursor:pointer!important;transition:background-color .12s ease,color .12s ease!important}
+  & :is(.rm-countries-base-row,.rm-countries-eez-row,.rm-countries-capitals-row,.rm-countries-flags-row,.rm-countries-coats-row,.rm-timezones-row){align-items:center!important;justify-content:flex-start!important;gap:8px!important;margin:0!important;box-sizing:border-box!important;border:0!important;font:13px/20px Arial,Helvetica,sans-serif!important;white-space:nowrap!important;cursor:pointer!important;transition:background-color .12s ease,color .12s ease!important}
   & input[type="checkbox"]{position:absolute!important;width:1px!important;height:1px!important;margin:0!important;padding:0!important;opacity:0!important;pointer-events:none!important;clip:rect(0,0,0,0)!important;transform:none!important;accent-color:transparent!important}
   & .rm-lbl{display:block!important;flex:1 1 auto!important;min-width:0!important;margin:0!important;padding:0!important}
  }
@@ -2185,21 +2185,21 @@ body.earth #map#map#map#map#map#map{
   &>.mm-control-layers-list{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:8px 0 0!important;gap:5px!important}
   & .rm-earth-layer-choices{gap:5px!important;margin-bottom:4px!important}
  }
- & .rm-earth-layer-choices :is(.rm-countries-base-row,.rm-countries-eez-row,.rm-countries-capitals-row,.rm-countries-flags-row,.rm-countries-coats-row){height:30px!important;min-height:30px!important;padding:4px 11px!important;border-radius:999px!important;box-shadow:var(--rm-tool-shadow)!important;
+ & .rm-earth-layer-choices :is(.rm-countries-base-row,.rm-countries-eez-row,.rm-countries-capitals-row,.rm-countries-flags-row,.rm-countries-coats-row,.rm-timezones-row){height:30px!important;min-height:30px!important;padding:4px 11px!important;border-radius:999px!important;box-shadow:var(--rm-tool-shadow)!important;
   &:hover{background:rgba(22,31,29,.96)!important}
   &:has(input[type="checkbox"]:checked){font-weight:600!important}
  }
 }
 #map#map#map#map#map#map body.earth{
  & .rm-planet-lighting-control .rm-earth-layer-choices{align-items:flex-start!important;width:max-content!important;min-width:0!important;max-width:210px!important}
- & .rm-earth-layer-choices :is(.rm-countries-base-row,.rm-countries-eez-row,.rm-countries-capitals-row,.rm-countries-flags-row,.rm-countries-coats-row){display:inline-flex!important;align-self:flex-start!important;flex:0 0 auto!important;width:max-content!important;min-width:0!important;max-width:210px!important;color:#111!important;background:rgba(33,42,40,.92)!important;opacity:1!important;visibility:visible!important;
+ & .rm-earth-layer-choices :is(.rm-countries-base-row,.rm-countries-eez-row,.rm-countries-capitals-row,.rm-countries-flags-row,.rm-countries-coats-row,.rm-timezones-row){display:inline-flex!important;align-self:flex-start!important;flex:0 0 auto!important;width:max-content!important;min-width:0!important;max-width:210px!important;color:#111!important;background:rgba(33,42,40,.92)!important;opacity:1!important;visibility:visible!important;
   & .rm-lbl{color:inherit!important;opacity:1!important;visibility:visible!important;white-space:nowrap!important}
   &:has(input[type="checkbox"]:checked){background:#a8e69a!important;color:#10220d!important}
  }
 }
 body.earth #map#map#map#map#map#map{
  & .rm-planet-lighting-control .rm-earth-layer-choices{align-items:flex-start!important;width:max-content!important;min-width:0!important;max-width:210px!important}
- & .rm-earth-layer-choices :is(.rm-countries-base-row,.rm-countries-eez-row,.rm-countries-capitals-row,.rm-countries-flags-row,.rm-countries-coats-row){display:inline-flex!important;align-self:flex-start!important;flex:0 0 auto!important;width:max-content!important;min-width:0!important;max-width:210px!important;color:#111!important;background:rgba(33,42,40,.92)!important;opacity:1!important;visibility:visible!important;
+ & .rm-earth-layer-choices :is(.rm-countries-base-row,.rm-countries-eez-row,.rm-countries-capitals-row,.rm-countries-flags-row,.rm-countries-coats-row,.rm-timezones-row){display:inline-flex!important;align-self:flex-start!important;flex:0 0 auto!important;width:max-content!important;min-width:0!important;max-width:210px!important;color:#111!important;background:rgba(33,42,40,.92)!important;opacity:1!important;visibility:visible!important;
   & .rm-lbl{color:inherit!important;opacity:1!important;visibility:visible!important;white-space:nowrap!important}
   &:has(input[type="checkbox"]:checked){background:#a8e69a!important;color:#10220d!important}
   &:not(:has(input[type="checkbox"]:checked)){
@@ -2923,7 +2923,7 @@ img.mm-marker-icon.rm-earth-point-icon.rm-selected[src*="markers/gold.svg"]{back
  }
  #map .rm-mobile-earth-drawer>.rm-mobile-earth-docked-control>:is(.mm-control-layers-toggle,.rm-ctl-close){display:none!important}
  body.earth #map#map#map#map#map#map#map#map .rm-mobile-earth-drawer .rm-earth-layer-choices{width:100%!important;max-width:none!important;margin:0!important;gap:5px!important;
-  &>:is(.rm-countries-base-row,.rm-countries-eez-row,.rm-countries-capitals-row,.rm-countries-flags-row,.rm-countries-coats-row){width:100%!important;max-width:none!important;margin:0!important;box-sizing:border-box!important;box-shadow:none!important;
+  &>:is(.rm-countries-base-row,.rm-countries-eez-row,.rm-countries-capitals-row,.rm-countries-flags-row,.rm-countries-coats-row,.rm-timezones-row){width:100%!important;max-width:none!important;margin:0!important;box-sizing:border-box!important;box-shadow:none!important;
    &:not(:has(input:checked)){background:#e8e5dc!important;
     & .rm-lbl{background:transparent!important}
    }
