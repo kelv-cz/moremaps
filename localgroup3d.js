@@ -294,7 +294,7 @@
         this._container && this._container.parentNode && this._container.parentNode.removeChild(this._container);
       } catch (e) {}
       window.rmReleaseAstroScene?.(this);
-      this._lgTools=null;this._lgGrid=null;this._lgLabelMesh=null;this._lgLabelCache=null;this._lgHits=[];this._lgFocusedMarker=null;
+      this._lgTools=null;this._lgGrid=null;
       this._container = null;
     },
     _rebuildWhenFeaturesReady: function () {
@@ -457,12 +457,6 @@
       try {
         if (!this._markerLayer) return;
         this._markerLayer.innerHTML = "";
-        // Static accessible buttons, no per-frame DOM styles for the catalogue.
-        if(this._lgLabelMesh){this._scene.remove(this._lgLabelMesh);window.rmDisposeAstroObject?.(this._lgLabelMesh);this._lgLabelMesh=null;}
-        this._lgLabelCache=new Map();this._lgHits=[];
-        var accessible=document.createElement("div");accessible.className="rm-lg-accessible-markers";
-        accessible.style.cssText="position:absolute;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);pointer-events:none;";
-        this._markerLayer.appendChild(accessible);
         this._markers = [];
         this._ringLabels = [];
         function esc(s) {
@@ -500,10 +494,7 @@
             labelHit.style.cursor = "pointer";
             if (isMilkyWay) labelHit.style.display = "none";
           }
-          b.setAttribute("aria-label", String(p.name||""));
-          b.__rmLabel=shortName(p.name);b.__rmMilky=isMilkyWay;
-          b.addEventListener("focus",function(){self._lgFocusedMarker=this;self._lgForceRender=true;});
-          b.addEventListener("blur",function(){self._lgFocusedMarker=null;self._lgForceRender=true;});
+          b.setAttribute("aria-label", esc(p.name));
           b.__rmP3 = p3;
           b.__rmFeature = f;
           b.__rmLz = Math.max(3, Math.min(5, Number(p.zoom) || 3));
@@ -512,10 +503,25 @@
               ev.stopPropagation();
             } catch (e) {}
           });
-          b.addEventListener("click",function(ev){ev.preventDefault();ev.stopPropagation();self._activateCatalogMarker(this);});
-          accessible.appendChild(b);
+          b.addEventListener("click", function (ev) {
+            try {
+              ev.preventDefault();
+              ev.stopPropagation();
+            } catch (e) {}
+            try {
+              var fp = (this.__rmFeature && this.__rmFeature.properties) || {},
+                q3 = this.__rmP3 || [0, 0, 0],
+                vv = new THREE.Vector3(Number(q3[0]) || 0, Number(q3[2]) || 0, -(Number(q3[1]) || 0));
+              if ("function" == typeof window.rmMeasureTopIsOn && window.rmMeasureTopIsOn())
+                return void self._measureAdd(vv);
+              if ("function" == typeof window.rmCoordsTopIsOn && window.rmCoordsTopIsOn())
+                return void self._coordsShow(vv);
+              self._showFeaturePopup(this.__rmFeature, this.offsetLeft || 0, this.offsetTop || 0);
+            } catch (e) {}
+          });
+          this._markerLayer.appendChild(b);
           this._markers.push(b);
-          var af=self._activeFeature,ap=af&&(af.feature?.properties||af.properties);var selected=!!af&&(af===f||(ap?.id!=null&&String(p.id)===String(ap.id)));b.__rmSelected=selected;b.classList.toggle('rm-space3d-selected',selected);syncSpaceActiveTip(b,selected);
+          var af=self._activeFeature,ap=af&&(af.feature?.properties||af.properties);var selected=!!af&&(af===f||(ap?.id!=null&&String(p.id)===String(ap.id)));b.classList.toggle('rm-space3d-selected',selected);syncSpaceActiveTip(b,selected);
         }
         if (hasMilkyWay) {
           var mwLabel = document.createElement("span");
@@ -547,7 +553,6 @@
           this._markerLayer.appendChild(lab);
           this._ringLabels.push(lab);
         }
-        this._buildLabelAtlas();
         this._projectMarkers();
       } catch (e) {}
     },
@@ -561,11 +566,13 @@
       var cx = (0.5 * v.x + 0.5) * w,
         cy = (0.5 * -v.y + 0.5) * hgt;
       if (v.z < -1 || v.z > 1 || cx < -90 || cx > w + 90 || cy < -60 || cy > hgt + 60) {
+        el.__rmLgScreenVisible=false;
         if (el.style.display !== "none") el.style.display = "none";
       }
       else {
+        el.__rmLgScreenVisible=true;el.__rmLgScreenX=Math.round(cx);el.__rmLgScreenY=Math.round(cy);
         if (el.style.display === "none") el.style.display = "";
-        var transform = "translate(" + Math.round(cx) + "px," + Math.round(cy) + "px) translate(-50%,-50%)";
+        var transform = "translate(" + el.__rmLgScreenX + "px," + el.__rmLgScreenY + "px) translate(-50%,-50%)";
         if (el.__rmProjectTransform !== transform) {
           el.style.transform = transform;
           el.__rmProjectTransform = transform;
@@ -580,104 +587,32 @@
         }
       }
     },
-    // One canvas for moving labels; only the few non-catalogue overlays use DOM.
-    _labelRaster: function(text,active){
-      var key=(active?'a:':'n:')+text,old=this._lgLabelCache.get(key);if(old)return old;
-      var c=document.createElement('canvas'),ctx=c.getContext('2d'),dpr=2,font=(active?'700 ':'400 ')+'12px Arial,Helvetica,sans-serif',pad=10,h=16;
-      ctx.font=font;var tw=Math.ceil(ctx.measureText(text).width);
-      c.width=Math.max(1,(tw+2*pad)*dpr);c.height=(h+2*pad)*dpr;
-      ctx.scale(dpr,dpr);ctx.font=font;ctx.textAlign='center';ctx.textBaseline='middle';
-      var x=tw/2+pad,y=h/2+pad;
-      if(active){ctx.strokeStyle='#ffff00';ctx.lineWidth=4;ctx.lineJoin='round';ctx.strokeText(text,x,y);ctx.fillStyle='#202b34';}
-      else{ctx.shadowColor='#000';ctx.shadowBlur=8;ctx.fillStyle='#cfd8ea';ctx.fillText(text,x,y);ctx.shadowBlur=4;}
-      ctx.fillText(text,x,y);
-      old={canvas:c,width:tw+2*pad,height:h+2*pad,textWidth:tw,textHeight:h};this._lgLabelCache.set(key,old);return old;
-    },
-    _buildLabelAtlas:function(){
-      var rasters=[];
-      for(var i=0;i<this._markers.length;i++){var m=this._markers[i];m.__rmNormalRaster=this._labelRaster(m.__rmLabel,false);m.__rmActiveRaster=this._labelRaster(m.__rmLabel,true);}
-      this._lgLabelCache.forEach(function(r){rasters.push(r);});
-      function icon(focus){
-        var c=document.createElement('canvas');c.width=c.height=88;var ctx=c.getContext('2d');ctx.scale(2,2);
-        if(focus){ctx.strokeStyle='#fff';ctx.lineWidth=1;ctx.strokeRect(12,12,20,20);}
-        else{ctx.beginPath();ctx.arc(22,22,13.5,0,Math.PI*2);ctx.strokeStyle='#ffff00';ctx.lineWidth=5;ctx.stroke();}
-        return {canvas:c,width:44,height:44,textWidth:0,textHeight:0};
-      }
-      this._lgActiveRing=icon(false);this._lgFocusRing=icon(true);rasters.push(this._lgActiveRing,this._lgFocusRing);
-      var max=this._renderer.capabilities.maxTextureSize||2048,aw=Math.min(2048,max),x=1,y=1,row=0;
-      for(var i=0;i<rasters.length;i++){
-        var r=rasters[i],rw=r.canvas.width,rh=r.canvas.height;
-        if(x+rw+1>aw){x=1;y+=row+2;row=0;}
-        r.atlasX=x;r.atlasY=y;x+=rw+2;row=Math.max(row,rh);
-      }
-      var ah=y+row+1;if(ah>max)throw Error('Local Galaxies label atlas exceeds GPU texture limit');
-      var atlas=document.createElement('canvas');atlas.width=aw;atlas.height=ah;var ctx=atlas.getContext('2d');
-      for(var i=0;i<rasters.length;i++){var r=rasters[i];ctx.drawImage(r.canvas,r.atlasX,r.atlasY);r.uv=[r.atlasX/aw,1-(r.atlasY+r.canvas.height)/ah,(r.atlasX+r.canvas.width)/aw,1-r.atlasY/ah];}
-      var tex=new THREE.CanvasTexture(atlas);tex.minFilter=tex.magFilter=THREE.LinearFilter;tex.generateMipmaps=false;
-      var count=this._markers.length+2,geo=new THREE.InstancedBufferGeometry();
-      geo.setAttribute('position',new THREE.Float32BufferAttribute([0,0,0,1,0,0,0,1,0,1,1,0],3));
-      geo.setAttribute('uv',new THREE.Float32BufferAttribute([0,0,1,0,0,1,1,1],2));geo.setIndex([0,1,2,2,1,3]);
-      geo.setAttribute('aRect',new THREE.InstancedBufferAttribute(new Float32Array(count*4),4).setUsage(THREE.DynamicDrawUsage));
-      geo.setAttribute('aUvRect',new THREE.InstancedBufferAttribute(new Float32Array(count*4),4).setUsage(THREE.DynamicDrawUsage));
-      geo.setAttribute('aAlpha',new THREE.InstancedBufferAttribute(new Float32Array(count),1).setUsage(THREE.DynamicDrawUsage));
-      geo.instanceCount=0;
-      var mat=new THREE.ShaderMaterial({uniforms:{uAtlas:{value:tex},uViewport:{value:new THREE.Vector2(1,1)}},
-        vertexShader:[
-          'uniform vec2 uViewport;attribute vec4 aRect,aUvRect;attribute float aAlpha;varying vec2 vUV;varying float vAlpha;',
-          'void main(){vec2 p=aRect.xy+vec2(uv.x,1.0-uv.y)*aRect.zw;gl_Position=vec4(p.x/uViewport.x*2.0-1.0,1.0-p.y/uViewport.y*2.0,0.0,1.0);vUV=mix(aUvRect.xy,aUvRect.zw,uv);vAlpha=aAlpha;}'
-        ].join('\n'),
-        fragmentShader:'uniform sampler2D uAtlas;varying vec2 vUV;varying float vAlpha;void main(){vec4 c=texture2D(uAtlas,vUV);gl_FragColor=vec4(c.rgb,c.a*vAlpha);}',
-        transparent:true,depthTest:false,depthWrite:false});
-      this._lgLabelMesh=new THREE.Mesh(geo,mat);this._lgLabelMesh.frustumCulled=false;this._lgLabelMesh.renderOrder=999;this._scene.add(this._lgLabelMesh);
-    },
-    _projectCatalog: function(w,h,lzMax){
-      var mesh=this._lgLabelMesh;if(!mesh)return;
-      var geo=mesh.geometry,rects=geo.attributes.aRect,uvs=geo.attributes.aUvRect,alphas=geo.attributes.aAlpha,count=0;
-      mesh.material.uniforms.uViewport.value.set(w,h);
-      function add(r,x,y,alpha){if(!r)return;rects.setXYZW(count,x-r.width/2,y-r.height/2,r.width,r.height);uvs.setXYZW(count,r.uv[0],r.uv[1],r.uv[2],r.uv[3]);alphas.setX(count,alpha);count++;}
-      var hits=[],selected=null,focused=null,v=this.__rmProjectScratch||(this.__rmProjectScratch=new THREE.Vector3());
-      for(var i=0;i<this._markers.length;i++){
-        var m=this._markers[i],p=m.__rmP3;
-        v.set(Number(p[0])||0,Number(p[2])||0,-(Number(p[1])||0)).applyMatrix4(this._group.matrixWorld);
-        var distance=v.distanceTo(this._camera.position);v.project(this._camera);
-        var x=Math.round((.5*v.x+.5)*w),y=Math.round((.5-.5*v.y)*h);
-        if(v.z < -1||v.z>1||x < -90||x>w+90||y < -60||y>h+60){m.__rmHit=null;continue;}
-        var active=m.__rmSelected,show=active||(!m.__rmMilky&&(m.__rmLz||3)<=lzMax),raster=show?(active?m.__rmActiveRaster:m.__rmNormalRaster):null;
-        var t=(distance-(this._dist-30))/60,alpha=active?1:Math.max(.4,Math.min(1,1.05-.65*Math.max(0,Math.min(1,t))));
-        var hit={marker:m,x:x,y:y,raster:raster,alpha:alpha};m.__rmHit=hit;
-        if(active)selected=hit;else{hits.push(hit);add(raster,x,y-13,alpha);}
-        if(m===this._lgFocusedMarker)focused=hit;
-      }
-      if(selected){hits.push(selected);add(this._lgActiveRing,selected.x,selected.y,1);add(selected.raster,selected.x,selected.y-13,1);}
-      if(focused)add(this._lgFocusRing,focused.x,focused.y,1);
-      geo.instanceCount=count;rects.needsUpdate=uvs.needsUpdate=alphas.needsUpdate=true;this._lgHits=hits;
-    },
-    _hitCatalog:function(ev){
-      if(!this._container||!this._lgHits)return null;var rect=this._container.getBoundingClientRect(),x=ev.clientX-rect.left,y=ev.clientY-rect.top;
-      for(var i=this._lgHits.length-1;i>=0;i--){
-        var h=this._lgHits[i],r=h.raster;
-        if((Math.abs(x-h.x)<=9&&Math.abs(y-h.y)<=9)||(r&&Math.abs(x-h.x)<=r.textWidth/2&&y>=h.y-21&&y<=h.y-5))return h.marker;
-      }
-      return null;
-    },
-    _activateCatalogMarker:function(m){
-      if(!m)return;
-      var q=m.__rmP3||[0,0,0],v=new THREE.Vector3(Number(q[0])||0,Number(q[2])||0,-(Number(q[1])||0));
-      if(typeof window.rmMeasureTopIsOn==='function'&&window.rmMeasureTopIsOn())return this._measureAdd(v);
-      if(typeof window.rmCoordsTopIsOn==='function'&&window.rmCoordsTopIsOn())return this._coordsShow(v);
-      this._showFeaturePopup(m.__rmFeature,m.__rmHit?.x||0,m.__rmHit?.y||0);
-    },
     _projectMarkers: function () {
       try {
         if (!this._camera || !this._group || !this._container) return;
-        var w=this._lgWidth||this._container.clientWidth||1,h=this._lgHeight||this._container.clientHeight||1;
+        var w = this._container.clientWidth || 1,
+          h = this._container.clientHeight || 1;
         if(!this.__rmProjectedAfterRender){this._group.updateMatrixWorld(true);this._camera.updateMatrixWorld(true);}
-        this._projectCatalog(w,h,this._dist<32?5:this._dist<58?4:3);
-        for(var i=0;i<this._ringLabels.length;i++){if(this._lgGridEnabled)this._projectOne(this._ringLabels[i],w,h,false);else if(this._ringLabels[i].style.display!=='none')this._ringLabels[i].style.display='none';}
-        if(this._measureLabels)for(var i=0;i<this._measureLabels.length;i++)this._projectOne(this._measureLabels[i],w,h,false);
-        if(this._pointEl)this._projectOne(this._pointEl,w,h,false);
-        if(this._locateEl)this._projectOne(this._locateEl,w,h,false);
-      } catch(e){}
+        // label density: lz3 always, lz4/lz5 as the camera moves in
+        var lzMax = this._dist < 32 ? 5 : this._dist < 58 ? 4 : 3;
+        var i;
+        for (i = 0; i < this._markers.length; i++) {
+          var m = this._markers[i];
+          this._projectOne(m, w, h, true);
+          var tip = m.firstChild;
+          if (tip && tip.style) {
+            var tipDisplay = m.classList.contains("rm-space3d-selected") ? "" : m.classList.contains("rm-localgroup-milkyway-marker")
+              ? "none"
+              : (m.__rmLz || 3) <= lzMax ? "" : "none";
+            if (tip.style.display !== tipDisplay) tip.style.display = tipDisplay;
+          }
+        }
+        for (i = 0; i < this._ringLabels.length; i++){if(this._lgGridEnabled)this._projectOne(this._ringLabels[i],w,h,false);else if(this._ringLabels[i].style.display!=='none')this._ringLabels[i].style.display='none';}
+        if (this._measureLabels)
+          for (i = 0; i < this._measureLabels.length; i++) this._projectOne(this._measureLabels[i], w, h, false);
+        if (this._pointEl) this._projectOne(this._pointEl, w, h, false);
+        if (this._locateEl) this._projectOne(this._locateEl, w, h, false);
+      } catch (e) {}
     },
     _readUrlState: function () {
       try {
@@ -737,7 +672,7 @@
         ev.preventDefault();
       };
       this._onMove = function (ev) {
-        if (!self._drag) {if(ev.pointerType==="mouse"&&self._lgLabelMesh){var cursor=self._hitCatalog(ev)?"pointer":"";if(self._container.style.cursor!==cursor)self._container.style.cursor=cursor;}return;}
+        if (!self._drag) return;
         if (Math.abs(ev.clientX - self._drag.x) + Math.abs(ev.clientY - self._drag.y) > 4) self._dragMoved = true;
         self._rotY = self._drag.ry + 0.006 * (ev.clientX - self._drag.x);
         self._rotX = Math.max(-1.45, Math.min(1.45, self._drag.rx + 0.006 * (ev.clientY - self._drag.y)));
@@ -749,7 +684,6 @@
         self._drag = null;
         try {
           if (!startedHere || self._dragMoved || !ev) return;
-          var marker=self._hitCatalog(ev);if(marker&&self._container.contains(ev.target)){self._activateCatalogMarker(marker);return;}
           var measureOn = "function" == typeof window.rmMeasureTopIsOn && window.rmMeasureTopIsOn(),
             coordsOn = "function" == typeof window.rmCoordsTopIsOn && window.rmCoordsTopIsOn();
           if (!measureOn && !coordsOn) {
@@ -817,8 +751,8 @@
         if (this._galaxyPointMaterial) {
           var uniform=this._galaxyPointMaterial.uniforms.uMinSize,size=0.0135*this._dist;if(uniform.value!==size)uniform.value=size;
         }
-        this._projectMarkers();
         this._renderer.render(this._scene, this._camera);
+        this.__rmProjectedAfterRender=true;try{this._projectMarkers();}finally{this.__rmProjectedAfterRender=false;}
       } catch (e) {}
     },
     _measureAdd: function (v) {
@@ -1069,7 +1003,6 @@
           var marker = this._markers[i], item = marker.__rmFeature || marker.__rmBody || null,
             ip = item && item.feature && item.feature.properties ? item.feature.properties : item && item.properties ? item.properties : null,
             active = !!(f && item && (f === item || (fp && ip && fp.id != null && String(fp.id) === String(ip.id)) || (fp && ip && fp.name && String(fp.name) === String(ip.name))));
-          marker.__rmSelected=active;
           marker.classList && marker.classList.toggle("rm-space3d-selected", active);
           syncSpaceActiveTip(marker,active);
           marker.style.zIndex = active ? "3000" : "";
