@@ -5188,8 +5188,10 @@ body.earth #map.rm-flag-fill-active .rm-countries-globe-flag,body.earth #map.rm-
 #map .rm-country-flow>.rm-pop-col-media{display:block;width:100%;max-width:none;flex:none;margin:0;overflow:hidden}
 #map .rm-country-flow>.rm-pop-col-media .rm-pop-photo{display:block;width:100%;max-width:none;height:auto;aspect-ratio:3/2;object-fit:cover;margin:0;box-shadow:none}
 #map .rm-country-flow>.rm-country-facts-flow{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:0;min-width:0;width:100%;box-sizing:border-box}
-#map .rm-country-facts-flow>.rm-pop-ident:not(.rm-pop-ident-empty){display:flex;flex-direction:row;align-items:center;justify-content:space-evenly;gap:12px;width:100%;margin:10px 0 4px;transform:none;padding:0}
-#map .rm-country-facts-flow>.rm-pop-ident img{display:block;width:auto;max-width:45%;height:42px;max-height:42px;object-fit:contain;margin:0}
+#map#map#map .rm-country-facts-flow>.rm-pop-ident:not(.rm-pop-ident-empty){display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:center!important;gap:20px!important;width:100%!important;box-sizing:border-box!important;margin:12px 0 4px!important;transform:none!important;padding:10px 12px!important;background:#f6f7f5;border:1px solid #e8ebe6;border-radius:6px;min-height:54px}
+#map#map#map .rm-country-facts-flow>.rm-pop-ident img{display:block!important;flex:0 1 auto!important;width:auto!important;min-width:0!important;max-width:45%!important;height:var(--rm-symbol-height,38px)!important;max-height:var(--rm-symbol-height,38px)!important;object-fit:contain!important;object-position:center!important;align-self:center!important;margin:0!important}
+#map#map#map .rm-country-facts-flow>.rm-pop-ident img.rm-pop-flag{height:var(--rm-flag-height,30px)!important;max-height:var(--rm-flag-height,30px)!important;border-radius:2px!important;box-shadow:0 0 0 1px #0002!important}
+#map#map#map .rm-country-facts-flow>.rm-pop-ident img.rm-pop-coat{box-shadow:none!important}
 #map .rm-country-facts-flow>.pop-links{margin:0;gap:0}
 #map .rm-country-facts-flow>:is(.pop-row,.pop-links) .pop-link,#map .rm-country-facts-flow>.pop-row{display:flex;align-items:baseline;gap:5px!important;margin:0!important;padding:5px 0!important;min-height:0;line-height:1.5!important;overflow-wrap:anywhere;font-size:13px!important;border:0}
 #map .rm-country-facts-flow :is(.pop-row,.pop-link)>span{min-height:0;line-height:inherit;display:inline}
@@ -5208,14 +5210,14 @@ body.earth #map.rm-flag-fill-active .rm-countries-globe-flag,body.earth #map.rm-
  #map#map#map#map#map#map#map#map#map#map#map .rm-popup-docked .rm-country-flow>.rm-pop-col-media .rm-pop-photo{border-radius:0!important}
  #map#map#map#map#map#map#map#map#map#map#map .rm-popup-docked .rm-country-flow>.rm-country-facts-flow{padding:4px 20px 0!important;background:transparent;border:0;font-size:13px}
  #map#map#map#map#map#map#map#map#map#map#map .rm-popup-docked .rm-country-flow>.rm-pop-description-block{padding:12px 0 0;margin:8px 20px 0;border-top:1px solid #e9ece9;box-sizing:border-box}
- #map#map#map#map#map#map#map#map#map#map#map .rm-popup-docked  .rm-country-facts-flow>.rm-pop-ident img{height:42px!important;max-height:42px!important;width:auto!important;max-width:45%!important}
+ #map .rm-country-facts-flow>.rm-pop-ident{--rm-symbol-height:38px;--rm-flag-height:30px}
 }
 @media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){
  #map#map#map .rm-country-flow>.rm-pop-col-media{padding-top:0!important}
  #map#map#map .rm-country-flow>.rm-pop-col-media .rm-pop-photo{max-width:300px!important;height:auto!important;aspect-ratio:3/2!important;object-fit:cover!important;margin:auto!important}
  #map#map#map .rm-country-flow>.rm-country-facts-flow{font-size:13px;line-height:1.5}
  #map#map#map .rm-country-flow>.rm-pop-description-block{border-top:1px solid #e9ece9;padding-top:12px;font-size:13.5px;line-height:1.7}
- #map#map#map .rm-country-facts-flow>.rm-pop-ident img{height:34px!important;max-height:34px!important;max-width:45%!important;width:auto!important}
+ #map#map#map .rm-country-facts-flow>.rm-pop-ident:not(.rm-pop-ident-empty){--rm-symbol-height:34px;--rm-flag-height:27px;padding:8px 10px!important;min-height:48px;gap:18px!important}
  #map#map#map .rm-country-flow>.rm-pop-head{padding-right:0!important}
 }
 
