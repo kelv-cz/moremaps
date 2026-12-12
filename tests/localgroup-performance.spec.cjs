@@ -1,6 +1,6 @@
 const { test, expect } = require('@playwright/test');
 const base = 'https://www.moremaps.org';
-const version = '20261212-localgroup3d-canvas-labels-3';
+const version = '20261212-localgroup3d-gl-labels-4';
 const baseline = '40cc7e4e26e00f3b41ac68846f7bae5a5fa447b3';
 test('Live Local Galaxies 3D performance, before/after and neighbouring maps', async ({ browser, request }) => {
   test.setTimeout(300000);
@@ -17,7 +17,7 @@ test('Live Local Galaxies 3D performance, before/after and neighbouring maps', a
     let sourceSeen=false;
     if(key==='localgroup')await page.route('**/localgroup3d.js?*',async route=>{
       const response=await route.fetch();const body=await response.text();
-      if(!body.includes('_projectCatalog: function'))throw Error('Unexpected live renderer version');
+      if(!body.includes('_buildLabelAtlas:function'))throw Error('Unexpected live renderer version');
       sourceSeen=true;
       await route.fulfill({response,body:before?oldScript:body});
     });
@@ -46,7 +46,7 @@ test('Live Local Galaxies 3D performance, before/after and neighbouring maps', a
           }
           const diagnostics=[];
           const sprite=s._galaxyPoints,layer=s._markerLayer;
-          if(k==='localgroup'&&s._lgLabelCanvas&&trials.some(t=>t.fps<20)){
+          if(k==='localgroup'&&s._lgLabelMesh&&trials.some(t=>t.fps<20)){
             const project=s._projectMarkers,display=layer.style.display,visible=sprite.visible;
             async function probe(mode){
               const start=performance.now(),y=s._rotY;let callbacks=0;
@@ -55,12 +55,13 @@ test('Live Local Galaxies 3D performance, before/after and neighbouring maps', a
             }
             try{
               sprite.visible=false;await probe('no-galaxy-mesh');
-              sprite.visible=visible;layer.style.display='none';await probe('hidden-dom-markers');
+              sprite.visible=visible;s._lgLabelMesh.visible=false;await probe('no-gl-labels');
+              s._lgLabelMesh.visible=true;layer.style.display='none';await probe('hidden-dom-markers');
               s._projectMarkers=()=>{};await probe('no-marker-projection');
               r.render=()=>{};await probe('no-webgl-or-markers');
             }finally{sprite.visible=visible;layer.style.display=display;s._projectMarkers=project;r.render=original;}
           }
-          return {idle,markers:s._markers.length,width:s._container.clientWidth,height:s._container.clientHeight,pixelRatio:r.getPixelRatio(),buffer:[gl.drawingBufferWidth,gl.drawingBufferHeight],antialias:gl.getContextAttributes().antialias,trials,diagnostics,galaxyCount:s._galaxyPoints?.geometry?.attributes?.position?.count||0,labelHits:s._lgHits?.length||0,canvasLabels:!!s._lgLabelCanvas};
+          return {idle,markers:s._markers.length,width:s._container.clientWidth,height:s._container.clientHeight,pixelRatio:r.getPixelRatio(),buffer:[gl.drawingBufferWidth,gl.drawingBufferHeight],antialias:gl.getContextAttributes().antialias,trials,diagnostics,galaxyCount:s._galaxyPoints?.geometry?.attributes?.position?.count||0,labelHits:s._lgHits?.length||0,labelInstances:s._lgLabelMesh?.geometry?.instanceCount||0};
         }finally{r.render=original;}
       },key);
       expect(data.markers).toBeGreaterThan(0);expect(data.trials.every(t=>t.draws>0)).toBe(true);
@@ -68,10 +69,14 @@ test('Live Local Galaxies 3D performance, before/after and neighbouring maps', a
       results.push(out);console.log('PERF_RESULT '+JSON.stringify(out));
       expect(shaderErrors).toEqual([]);
       if(key==='localgroup'&&!before){
-        expect(data.idle).toBe(0);expect(data.galaxyCount).toBe(data.markers);expect(data.canvasLabels).toBe(true);expect(data.labelHits).toBeGreaterThan(0);
+        expect(data.idle).toBe(0);expect(data.galaxyCount).toBe(data.markers);expect(data.labelInstances).toBeGreaterThan(0);expect(data.labelHits).toBeGreaterThan(0);
         const point=await page.evaluate(()=>{
-          const s=window.layer_localgroup_3d,c=s._lgLabelCanvas,ctx=s._lgLabelCtx,rect=s._container.getBoundingClientRect();
-          const pix=ctx.getImageData(0,0,c.width,c.height).data;let nonzero=0;for(let i=3;i<pix.length;i+=4)if(pix[i])nonzero++;
+          const s=window.layer_localgroup_3d,mesh=s._lgLabelMesh,r=s._renderer,gl=r.getContext(),rect=s._container.getBoundingClientRect();
+          const w=gl.drawingBufferWidth,h=gl.drawingBufferHeight,a=new Uint8Array(w*h*4),b=new Uint8Array(w*h*4);
+          mesh.visible=true;r.render(s._scene,s._camera);gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,a);
+          mesh.visible=false;r.render(s._scene,s._camera);gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,b);
+          mesh.visible=true;r.render(s._scene,s._camera);
+          let nonzero=0;for(let i=0;i<a.length;i+=4)if(a[i]!==b[i]||a[i+1]!==b[i+1]||a[i+2]!==b[i+2])nonzero++;
           const candidates=s._lgHits.filter(h=>h.raster&&h.x>60&&h.x<rect.width-60&&h.y>110&&h.y<rect.height-110);
           for(const h of candidates){const x=h.x+rect.left,y=h.y+rect.top;const m=s._hitCatalog({clientX:x,clientY:y});if(m)return {x,y,name:m.__rmFeature.properties.name,nonzero};}
           return {nonzero};
