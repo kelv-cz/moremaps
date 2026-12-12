@@ -266,7 +266,7 @@ function rmNavigationPolygonAnchor(layer){
       if (item.element.parentNode !== menu) menu.appendChild(item.element);
     });
     top.classList.add("rm-tools-ready");
-    var wideMenu = window.matchMedia("(min-width: 1200px)");
+    var wideMenu = window.matchMedia("(min-width: 791px) and (min-height: 521px), (min-width: 1101px)");
     var quickbar = top.querySelector(".rm-tools-quickbar");
     if (!quickbar) {
       quickbar = document.createElement("div");
