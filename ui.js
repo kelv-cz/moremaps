@@ -5534,3 +5534,16 @@ window.rmMakePanelClosable=function(panel,title,onClose){
   ['pointerdown','pointerup','mousedown','mouseup','touchstart','touchend','dblclick','wheel','keydown'].forEach(function(type){header.addEventListener(type,function(e){e.stopPropagation();});});
   close.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();onClose();});
 };
+
+/* Fit the two national symbols to the thumbnail width without stretching. */
+document.addEventListener('load',function(event){
+  var img=event.target;
+  if(!img.matches||!img.matches('.rm-country-facts-flow>.rm-pop-ident>img'))return;
+  var row=img.parentElement,flag=row.querySelector('img.rm-pop-flag'),coat=row.querySelector('img.rm-pop-coat');
+  if(!flag||!coat||!flag.naturalWidth||!flag.naturalHeight||!coat.naturalWidth||!coat.naturalHeight)return;
+  var a=flag.naturalWidth/flag.naturalHeight,b=coat.naturalWidth/coat.naturalHeight;
+  if(!Number.isFinite(a+b)||a+b<=0)return;
+  flag.style.setProperty('--rm-ident-share',String(a/(a+b)));
+  coat.style.setProperty('--rm-ident-share',String(b/(a+b)));
+  row.classList.add('rm-ident-ratio-ready');
+},true);
