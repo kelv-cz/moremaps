@@ -197,6 +197,13 @@
   if(!document.getElementById('rm-lg-tools-style')){
     var st=document.createElement('style');st.id='rm-lg-tools-style';st.textContent='.rm-lg-tools{position:absolute;left:10px;bottom:112px;z-index:1001;display:flex;flex-direction:column;align-items:flex-start;gap:4px;pointer-events:none;font:12px Arial,sans-serif}.rm-lg-tools [hidden]{display:none!important}.rm-lg-row{display:flex;background:#f5f2e9;border:1px solid rgba(54,65,51,.34);border-radius:8px;padding:1px;box-shadow:0 2px 6px #0005;pointer-events:auto}.rm-lg-row button{display:flex;align-items:center;justify-content:center;width:26px;height:30px;padding:0;border:0;border-radius:6px;background:transparent;color:#374139;cursor:pointer}.rm-lg-row svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.rm-lg-row button.is-active{background:#a8e69a;color:#17612a}.rm-lg-row button:hover:not(.is-active){background:#e8e5dc}.rm-lg-caption{color:#bad8e8;text-shadow:0 1px 3px #000;font-size:10px}.rm-lg-ring-label{position:absolute;left:0;top:0;color:#bad8e8!important;opacity:1!important;font:11px Arial,sans-serif!important;text-shadow:0 1px 3px #000;white-space:nowrap;pointer-events:none}body.rm-ui-right .rm-lg-tools{left:auto;right:10px;align-items:flex-end}body.rm-ui-hidden .rm-lg-tools,#map.rm-mobile-detail-sheet-open .rm-lg-tools{display:none!important}';document.head.appendChild(st);
   }
+  function narrowScene(w,h){return w<=790||(w<=1100&&h<=520&&w>h);}
+  function localFrameChanged(layer){
+    var next=[layer._rotX,layer._rotY,layer._dist,layer._group,layer._galaxyPoints,layer._markers,layer._activeFeature,layer._lgGridEnabled,layer._ringLabels,layer._measureLine,layer._measureLabels,layer._pointEl,layer._locateEl,layer._lgWidth,layer._lgHeight];
+    var prev=layer._lgFrameState;
+    if(!layer._lgForceRender&&prev&&next.every(function(v,i){return v===prev[i];}))return false;
+    layer._lgFrameState=next;layer._lgForceRender=false;return true;
+  }
   var LocalGroup3D = RMCore.Layer.extend({
     onAdd: function (map) {
       this._map = map;
@@ -204,8 +211,12 @@
       map.getContainer().appendChild(this._container);
       RMCore.DomEvent.disableClickPropagation(this._container);
       RMCore.DomEvent.disableScrollPropagation(this._container);
-      this._renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
-      this._renderer.setPixelRatio(Math.min((window.devicePixelRatio || 1), 1.5));
+      // Soft point sprites already have alpha-smoothed edges. Avoid multisampling on narrow screens.
+      var narrow=narrowScene(this._container.clientWidth||window.innerWidth,this._container.clientHeight||window.innerHeight);
+      this._renderer = new THREE.WebGLRenderer({ antialias: !narrow, alpha: false });
+      this._lgWidth=this._lgHeight=0;this._lgFrameState=null;this._lgForceRender=true;
+      this._lgContextRestored=()=>{this._lgForceRender=true;};
+      this._renderer.domElement.addEventListener("webglcontextrestored",this._lgContextRestored);
       this._renderer.setClearColor(0x01030a, 1);
       this._container.appendChild(this._renderer.domElement);
       this._markerLayer = RMCore.DomUtil.create("div", "rm-stars3d-markers", this._container);
@@ -236,6 +247,7 @@
       this._rebuildWhenFeaturesReady();
       this._resize();
       map.on("resize", this._resize, this);
+      if(window.ResizeObserver){this._lgResizeObserver=new ResizeObserver(()=>this._resize());this._lgResizeObserver.observe(this._container);}
       this._animate();
       this._restorePopupSoon();
       this._restoreCoordsSoon();
@@ -265,6 +277,9 @@
       } catch (e) {}
       try {
         cancelAnimationFrame(this._raf);
+        if(this._lgResizeObserver)this._lgResizeObserver.disconnect();this._lgResizeObserver=null;
+        if(this._renderer&&this._lgContextRestored)this._renderer.domElement.removeEventListener("webglcontextrestored",this._lgContextRestored);
+        this._lgFrameState=null;
       } catch (e) {}
       try {
         this._unbindEvents();
@@ -384,8 +399,8 @@
       this._galaxyPointMaterial = new THREE.ShaderMaterial({
         uniforms: {
           uMinSize: { value: 0.0135 * this._dist },
-          uViewportHeight: { value: this._container.clientHeight || 1 },
-          uMaxPointSize: { value: pointRange && pointRange[1] ? pointRange[1] : 128 },
+          uViewportHeight: { value: (this._container.clientHeight || 1)*(this._lgPixelRatio||1)/(this._lgOriginalRatio||1) },
+          uMaxPointSize: { value: (pointRange && pointRange[1] ? pointRange[1] : 128)*(this._lgPixelRatio||1)/(this._lgOriginalRatio||1) },
         },
         vertexShader: [
           "uniform float uMinSize;",
@@ -396,8 +411,7 @@
           "attribute float aRotation;",
           "attribute vec3 aColor;",
           "attribute float aCore;",
-          "varying float vFlat;",
-          "varying float vRotation;",
+          "varying vec4 vEllipse;",
           "varying float vCore;",
           "varying vec3 vColor;",
           "void main() {",
@@ -407,25 +421,24 @@
           "  float pointSize = worldSize * projectionMatrix[1][1] * uViewportHeight / max(0.1, -mvPosition.z);",
           "  gl_PointSize = clamp(pointSize, 1.0, uMaxPointSize);",
           "  gl_Position = projectionMatrix * mvPosition;",
-          "  vFlat = aFlat;",
-          "  vRotation = aRotation;",
+          "  float cs = cos(aRotation), sn = sin(aRotation);",
+          "  float invFlat = 1.0 / max(0.35, aFlat);",
+          "  vEllipse = vec4(cs, -sn, sn * invFlat, cs * invFlat);",
           "  vCore = aCore;",
           "  vColor = aColor;",
           "}",
         ].join("\n"),
         fragmentShader: [
           "precision mediump float;",
-          "varying float vFlat;",
-          "varying float vRotation;",
+          "varying vec4 vEllipse;",
           "varying float vCore;",
           "varying vec3 vColor;",
           "void main() {",
           "  vec2 p = (gl_PointCoord - 0.5) * 2.0;",
-          "  float cs = cos(vRotation);",
-          "  float sn = sin(vRotation);",
-          "  vec2 q = vec2(cs * p.x - sn * p.y, sn * p.x + cs * p.y);",
-          "  float r = length(vec2(q.x, q.y / max(0.35, vFlat)));",
-          "  if (r >= 1.0) discard;",
+          "  vec2 q = vec2(dot(vEllipse.xy, p), dot(vEllipse.zw, p));",
+          "  float r2 = dot(q, q);",
+          "  if (r2 >= 1.0) discard;",
+          "  float r = sqrt(r2);",
           "  float halo = mix(0.9, 0.5, smoothstep(0.0, 0.22, r));",
           "  halo = mix(halo, 0.16, smoothstep(0.22, 0.55, r));",
           "  halo *= (1.0 - smoothstep(0.55, 1.0, r)) * 0.55;",
@@ -706,11 +719,19 @@
         if (!this._container || !this._renderer || !this._camera) return;
         var w = this._container.clientWidth || 1,
           h = this._container.clientHeight || 1;
+        var originalRatio=Math.min(window.devicePixelRatio||1,1.5),ratio=narrowScene(w,h)?Math.min(originalRatio,1):originalRatio;
+        if(w===this._lgWidth&&h===this._lgHeight&&ratio===this._lgPixelRatio&&originalRatio===this._lgOriginalRatio)return;
+        this._lgWidth=w;this._lgHeight=h;this._lgPixelRatio=ratio;this._lgOriginalRatio=originalRatio;
+        if(this._renderer.getPixelRatio()!==ratio)this._renderer.setPixelRatio(ratio);
         this._renderer.setSize(w, h);
         this._camera.aspect = w / h;
         this._camera.updateProjectionMatrix();
-        if (this._galaxyPointMaterial)
-          this._galaxyPointMaterial.uniforms.uViewportHeight.value = h;
+        if(this._galaxyPointMaterial){
+          this._galaxyPointMaterial.uniforms.uViewportHeight.value=h*ratio/originalRatio;
+          var gl=this._renderer.getContext(),range=gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE);
+          this._galaxyPointMaterial.uniforms.uMaxPointSize.value=(range&&range[1]?range[1]:128)*ratio/originalRatio;
+        }
+        this._lgForceRender=true;
       } catch (e) {}
     },
     _animate: function () {
@@ -719,8 +740,9 @@
       this._raf = requestAnimationFrame(function () {
         self._animate();
       });
-      if (!this._lgForceRender && window.rmAstronomyNeedsRender && !window.rmAstronomyNeedsRender(this)) return;
-      this._lgForceRender=false;
+      // No time-dependent content: only camera, scene and overlay changes need a frame.
+      // Do not read layout or parse the URL every animation tick while idle.
+      if(document.hidden||!localFrameChanged(this))return;
       try {
         this._group.rotation.x = this._rotX;
         this._group.rotation.y = this._rotY;
@@ -1392,10 +1414,11 @@
       patchTools();
       patchZoomHome();
       patchLocate();
+      var controlSyncPending=false;
       window.map.on("layeradd layerremove", function () {
+        if(controlSyncPending)return;controlSyncPending=true;
         setTimeout(function () {
-          syncControl();
-          autoEnterFromUrl();
+          controlSyncPending=false;syncControl();autoEnterFromUrl();
         }, 0);
       });
       syncControl();
