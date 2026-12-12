@@ -1737,6 +1737,20 @@ function rmJoinRussianRings(data,eez){
     const p=f.properties||{},g=f.geometry;
     if(!g||!(p.name==='Russia'||p.code2==='RU'||p.s_kod==='RU'||/^(country|eez)-ru$/.test(p.id)))continue;
     const polys=g.type==='MultiPolygon'?g.coordinates:g.type==='Polygon'?[g.coordinates]:[];
+    // The merged Russian zone also has narrow inland notches and holes
+    // left by the two land pieces. This strip is wholly inside the zone.
+    if(eez){
+      const inside=([x,y])=>Math.abs(x)>=179&&y>=61&&y<=74;
+      for(const poly of polys){
+        for(let i=poly.length-1;i>0;i--)if(poly[i].every(inside))poly.splice(i,1);
+        for(const ring of poly){
+          for(let i=0;i<ring.length;i++){
+            const p=ring[i];
+            if(inside(p))ring[i]=[p[0]<0?-180:180,p[1]];
+          }
+        }
+      }
+    }
     for(const [south,north] of spans){
       const pair=new Map();
       for(const poly of polys){
