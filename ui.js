@@ -5293,22 +5293,32 @@ window.rmOpenAstroDetail=function(space,id,centerForNavigation){
     while (center < -180) center += 360;
     return [center - span / 2, center + span / 2];
   }
-  // Mobile zoom-to-fit uses the visible map rectangle above the bottom sheet.
+  // Shared popup zoom area: horizontal center, upper golden section vertically.
+  // Keep the historical name because Earth and Space renderers already use it.
   window.rmMobileFitArea = function(container, panel) {
-    if (!container || !panel || !window.matchMedia('(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px)').matches) return null;
-    if (!panel.classList.contains('rm-mobile-detail-sheet')) return null;
+    if (!container || !panel) return null;
     var cr=container.getBoundingClientRect(), pr=panel.getBoundingClientRect();
+    if (!cr.width || !cr.height || !pr.width || !pr.height) return null;
+    var mobile=panel.classList.contains('rm-mobile-detail-sheet');
     var toolbar=document.querySelector('.mm-top.mm-left > .rm-maps-control');
     var tr=toolbar&&toolbar.getBoundingClientRect();
-    var top=Math.max(0, tr&&tr.height ? tr.bottom-cr.top+8 : 54);
-    var edge=Math.min(cr.height, Math.max(top+1, cr.height-pr.height));
-    var bottom=edge-10;
-    if(bottom<=top) bottom=edge;
-    // Aim at the upper golden-section point, with symmetric fit room around it.
-    var w=Math.max(1,cr.width-24), visibleH=Math.max(1,bottom-top);
-    var h=visibleH*(3-Math.sqrt(5));
-    var cy=top+h/2;
-    return {left:12,top:top,right:12,bottom:cr.height-top-h,width:w,height:h,cx:cr.width/2,cy:cy};
+    var left=mobile?12:18, right=left;
+    var top=Math.min(Math.max(0,cr.height-1),Math.max(0,tr&&tr.height ? tr.bottom-cr.top+8 : 54));
+    var edge=cr.height-24;
+    if(mobile){
+      // A centered narrow sheet still reserves the full bottom band.
+      edge=Math.min(cr.height,Math.max(top+1,pr.top-cr.top))-10;
+      if(edge<=top)edge=Math.min(cr.height,Math.max(top+1,pr.top-cr.top));
+    }else if(pr.right>=cr.right-8 && pr.left>cr.left+cr.width*.30 && pr.left<cr.right){
+      right=Math.max(right,cr.right-pr.left+18);
+    }else if(pr.bottom>=cr.bottom-8 && pr.top>cr.top+cr.height*.35){
+      edge=pr.top-cr.top-18;
+    }else if(!panel.classList.contains('rm-popup-docked')){
+      return null;
+    }
+    var w=Math.max(1,cr.width-left-right), visibleH=Math.max(1,edge-top);
+    var h=visibleH*(3-Math.sqrt(5)), cy=top+h/2;
+    return {left:left,top:top,right:cr.width-left-w,bottom:cr.height-top-h,width:w,height:h,cx:left+w/2,cy:cy};
   };
   function fitLeaflet(feature, root, scene, popup, type, maxNavigationZoom) {
     var geometry = geometryOf(feature), point = pointOf(feature), points = geometry && pointsFor(geometry), map = window.map || popup && popup._source && popup._source._map;
@@ -5335,6 +5345,7 @@ window.rmOpenAstroDetail=function(space,id,centerForNavigation){
           var mapRect = map.getContainer().getBoundingClientRect(), panelRect = root.getBoundingClientRect(), usableCenterX = mapRect.width / 2, usableCenterY = mapRect.height / 2;
           if (panelRect.width && panelRect.right >= mapRect.right - 8 && panelRect.left > mapRect.left + mapRect.width * .45) usableCenterX = (panelRect.left - mapRect.left - 18) / 2;
           else if (panelRect.height && panelRect.bottom >= mapRect.bottom - 8 && panelRect.top > mapRect.top + mapRect.height * .35) usableCenterY = (panelRect.top - mapRect.top - 18) / 2;
+          var fitArea=window.rmMobileFitArea(map.getContainer(),root); if(fitArea){usableCenterX=fitArea.cx;usableCenterY=fitArea.cy;}
           map.setView([lat, lon], Math.min(pointZoom, Number(map.getMaxZoom && map.getMaxZoom()) || pointZoom), { animate: false });
           map.panBy([mapRect.width / 2 - usableCenterX, mapRect.height / 2 - usableCenterY], { animate: true, duration: .55 });
           return true;
@@ -5385,6 +5396,7 @@ window.rmOpenAstroDetail=function(space,id,centerForNavigation){
     var rect = map.getContainer().getBoundingClientRect(), popupRect = root.getBoundingClientRect(), left = 16, top = 62, right = 16, bottom = 24;
     if (popupRect.width && popupRect.right >= rect.right - 8 && popupRect.left > rect.left + rect.width * .45) right += Math.min(rect.width * .48, rect.right - popupRect.left + 18);
     else if (popupRect.height && popupRect.bottom >= rect.bottom - 8 && popupRect.top > rect.top + rect.height * .35) bottom += Math.min(rect.height * .55, rect.bottom - popupRect.top + 18);
+    var fitArea=window.rmMobileFitArea(map.getContainer(),root); if(fitArea){left=fitArea.left;top=fitArea.top;right=fitArea.right;bottom=fitArea.bottom;}
     try {
       map.fitBounds([[minLat, longitudes[0]], [maxLat, longitudes[1]]], {
         paddingTopLeft: [left, top], paddingBottomRight: [right, bottom],
