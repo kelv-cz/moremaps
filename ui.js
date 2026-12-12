@@ -277,6 +277,12 @@ function rmNavigationPolygonAnchor(layer){
     var hideUiControl = controls[3].element;
     var quickControls = controls.filter(function (item) { return item.element !== hideUiControl; });
     var pointControl=controls[4], measureControl=controls[5];
+    // Match the exact placeholder advance at the explicitly styled font size.
+    var searchCanvas=document.createElement("canvas").getContext("2d");
+    var searchLabel=search.querySelector(".rm-search-input")?.placeholder||"Search More Maps";
+    if(searchCanvas)searchCanvas.font="13px Arial";
+    var searchFieldWidth=Math.ceil(searchCanvas?searchCanvas.measureText(searchLabel).width:110)+12+34+2;
+    top.style.setProperty("--rm-search-exact-width",searchFieldWidth+"px");
     var lastOverflow=-1, resizeQueued=false;
     function syncWideMenu() {
       resizeQueued=false;
@@ -289,9 +295,13 @@ function rmNavigationPolygonAnchor(layer){
       });
       var compact=window.matchMedia("(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px)").matches;
       var gap=window.matchMedia("(max-width:480px)").matches?0:6;
-      var rightEdge=window.innerWidth-(gap?52:44);
+      var mapsFace=mapsControl&&(mapsControl.querySelector(".mm-control-layers-toggle")||mapsControl);
+      var mapsRect=mapsFace&&mapsFace.getBoundingClientRect();
+      var edge=mapsRect&&mapsRect.width?Math.max(0,Math.round(mapsRect.left)):(compact?4:10);
+      top.style.setProperty("--rm-tools-edge",edge+"px");
+      var rightEdge=window.innerWidth-edge-34-gap;
       var available=rightEdge-leftEdge-2;
-      var searchWidth=compact?34:176;
+      var searchWidth=compact?34:searchFieldWidth;
       var overflow=0;
       if(searchWidth+4*34+4*gap>available)overflow=1;
       if(searchWidth+3*34+3*gap>available)overflow=2;
