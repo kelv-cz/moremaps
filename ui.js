@@ -3660,7 +3660,7 @@ function createCustomIcon(e, t) {
         if(N!=null&&String(N).trim())T+='<div class="pop-row pop-row-icon pop-row-capital"><span class="pop-row-label">Capital:</span><span class="pop-row-value">'+e(String(N).trim())+'</span></div>';
         var F = '<div class="pop-title"><b>' + s + "</b></div>",
           E = "";
-        E = v(z,O,!1,!0)+T+f(A, l.coat || A);
+        E = T+v(z,O,!1,!0)+f(A, l.coat || A);
         var countrySummary = "";
         try {
           if (x === "at" && typeof window.rmCountryExplorerSummaryHtml === "function")
@@ -3720,7 +3720,7 @@ function createCustomIcon(e, t) {
         if(K!=null&&String(K).trim())ee+='<div class="pop-row pop-row-icon pop-row-capital"><span class="pop-row-label">Capital:</span><span class="pop-row-value">'+e(String(K).trim())+'</span></div>';
         var te = '<div class="pop-title"><b>' + s + "</b></div>",
           re = "";
-        re = v(Z,$,!1,!0)+ee+f(V, l.coat || V);
+        re = ee+v(Z,$,!1,!0)+f(V, l.coat || V);
         try {
           var ae = (null != l.desc ? String(l.desc) : "").trim();
           if (ae && W > 0) {
