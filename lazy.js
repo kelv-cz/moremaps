@@ -181,7 +181,7 @@ var rmFeatureCodeForBasemap = (function() {
     'Solar System': ['solar3d.js?v=20261212-solar-search-1'].concat(flat, ['solar-flat2d.js?v=20261212-solar-spacecraft-1']),
     'Nearest Stars': ['stars3d.js?v=20261212-shared-layer-state-1'].concat(flat, ['stars-flat2d.js?v=20261210-wide-active-1']),
     'Milky Way': ['milkyway3d.js?v=20261212-shared-layer-state-1'].concat(flat, ['milkyway2d.js?v=20261212-shared-layer-state-1']),
-    'Local Galaxies': ['localgroup3d.js?v=20261212-localgroup3d-canvas-labels-3'].concat(flat, ['localgroup2d.js?v=20261212-shared-layer-state-1']),
+    'Local Galaxies': ['localgroup3d.js?v=20261212-localgroup3d-gl-labels-4'].concat(flat, ['localgroup2d.js?v=20261212-shared-layer-state-1']),
     'Laniakea Supercluster': ['laniakea3d.js?v=20261212-shared-layer-state-1'].concat(flat, ['laniakea2d.js?v=20261210-wide-active-1']),
     'Universe': ['universe3d.js?v=20261212-shared-layer-state-1', 'universe2d.js?v=20261212-earth-manual-integer-1', 'hyperion-explorer.js?v=20261207-hst-1', 'saraswati-explorer.js?v=20261207-whl-1', 'shapley-explorer.js?v=20261207-cds-1', 'sloan-explorer.js?v=20261207-sdss-1', 'coma-explorer.js?v=20261207-coma-explorer-1', 'perseus-pisces-explorer.js?v=20261207-perseus-pisces-explorer-1', 'universe-catalog-explorer.js?v=20261207-laniakea-named-objects-2']
   };
