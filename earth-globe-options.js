@@ -1248,9 +1248,10 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   }else if(config.color){
    // A custom callback has no predictable category semantics.
    if(!data)return null;
-   const colors=[...new Set(features.map(z=>z.color))];
+   const colors=[...new Set(features.map(z=>z.color))].filter(color=>!(config.legendExtra||[]).some(row=>row.color===color));
    rows.push({colors:colors.slice(0,8),name:'Map features',nameCs:'Mapové objekty',symbol});
   }else rows.push({colors:palette,name:config.name,nameCs:config.nameCs||config.name,symbol});
+  rows.push(...(config.legendExtra||[]));
   if(!isPoint&&!isLine)rows.push({color:LAND,name:'Outside mapped areas',nameCs:'Mimo mapované plochy',symbol:'area'});
   rows.push({color:'#ffff00',name:'Selected feature',nameCs:'Vybraný objekt',symbol:isLine?'line':isPoint?'selection':'outline'});
   return {title:config.name,titleCs:config.nameCs||config.name,rows,note:config.legendNote||(!categories.length?'Colors distinguish map features; they do not represent values.':''),noteCs:config.legendNoteCs||(!categories.length?'Barvy odlišují mapové objekty, nevyjadřují hodnoty.':'')};
@@ -1348,7 +1349,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   let facts=(!isPoint&&!isLine&&Number.isFinite(area)?'<div class="pop-row"><span>'+tr('Mapped area (approx.)','Rozloha polygonu (přibl.)')+': '+areaText+' km²</span></div>':'')+(/^https?:\/\//i.test(String(p.urlwiki||p.wiki||''))?'<div class="pop-wiki-links"><a href="'+esc(p.urlwiki||p.wiki)+'" target="_blank" rel="noopener noreferrer">Wikipedia</a></div>':'');
   for(const field of config.fields||[]){const value=p[field.key];if(value!=null&&String(value).trim())facts+='<div class="pop-row"><span>'+esc(cs()?field.nameCs||field.name:field.name)+': '+esc(value)+'</span></div>';}
   const extra=config.popup?.(z.f)||{};
-  const card=window.rmCreateDetailPopup(owner,window.rmUniversalPopupHtml({name:p.name,desc:p.desc||'',__rm_facts_html:facts,...extra,type:TYPE,id:z.id,__rm_nav:NAV}),close,config.popupClass);panel=card.root;owner._popupGlobeAnchor=null;panelId=z.id;
+  const card=window.rmCreateDetailPopup(owner,window.rmUniversalPopupHtml({name:p.name,desc:(cs()?p.descCs||p.desc:p.desc)||'',__rm_facts_html:facts,...extra,type:TYPE,id:z.id,__rm_nav:NAV}),close,config.popupClass);panel=card.root;owner._popupGlobeAnchor=null;panelId=z.id;
   owner._positionPopup?.(panel,owner._container.clientWidth/2,owner._container.clientHeight/2);window.rmUiOnPopupOpen?.(panel,null,owner);window.rmSyncWideDetailNow?.();window.rmSyncMobileDetailNow?.();window.rmSetSpaceFeatureTitle?.('earth',p.name);
  }
  function fitFeature(){return byId.get(selected())?.f||null;}
@@ -1486,15 +1487,16 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  window.rmEarthMarine=window.rmRegisterLayer({id:'63',key:'marine',selectionParam:'sea',geometry:'polygon',name:'Oceans & Seas',nameCs:'Oceány a moře',data:'/data/oceans-seas.geojson',fallback:'https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/oceans-seas.geojson',credit:'Marine areas: <a href="https://www.naturalearthdata.com/">Natural Earth</a> (public domain)',minFeatures:250,background:'#f6f1e7',palette:['#9a8fc5','#89c664','#deb887','#c76854','#f4cb69','#f9b394'],colorGroups:["1159115079 1159115057 1159115233 1159115321 1159115861 1159115579 1159115305 1159115441 1159116205 1159115987 1159115635 1159115359 1159116253 1159116101 1159116037 1159116059 1159116181 1159117579 1159117561 1159120147 1159119037 1159119885 1159117355 1159116517 1159116999 1159118303 1159119795 1159117489 1159116927 1159117819 1159118365 1159116553 1159117697 1159119103 1159117463 1159117633 1159117955 1159120091 1159118213 1159120375 1159120729 1159120519 1159119625 1159120573 1159119367 1159118877 1159120055 1159119417 1159117391","1159115149 1159115219 1159120667 1159115615 1159115541 1159115771 1159116231 1159115503 1159115655 1159118111 1159116835 1159116607 1159120417 1159117171 1159117021 1159117247 1159115935 1159117265 1159116409 1159118959 1159118743 1159120759 1159118133 1159119867 1159119075 1159117845 1159118439 1159117651 1159119215 1159117683 1159117989 1159120235 1159118351 1159119047 1159119813 1159120493 1159119831 1159118281 1159117409 1159119199 1159120289 1159118761 1159119669 1159119511 1159118943 1159119983 1159120555 1159115811 1159115729","1159115197 1159115343 1159115675 1159115399 1159115419 1159115791 1159117337 1159118715 1159117285 1159116123 1159116169 1159115749 1159117159 1159120167 1159117105 1159116431 1159118457 1159118085 1159119119 1159117723 1159118803 1159120183 1159118005 1159117531 1159118651 1159117475 1159119141 1159118553 1159117043 1159120201 1159118705 1159117973 1159119599 1159118247 1159117445 1159119407 1159116861 1159119247 1159118573 1159120501 1159119271 1159120451 1159119455 1159119583 1159120705 1159120015 1159119155 1159118925 1159118231","1159115123 1159115273 1159116767 1159116027 1159115879 1159116451 1159116333 1159116881 1159116897 1159116359 1159117373 1159118669 1159116625 1159117223 1159118193 1159116991 1159115921 1159118329 1159118493 1159118099 1159117077 1159117827 1159120401 1159116571 1159120217 1159116797 1159118989 1159116643 1159118029 1159119181 1159118537 1159118175 1159118817 1159120643 1159117543 1159118511 1159120315 1159119663 1159119761 1159119313 1159120609 1159119901 1159119471 1159117781 1159119707 1159120037 1159118905 1159117755 1159117067","1159115099 1159115253 1159115695 1159116143 1159115717 1159115959 1159116661 1159115521 1159115461 1159115597 1159116377 1159115831 1159116787 1159120779 1159116535 1159116907 1159118425 1159118407 1159116947 1159120109 1159118871 1159116679 1159118975 1159117901 1159117505 1159117883 1159118321 1159118629 1159120335 1159117771 1159119967 1159119943 1159119849 1159117867 1159119555 1159117597 1159120353 1159117937 1159119925 1159119745 1159120135 1159119915 1159119565 1159119635 1159120685 1159120745 1159118835 1159117301 1159116269","1159115037 1159115017 1159115379 1159117319 1159116315 1159116081 1159115483 1159115171 1159115999 1159116735 1159116715 1159116731 1159116479 1159116697 1159116501 1159116589 1159117123 1159116395 1159118475 1159119235 1159120073 1159117427 1159120253 1159117135 1159116815 1159117203 1159120441 1159117615 1159115891 1159116967 1159119095 1159118683 1159119013 1159118151 1159118589 1159118783 1159117185 1159119327 1159117919 1159117665 1159120591 1159119293 1159118261 1159117797 1159118385 1159120003 1159119727 1159119491 1159118853"]});
  window.rmEarthRiverBasins=window.rmRegisterLayer({
   id:'64',key:'river-basins',selectionParam:'basin',geometry:'polygon',
-  name:'River Basins',nameCs:'Povodí světa',data:'/data/river-basins.geojson',minFeatures:520,
-  fallback:'https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/river-basins.geojson',
-  credit:'<a href="https://github.com/kelv-cz/moremaps/blob/main/data/river-basins.README.md">GRDC Major River Basins (2020) / HydroSHEDS</a>',
-  featureName:f=>String(f.properties.name).replace(/\p{Lu}[\p{Lu}\p{M}]+/gu,w=>w[0]+w.slice(1).toLowerCase()),
+  name:'River Basins',nameCs:'Povodí světa',data:'/data/river-basins-complete.geojson',minFeatures:621,
+  fallback:'https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/river-basins-complete.geojson',
+  credit:'<a href="https://github.com/kelv-cz/moremaps/blob/main/data/river-basins.README.md">GRDC / HydroATLAS / Natural Earth</a>',
+  featureName:f=>String(/^cs(?:-|$)/i.test(document.documentElement.lang)&&f.properties.nameCs||f.properties.name).replace(/\p{Lu}[\p{Lu}\p{M}]+/gu,w=>w[0]+w.slice(1).toLowerCase()),
   background:'#dce7e7',outline:'#6f7d74',
   color:f=>f.properties.color,
   fields:[{key:'sea',name:'Sea',nameCs:'Moře'},{key:'ocean',name:'Ocean',nameCs:'Oceán'}],
-  legendNote:'Major river and lake basins; uncolored areas are not covered by this dataset.',
-  legendNoteCs:'Hlavní povodí řek a jezer; nevybarvené oblasti nejsou pokryty daty.'
+  legendExtra:[{color:'#e7e5df',name:'Antarctica (no basin data)',nameCs:'Antarktida (bez dat povodí)',symbol:'area'}],
+  legendNote:'Named major basins (GRDC) and remaining drainage regions (HydroATLAS level 3). Antarctica has no basin data.',
+  legendNoteCs:'Hlavní pojmenovaná povodí (GRDC) a zbývající odtokové oblasti (HydroATLAS, úroveň 3). Antarktida bez dat povodí.'
  });
 })();
 
