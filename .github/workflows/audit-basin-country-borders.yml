@@ -1,0 +1,58 @@
+name: Audit basin border toggle
+on:
+  push:
+    branches: [audit/basin-country-boundaries]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --check earth-globe-options.js && node --check route-identity.js && node --check view-state-isolation.js
+      - run: node tests/deep-state-regression.cjs
+      - run: npm install --no-save @playwright/test@1.56.1
+      - run: npx playwright install chromium
+      - name: Test real app with candidate scripts
+        run: |
+          cat > tests/basin-borders-audit.spec.cjs <<'JS'
+          const {test,expect}=require('@playwright/test');
+          const fs=require('fs');
+          for(const mode of ['2d','3d'])test('Basin country boundaries '+mode,async({page})=>{
+            test.setTimeout(100000);
+            await page.setViewportSize({width:1400,height:900});
+            const files=['earth-globe-options.js','route-identity.js','view-state-isolation.js','css.css'];
+            await page.route(/\/(?:earth-globe-options\.js|route-identity\.js|view-state-isolation\.js|css\.css)(?:\?|$)/,route=>{
+              const path=new URL(route.request().url()).pathname.split('/').pop();
+              return route.fulfill({body:fs.readFileSync(path),contentType:path.endsWith('.css')?'text/css':'application/javascript'});
+            });
+            page.on('pageerror',e=>console.log('PAGE ERROR',e.message));
+            await page.goto('https://www.moremaps.org/earth?v='+(mode==='3d'?'1-':'')+'33-64&lat=48&lng=16&z=4',{waitUntil:'domcontentloaded'});
+            const stats=()=>page.evaluate(()=>window.rmEarthRiverBasins?.stats());
+            await expect.poll(async()=>{const s=await stats();return !!s?.ready&&s.features===3119&&s.projection===mode},{timeout:65000}).toBe(true);
+            const toggle=page.locator('.rm-basin-countries-toggle');
+            await expect(toggle).toBeVisible();
+            await expect(toggle).toHaveAttribute('aria-pressed','false');
+            expect(await toggle.evaluate(el=>el.previousElementSibling.classList.contains('rm-river-basins-row'))).toBe(true);
+            expect(await toggle.evaluate(el=>el.getBoundingClientRect().left>=el.previousElementSibling.getBoundingClientRect().right)).toBe(true);
+            const picks=()=>page.evaluate(()=>[[48,16],[50,15],[47,20]].map(([a,b])=>window.rmEarthRiverBasins.pick(a,b)));
+            const initial=await picks();
+            await toggle.click();
+            await expect(toggle).toHaveAttribute('aria-pressed','true');
+            await expect.poll(async()=>!!(await stats())?.countryOutlines,{timeout:15000}).toBe(true);
+            expect(await picks()).toEqual(initial);
+            expect((await stats()).selected).toBe('');
+            expect(new URL(page.url()).searchParams.get('v').split('-')).toContain('66');
+            if(mode==='3d')expect(await page.evaluate(()=>[window.layer_earth_globe,window.layer_countries_globe,window.layer_eez_globe].some(g=>!!g?._group?.getObjectByName('rmThematicCountryOutlines')))).toBe(true);
+            await page.reload({waitUntil:'domcontentloaded'});
+            await expect.poll(async()=>!!(await stats())?.countryOutlines,{timeout:65000}).toBe(true);
+            await toggle.click();
+            await expect(toggle).toHaveAttribute('aria-pressed','false');
+            await expect.poll(async()=>!(await stats())?.countryOutlines).toBe(true);
+            expect(await picks()).toEqual(initial);
+            await page.locator('.rm-countries-base-row').click();
+            await expect(toggle).toBeHidden();
+          });
+          JS
+          npx playwright test tests/basin-borders-audit.spec.cjs --config=tests/playwright.config.cjs --workers=2 --reporter=line
