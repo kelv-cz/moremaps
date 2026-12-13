@@ -1,0 +1,39 @@
+const { chromium } = require('playwright');
+const assert = require('node:assert/strict');
+const base = 'http://127.0.0.1:8765';
+(async()=>{
+  const browser=await chromium.launch({headless:true,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+  try {
+    for(const [name,viewport,v,projection] of [['desktop 2D',{width:1280,height:800},'33-64','2d'],['mobile 2D',{width:390,height:844},'33-64','2d'],['desktop 3D',{width:1280,height:800},'1-33-64','3d']]){
+      const page=await browser.newPage({viewport});
+      const errors=[];page.on('pageerror',e=>errors.push(String(e)));
+      await page.goto(base+'/earth?v='+v+'&lat=-5&lng=-60&z=3&basin=3203',{waitUntil:'domcontentloaded',timeout:60000});
+      try{
+        await page.waitForFunction(mode=>{const s=window.rmEarthRiverBasins?.stats();return s?.ready&&s.projection===mode;},projection,{timeout:90000});
+        const initial=await page.evaluate(()=>window.rmEarthRiverBasins.stats());
+        assert.equal(initial.features,520);
+        assert.equal(initial.selected,'3203');
+        if(projection==='3d')assert.equal(initial.vector,true);
+        const row=page.locator('.rm-river-basins-row');await row.waitFor({state:'attached'});
+        assert.equal(await row.evaluate(el=>el.previousElementSibling?.classList.contains('rm-marine-row')),true);
+        const popup=page.locator('.rm-river-basins-popup');
+        await popup.waitFor({state:'visible',timeout:15000});
+        assert.match(await popup.innerText(),/Amazon/i);
+        assert.match(await popup.innerText(),/Atlantic/i);
+        assert.equal(await popup.locator('.rm-pop-next').count(),1);
+        await page.evaluate(()=>window.rmEarthRiverBasins.navigate(1));
+        await page.waitForFunction(()=>window.rmEarthRiverBasins.stats().selected!=='3203');
+        assert.ok(await page.evaluate(()=>window.rmEarthRiverBasins.stats().selected));
+        await page.evaluate(()=>window.rmEarthRiverBasins.close());
+        await page.waitForFunction(()=>!window.rmEarthRiverBasins.stats().selected);
+        const legend=page.locator('.rm-earth-thematic-legend');
+        await legend.waitFor({state:'attached',timeout:15000});
+        assert.match(await legend.textContent(),/River Basins/);
+        assert.equal(await page.evaluate(()=>new URLSearchParams(location.search).has('basin')),false);
+        if(errors.length)throw Error(errors.join('\n'));
+        console.log('PASS '+name+' '+JSON.stringify(initial));
+      }catch(e){console.error('FAIL '+name,await page.evaluate(()=>({url:location.href,stats:window.rmEarthRiverBasins?.stats(),registry:window.RMLayers?.choiceIds()})),errors);await page.screenshot({path:'basin-failure-'+projection+'-'+viewport.width+'.png'});throw e;}
+      finally{await page.close();}
+    }
+  }finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});
