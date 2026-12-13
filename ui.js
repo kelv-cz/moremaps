@@ -5833,3 +5833,39 @@ window.rmApplySpaceMarkerSelection=function(scene,feature,options){
   marker.style.zIndex=active?"3000":"";
  }
 };
+
+
+/* Native object tooltip presentation. Projection code owns only anchors and
+   picking; shared label code owns DOM creation and selection presentation. */
+window.rmCreateMapTooltip=function(parent,text,className,tag){
+ var el=document.createElement(tag||'div');el.className=className;el.textContent=String(text??'');if(parent)parent.appendChild(el);return el;
+};
+window.rmSyncSpaceActiveTip=function(marker,active){
+    var tip=marker.querySelector('.rm-stars3d-tip');if(!tip)return;
+    var rules={'background':'transparent','color':'#202b34','-webkit-text-fill-color':'#202b34','-webkit-text-stroke':'4px #ffff00','paint-order':'stroke fill','text-shadow':'none','font':'700 12px/1.2 Arial,Helvetica,sans-serif','border':'0','padding':'0','box-shadow':'none','opacity':'1','visibility':'visible'};
+    if(active){
+      if(!tip.__rmMapTooltipOriginalStyle){tip.__rmMapTooltipOriginalStyle={};Object.keys(rules).forEach(function(k){tip.__rmMapTooltipOriginalStyle[k]=[tip.style.getPropertyValue(k),tip.style.getPropertyPriority(k)];});}
+      Object.keys(rules).forEach(function(k){if(tip.style.getPropertyValue(k)!==rules[k]||tip.style.getPropertyPriority(k)!=='important')tip.style.setProperty(k,rules[k],'important');});
+    }else if(tip.__rmMapTooltipOriginalStyle){
+      Object.keys(tip.__rmMapTooltipOriginalStyle).forEach(function(k){var old=tip.__rmMapTooltipOriginalStyle[k];if(old[0])tip.style.setProperty(k,old[0],old[1]);else tip.style.removeProperty(k);});delete tip.__rmMapTooltipOriginalStyle;
+    }
+  };
+window.rmSyncEarthLabelActive=function(el,active,projection){
+ el.classList.toggle('rm-earth-selected-label',active);
+ if(projection==='globe'){
+  el.style.transform=active?'translate(-50%,-50%) scale(1.1)':'';
+  el.style.zIndex=active?'100000':'';
+  el.style.setProperty('font-weight',active?'700':'','important');
+  el.style.setProperty('font-size',active?'12px':'','important');
+  el.style.color=active?'#111':'';
+  el.style.backgroundColor=active?'#ffff00':'';
+  el.style.padding=active?'1px 3px':'';
+  el.style.borderRadius=active?'2px':'';
+  el.style.textShadow=active?'none':'';
+  return;
+ }
+ if(el.__rmEarthSelectedStyle===active)return;
+ el.__rmEarthSelectedStyle=active;
+ var rules={'font-weight':'700','font-size':'13px','letter-spacing':'.2px','word-spacing':'.35px','line-height':'1.15','color':'#111','background-color':'transparent','padding':'0','border-radius':'0','transform':'translate(-50%,-50%)'};
+ Object.keys(rules).forEach(function(prop){if(active)el.style.setProperty(prop,rules[prop],'important');else el.style.removeProperty(prop);});
+};

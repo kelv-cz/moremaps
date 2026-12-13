@@ -1,16 +1,6 @@
 /* Universe ? Sphere View (3D). Laniakea at the origin; radii are present-day comoving distances in billion light-years. */
 (function () {
   "use strict";
-  function syncSpaceActiveTip(marker,active){
-    var tip=marker.querySelector('.rm-stars3d-tip');if(!tip)return;
-    var rules={'background':'transparent','color':'#202b34','-webkit-text-fill-color':'#202b34','-webkit-text-stroke':'4px #ffff00','paint-order':'stroke fill','text-shadow':'none','font':'700 12px/1.2 Arial,Helvetica,sans-serif','border':'0','padding':'0','box-shadow':'none','opacity':'1','visibility':'visible'};
-    if(active){
-      if(!tip.__rmSpaceOriginalStyle){tip.__rmSpaceOriginalStyle={};Object.keys(rules).forEach(function(k){tip.__rmSpaceOriginalStyle[k]=[tip.style.getPropertyValue(k),tip.style.getPropertyPriority(k)];});}
-      Object.keys(rules).forEach(function(k){if(tip.style.getPropertyValue(k)!==rules[k]||tip.style.getPropertyPriority(k)!=='important')tip.style.setProperty(k,rules[k],'important');});
-    }else if(tip.__rmSpaceOriginalStyle){
-      Object.keys(tip.__rmSpaceOriginalStyle).forEach(function(k){var old=tip.__rmSpaceOriginalStyle[k];if(old[0])tip.style.setProperty(k,old[0],old[1]);else tip.style.removeProperty(k);});delete tip.__rmSpaceOriginalStyle;
-    }
-  }
 
 
 
@@ -659,7 +649,7 @@
           });
           this._markerLayer.appendChild(b);
           this._markers.push(b);
-          var af=self._activeFeature,ap=af&&(af.feature?.properties||af.properties);var selected=!!af&&(af===f||(ap?.id!=null&&String(p.id)===String(ap.id)));b.classList.toggle('rm-space3d-selected',selected);syncSpaceActiveTip(b,selected);
+          var af=self._activeFeature,ap=af&&(af.feature?.properties||af.properties);var selected=!!af&&(af===f||(ap?.id!=null&&String(p.id)===String(ap.id)));b.classList.toggle('rm-space3d-selected',selected);window.rmSyncSpaceActiveTip(b,selected);
         }
         this._projectMarkers();
       } catch (e) {}
@@ -1140,7 +1130,7 @@
         return 0.05;
       }
     },
-    _setActiveFeature: function (f) {window.rmApplySpaceMarkerSelection(this,f,{tip:syncSpaceActiveTip,globeClass:true});},
+    _setActiveFeature: function (f) {window.rmApplySpaceMarkerSelection(this,f,{tip:window.rmSyncSpaceActiveTip,globeClass:true});},
     _closePopup: function () {
       if(this._universePopupObserver){this._universePopupObserver.disconnect();this._universePopupObserver=null;}
       window.rmRemoveDetailPopup(this);

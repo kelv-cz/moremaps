@@ -4714,8 +4714,7 @@ function rmInit_countries_globe() {
             var lon = Number(coords[0]);
             var lat = Number(coords[1]);
             if (!p.tname || !isFinite(lon) || !isFinite(lat)) continue;
-            var el = RMCore.DomUtil.create("div", "rm-countries-globe-label", this._labelLayer);
-            el.textContent = String(p.tname);
+            var el = window.rmCreateMapTooltip(this._labelLayer,p.tname,"rm-countries-globe-label");
             var countryFeature = this._isEez ? null : rmCountryFeatureFromProps(p);
             if (countryFeature) {
               RMCore.DomUtil.addClass(el, "rm-country-label-clickable");
@@ -5469,16 +5468,7 @@ function rmInit_countries_globe() {
             var nameSelected = !passive && !!this._selectedFeature && (!!item.feature && (item._rmFeatureKey||(item._rmFeatureKey=rmCountryFeatureKey(item.feature))) === selectedKey || this._isEez && String(item.name || "") === selectedName);
             if(item._rmNameSelected!==nameSelected){
             item._rmNameSelected=nameSelected;
-            item.el.classList.toggle("rm-earth-selected-label", nameSelected);
-            item.el.style.transform = nameSelected ? "translate(-50%,-50%) scale(1.1)" : "";
-            item.el.style.zIndex = nameSelected ? "100000" : "";
-            item.el.style.setProperty("font-weight", nameSelected ? "700" : "", "important");
-            item.el.style.setProperty("font-size", nameSelected ? "12px" : "", "important");
-            item.el.style.color = nameSelected ? "#111" : "";
-            item.el.style.backgroundColor = nameSelected ? "#ffff00" : "";
-            item.el.style.padding = nameSelected ? "1px 3px" : "";
-            item.el.style.borderRadius = nameSelected ? "2px" : "";
-            item.el.style.textShadow = nameSelected ? "none" : "";
+            window.rmSyncEarthLabelActive(item.el,nameSelected,"globe");
             }
             if ((this._emptyBaseVisible&&!passive) || this._iconMode || this._capitalsVisible || (!nameSelected && !(passive?(z<=2?item.pri==='a1':z<=3?['a1','a'].includes(item.pri):z<=4?['a1','a','b'].includes(item.pri):z<=5?item.pri!=='d':true):this._wantLabel(item.pri,z,item.feature)))) {
               item.el.style.display = "none";

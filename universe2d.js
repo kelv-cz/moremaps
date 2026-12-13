@@ -2,16 +2,6 @@
    L.Layer is only the host application's lifecycle/search adapter. */
 (function () {
   'use strict';
-  function syncSpaceActiveTip(marker,active){
-    var tip=marker.querySelector('.rm-stars3d-tip');if(!tip)return;
-    var rules={'background':'transparent','color':'#202b34','-webkit-text-fill-color':'#202b34','-webkit-text-stroke':'4px #ffff00','paint-order':'stroke fill','text-shadow':'none','font':'700 12px/1.2 Arial,Helvetica,sans-serif','border':'0','padding':'0','box-shadow':'none','opacity':'1','visibility':'visible'};
-    if(active){
-      if(!tip.__rmSpaceOriginalStyle){tip.__rmSpaceOriginalStyle={};Object.keys(rules).forEach(function(k){tip.__rmSpaceOriginalStyle[k]=[tip.style.getPropertyValue(k),tip.style.getPropertyPriority(k)];});}
-      Object.keys(rules).forEach(function(k){if(tip.style.getPropertyValue(k)!==rules[k]||tip.style.getPropertyPriority(k)!=='important')tip.style.setProperty(k,rules[k],'important');});
-    }else if(tip.__rmSpaceOriginalStyle){
-      Object.keys(tip.__rmSpaceOriginalStyle).forEach(function(k){var old=tip.__rmSpaceOriginalStyle[k];if(old[0])tip.style.setProperty(k,old[0],old[1]);else tip.style.removeProperty(k);});delete tip.__rmSpaceOriginalStyle;
-    }
-  }
 
 
   // Keep CPU-side decoded art and generated raster data, never disposed GPU textures.
@@ -195,7 +185,7 @@
           var hitRing=document.createElementNS('http://www.w3.org/2000/svg','circle');hitRing.setAttribute('class','rm-cmb-hit-ring');hitRing.setAttribute('cx','50');hitRing.setAttribute('cy','50');hitRing.setAttribute('r','50');ring.appendChild(hitRing);b.appendChild(ring);
         }
         if(cfg.styleMarker)cfg.styleMarker.call(self,b);
-        if(/^(stars|milkyway|localgroup|laniakea|universe)$/.test(key)){var f=self._activeFeature,selected=!!f&&(b.__rmFeature===f||(f.properties?.id!=null&&String(b.__rmFeature?.properties?.id)===String(f.properties.id)));b.classList.toggle('rm-space3d-selected',selected);syncSpaceActiveTip(b,selected);}
+        if(/^(stars|milkyway|localgroup|laniakea|universe)$/.test(key)){var f=self._activeFeature,selected=!!f&&(b.__rmFeature===f||(f.properties?.id!=null&&String(b.__rmFeature?.properties?.id)===String(f.properties.id)));b.classList.toggle('rm-space3d-selected',selected);window.rmSyncSpaceActiveTip(b,selected);}
         b.addEventListener('click',function(){self._dirty=true;});
       });
     },
@@ -433,7 +423,7 @@
       this._activeFeature=f||null;
       if(key==='universe'){this.__rmUniverseLabelLayoutViewKey=null;this.__rmUniversePanLayoutKeepOnce=false;}
       var colors=this._dots&&this._dots.geometry.getAttribute('color');
-      (this._markers||[]).forEach(function(marker,index){var active=!!f&&marker.__rmFeature===f,home=/^Laniakea/.test(marker.__rmFeature.properties.name);marker.classList.toggle('rm-space3d-selected',active);if(/^(stars|milkyway|localgroup|laniakea|universe)$/.test(key))syncSpaceActiveTip(marker,active);if(colors)colors.setXYZ(index,home?.66:1,home?.94:1,home?.69:1);});
+      (this._markers||[]).forEach(function(marker,index){var active=!!f&&marker.__rmFeature===f,home=/^Laniakea/.test(marker.__rmFeature.properties.name);marker.classList.toggle('rm-space3d-selected',active);if(/^(stars|milkyway|localgroup|laniakea|universe)$/.test(key))window.rmSyncSpaceActiveTip(marker,active);if(colors)colors.setXYZ(index,home?.66:1,home?.94:1,home?.69:1);});
       if(colors)colors.needsUpdate=true;
       this._dirty=true;
     },

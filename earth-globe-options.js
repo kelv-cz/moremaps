@@ -1319,7 +1319,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  }
  function label(z,x,y,w,h,occupied){
   if(!Number.isFinite(x)||!Number.isFinite(y)||x<0||x>w||y<0||y>h)return;
-  let item=labelNodes.get(z.id);if(!item){const el=document.createElement('div');el.className='rm-countries-globe-label';el.textContent=z.f.properties.name;labelLayer.appendChild(el);item={el,w:el.offsetWidth,h:el.offsetHeight};labelNodes.set(z.id,item);}
+  let item=labelNodes.get(z.id);if(!item){const el=window.rmCreateMapTooltip(labelLayer,z.f.properties.name,'rm-countries-globe-label');item={el,w:el.offsetWidth,h:el.offsetHeight};labelNodes.set(z.id,item);}
   const ew=item.w||28,eh=item.h||16,rect={l:x-ew/2-4,r:x+ew/2+4,t:y-eh/2-2,b:y+eh/2+2};
   if(occupied.some(o=>rect.l<o.r&&rect.r>o.l&&rect.t<o.b&&rect.b>o.t))return;
   occupied.push(rect);item.visible=true;item.el.style.left=Math.round(x)+'px';item.el.style.top=Math.round(y)+'px';
