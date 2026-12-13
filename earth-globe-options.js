@@ -1241,7 +1241,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  }
  function legend(){
   if(config.legend===false)return null;
-  if(config.legend==='note')return {title:config.name,titleCs:config.nameCs||config.name,rows:[],note:config.legendNote||'',noteCs:config.legendNoteCs||config.legendNote||''};
+  if(config.legend==='note')return {title:config.name,titleCs:config.nameCs||config.name,rows:[],note:config.legendNote||'',noteCs:config.legendNoteCs||config.legendNote||'',fillOpacityControl:!!config.fillOpacityControl};
   let rows=[];
   if(categories.length){
    rows=categories.map(c=>({color:c.color,name:c.name,nameCs:c.nameCs||c.name,symbol}));
@@ -1267,6 +1267,15 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  const selected=()=>window.RMMapState.params().get(PARAM)||'';
  // Optional context borders are purely visual and never participate in picking.
  const countryOption=config.countryOutlineLayerId;
+ let fillOpacity=1;
+ function setFillOpacity(value){
+  if(!config.fillOpacityControl||!Number.isFinite(Number(value)))return;
+  const next=clamp(Number(value),0,1);
+  if(next===fillOpacity)return;
+  fillOpacity=next;frame='';
+  if(owner){owner._dirty=true;owner.__rmGlobeTilesDirty=true;}
+ }
+ const getFillOpacity=()=>fillOpacity;
  const countryBorders=()=>!!countryOption&&active()&&ids().includes(countryOption);
  const countryFeatures=g=>g?.__rmCountryLODData?.__rmLand?.features||window.json_countries?.features;
  let countryMesh=null,countryMeshFeatures=null,countryButton=null,flatCountryFeatures=null,flatCountryPath=null;
@@ -1414,19 +1423,19 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  // Large polygon datasets share the exact same GeoJSON, picking and popup
  // logic. Rasterize the static fills once instead of triangulating millions
  // of vertices on the globe; keep the active outline as a screen-space vector.
- function globeTexture(west,east,south,north,width,height){
+ function globeTexture(west,east,south,north,width,height,mode='both'){
   const c=document.createElement('canvas');c.width=width;c.height=height;
   const x=c.getContext('2d'),sx=width/(east-west),sy=height/(north-south);
   x.setTransform(sx,0,0,sy,-west*sx,north*sy);
-  if(LAND){x.fillStyle=LAND;x.fillRect(west,-north,east-west,north-south);}
+  if(LAND&&mode!=='edges'){x.fillStyle=LAND;x.fillRect(west,-north,east-west,north-south);}
   x.strokeStyle=outline;x.lineWidth=.8/Math.min(sx,sy);x.lineJoin='round';
-  for(const z of features){if(!z.geo||!z.geoEdge)continue;x.fillStyle=z.color;x.fill(z.geo,'evenodd');x.stroke(z.geoEdge);}
+  for(const z of features){if(!z.geo||!z.geoEdge)continue;if(mode!=='edges'){x.fillStyle=z.color;x.fill(z.geo,'evenodd');}if(mode!=='fill')x.stroke(z.geoEdge);}
   const texture=new THREE.CanvasTexture(c);texture.generateMipmaps=false;texture.minFilter=THREE.LinearFilter;texture.magFilter=THREE.LinearFilter;
   texture.colorSpace=THREE.SRGBColorSpace||texture.colorSpace;
   return texture;
  }
- function textureSphere(west,east,south,north,width,height,order){
-  const texture=globeTexture(west,east,south,north,width,height);
+ function textureSphere(west,east,south,north,width,height,order,mode='both'){
+  const texture=globeTexture(west,east,south,north,width,height,mode);
   const geo=new THREE.SphereGeometry(1,128,96,(west+180)*D,(east-west)*D,(90-north)*D,(north-south)*D);
   const mat=new THREE.MeshBasicMaterial({map:texture,transparent:true,alphaTest:.01,depthTest:false,depthWrite:false,side:THREE.FrontSide});
   const obj=new THREE.Mesh(geo,mat);obj.renderOrder=order;obj.frustumCulled=false;obj.raycast=function(){};return obj;
@@ -1437,7 +1446,13 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    dispose();mesh=new THREE.Group();mesh.name='rmMarineVector';
    // Combine triangles into one vertex-colored mesh, keeping source
    // order (large ocean regions first, smaller seas/straits last).
-   if(rasterGlobe){mesh.add(textureSphere(-180,180,-90,90,4096,2048,3.55));}else{
+   if(rasterGlobe){
+    if(config.fillOpacityControl){
+     const fill=textureSphere(-180,180,-90,90,4096,2048,3.55,'fill');
+     fill.name='rmThematicFill';fill.material.opacity=fillOpacity;fill.visible=fillOpacity>0;mesh.add(fill);
+     const edges=textureSphere(-180,180,-90,90,4096,2048,3.56,'edges');edges.name='rmThematicEdges';mesh.add(edges);
+    }else mesh.add(textureSphere(-180,180,-90,90,4096,2048,3.55));
+   }else{
    const chunks=[];let total=0,template=null;
    for(const z of features){
     const fill=api.polygonMask([z.f],1,3.55,z.color,true),pos=fill.geometry.attributes.position.array;
@@ -1457,6 +1472,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    }
    g._group.add(mesh);g.__rmGlobeTilesDirty=true;
   }
+  if(config.fillOpacityControl){const fill=mesh.getObjectByName('rmThematicFill');if(fill&&fill.material.opacity!==fillOpacity){fill.material.opacity=fillOpacity;fill.visible=fillOpacity>0;g.__rmGlobeTilesDirty=true;}}
   if(countryOption){
    const source=countryFeatures(g),wanted=countryBorders()&&!!source?.length;
    if(countryMesh&&(!wanted||countryMeshFeatures!==source)){
@@ -1541,7 +1557,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    const p=g._ppu(),cx=g._flatCenter.x,cy=g._flatCenter.z,west=cx-w/(2*p),east=cx+w/(2*p),top=cy-h/(2*p),bottom=cy+h/(2*p);
    ctx.save();ctx.setTransform(p*r,0,0,p*r,(w/2-cx*p)*r,(h/2-cy*p)*r);ctx.beginPath();ctx.rect(-180,-180,360,360);ctx.clip();if(LAND){ctx.fillStyle=LAND;ctx.fillRect(-180,-180,360,360);}
    const visible=features.filter(z=>z.min<=east&&z.max>=west&&z.top<=bottom&&z.bottom>=top);
-   for(const z of visible){ctx.fillStyle=z.color;ctx.fill(z.flat,'evenodd');ctx.strokeStyle=outline;ctx.lineWidth=(countryBorders()?.65:.85)/p;for(const part of z.parts)ctx.stroke(part.edge);}
+   for(const z of visible){ctx.fillStyle=z.color;if(fillOpacity>0){ctx.globalAlpha=fillOpacity;ctx.fill(z.flat,'evenodd');ctx.globalAlpha=1;}ctx.strokeStyle=outline;ctx.lineWidth=(countryBorders()?.65:.85)/p;for(const part of z.parts)ctx.stroke(part.edge);}
    if(countryBorders())drawFlatCountryBorders(p);
    const z=byId.get(selected());if(z){ctx.strokeStyle='#ffff00';ctx.lineWidth=5/p;ctx.lineJoin='round';for(const part of z.parts)ctx.stroke(part.edge);}
    ctx.restore();const occupied=[];
@@ -1559,11 +1575,11 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   if(!isPoint&&!isLine&&!g._flatCenter)drawGlobe(g,w,h,r);showPanel();
   const source=countryBorders()&&g._flatCenter?countryFeatures(g):null;
   if(source!==flatCountryFeatures){flatCountryFeatures=source;flatCountryPath=buildFlatCountryPath(source);frame='';}
-  const key=g._flatCenter?[w,h,r,selected(),countryBorders(),g._flatCenter.x,g._flatCenter.z,g._ppu()]:[w,h,r,selected(),countryBorders(),...g._group.matrixWorld.elements,...g._camera.matrixWorld.elements,...g._camera.projectionMatrix.elements];
+  const key=g._flatCenter?[w,h,r,selected(),countryBorders(),fillOpacity,g._flatCenter.x,g._flatCenter.z,g._ppu()]:[w,h,r,selected(),countryBorders(),...g._group.matrixWorld.elements,...g._camera.matrixWorld.elements,...g._camera.projectionMatrix.elements];
   const next=key.join('|');if(next===frame)return;frame=next;draw(g,w,h,r);
  }
  function sync(){syncControls();if(active()&&!document.hidden){ensure();if(!raf)raf=requestAnimationFrame(tick);}else{if(owner||raf)stop();if(earth()&&!active()&&selected())write('');}}
- const api={active,legend,syncControls,mapClick,hit:(g,e)=>{if(!data||g!==owner)return false;return !!pickEvent(g,e);},close,navigate,fitFeature,stats:()=>({ready:!!data,features:features.length,projection:owner?(owner._flatCenter?'2d':'3d'):null,selected:selected(),vector:!!mesh&&!rasterGlobe,globeTexture:!!mesh&&rasterGlobe,countryOutlines:countryBorders()&&(owner?._flatCenter?!!flatCountryPath:!!countryMesh),error}),pick:(lat,lon)=>isPoint?(features.find(z=>z.lat===lat&&z.lon===lon)?.id||null):isLine?null:(pick(lon,lat)?.id||null),sync};
+ const api={active,legend,syncControls,getFillOpacity,setFillOpacity,mapClick,hit:(g,e)=>{if(!data||g!==owner)return false;return !!pickEvent(g,e);},close,navigate,fitFeature,stats:()=>({ready:!!data,features:features.length,projection:owner?(owner._flatCenter?'2d':'3d'):null,selected:selected(),vector:!!mesh&&!rasterGlobe,globeTexture:!!mesh&&rasterGlobe,fillOpacity,countryOutlines:countryBorders()&&(owner?._flatCenter?!!flatCountryPath:!!countryMesh),error}),pick:(lat,lon)=>isPoint?(features.find(z=>z.lat===lat&&z.lon===lon)?.id||null):isLine?null:(pick(lon,lat)?.id||null),sync};
  const style=document.createElement('style');style.textContent='.rm-marine-country-labels>.rm-countries-globe-label-layer:not(.rm-marine-label-layer),.rm-marine-country-labels .rm-timezones-country-label,.rm-marine-country-labels .rm-eez-base-label,.rm-marine-country-labels .rm-countries-base-label{display:none!important;pointer-events:none!important}.rm-marine-label-layer{z-index:4;pointer-events:none}';document.head.appendChild(style);
  window.map?.on('layeradd layerremove baselayerchange rmroute',sync);['rmroute','popstate','rm-earth-globe-options','pageshow','focus'].forEach(t=>window.addEventListener(t,sync));document.addEventListener('change',()=>queueMicrotask(sync));document.addEventListener('visibilitychange',sync);document.addEventListener('keydown',e=>{if(e.key==='Escape'&&panel&&!document.querySelector('.rm-lightbox'))close();});sync();return api;
  }
@@ -1572,7 +1588,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  window.RMLayers.registerRenderer('line',createVectorRenderer);
  window.rmEarthMarine=window.rmRegisterLayer({id:'63',key:'marine',selectionParam:'sea',geometry:'polygon',name:'Oceans & Seas',nameCs:'Oceány a moře',data:'/data/oceans-seas.geojson',fallback:'https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/oceans-seas.geojson',credit:'Marine areas: <a href="https://www.naturalearthdata.com/">Natural Earth</a> (public domain)',minFeatures:250,background:'#f6f1e7',palette:['#9a8fc5','#89c664','#deb887','#c76854','#f4cb69','#f9b394'],colorGroups:["1159115079 1159115057 1159115233 1159115321 1159115861 1159115579 1159115305 1159115441 1159116205 1159115987 1159115635 1159115359 1159116253 1159116101 1159116037 1159116059 1159116181 1159117579 1159117561 1159120147 1159119037 1159119885 1159117355 1159116517 1159116999 1159118303 1159119795 1159117489 1159116927 1159117819 1159118365 1159116553 1159117697 1159119103 1159117463 1159117633 1159117955 1159120091 1159118213 1159120375 1159120729 1159120519 1159119625 1159120573 1159119367 1159118877 1159120055 1159119417 1159117391","1159115149 1159115219 1159120667 1159115615 1159115541 1159115771 1159116231 1159115503 1159115655 1159118111 1159116835 1159116607 1159120417 1159117171 1159117021 1159117247 1159115935 1159117265 1159116409 1159118959 1159118743 1159120759 1159118133 1159119867 1159119075 1159117845 1159118439 1159117651 1159119215 1159117683 1159117989 1159120235 1159118351 1159119047 1159119813 1159120493 1159119831 1159118281 1159117409 1159119199 1159120289 1159118761 1159119669 1159119511 1159118943 1159119983 1159120555 1159115811 1159115729","1159115197 1159115343 1159115675 1159115399 1159115419 1159115791 1159117337 1159118715 1159117285 1159116123 1159116169 1159115749 1159117159 1159120167 1159117105 1159116431 1159118457 1159118085 1159119119 1159117723 1159118803 1159120183 1159118005 1159117531 1159118651 1159117475 1159119141 1159118553 1159117043 1159120201 1159118705 1159117973 1159119599 1159118247 1159117445 1159119407 1159116861 1159119247 1159118573 1159120501 1159119271 1159120451 1159119455 1159119583 1159120705 1159120015 1159119155 1159118925 1159118231","1159115123 1159115273 1159116767 1159116027 1159115879 1159116451 1159116333 1159116881 1159116897 1159116359 1159117373 1159118669 1159116625 1159117223 1159118193 1159116991 1159115921 1159118329 1159118493 1159118099 1159117077 1159117827 1159120401 1159116571 1159120217 1159116797 1159118989 1159116643 1159118029 1159119181 1159118537 1159118175 1159118817 1159120643 1159117543 1159118511 1159120315 1159119663 1159119761 1159119313 1159120609 1159119901 1159119471 1159117781 1159119707 1159120037 1159118905 1159117755 1159117067","1159115099 1159115253 1159115695 1159116143 1159115717 1159115959 1159116661 1159115521 1159115461 1159115597 1159116377 1159115831 1159116787 1159120779 1159116535 1159116907 1159118425 1159118407 1159116947 1159120109 1159118871 1159116679 1159118975 1159117901 1159117505 1159117883 1159118321 1159118629 1159120335 1159117771 1159119967 1159119943 1159119849 1159117867 1159119555 1159117597 1159120353 1159117937 1159119925 1159119745 1159120135 1159119915 1159119565 1159119635 1159120685 1159120745 1159118835 1159117301 1159116269","1159115037 1159115017 1159115379 1159117319 1159116315 1159116081 1159115483 1159115171 1159115999 1159116735 1159116715 1159116731 1159116479 1159116697 1159116501 1159116589 1159117123 1159116395 1159118475 1159119235 1159120073 1159117427 1159120253 1159117135 1159116815 1159117203 1159120441 1159117615 1159115891 1159116967 1159119095 1159118683 1159119013 1159118151 1159118589 1159118783 1159117185 1159119327 1159117919 1159117665 1159120591 1159119293 1159118261 1159117797 1159118385 1159120003 1159119727 1159119491 1159118853"]});
  window.rmEarthRiverBasins=window.rmRegisterLayer({
-  id:'64',key:'river-basins',selectionParam:'basin',geometry:'polygon',countryOutlineLayerId:'66',
+  id:'64',key:'river-basins',selectionParam:'basin',geometry:'polygon',countryOutlineLayerId:'66',fillOpacityControl:true,
   name:'River Basins',nameCs:'Povodí světa',
   data:'/data/river-basins-more.geojson?v=tedesco-2017-1',
   fallback:'https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/river-basins-more.geojson?v=tedesco-2017-1',
