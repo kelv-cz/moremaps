@@ -1299,7 +1299,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  }
  function drawFlatCountryBorders(p){
   if(!flatCountryPath)return;
-  ctx.save();ctx.globalAlpha=1;ctx.strokeStyle='#233e60';ctx.lineWidth=2/p;ctx.lineJoin='round';ctx.lineCap='round';ctx.stroke(flatCountryPath);ctx.restore();
+  ctx.save();ctx.globalAlpha=1;ctx.strokeStyle='#303934';ctx.lineWidth=1.35/p;ctx.lineJoin='round';ctx.lineCap='round';ctx.stroke(flatCountryPath);ctx.restore();
  }
  function syncControls(row){
   if(!countryOption)return;
@@ -1440,7 +1440,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   const x=c.getContext('2d'),sx=width/(east-west),sy=height/(north-south);
   x.setTransform(sx,0,0,sy,-west*sx,north*sy);
   if(LAND&&mode!=='edges'){x.fillStyle=LAND;x.fillRect(west,-north,east-west,north-south);}
-  x.strokeStyle=outline;x.lineWidth=.8/Math.min(sx,sy);x.lineJoin='round';
+  x.strokeStyle=outline;x.lineWidth=(config.outlineWidth||.8)/Math.min(sx,sy);x.lineJoin='round';
   for(const z of features){if(!z.geo||!z.geoEdge)continue;if(mode!=='edges'){x.fillStyle=z.color;x.fill(z.geo,'evenodd');}if(mode!=='fill')x.stroke(z.geoEdge);}
   const texture=new THREE.CanvasTexture(c);texture.generateMipmaps=false;texture.minFilter=THREE.LinearFilter;texture.magFilter=THREE.LinearFilter;
   texture.colorSpace=THREE.SRGBColorSpace||texture.colorSpace;
@@ -1492,8 +1492,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    }
    if(wanted&&!countryMesh&&api.countryOutlines){
     countryMesh=api.countryOutlines(source);countryMesh.name='rmThematicCountryOutlines';countryMesh.renderOrder=5.1;
-    countryMesh.material.uniforms.centerColor?.value.set('#233e60');
-    countryMesh.material.uniforms.radius.value=1;
+    countryMesh.material.uniforms.centerColor?.value.set('#303934');
     countryMesh.raycast=function(){};
     mesh.add(countryMesh);countryMeshFeatures=source;mesh.__w=0;g.__rmGlobeTilesDirty=true;
    }
@@ -1570,7 +1569,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    const p=g._ppu(),cx=g._flatCenter.x,cy=g._flatCenter.z,west=cx-w/(2*p),east=cx+w/(2*p),top=cy-h/(2*p),bottom=cy+h/(2*p);
    ctx.save();ctx.setTransform(p*r,0,0,p*r,(w/2-cx*p)*r,(h/2-cy*p)*r);ctx.beginPath();ctx.rect(-180,-180,360,360);ctx.clip();if(LAND){ctx.fillStyle=LAND;ctx.fillRect(-180,-180,360,360);}
    const visible=features.filter(z=>z.min<=east&&z.max>=west&&z.top<=bottom&&z.bottom>=top);
-   for(const z of visible){ctx.fillStyle=z.color;if(fillOpacity>0){ctx.globalAlpha=fillOpacity;ctx.fill(z.flat,'evenodd');ctx.globalAlpha=1;}ctx.strokeStyle=outline;ctx.lineWidth=(countryBorders()?.65:.85)/p;for(const part of z.parts)ctx.stroke(part.edge);}
+   for(const z of visible){ctx.fillStyle=z.color;if(fillOpacity>0){ctx.globalAlpha=fillOpacity;ctx.fill(z.flat,'evenodd');ctx.globalAlpha=1;}ctx.strokeStyle=outline;ctx.lineWidth=(config.outlineWidth||(countryBorders()?.65:.85))/p;for(const part of z.parts)ctx.stroke(part.edge);}
    if(countryBorders())drawFlatCountryBorders(p);
    const z=byId.get(selected());if(z){ctx.strokeStyle='#ffff00';ctx.lineWidth=5/p;ctx.lineJoin='round';for(const part of z.parts)ctx.stroke(part.edge);}
    ctx.restore();const occupied=[];
@@ -1607,7 +1606,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   fallback:'https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/river-basins-more.geojson?v=tedesco-2017-1',
   minFeatures:3119,validateData:d=>d.features.length===3119&&d.features.every(f=>f.properties?.name&&String(f.properties.id).startsWith('td-')),
   credit:'<a href="https://doi.org/10.6084/m9.figshare.c.3739145">Tedesco et al. (2017)</a>; based on <a href="https://www.hydrosheds.org/">HydroSHEDS / WWF</a>',
-  background:false,outline:'#7a887f',globeMode:'texture',
+  background:false,outline:'#233e60',outlineWidth:1.6,globeMode:'texture',
   color:f=>f.properties.color,labelFilter:f=>Number(f.properties.area)>30000,
   fields:[{key:'country',name:'Main country',nameCs:'Hlavní stát'},{key:'drainage',name:'Drainage',nameCs:'Odtok'}],
   legend:'note',legendNote:'Explore 3,119 river basins. Each colored area shows land where water drains into the same river or inland basin.',
