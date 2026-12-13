@@ -23,4 +23,4 @@ The River Basins layer also loads `river-basins-grdc-gaps.geojson`. To regenerat
 
 ## Land without river data
 
-`river-basins-land-gaps.geojson` is the country polygons dissolved into a land mask, with the displayed Tedesco polygons and both GRDC supplements subtracted. The gray fill identifies unmapped land. Regenerate from the repository root with `python scripts/build-river-basins-land-gaps.py` (Shapely 2.1+ and pyproj). Pass `--countries PATH` to use a local copy of the published Countries JavaScript.
+`river-basins-land.geojson` contains the country polygons dissolved into a land mask. The renderer draws existing basin fills over it so the gray is visible on uncovered land. The opacity control applies to both fills. Regenerate from the repository root with `python scripts/build-river-basins-land.py` (Shapely 2.1+). Pass `--countries PATH` to use a local copy of the published Countries JavaScript.

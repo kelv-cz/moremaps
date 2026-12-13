@@ -1263,7 +1263,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  const active=()=>window.RMLayers.isActive(KEY),cs=()=>/^cs(?:-|$)/i.test(document.documentElement.lang),tr=(a,b)=>cs()?b:a;
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),merc=lat=>Math.asinh(Math.tan(clamp(lat,-85.05112878,85.05112878)*D))/D;
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
- let coverageGap=null;
+ let landCoverage=null;
  let data=null,features=[],byId=new Map(),load=null,error='',retry=0,owner=null,canvas=null,ctx=null,labelLayer=null,labelNodes=new Map(),raf=0,frame='',mesh=null,selection=null,meshSelected='',panel=null,panelId='',credit=false;
  const selected=()=>window.RMMapState.params().get(PARAM)||'';
  // Optional context borders are purely visual and never participate in picking.
@@ -1411,8 +1411,8 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   p.sea=sea||secondary;
   p.secondarySea=sea&&key(secondary)!==key(sea)?secondary:null;
  }
- async function loadCoverageGap(){
-  const {path,color}=config.coverageGap;
+ async function loadLandCoverage(){
+  const {path,color}=config.landCoverage;
   for(const url of ['/'+path,'https://raw.githubusercontent.com/kelv-cz/moremaps/main/'+path]){
    try{
     const response=await fetch(url);
@@ -1428,9 +1428,9 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
      flat.closePath();geo.closePath();
     }
     return {flat,geo,color};
-   }catch(error){console.warn('Land gap data unavailable',error);}
+   }catch(error){console.warn('Land mask unavailable',error);}
   }
-  console.warn('Land gap data unavailable:',KEY);
+  console.warn('Land mask unavailable:',KEY);
   return null;
  }
  async function loadBasinGapFeatures(){
@@ -1448,14 +1448,15 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  }
  function ensure(){
   if(data||load||Date.now()<retry)return;
-  load=(async()=>{if(DATA&&typeof DATA==='object')return DATA;for(const url of [DATA,FALLBACK].filter(Boolean))try{const r=await fetch(url,config.validateData?{cache:'no-store'}:undefined);if(r.ok){const d=await r.json();if(d.features?.length>=(config.minFeatures||1)&&(!config.validateData||config.validateData(d))){if(config.inlineMetadata){for(const f of d.features){const extra=config.inlineMetadata[String(f.properties.id)];if(!extra)throw Error('Missing basin metadata: '+f.properties.id);Object.assign(f.properties,extra);if(config.key==='river-basins'&&/^(?:victoria lake|lake victoria|kyoga|lake kyoga|kyoga lake|lake albert|albert lake|lake edward|edward lake)$/i.test(String(f.properties.name||'').trim()))Object.assign(f.properties,{ocean:'Atlantic Ocean',sea:'Mediterranean Sea',secondarySea:null,drainage:'Exorheic'});}}else if(config.metadata){let loaded=false;for(const metaUrl of [config.metadata,config.metadataFallback].filter(Boolean)){try{const mr=await fetch(metaUrl,{cache:'no-store'});if(!mr.ok)continue;const md=await mr.json();if(!md.features||typeof md.features!=='object')continue;for(const f of d.features){const extra=md.features[String(f.properties.id)];if(extra)Object.assign(f.properties,extra);}loaded=true;break;}catch(e){console.warn('Optional layer metadata unavailable',e);}}if(!loaded)console.warn('Layer metadata unavailable:',KEY);}if(config.grdcSupplement){const [sr,gaps,landGap]=await Promise.all([
-      fetch('/data/river-basins.geojson'),loadBasinGapFeatures(),config.coverageGap&&loadCoverageGap()
+  const landRequest=config.landCoverage&&loadLandCoverage();
+  load=(async()=>{if(DATA&&typeof DATA==='object')return DATA;for(const url of [DATA,FALLBACK].filter(Boolean))try{const r=await fetch(url,config.validateData?{cache:'no-store'}:undefined);if(r.ok){const d=await r.json();if(d.features?.length>=(config.minFeatures||1)&&(!config.validateData||config.validateData(d))){if(config.inlineMetadata){for(const f of d.features){const extra=config.inlineMetadata[String(f.properties.id)];if(!extra)throw Error('Missing basin metadata: '+f.properties.id);Object.assign(f.properties,extra);if(config.key==='river-basins'&&/^(?:victoria lake|lake victoria|kyoga|lake kyoga|kyoga lake|lake albert|albert lake|lake edward|edward lake)$/i.test(String(f.properties.name||'').trim()))Object.assign(f.properties,{ocean:'Atlantic Ocean',sea:'Mediterranean Sea',secondarySea:null,drainage:'Exorheic'});}}else if(config.metadata){let loaded=false;for(const metaUrl of [config.metadata,config.metadataFallback].filter(Boolean)){try{const mr=await fetch(metaUrl,{cache:'no-store'});if(!mr.ok)continue;const md=await mr.json();if(!md.features||typeof md.features!=='object')continue;for(const f of d.features){const extra=md.features[String(f.properties.id)];if(extra)Object.assign(f.properties,extra);}loaded=true;break;}catch(e){console.warn('Optional layer metadata unavailable',e);}}if(!loaded)console.warn('Layer metadata unavailable:',KEY);}if(config.grdcSupplement){const [sr,gaps,landMask]=await Promise.all([
+      fetch('/data/river-basins.geojson'),loadBasinGapFeatures(),landRequest
      ]);if(!sr.ok)throw Error('GRDC supplement unavailable');const sd=await sr.json(),wanted=new Set(config.grdcSupplement);const additions=sd.features.filter(f=>wanted.has(String(f.properties.id))).map(f=>{const p=f.properties, inland=p.ocean==='---';const name=p.name.toLowerCase().replace(/\b[a-z]/g,m=>m.toUpperCase()).replace(/\(Also /g,'(also ').replace(/, Also /g,', also ');return {...f,properties:{...p,id:'grdc-'+p.id,name,ocean:inland?'Endorheic':p.ocean,secondarySea:null,drainage:inland?'Endorheic':'Exorheic',source:'GRDC 2020'}};});if(additions.length!==wanted.size)throw Error('Incomplete GRDC supplement');const coverage=new Map(d.features.map(f=>[String(f.properties.id),f.properties]));
      for(const gap of gaps){
       const p=gap.properties, match=coverage.get(p.drainageFrom);
       if(match){const {ocean,sea,secondarySea,coastalWater,drainage,urlwiki}=match;Object.assign(p,{ocean,sea,secondarySea,coastalWater,drainage,urlwiki});}
      }
-     coverageGap=landGap;
+     landCoverage=landMask;
      d.features.push(...additions,...gaps);
      for(const feature of d.features)normalizeBasinSeas(feature.properties);
      d.features.sort((a,b)=>Number(b.properties.area)-Number(a.properties.area));}return d;}}}catch(e){}throw Error('Vector data unavailable: '+KEY);})().then(prepare).catch(e=>{data=null;features=[];byId.clear();error=String(e);retry=Date.now()+15000;console.warn(config.name,e);}).finally(()=>load=null);
@@ -1499,7 +1500,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   const x=c.getContext('2d'),sx=width/(east-west),sy=height/(north-south);
   x.setTransform(sx,0,0,sy,-west*sx,north*sy);
   if(LAND&&mode!=='edges'){x.fillStyle=LAND;x.fillRect(west,-north,east-west,north-south);}
-  if(coverageGap&&mode!=='edges'){x.fillStyle=coverageGap.color;x.fill(coverageGap.geo,'evenodd');}
+  if(landCoverage&&mode!=='edges'){x.fillStyle=landCoverage.color;x.fill(landCoverage.geo,'evenodd');}
   x.strokeStyle=outline;x.lineWidth=(config.outlineWidth||.8)/Math.min(sx,sy);x.lineJoin='round';
   for(const z of features){if(!z.geo||!z.geoEdge)continue;if(mode!=='edges'){x.fillStyle=z.color;x.fill(z.geo,'evenodd');}if(mode!=='fill')x.stroke(z.geoEdge);}
   const texture=new THREE.CanvasTexture(c);texture.generateMipmaps=false;texture.minFilter=THREE.LinearFilter;texture.magFilter=THREE.LinearFilter;
@@ -1628,9 +1629,15 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   if(g._flatCenter){
    const p=g._ppu(),cx=g._flatCenter.x,cy=g._flatCenter.z,west=cx-w/(2*p),east=cx+w/(2*p),top=cy-h/(2*p),bottom=cy+h/(2*p);
    ctx.save();ctx.setTransform(p*r,0,0,p*r,(w/2-cx*p)*r,(h/2-cy*p)*r);ctx.beginPath();ctx.rect(-180,-180,360,360);ctx.clip();if(LAND){ctx.fillStyle=LAND;ctx.fillRect(-180,-180,360,360);}
-   if(coverageGap&&fillOpacity>0){
-    ctx.fillStyle=coverageGap.color;ctx.globalAlpha=fillOpacity;
-    ctx.fill(coverageGap.flat,'evenodd');ctx.globalAlpha=1;
+   if(landCoverage&&fillOpacity>0){
+    ctx.fillStyle=landCoverage.color;ctx.globalAlpha=fillOpacity;
+    ctx.fill(landCoverage.flat,'evenodd');ctx.globalAlpha=1;
+    // At partial opacity, erase the land below the basins before drawing them.
+    if(fillOpacity<1){
+     ctx.globalCompositeOperation='destination-out';
+     for(const z of visible)ctx.fill(z.flat,'evenodd');
+     ctx.globalCompositeOperation='source-over';
+    }
    }
    const visible=features.filter(z=>z.min<=east&&z.max>=west&&z.top<=bottom&&z.bottom>=top);
    for(const z of visible){ctx.fillStyle=z.color;if(fillOpacity>0){ctx.globalAlpha=fillOpacity;ctx.fill(z.flat,'evenodd');ctx.globalAlpha=1;}ctx.strokeStyle=outline;ctx.lineWidth=(config.outlineWidth||(countryBorders()?.65:.85))/p;for(const part of z.parts)ctx.stroke(part.edge);}
@@ -1669,7 +1676,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   id:'64',key:'river-basins',selectionParam:'basin',geometry:'polygon',countryOutlineLayerId:'66',fillOpacityControl:true,
   grdcSupplement:["1201","1206","1243","1245","1301","1310","1311","1313","1321","1322","1903","1904","1907","1909","1912","2104","2110","2113","2301","2302","2304","2305","2308","2311","2314","2315","2317","2321","2322","2323","2406","2411","2418","2422","2431","2901","2905","2912","2913","2915","2918","2920","3201","3202","3204","3206","3207","3215","3216","3221","3223","3229","3240","3241","3243","3249","3401","3406","3407","3408","3413","3414","3415","3416","3418","3420","3425","3426","3430","3901","3902","3903","3904","3905","3906","3907","3909","3910","3911","3913","4104","4107","4114","4115","4117","4118","4119","4121","4126","4127","4128","4130","4212","4213","4217","4242","4404","4432","5404","5409","5413","5431","5904","6102","6103","6105","6111","6112","6113","6114","6203","6209","6218","6227","6231","6240"],
   name:'River Basins',nameCs:'Povodí světa',
-  coverageGap:{path:'data/river-basins-land-gaps.geojson?v=1',color:basinLandGapColor},
+  landCoverage:{path:'data/river-basins-land.geojson?v=1',color:basinLandGapColor},
   data:'/data/river-basins-more.geojson?v=tedesco-2017-1',
   fallback:'https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/river-basins-more.geojson?v=tedesco-2017-1',
   minFeatures:3119,validateData:d=>d.features.length===3119&&d.features.every(f=>f.properties?.name&&String(f.properties.id).startsWith('td-')),
