@@ -1,0 +1,28 @@
+name: Enrich basin mouths
+on:
+  push:
+    branches: [feature/basin-mouths]
+permissions:
+  contents: write
+jobs:
+  enrich:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install pyshp shapely
+      - run: curl -fL --retry 2 --max-time 120 https://figshare.com/ndownloader/files/8964583 -o /tmp/basins.zip
+      - run: |
+          python - <<'PY'
+          import zipfile,shapefile
+          z=zipfile.ZipFile('/tmp/basins.zip')
+          print(z.namelist())
+          for n in z.namelist():
+            if n.lower().endswith('.dbf'):
+              import io
+              r=shapefile.Reader(dbf=io.BytesIO(z.read(n)),encoding='latin1')
+              print(r.fields)
+              for x in r.iterRecords():
+                if any(str(v).lower() in ['nile','danube','amazon','volga','tiber','tevere','elbe'] for v in x): print(x.as_dict())
+              print(r.record(0).as_dict())
+          PY
