@@ -763,7 +763,7 @@
   fadeFills(ctx,false);
   drawBoundaries(ctx,p,false);
   ctx.restore();ctx.setTransform(r,0,0,r,0,0);
-  bottomLabels(g,s,(x,y)=>{const lng=cx+(x-w/2)/p,lat=Math.atan(Math.sinh(-(cy+(y-h/2)/p)*DEG))/DEG;return lng>=-180&&lng<=180&&Math.abs(cy+(y-h/2)/p)<=180?{lng,lat}:null;},a=>({x:w/2+(wrap(a.lon)-cx)*p,y:h/2+(-merc(a.lat)-cy)*p,span:a.span*p}));
+  equatorLabels(g,s,(x,y)=>{const lng=cx+(x-w/2)/p,lat=Math.atan(Math.sinh(-(cy+(y-h/2)/p)*DEG))/DEG;return lng>=-180&&lng<=180&&Math.abs(cy+(y-h/2)/p)<=180?{lng,lat}:null;},a=>({x:w/2+(wrap(a.lon)-cx)*p,y:h/2+(-merc(a.lat)-cy)*p,span:a.span*p}));
  }
  function makeAtlas(width){
   const c=document.createElement('canvas');c.width=width;c.height=width/2;const x=c.getContext('2d');
@@ -804,73 +804,68 @@
    const q=g._group.localToWorld(v.clone()).project(g._camera);
    return {x:(q.x+1)*s.w/2,y:(1-q.y)*s.h/2};
   }
-  bottomLabels(g,s,(x,y)=>point({clientX:rect.left+x,clientY:rect.top+y}),a=>{
+  equatorLabels(g,s,(x,y)=>point({clientX:rect.left+x,clientY:rect.top+y}),a=>{
    const p=project(a.lon,a.lat);if(!p)return null;
    const e=project(a.lon+Math.min(15,a.span/2),a.lat);
    return {...p,span:e?Math.hypot(e.x-p.x,e.y-p.y)*2:0};
   });
  }
- function bottomLabels(g,s,geo,project){
+ function equatorLabels(g,s,geo,project){
   const {w,h}=s,rect=g._container.getBoundingClientRect();
-  let left=8,right=w-8,y=h-(w<800?85:55);
+  let left=8,right=w-8,top=45,bottom=h-55;
   // Respect the actual visible map when the shared detail panel is open.
   if(panel?.isConnected){
    const b=panel.getBoundingClientRect();
    if(b.width>0&&b.height>0){
-    if(b.width>=w*.65&&b.top>rect.top+h*.25)y=Math.min(y,b.top-rect.top-17);
+    if(b.width>=w*.65&&b.top>rect.top+h*.25)bottom=Math.min(bottom,b.top-rect.top-17);
     else if(b.left>rect.left+w*.35)right=Math.min(right,b.left-rect.left-8);
    }
   }
-  if(right-left<20||y<35){labelLayout=[];return;}
-  // Use one lower horizontal transect, also on the globe. When the sphere
-  // does not reach the bottom of the viewport, move the row just inside it.
-  if(globe(g)){
-   const mid=(left+right)/2;
-   let found=false;
-   for(let yy=y;yy>=35;yy-=16){
-    if(geo(mid,yy)){y=Math.max(35,yy- Math.min(42,h*.07));found=true;break;}
-   }
-   if(!found){labelLayout=[];return;}
-  }else{
-   const p=g._ppu(),bottom=h/2+(180-g._flatCenter.z)*p;
-   y=Math.min(y,bottom-14);
-   if(y<35){labelLayout=[];return;}
-  }
-  const step=Math.max(5,Math.min(12,(right-left)/110)),runs=[];
+  if(right-left<20||bottom<top){labelLayout=[];return;}
+  const step=Math.max(4,Math.min(10,(right-left)/130)),runs=[];
   let run=null;
-  for(let x=left;x<=right+step*.5;x+=step){
-   const px=Math.min(x,right),ll=geo(px,y),z=ll&&pick(ll.lng,ll.lat),m=z?offsets.get(z.id):null;
-   if(!Number.isFinite(m)){run=null;continue;}
-   if(run&&run.m===m)run.b=px;
-   else{run={m,a:px,b:px};runs.push(run);}
+  function sample(p,ll){
+   if(!p||p.x<left||p.x>right||p.y<top||p.y>bottom||!ll){run=null;return;}
+   const z=pick(ll.lng,ll.lat),m=z?offsets.get(z.id):null;
+   if(!Number.isFinite(m)){run=null;return;}
+   if(run&&run.m===m&&Math.hypot(p.x-run.last.x,p.y-run.last.y)<step*3){run.last=p;run.points.push(p);}
+   else{run={m,last:p,points:[p]};runs.push(run);}
   }
-  // The same UTC offset can occur in many separate IANA polygons.
-  // Keep only the widest visible interval for each offset.
+  if(globe(g)){
+   // Project the actual geographic equator, including the curvature
+   // of the globe; never substitute a screen-horizontal latitude.
+   for(let lon=-180;lon<=180;lon+=.5)sample(project({lon,lat:0,span:0}),{lng:lon,lat:0});
+  }else{
+   const p=g._ppu(),y=h/2-g._flatCenter.z*p;
+   if(y>=top&&y<=bottom)for(let x=left;x<=right;x+=step)sample({x,y},geo(x,y));
+  }
   const best=new Map();
-  for(const r of runs)if(!best.has(r.m)||r.b-r.a>best.get(r.m).b-best.get(r.m).a)best.set(r.m,r);
+  for(const r of runs){
+   r.width=Math.abs(r.points[0].x-r.last.x);
+   if(!best.has(r.m)||r.width>best.get(r.m).width)best.set(r.m,r);
+  }
   ctx.save();ctx.font='600 14px Arial,Helvetica,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
   labelLayout=[];
   const selectedOffset=offsets.get(selected),seen=new Set();
   function place(m,x,yy,kind){
    const label=shortOffset(m),tw=ctx.measureText(label).width;
-   if(!label||seen.has(m)||x-tw/2<left||x+tw/2>right||yy<38||yy>h-15)return false;
+   if(!label||seen.has(m)||x-tw/2<left||x+tw/2>right||yy<top||yy>bottom)return false;
    if(labelLayout.some(q=>Math.abs(q.x-x)<(q.width+tw)/2+7&&Math.abs(q.y-yy)<18))return false;
    ctx.lineWidth=2;ctx.strokeStyle=m===selectedOffset?'#ffeb00':'rgba(255,249,230,.86)';
    ctx.strokeText(label,x,yy);ctx.fillStyle='#533c32';ctx.fillText(label,x,yy);
    labelLayout.push({offset:m,text:label,x,y:yy,width:tw,kind});seen.add(m);return true;
   }
-  for(const r of [...best.values()].sort((a,b)=>a.a-b.a)){
-   const label=shortOffset(r.m),tw=ctx.measureText(label).width,x=(r.a+r.b)/2;
-   if(!label||r.b-r.a+step<tw+7||x-tw/2<left||x+tw/2>right)continue;
-   place(r.m,x,y,'bottom');
+  for(const r of [...best.values()].sort((a,b)=>b.width-a.width)){
+   const label=shortOffset(r.m),tw=ctx.measureText(label).width,p=r.points[Math.floor(r.points.length/2)];
+   if(!label||r.width+step<tw+7)continue;
+   place(r.m,p.x,p.y,'equator');
   }
-  // An offset without a readable bottom interval still needs its own
-  // label, e.g. India, Nepal, Iran and Newfoundland. Use interior anchors
-  // from real polygons; never place a label in a neighbouring offset.
+  // Other visible offsets receive a single interior label, including
+  // fractional offsets and regions not intersecting the equator.
   const candidates=[];
   for(const z of polygons){
    const m=offsets.get(z.id);if(!Number.isFinite(m)||seen.has(m)||!z.label)continue;
-   const p=project(z.label);if(!p||p.x<left+8||p.x>right-8||p.y<45||p.y>y-15)continue;
+   const p=project(z.label);if(!p||p.x<left+8||p.x>right-8||p.y<top||p.y>bottom)continue;
    if(p.span<8)continue;
    candidates.push({m,p,area:z.area});
   }
@@ -882,8 +877,8 @@
   }
   // A zoomed viewport can show only part of a polygon, with its stored
   // anchor off-screen. Sample visible space for those still missing.
-  const stepX=Math.max(32,(right-left)/16),stepY=Math.max(38,(y-45)/8);
-  for(let yy=y-stepY;yy>=45;yy-=stepY)for(let x=left+stepX/2;x<=right-stepX/2;x+=stepX){
+  const stepX=Math.max(32,(right-left)/16),stepY=Math.max(38,(bottom-top)/8);
+  for(let yy=bottom-stepY/2;yy>=top;yy-=stepY)for(let x=left+stepX/2;x<=right-stepX/2;x+=stepX){
    const ll=geo(x,yy),z=ll&&pick(ll.lng,ll.lat),m=z?offsets.get(z.id):null;
    if(!Number.isFinite(m)||seen.has(m))continue;
    const half=ctx.measureText(shortOffset(m)).width/2+2;
