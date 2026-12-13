@@ -1214,7 +1214,7 @@
  const LAND='#e9e5db',palette=['#7ebacb','#9ebdcf','#7fc3ae','#d0b4d7','#efc491','#a9c5e1','#d4ce91','#a8d1c2','#c0b5da','#e5b3b0','#96c5a5','#b2c8e9'];
  const root=document.getElementById('map');if(!root)return;
  const ids=()=>String(new URLSearchParams(location.search).get('v')||'').split('-');
- const earth=()=>window.RMRouteIdentity?.resolve(location.href)?.key==='earth'||/^\\/(?:cz\\/)?(?:earth|countries|eez|flags|coats)(?:\\/|$)/.test(location.pathname)||location.pathname==='/';
+ const earth=()=>window.RMRouteIdentity?.resolve(location.href)?.key==='earth'||/^\/(?:cz\/)?(?:earth|countries|eez|flags|coats)(?:\/|$)/.test(location.pathname)||location.pathname==='/';
  const active=()=>earth()&&ids().includes(ID),cs=()=>/^cs(?:-|$)/i.test(document.documentElement.lang),tr=(a,b)=>cs()?b:a;
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),merc=lat=>Math.asinh(Math.tan(clamp(lat,-85.05112878,85.05112878)*D))/D;
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
