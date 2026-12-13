@@ -1,0 +1,42 @@
+name: Simplify river basin geometry
+on:
+  push:
+    branches: [river-basins-simplify]
+    paths: ['.github/workflows/simplify-river-basins.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  simplify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          npm install --no-save mapshaper playwright
+          pip install 'shapely==2.1.2' pyproj
+      - run: |
+          npx mapshaper -v
+          cp data/river-basins-level4.geojson /tmp/basins-original.geojson
+          for percent in 40 50 65; do
+            echo "Trying $percent% retention"
+            npx mapshaper /tmp/basins-original.geojson -simplify "$percent%" weighted keep-shapes -o force precision=0.0001 /tmp/basins-simplified.geojson
+            if python scripts/validate-basin-simplification.py /tmp/basins-original.geojson /tmp/basins-simplified.geojson data/river-basins-level4.geojson; then break; fi
+            if [ "$percent" = 65 ]; then exit 1; fi
+          done
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          node tests/deep-state-regression.cjs
+          python tests/atlas-test-server.py > /tmp/atlas-server.log 2>&1 &
+          node tests/river-basins-browser.cjs
+      - run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add data/river-basins-level4.geojson
+          git commit -m 'Halve basin geometry complexity with Mapshaper'
+          git push origin HEAD:${{ github.ref_name }}
