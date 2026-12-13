@@ -1990,6 +1990,7 @@ function rmInit_countries_globe() {
         if (ids.indexOf("33") !== -1) return rmGlobeBaseCached = "osm";
         if (ids.indexOf("34") !== -1) return rmGlobeBaseCached = "night";
         if (ids.indexOf("35") !== -1) return rmGlobeBaseCached = "dark";
+        if (ids.indexOf("62") !== -1) return rmGlobeBaseCached = "light";
         if (ids.indexOf("36") !== -1) return rmGlobeBaseCached = "blank";
         if (ids.indexOf("39") !== -1) return rmGlobeBaseCached = "rail";
         if (ids.indexOf("41") !== -1) return rmGlobeBaseCached = "hot";
@@ -6798,6 +6799,7 @@ var layer_earth_base_night = rmEarthTileHandle(
     pane: "pane_world_bg",
   },
 );
+var layer_earth_base_light = rmEarthTileHandle("https://basemaps.cartocdn.com/rastertiles/light_all/{z}/{x}/{y}.png", {attribution:'© OpenStreetMap contributors © CARTO',maxNativeZoom:19,maxZoom:19,noWrap:true,pane:"pane_world_bg"});
 var layer_earth_base_dark = rmEarthTileHandle("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
   attribution:
     '© OpenStreetMap contributors | <a href="/credits.html" target="_blank" rel="noopener">&copy;</a>',
@@ -6937,6 +6939,7 @@ var layer_countries_base_night = rmEarthTileHandle(
     pane: "pane_world_bg",
   },
 );
+var layer_countries_base_light = rmEarthTileHandle("https://basemaps.cartocdn.com/rastertiles/light_all/{z}/{x}/{y}.png", {attribution:'© OpenStreetMap contributors © CARTO',maxNativeZoom:19,maxZoom:19,noWrap:true,pane:"pane_world_bg"});
 var layer_countries_base_dark = rmEarthTileHandle("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
   attribution:
     '© OpenStreetMap contributors | <a href="/credits.html" target="_blank" rel="noopener">&copy;</a>',
@@ -6977,7 +6980,7 @@ function rmSetCountriesBackgroundBase(key) {
     } catch (_eCountriesMode) {}
     key = String(key || "physical").toLowerCase();
     if (key === "natgeo" || key === "tourist") key = "osm";
-    if (key !== "photo" && key !== "osm" && key !== "night" && key !== "dark" && key !== "blank" && key !== "rail" && key !== "hot" && key !== "weather" && key !== "openfreemap" && key !== "macrostrat" && key !== "openinframap" && key !== "soilgrids" && key !== "koppen" && key !== "worldcover") key = "physical";
+    if (key !== "photo" && key !== "osm" && key !== "night" && key !== "dark" && key !== "light" && key !== "blank" && key !== "rail" && key !== "hot" && key !== "weather" && key !== "openfreemap" && key !== "macrostrat" && key !== "openinframap" && key !== "soilgrids" && key !== "koppen" && key !== "worldcover") key = "physical";
     var base =
       key === "photo"
         ? layer_countries_base_photo
@@ -7005,7 +7008,7 @@ function rmSetCountriesBackgroundBase(key) {
                 : key === "night"
                   ? layer_countries_base_night
             : key === "dark"
-              ? layer_countries_base_dark
+              ? layer_countries_base_dark : key === "light" ? layer_countries_base_light
               : key === "blank"
                 ? layer_countries_base_blank
                 : layer_countries_base_physical;
@@ -7174,7 +7177,7 @@ function rmSetEarthBase(key) {
   try {
     key = String(key || "physical").toLowerCase();
     if (key === "natgeo" || key === "tourist") key = "osm";
-    if (key !== "photo" && key !== "osm" && key !== "night" && key !== "dark" && key !== "topo" && key !== "blank" && key !== "rail" && key !== "hot" && key !== "weather" && key !== "openfreemap" && key !== "macrostrat" && key !== "openinframap" && key !== "soilgrids" && key !== "koppen" && key !== "worldcover")
+    if (key !== "photo" && key !== "osm" && key !== "night" && key !== "dark" && key !== "light" && key !== "topo" && key !== "blank" && key !== "rail" && key !== "hot" && key !== "weather" && key !== "openfreemap" && key !== "macrostrat" && key !== "openinframap" && key !== "soilgrids" && key !== "koppen" && key !== "worldcover")
       key = "physical";
     var base =
       key === "photo"
@@ -7184,7 +7187,7 @@ function rmSetEarthBase(key) {
           : key === "night"
             ? layer_earth_base_night
             : key === "dark"
-              ? layer_earth_base_dark
+              ? layer_earth_base_dark : key === "light" ? layer_earth_base_light
               : key === "topo"
                 ? layer_earth_base_topo
                 : key === "rail"
@@ -7235,7 +7238,7 @@ function rmSetEarthBase(key) {
           setTimeout(function () {
             try {
               var ids = String(new URLSearchParams(location.search || "").get("v") || "").split("-");
-              var baseIds = { "31": "physical", "32": "photo", "33": "osm", "34": "night", "35": "dark", "36": "blank", "39": "rail", "41": "hot", "42": "weather", "45": "openfreemap", "46": "macrostrat", "47": "openinframap", "48": "soilgrids", "49": "koppen" };
+              var baseIds = { "31": "physical", "32": "photo", "33": "osm", "34": "night", "35": "dark", "62": "light", "36": "blank", "39": "rail", "41": "hot", "42": "weather", "45": "openfreemap", "46": "macrostrat", "47": "openinframap", "48": "soilgrids", "49": "koppen" };
               var urlKey = "";
               for (var idIndex = 0; idIndex < ids.length; idIndex++) if (baseIds[ids[idIndex]]) { urlKey = baseIds[ids[idIndex]]; break; }
               if (!urlKey || !rmEarthGlobeIsActive()) return;
@@ -7362,6 +7365,7 @@ function rmInit_earth_globe() {
       if (key === "osm") return "3";
       if (key === "night") return "4";
       if (key === "dark") return "5";
+      if (key === "light") return "62";
       if (key === "topo") return "6";
       if (key === "blank") return "7";
       return "1";
@@ -7369,7 +7373,7 @@ function rmInit_earth_globe() {
     function rmEarthGlobeNormBaseKey(key) {
       key = String(key || "physical").toLowerCase();
     if (key === "natgeo" || key === "tourist") key = "osm";
-    if (key !== "photo" && key !== "osm" && key !== "night" && key !== "dark" && key !== "topo" && key !== "blank" && key !== "rail" && key !== "hot" && key !== "weather" && key !== "openfreemap" && key !== "macrostrat" && key !== "openinframap" && key !== "soilgrids" && key !== "koppen")
+    if (key !== "photo" && key !== "osm" && key !== "night" && key !== "dark" && key !== "light" && key !== "topo" && key !== "blank" && key !== "rail" && key !== "hot" && key !== "weather" && key !== "openfreemap" && key !== "macrostrat" && key !== "openinframap" && key !== "soilgrids" && key !== "koppen")
         key = "physical";
       return key;
     }
@@ -7410,6 +7414,7 @@ function rmInit_earth_globe() {
           x +
           ".jpg"
         );
+      if (key === "light") return "https://basemaps.cartocdn.com/rastertiles/light_all/"+z+"/"+x+"/"+y+".png";
       if (key === "dark")
         return (
           "https://" +
@@ -7442,7 +7447,7 @@ function rmInit_earth_globe() {
       if (baseKey === "physical") return viewZoom >= 4 ? 4 : viewZoom >= 2 ? 1 : 0;
       if (baseKey === "rail") return viewZoom >= 7 ? 4 : 3;
       if (baseKey === "osm") return viewZoom >= 3 ? 3 : viewZoom >= 2 ? 2 : 0;
-      if (baseKey === "photo" || baseKey === "dark" || baseKey === "topo" || baseKey === "hot" || baseKey === "weather" || baseKey === "openfreemap" || baseKey === "macrostrat" || baseKey === "openinframap" || baseKey === "soilgrids" || baseKey === "koppen")
+      if (baseKey === "photo" || baseKey === "dark" || baseKey === "light" || baseKey === "topo" || baseKey === "hot" || baseKey === "weather" || baseKey === "openfreemap" || baseKey === "macrostrat" || baseKey === "openinframap" || baseKey === "soilgrids" || baseKey === "koppen")
         return viewZoom >= 8 ? 4 : 3;
       if (baseKey === "night") return viewZoom >= 8 ? 4 : 3;
       return 4;
@@ -8310,7 +8315,7 @@ try {
     window.rmGetEarthBaseKey = function () {
       try {
         var k = String(window.__rmEarthBaseKey || __rmEarthBaseKey || "physical").toLowerCase();
-        if (k !== "photo" && k !== "osm" && k !== "night" && k !== "dark" && k !== "topo" && k !== "blank" && k !== "rail" && k !== "hot" && k !== "weather" && k !== "openfreemap" && k !== "macrostrat" && k !== "openinframap" && k !== "soilgrids" && k !== "koppen")
+        if (k !== "photo" && k !== "osm" && k !== "night" && k !== "dark" && k !== "light" && k !== "topo" && k !== "blank" && k !== "rail" && k !== "hot" && k !== "weather" && k !== "openfreemap" && k !== "macrostrat" && k !== "openinframap" && k !== "soilgrids" && k !== "koppen")
           k = "physical";
         return k;
       } catch (_e) {
