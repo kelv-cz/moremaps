@@ -1241,7 +1241,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  }
  function legend(){
   if(config.legend===false)return null;
-  if(config.legend==='note')return {title:config.name,titleCs:config.nameCs||config.name,rows:[],note:config.legendNote||'',noteCs:config.legendNoteCs||config.legendNote||'',fillOpacityControl:!!config.fillOpacityControl};
+  if(config.legend==='note')return {title:config.name,titleCs:config.nameCs||config.name,rows:[],note:config.legendNote||'',noteCs:config.legendNoteCs||config.legendNote||''};
   let rows=[];
   if(categories.length){
    rows=categories.map(c=>({color:c.color,name:c.name,nameCs:c.nameCs||c.name,symbol}));
@@ -1267,12 +1267,12 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  const selected=()=>window.RMMapState.params().get(PARAM)||'';
  // Optional context borders are purely visual and never participate in picking.
  const countryOption=config.countryOutlineLayerId;
- let fillOpacity=1;
+ let fillOpacity=1,opacitySlider=null;
  function setFillOpacity(value){
   if(!config.fillOpacityControl||!Number.isFinite(Number(value)))return;
   const next=clamp(Number(value),0,1);
   if(next===fillOpacity)return;
-  fillOpacity=next;frame='';
+  fillOpacity=next;frame='';if(opacitySlider&&Number(opacitySlider.value)!==Math.round(next*100))opacitySlider.value=String(Math.round(next*100));
   if(owner){owner._dirty=true;owner.__rmGlobeTilesDirty=true;}
  }
  const getFillOpacity=()=>fillOpacity;
@@ -1319,6 +1319,17 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    parent.insertBefore(wrap,row);wrap.appendChild(row);parent=wrap;
   }
   if(countryButton.parentNode!==parent)parent.appendChild(countryButton);
+  if(config.fillOpacityControl){
+   if(!opacitySlider){
+    opacitySlider=document.createElement('input');opacitySlider.type='range';opacitySlider.className='rm-basin-opacity-slider';
+    opacitySlider.min='0';opacitySlider.max='100';opacitySlider.step='1';opacitySlider.value=String(Math.round(fillOpacity*100));
+    opacitySlider.title=tr('Fill opacity','Krytí ploch');opacitySlider.setAttribute('aria-label',opacitySlider.title);
+    for(const type of ['pointerdown','pointerup','mousedown','mouseup','touchstart','touchend','click','dblclick','wheel','change','keydown'])opacitySlider.addEventListener(type,e=>e.stopPropagation());
+    opacitySlider.addEventListener('input',e=>{e.stopPropagation();setFillOpacity(Number(opacitySlider.value)/100);});
+   }
+   if(opacitySlider.parentNode!==parent)parent.appendChild(opacitySlider);
+   opacitySlider.hidden=!active();opacitySlider.style.display=active()?'block':'none';
+  }
   parent.style.display=active()?'flex':'contents';countryButton.style.display=active()?'inline-flex':'none';
   countryButton.style.minHeight=Math.max(28,row.offsetHeight||0)+'px';countryButton.style.background=countryBorders()?'#a8e69a':'#f4f1e8';countryButton.setAttribute('aria-pressed',String(countryBorders()));
  }
