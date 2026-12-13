@@ -20,12 +20,16 @@ jobs:
       - run: |
           npm install --no-save mapshaper playwright
           pip install 'shapely==2.1.2' pyproj
-          npx playwright install --with-deps chromium
       - run: |
           npx mapshaper -v
           cp data/river-basins-level4.geojson /tmp/basins-original.geojson
-          npx mapshaper /tmp/basins-original.geojson -simplify 50% weighted keep-shapes -o precision=0.0001 /tmp/basins-simplified.geojson
-          python scripts/validate-basin-simplification.py /tmp/basins-original.geojson /tmp/basins-simplified.geojson data/river-basins-level4.geojson
+          for percent in 40 50 65; do
+            echo "Trying $percent% retention"
+            npx mapshaper /tmp/basins-original.geojson -simplify "$percent%" weighted keep-shapes -o force precision=0.0001 /tmp/basins-simplified.geojson
+            if python scripts/validate-basin-simplification.py /tmp/basins-original.geojson /tmp/basins-simplified.geojson data/river-basins-level4.geojson; then break; fi
+            if [ "$percent" = 65 ]; then exit 1; fi
+          done
+      - run: npx playwright install --with-deps chromium
       - run: |
           node tests/deep-state-regression.cjs
           python tests/atlas-test-server.py > /tmp/atlas-server.log 2>&1 &
