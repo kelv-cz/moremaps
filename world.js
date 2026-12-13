@@ -1886,7 +1886,7 @@ function rmEarthPolygonScreenFit(layer,points,area,lon,lat){
 function rmEarthZoomPolygonToFit(feature) {
         try {
           var geometry = feature && feature.geometry;
-          if (!geometry || (geometry.type !== "Polygon" && geometry.type !== "MultiPolygon")) return false;
+          if (!geometry || !["Polygon","MultiPolygon","LineString","MultiLineString"].includes(geometry.type)) return false;
           function collect(node, out) {
             if (!Array.isArray(node)) return;
             if (node.length >= 2 && typeof node[0] === "number" && typeof node[1] === "number") {
