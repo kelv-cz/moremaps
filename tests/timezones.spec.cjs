@@ -23,7 +23,7 @@ for(const narrow of [false,true])for(const initial of ['2d','3d']){
   await page.setViewportSize(narrow?{width:390,height:844}:{width:1440,height:900});
   const errors=[];page.on('pageerror',e=>{errors.push(e.message);console.log('PAGE ERROR',e.message)});page.on('response',r=>{if(/earth-globe-options\.js|timezones\.geojson/.test(r.url()))console.log('ASSET',r.status(),r.url())});
   try{
-   await expect.poll(async()=>{try{return (await (await page.request.get(base+'/earth',{headers:{'Cache-Control':'no-cache'}})).text()).includes('earth-globe-options.js?v=20261213-timezones-country-labels-1')}catch{return false}},{timeout:120000,intervals:[3000]}).toBe(true);
+   await expect.poll(async()=>{try{return (await (await page.request.get(base+'/earth',{headers:{'Cache-Control':'no-cache'}})).text()).includes('earth-globe-options.js?v=20261213-timezones-country-outlines-1')}catch{return false}},{timeout:120000,intervals:[3000]}).toBe(true);
    const v=(initial==='3d'?'1-':'')+'33-37';
    await page.goto(base+'/earth?v='+v+'&lat=26&lng=11&z=3',{waitUntil:'domcontentloaded'});
    await expect.poll(()=>page.evaluate(()=>!!window.rmEarthTimeZones),{timeout:30000}).toBe(true);
@@ -42,6 +42,7 @@ for(const narrow of [false,true])for(const initial of ['2d','3d']){
    for(const l of labels)expect(l.text).toMatch(/^(?:0|[+−]\d{1,2}(?::\d{2})?)$/);
    await expect.poll(()=>page.locator('.rm-timezones-country-label:visible').count(),{timeout:15000}).toBeGreaterThan(0);
    expect(await page.locator('.rm-timezones-country-label:visible').evaluateAll(els=>els.every(e=>getComputedStyle(e).pointerEvents==='none'&&!e.classList.contains('rm-earth-selected-label')))).toBe(true);
+   await expect.poll(async()=> (await info(page))?.countryOutlines,{timeout:15000}).toBe(true);
    const state=await info(page);
    expect(state.landOpacity).toBe(1);expect(state.oceanOpacity).toBe(1);
    const palette=await page.evaluate(()=>[-300,-240,-180,-120,0,60,120,180,240,480].map(m=>window.rmEarthTimeZones.palette(m)));
@@ -112,6 +113,7 @@ for(const narrow of [false,true])for(const initial of ['2d','3d']){
    const other=initial==='2d'?'3d':'2d';
    const btn=page.locator('.rm-projection-docked .rm-countries-mode-btn:visible').last();await expect(btn).toBeVisible({timeout:15000});await btn.click();
    await projection(page,other);
+   await expect.poll(async()=> (await info(page))?.countryOutlines,{timeout:15000}).toBe(true);
    await expect.poll(()=>page.locator('.rm-timezones-country-label:visible').count(),{timeout:15000}).toBeGreaterThan(0);
    expect((await info(page)).selected).toBe(restored.selected);
    await openChoices(page);await page.locator('.rm-countries-base-row').click();
@@ -126,7 +128,7 @@ for(const narrow of [false,true])for(const initial of ['2d','3d']){
 
  test('Isolated fractional offsets have interior labels in Asia',async({page})=>{
   test.setTimeout(180000);await page.setViewportSize({width:1440,height:900});
-  await expect.poll(async()=>{try{return (await (await page.request.get(base+'/earth',{headers:{'Cache-Control':'no-cache'}})).text()).includes('earth-globe-options.js?v=20261213-timezones-country-labels-1')}catch{return false}},{timeout:120000}).toBe(true);
+  await expect.poll(async()=>{try{return (await (await page.request.get(base+'/earth',{headers:{'Cache-Control':'no-cache'}})).text()).includes('earth-globe-options.js?v=20261213-timezones-country-outlines-1')}catch{return false}},{timeout:120000}).toBe(true);
   await page.goto(base+'/earth?v=33-61&lat=28&lng=77&z=4',{waitUntil:'domcontentloaded'});
   await projection(page,'2d');
   await expect.poll(async()=>{const l=(await info(page))?.labels||[];return l.some(x=>x.offset===330);},{timeout:30000}).toBe(true);
