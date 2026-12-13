@@ -1211,7 +1211,7 @@
  const active=()=>earth()&&ids().includes(ID),cs=()=>/^cs(?:-|$)/i.test(document.documentElement.lang),tr=(a,b)=>cs()?b:a;
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),merc=lat=>Math.asinh(Math.tan(clamp(lat,-85.05112878,85.05112878)*D))/D;
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
- let data=null,features=[],byId=new Map(),load=null,error='',retry=0,owner=null,canvas=null,ctx=null,raf=0,frame='',mesh=null,selection=null,meshSelected='',panel=null,panelId='',credit=false;
+ let data=null,features=[],byId=new Map(),load=null,error='',retry=0,owner=null,canvas=null,ctx=null,labelLayer=null,labelNodes=new Map(),raf=0,frame='',mesh=null,selection=null,meshSelected='',panel=null,panelId='',credit=false;
  const selected=()=>new URLSearchParams(location.search).get('sea')||'';
  const hit=document.createElement('canvas').getContext('2d');
  function scene(){
@@ -1277,8 +1277,8 @@
  function pick(lon,lat){for(let i=features.length-1;i>=0;i--){const z=features[i];for(const p of z.parts)if(lon>=p.left&&lon<=p.right&&hit.isPointInPath(p.q,lon,-lat,'evenodd'))return z;}return null;}
  function mapClick(g,e){if(!active()||g!==scene())return false;if(data&&owner===g){const ll=point(e),z=ll&&pick(ll.lng,ll.lat);if(z){write(z.id);frame='';showPanel();}else close();}return true;}
  function dispose(){const api=window.rmEarthGlobeVectorTools;api?.release(mesh);api?.release(selection);mesh=selection=null;meshSelected='';if(owner)owner.__rmGlobeTilesDirty=true;}
- function detach(){hidePanel();dispose();if(owner){owner._container?.classList.remove('rm-marine-country-labels');owner.__rmLabelFrameState=null;owner.__rmGlobeTilesDirty=true;owner._dirty=true;}canvas?.remove();canvas=ctx=owner=null;frame='';}
- function attach(g){if(owner===g&&canvas?.parentNode===g._container)return;detach();owner=g;g._container.classList.add('rm-marine-country-labels');g.__rmLabelFrameState=null;g.__rmGlobeTilesDirty=true;g._dirty=true;canvas=document.createElement('canvas');canvas.className='rm-earth-marine-canvas';canvas.setAttribute('aria-hidden','true');canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none';g._container.appendChild(canvas);ctx=canvas.getContext('2d');}
+ function detach(){hidePanel();dispose();if(owner){owner._container?.classList.remove('rm-marine-country-labels');owner.__rmLabelFrameState=null;owner.__rmGlobeTilesDirty=true;owner._dirty=true;}canvas?.remove();labelLayer?.remove();labelNodes.clear();labelLayer=null;canvas=ctx=owner=null;frame='';}
+ function attach(g){if(owner===g&&canvas?.parentNode===g._container)return;detach();owner=g;g._container.classList.add('rm-marine-country-labels');g.__rmLabelFrameState=null;g.__rmGlobeTilesDirty=true;g._dirty=true;canvas=document.createElement('canvas');canvas.className='rm-earth-marine-canvas';canvas.setAttribute('aria-hidden','true');canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none';g._container.appendChild(canvas);ctx=canvas.getContext('2d');labelLayer=document.createElement('div');labelLayer.className='rm-countries-globe-label-layer rm-marine-label-layer';labelLayer.setAttribute('aria-hidden','true');g._container.appendChild(labelLayer);}
  function drawGlobe(g,w,h,r){
   const api=window.rmEarthGlobeVectorTools;if(!api||!window.THREE)return;
   if(!mesh||mesh.parent!==g._group){
@@ -1308,11 +1308,13 @@
  }
  function label(z,x,y,w,h,occupied){
   if(!Number.isFinite(x)||!Number.isFinite(y)||x<0||x>w||y<0||y>h)return;
-  const name=z.f.properties.name,tw=ctx.measureText(name).width,rect={l:x-tw/2-4,r:x+tw/2+4,t:y-9,b:y+9};
+  let item=labelNodes.get(z.id);if(!item){const el=document.createElement('div');el.className='rm-countries-globe-label';el.textContent=z.f.properties.name;labelLayer.appendChild(el);item={el,w:el.offsetWidth,h:el.offsetHeight};labelNodes.set(z.id,item);}
+  const ew=item.w||28,eh=item.h||16,rect={l:x-ew/2-4,r:x+ew/2+4,t:y-eh/2-2,b:y+eh/2+2};
   if(occupied.some(o=>rect.l<o.r&&rect.r>o.l&&rect.t<o.b&&rect.b>o.t))return;
-  occupied.push(rect);ctx.strokeText(name,x,y);ctx.fillText(name,x,y);
+  occupied.push(rect);item.visible=true;item.el.style.left=Math.round(x)+'px';item.el.style.top=Math.round(y)+'px';
  }
  function draw(g,w,h,r){
+  for(const item of labelNodes.values())item.visible=false;
   ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);
   if(g._flatCenter){
    const p=g._ppu(),cx=g._flatCenter.x,cy=g._flatCenter.z,west=cx-w/(2*p),east=cx+w/(2*p),top=cy-h/(2*p),bottom=cy+h/(2*p);
@@ -1320,12 +1322,13 @@
    const visible=features.filter(z=>z.min<=east&&z.max>=west&&z.top<=bottom&&z.bottom>=top);
    for(const z of visible){ctx.fillStyle=z.color;ctx.fill(z.flat,'evenodd');ctx.strokeStyle='#667b85';ctx.lineWidth=.85/p;for(const part of z.parts)ctx.stroke(part.edge);}
    const z=byId.get(selected());if(z){ctx.strokeStyle='#ffff00';ctx.lineWidth=5/p;ctx.lineJoin='round';for(const part of z.parts)ctx.stroke(part.edge);}
-   ctx.restore();ctx.setTransform(r,0,0,r,0,0);ctx.font='12px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.strokeStyle='#f9ffff';ctx.lineWidth=3;ctx.fillStyle='#213c4b';const occupied=[];
+   ctx.restore();const occupied=[];
    for(const z of visible){const a=z.best;if(!a||a.score*p*p<3000)continue;label(z,w/2+(a.lon-cx)*p,h/2+(-merc(a.lat)-cy)*p,w,h,occupied);}
   }else{
-   ctx.setTransform(r,0,0,r,0,0);ctx.font='12px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.strokeStyle='#f9ffff';ctx.lineWidth=3;ctx.fillStyle='#213c4b';const occupied=[];
+   const occupied=[];
    for(const z of features){const a=z.best;if(!a)continue;const v=g._labelVector?.(a.lon,a.lat);if(v&&g._isGlobeLabelFront&&!g._isGlobeLabelFront(v.applyMatrix4(g._group.matrixWorld)))continue;const q=g._projectLatLngToGlobePoint?.(a.lat,a.lon);if(q&&a.score>20){label(z,q.x,q.y,w,h,occupied);}}
   }
+  for(const item of labelNodes.values())item.el.style.display=item.visible?'':'none';
  }
  function stop(){if(raf)cancelAnimationFrame(raf);raf=0;detach();if(credit){window.map?.attributionControl?.removeAttribution(CREDIT);credit=false;}}
  function tick(){
@@ -1337,7 +1340,7 @@
  }
  function sync(){if(active()&&!document.hidden){ensure();if(!raf)raf=requestAnimationFrame(tick);}else{if(owner||raf)stop();if(earth()&&!active()&&selected())write('');}}
  window.rmEarthMarine={active,mapClick,close,navigate,fitFeature,stats:()=>({ready:!!data,features:features.length,projection:owner?(owner._flatCenter?'2d':'3d'):null,selected:selected(),vector:!!mesh,error}),pick:(lat,lon)=>pick(lon,lat)?.id||null,sync};
- const style=document.createElement('style');style.textContent='.rm-marine-country-labels>.rm-countries-globe-label-layer,.rm-marine-country-labels .rm-timezones-country-label,.rm-marine-country-labels .rm-eez-base-label,.rm-marine-country-labels .rm-countries-base-label{display:none!important;pointer-events:none!important}';document.head.appendChild(style);
+ const style=document.createElement('style');style.textContent='.rm-marine-country-labels>.rm-countries-globe-label-layer:not(.rm-marine-label-layer),.rm-marine-country-labels .rm-timezones-country-label,.rm-marine-country-labels .rm-eez-base-label,.rm-marine-country-labels .rm-countries-base-label{display:none!important;pointer-events:none!important}.rm-marine-label-layer{z-index:4;pointer-events:none}';document.head.appendChild(style);
  window.map?.on('layeradd layerremove baselayerchange rmroute',sync);['rmroute','popstate','rm-earth-globe-options','pageshow','focus'].forEach(t=>window.addEventListener(t,sync));document.addEventListener('change',()=>queueMicrotask(sync));document.addEventListener('visibilitychange',sync);document.addEventListener('keydown',e=>{if(e.key==='Escape'&&panel&&!document.querySelector('.rm-lightbox'))close();});sync();
 })();
 
