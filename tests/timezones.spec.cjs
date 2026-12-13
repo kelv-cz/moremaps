@@ -23,7 +23,7 @@ for(const narrow of [false,true])for(const initial of ['2d','3d']){
   await page.setViewportSize(narrow?{width:390,height:844}:{width:1440,height:900});
   const errors=[];page.on('pageerror',e=>{errors.push(e.message);console.log('PAGE ERROR',e.message)});page.on('response',r=>{if(/earth-globe-options\.js|timezones\.geojson/.test(r.url()))console.log('ASSET',r.status(),r.url())});
   try{
-   await expect.poll(async()=>{try{return (await (await page.request.get(base+'/earth',{headers:{'Cache-Control':'no-cache'}})).text()).includes('earth-globe-options.js?v=20261213-timezones-bottom-1')}catch{return false}},{timeout:120000,intervals:[3000]}).toBe(true);
+   await expect.poll(async()=>{try{return (await (await page.request.get(base+'/earth',{headers:{'Cache-Control':'no-cache'}})).text()).includes('earth-globe-options.js?v=20261213-timezones-atlas-2')}catch{return false}},{timeout:120000,intervals:[3000]}).toBe(true);
    const v=(initial==='3d'?'1-':'')+'33-37';
    await page.goto(base+'/earth?v='+v+'&lat=26&lng=11&z=3',{waitUntil:'domcontentloaded'});
    await expect.poll(()=>page.evaluate(()=>!!window.rmEarthTimeZones),{timeout:30000}).toBe(true);
@@ -37,7 +37,8 @@ for(const narrow of [false,true])for(const initial of ['2d','3d']){
    await expect.poll(async()=> (await info(page))?.labels?.length||0,{timeout:15000}).toBeGreaterThan(0);
    const labels=(await info(page)).labels;
    expect(new Set(labels.map(x=>x.offset)).size).toBe(labels.length);
-   expect(new Set(labels.map(x=>x.y)).size).toBe(1);
+   expect(new Set(labels.filter(x=>x.kind==='bottom').map(x=>x.y)).size).toBeLessThanOrEqual(1);
+   expect(labels.every(x=>['bottom','interior'].includes(x.kind))).toBe(true);
    for(const l of labels)expect(l.text).toMatch(/^(?:0|[+−]\d{1,2}(?::\d{2})?)$/);
    const state=await info(page);
    expect(state.features).toBeGreaterThan(50);expect(state.offsets).toBeGreaterThan(25);
@@ -116,3 +117,13 @@ for(const narrow of [false,true])for(const initial of ['2d','3d']){
   }finally{await testInfo.attach('javascript-errors',{body:JSON.stringify(errors,null,2),contentType:'application/json'});}
  });
 }
+
+ test('Isolated fractional offsets have interior labels in Asia',async({page})=>{
+  test.setTimeout(180000);await page.setViewportSize({width:1440,height:900});
+  await expect.poll(async()=>{try{return (await (await page.request.get(base+'/earth',{headers:{'Cache-Control':'no-cache'}})).text()).includes('earth-globe-options.js?v=20261213-timezones-atlas-2')}catch{return false}},{timeout:120000}).toBe(true);
+  await page.goto(base+'/earth?v=33-61&lat=28&lng=77&z=4',{waitUntil:'domcontentloaded'});
+  await projection(page,'2d');
+  await expect.poll(async()=>{const l=(await info(page))?.labels||[];return l.some(x=>x.offset===330&&x.kind==='interior');},{timeout:30000}).toBe(true);
+  await expect(page.locator('.rm-timezones-card')).toHaveCount(0);
+  await page.screenshot({path:test.info().outputPath('asia-interior.png')});
+ });
