@@ -1168,7 +1168,8 @@
  }
  function onUp(e){
   const d=down;down=null;if(!d||d.id!==e.pointerId||mapGesture(e)||Math.hypot(e.clientX-d.x,e.clientY-d.y)>6)return;
-  const ll=point(e),z=ll&&pick(ll.lng,ll.lat);if(!z)return;
+  const ll=point(e),z=ll&&pick(ll.lng,ll.lat);
+  if(!z){closeDetail();return;}
   choose(z.id);
  }
  function attribute(on){
@@ -1258,8 +1259,9 @@
  function hidePanel(){
   if(!panel)return;if(owner?._popup===panel){owner._popup=null;owner._popupGlobeAnchor=null;owner._camera?.clearViewOffset?.();}
   panel.__rmEarthCompactObserver?.disconnect();panel.remove();panel=null;panelId='';
+  window.rmSyncWideDetailNow?.();window.rmSyncMobileDetailNow?.();
  }
- function close(){hidePanel();write('');frame='';if(owner)owner.__rmGlobeTilesDirty=true;}
+ function close(){write('');hidePanel();frame='';if(owner){owner.__rmGlobeTilesDirty=true;owner._dirty=true;}}
  function showPanel(){
   const z=byId.get(selected());if(!owner||!z){hidePanel();return;}
   if(panel?.isConnected&&panelId===z.id)return;
@@ -1289,7 +1291,7 @@
  function onDown(e){down=ignore(e)?null:{id:e.pointerId,x:e.clientX,y:e.clientY};}
  function onMove(e){if(down&&e.pointerId===down.id&&Math.hypot(e.clientX-down.x,e.clientY-down.y)>6)down=null;}
  function onCancel(){down=null;}
- function onUp(e){const a=down;down=null;if(!a||a.id!==e.pointerId||ignore(e)||Math.hypot(e.clientX-a.x,e.clientY-a.y)>6)return;const ll=point(e),z=ll&&pick(ll.lng,ll.lat);if(!z)return;write(z.id);frame='';showPanel();}
+ function onUp(e){const a=down;down=null;if(!a||a.id!==e.pointerId||ignore(e)||Math.hypot(e.clientX-a.x,e.clientY-a.y)>6)return;const ll=point(e),z=ll&&pick(ll.lng,ll.lat);if(!z){close();return;}write(z.id);frame='';showPanel();}
  const events=[['pointerdown',onDown],['pointermove',onMove],['pointercancel',onCancel],['pointerup',onUp]];
  function dispose(){const api=window.rmEarthGlobeVectorTools;api?.release(mesh);api?.release(selection);mesh=selection=null;meshSelected='';if(owner)owner.__rmGlobeTilesDirty=true;}
  function detach(){hidePanel();dispose();if(owner){events.forEach(([t,f])=>owner._container?.removeEventListener(t,f,true));owner._container?.classList.remove('rm-marine-country-labels');owner.__rmLabelFrameState=null;owner.__rmGlobeTilesDirty=true;owner._dirty=true;}canvas?.remove();canvas=ctx=owner=null;down=null;frame='';}
