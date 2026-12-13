@@ -1211,7 +1211,7 @@
 (function(){
  'use strict';
  const ID='63',D=Math.PI/180,DATA='/data/oceans-seas.geojson',FALLBACK='https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/oceans-seas.geojson',CREDIT='Marine areas: <a href="https://www.naturalearthdata.com/">Natural Earth</a> (public domain)';
- const palette=['#7ebacb','#9ebdcf','#7fc3ae','#d0b4d7','#efc491','#a9c5e1','#d4ce91','#a8d1c2','#c0b5da','#e5b3b0','#96c5a5','#b2c8e9'];
+ const LAND='#e9e5db',palette=['#7ebacb','#9ebdcf','#7fc3ae','#d0b4d7','#efc491','#a9c5e1','#d4ce91','#a8d1c2','#c0b5da','#e5b3b0','#96c5a5','#b2c8e9'];
  const root=document.getElementById('map');if(!root)return;
  const ids=()=>String(new URLSearchParams(location.search).get('v')||'').split('-');
  const earth=()=>window.RMRouteIdentity?.resolve(location.href)?.key==='earth'||/^\\/(?:cz\\/)?(?:earth|countries|eez|flags|coats)(?:\\/|$)/.test(location.pathname)||location.pathname==='/';
@@ -1265,7 +1265,7 @@
   const dismiss=e=>{e.preventDefault();e.stopImmediatePropagation();close();};['pointerdown','mousedown','touchstart','click'].forEach(t=>b.addEventListener(t,dismiss,true));
   const body=document.createElement('div'),p=z.f.properties,area=Number(p.area);
   const areaText=area<1?area.toLocaleString(cs()?'cs-CZ':'en-US',{maximumSignificantDigits:3}):Math.round(area).toLocaleString(cs()?'cs-CZ':'en-US');
-  const facts='<div class="pop-row"><span>'+tr('Mapped area (approx.)','Rozloha polygonu (přibl.)')+': '+areaText+' km²</span></div><div class="pop-wiki-links"><a href="'+esc(p.wiki)+'" target="_blank" rel="noopener noreferrer">Wikipedia</a></div>';
+  const facts='<div class="pop-row"><span>'+tr('Mapped area (approx.)','Rozloha polygonu (přibl.)')+': '+areaText+' km²</span></div><div class="pop-wiki-links"><a href="'+esc(p.urlwiki||p.wiki)+'" target="_blank" rel="noopener noreferrer">Wikipedia</a></div>';
   body.innerHTML=window.rmUniversalPopupHtml({type:'marine',id:z.id,name:p.name,desc:p.desc||'',__rm_nav:'marine',__rm_facts_html:facts});
   panel.append(b,body);owner._container.appendChild(panel);owner._popup=panel;owner._popupGlobeAnchor=null;panelId=z.id;
   ['pointerdown','mousedown','touchstart','click','dblclick','wheel'].forEach(t=>panel.addEventListener(t,e=>e.stopPropagation()));
@@ -1309,6 +1309,7 @@
    template.vertexShader='attribute vec3 marineColor;varying vec3 vColor;'+template.vertexShader.replace('void main(){','void main(){vColor=marineColor;');
    template.fragmentShader='varying vec3 vColor;'+template.fragmentShader.replace('vec4(fillColor,1.)','vec4(vColor,1.)');
    template.stencilWrite=false;template.needsUpdate=true;
+   const land=new THREE.Mesh(new THREE.SphereGeometry(1,96,64),new THREE.MeshBasicMaterial({color:LAND,transparent:true,opacity:1,depthTest:false,depthWrite:false,side:THREE.FrontSide}));land.renderOrder=3.54;land.frustumCulled=false;land.raycast=function(){};mesh.add(land);
    const fill=new THREE.Mesh(geo,template);fill.renderOrder=3.55;fill.frustumCulled=false;fill.raycast=function(){};mesh.add(fill);
    const outlines=api.countryOutlines(features.map(z=>z.f));outlines.renderOrder=3.56;outlines.material.uniforms.centerColor.value.set('#667b85');mesh.add(outlines);
    g._group.add(mesh);g.__rmGlobeTilesDirty=true;
@@ -1331,7 +1332,7 @@
   ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);
   if(g._flatCenter){
    const p=g._ppu(),cx=g._flatCenter.x,cy=g._flatCenter.z,west=cx-w/(2*p),east=cx+w/(2*p),top=cy-h/(2*p),bottom=cy+h/(2*p);
-   ctx.save();ctx.setTransform(p*r,0,0,p*r,(w/2-cx*p)*r,(h/2-cy*p)*r);ctx.beginPath();ctx.rect(-180,-180,360,360);ctx.clip();
+   ctx.save();ctx.setTransform(p*r,0,0,p*r,(w/2-cx*p)*r,(h/2-cy*p)*r);ctx.beginPath();ctx.rect(-180,-180,360,360);ctx.clip();ctx.fillStyle=LAND;ctx.fillRect(-180,-180,360,360);
    const visible=features.filter(z=>z.min<=east&&z.max>=west&&z.top<=bottom&&z.bottom>=top);
    for(const z of visible){ctx.fillStyle=z.color;ctx.fill(z.flat,'evenodd');ctx.strokeStyle='#667b85';ctx.lineWidth=.85/p;for(const part of z.parts)ctx.stroke(part.edge);}
    g._drawCountryOutlines?.(ctx,p,r,w,h);
