@@ -21,8 +21,9 @@ for(const narrow of [false,true])for(const initial of ['2d','3d'])test('Oceans &
  if(initial==='2d'){const count=await target.evaluate(c=>{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let i=3;i<d.length;i+=4*61)if(d[i]===255)n++;return n});expect(count).toBeGreaterThan(50);}
  const id=picks[0];const rect=await target.boundingBox();await page.mouse.click(rect.x+rect.width/2,rect.y+rect.height/2);await expect.poll(async()=> (await info(page))?.selected,{timeout:15000}).toBe(id);
  const popup=page.locator('.rm-marine-popup');await expect(popup).toBeVisible({timeout:90000});await expect(popup).toContainText('Gulf of Mexico');await expect(popup).toContainText('km²');await expect(popup.locator('a[href*="wik"]')).toHaveCount(1);
- await expect(popup.locator('.rm-pop-zoom-fit')).toBeVisible();await expect(popup.locator('.rm-pop-next')).toBeVisible();
- await popup.locator('.rm-pop-next').click();await expect.poll(async()=> (await info(page))?.selected).not.toBe(id);
+ const action=name=>popup.getByRole('button',{name,exact:true}).filter({visible:true}).first();
+ await expect(action('Zoom to polygon')).toBeVisible({timeout:15000});await expect(action('Next')).toBeVisible({timeout:15000});
+ await action('Next').click();await expect.poll(async()=> (await info(page))?.selected).not.toBe(id);
  await page.reload({waitUntil:'domcontentloaded'});await expect(popup).toBeVisible({timeout:90000});
  const button=page.locator('.rm-projection-docked .rm-countries-mode-btn:visible,.rm-earth-projection-btn:visible').last();await expect(button).toBeVisible({timeout:15000});await button.click();
  await expect.poll(async()=>{const s=await info(page);return s?.projection===(initial==='2d'?'3d':'2d')&&s.ready;},{timeout:90000}).toBe(true);await expect(popup).toBeVisible({timeout:30000});

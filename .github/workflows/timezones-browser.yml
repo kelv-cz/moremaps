@@ -17,10 +17,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: tests
+          sparse-checkout: |
+            tests
+            ui.js
+            world.js
+            earth-flat2d.js
+            earth-globe-options.js
+            view-state-isolation.js
+            routes.js
+            lazy.js
+          sparse-checkout-cone-mode: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Check JavaScript syntax
+        run: for file in ui.js world.js earth-flat2d.js earth-globe-options.js view-state-isolation.js routes.js lazy.js tests/marine.spec.cjs tests/timezones.spec.cjs; do node --check "$file" || exit 1; done
       - run: npm install --no-save @playwright/test@1.56.1
       - run: npx playwright install --with-deps chromium
       - run: npx playwright test tests/timezones.spec.cjs tests/marine.spec.cjs --workers=2 --fully-parallel --reporter=line --config=tests/playwright.config.cjs

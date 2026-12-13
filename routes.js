@@ -7336,13 +7336,13 @@ window.rmPersistSpaceYears=function(min,max,from,to){
 /* Keep original checkbox semantics, including no selected thematic layer. */
 (function(){
  function markEmpty(){
-  if(!/^\/earth(?:\/|$)/.test(location.pathname))return;
-  var inputs=document.querySelectorAll('.rm-countries-overlay-control input[data-id]');if(!inputs.length)return;
-  var selected=Array.prototype.some.call(inputs,function(input){return /^(37|3|4|5|6)$/.test(input.dataset.id)&&input.checked;});
-  var sp=new URLSearchParams(location.search||''),ids=String(sp.get('v')||'').split('-').filter(function(id){return id&&id!=='0';});
+  if(!/^\/(?:cz\/)?earth(?:\/|$)/.test(location.pathname))return;
+  var sp=new URLSearchParams(location.search||''),previous=String(sp.get('v')||''),ids=previous.split('-').filter(function(id){return id&&id!=='0';});
+  var selected=ids.some(function(id){return /^(37|3|4|5|6|61|63)$/.test(id);});
   if(!selected&&ids.indexOf('1')!==-1)ids.push('0');
+  if(ids.join('-')===previous)return;
   if(ids.length)sp.set('v',ids.join('-'));else sp.delete('v');
-  history.replaceState(null,'',location.pathname+'?'+sp.toString()+(location.hash||''));
+  var query=sp.toString();history.replaceState(null,'',location.pathname+(query?'?'+query:'')+(location.hash||''));
  }
  document.addEventListener('change',function(e){if(e.target.matches('.rm-countries-overlay-control input[data-id]')){markEmpty();requestAnimationFrame(markEmpty);}});
 })();
@@ -7588,7 +7588,7 @@ window.rmPersistSpaceYears=function(min,max,from,to){
   }
 
   function reconcile() {
-    if (!/^\/(earth|countries|eez)(\/|$)/i.test(location.pathname || "")) return;
+    if (!/^\/(?:cz\/)?(earth|countries|eez)(\/|$)/i.test(location.pathname || "")) return;
     var inputs = choices();
     if (inputs.length < 7) return;
     var selected = inputs.filter(function (input) { return input.checked; });

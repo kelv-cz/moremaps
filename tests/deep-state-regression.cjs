@@ -18,6 +18,15 @@ for(const k of maps)for(const mode of [2,3]){location.href=base+link(k,mode);loc
 for(const k of maps)for(const mode of [2,3]){location.href=base+link(k,mode);check('isolation',k+mode,localStorage.getItem('test')===k+mode&&window.__rmBasemapViews.test===k+mode);const d=iso.defaultQuery(k,mode+'d');check('default',k+mode,api.resolve('/'+k+'?'+d)?.id===k+':'+mode+'d');}
 location.href=base+'/moon';localStorage.clear();location.href=base+'/earth';check('isolation','clear only own',localStorage.getItem('test')==='earth2');
 for(const theme of ['37','3','4','5','6','0'])for(let mask=0;mask<256;mask++)for(const mode of ['2d','3d']){const ids=aux.filter((_,i)=>mask&(1<<i)),source=new URLSearchParams({v:['33',theme,...ids].join('-')}),target=new URLSearchParams({v:'1-31-37-38-40-52-53-54-55-56-57',sat:'stale'});window.__test.mergeEarthProjectionLayers(source,new URLSearchParams(),target,mode);const out=api.ids(target.get('v'));check('projection',theme+mask+mode,aux.every(x=>out.includes(x)===ids.includes(x))&&out.includes(theme)&&out.includes('1')===(mode==='3d')&&!target.has('sat'));}
+for(const [theme,key,id] of [['61','tz','Europe/Prague'],['63','sea','1159115399']])for(const mode of ['2d','3d']){
+ const source=new URLSearchParams({v:'33-'+theme,[key]:id}),target=new URLSearchParams({v:'1-33-'+theme,[key]:'stale'});
+ const snapshot=window.__test.normalizeQuery(new URLSearchParams(target),'earth',mode);
+ check('thematic','saved selection removed '+theme+mode,!snapshot.has(key));
+ window.__test.mergeEarthProjectionLayers(source,new URLSearchParams(),target,mode);
+ check('thematic','live selection retained '+theme+mode,target.get(key)===id&&api.hasLayer(target.get('v'),theme));
+ source.delete(key);window.__test.mergeEarthProjectionLayers(source,new URLSearchParams(),target,mode);
+ check('thematic','closed selection stays closed '+theme+mode,!target.has(key));
+}
 const router=src['router.js'];const extract=(a,b)=>{const start=router.indexOf(a),end=router.indexOf(b,start);if(start<0||end<0)throw Error('Missing helper '+a);return router.slice(start,end)};
 const routerFns=exec(extract('  function clamp(', '  function rmLog(')+extract('  function parseQuery(', '  function rmApplySpaceModeToQuery(')+extract('  function parsePath(', '  function rmPublicRouteKey(')+'\nvar VALID_PATHS='+JSON.stringify([...maps,'countries','eez','flags','coats'])+';','return {parseQuery,formatQueryFromMap,parsePath};');
 for(const k of maps.slice(1))for(const locale of ['','/cz']){location.href=base+locale+'/'+k+'?z=3.25&lat=12&lng=34';check('camera',locale+'/'+k+' fractional zoom',routerFns.parseQuery(location.search).z===3.25);}

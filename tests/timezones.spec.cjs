@@ -95,9 +95,8 @@ for(const narrow of [false,true])for(const initial of ['2d','3d']){
    const clickControl=async selector=>{
      const direct=popup.locator(selector+':visible').first();
      if(await direct.count())return direct.click();
-     const labels={'.rm-pop-zoom-fit':/Zoom|Přiblížit/,'.rm-pop-next':/Next|Další/,'.rm-pop-prev':/Previous|Předchozí/};
-     const action=popup.locator('.rm-expanded-sheet-action:visible').filter({hasText:labels[selector]}).first();
-     await action.click();
+     const labels={'.rm-pop-zoom-fit':'Zoom to polygon','.rm-pop-next':'Next','.rm-pop-prev':'Previous'};
+     await popup.getByRole('button',{name:labels[selector],exact:true}).filter({visible:true}).first().click({timeout:15000});
    };
    const before=await fitState();expect(before.parts).toBeGreaterThan(0);
    await clickControl('.rm-pop-zoom-fit');
