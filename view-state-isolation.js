@@ -103,7 +103,7 @@
       var v = String(q.get("v") || "").split("-").filter(Boolean);
       v = v.filter(function (id) { return id !== "1" && id !== "8"; });
       if (mode === "3d") v.unshift("1");
-      if (!v.some(function (id) { return /^(31|32|33|34|35|36|39|41|42|43|44|45|46|47|48|49|50|51)$/.test(id); })) v.push("33");
+      if (!v.some(function (id) { return /^(31|32|33|34|35|36|39|41|42|43|44|45|46|47|48|49|50|51|62)$/.test(id); })) v.push("33");
       if (mode === "2d" && !explicitEarthLayers) v.push("37");
       q.delete("sat");
       if(!v.includes("61"))q.delete("tz");
@@ -121,7 +121,7 @@
   function mergeEarthProjectionLayers(source,requested,target,mode) {
     var ids=function(q){return String(q.get("v")||"").split("-").filter(Boolean);};
     var sourceIds=ids(source),requestedIds=ids(requested),targetIds=ids(target);
-    var basePattern=/^(31|32|33|34|35|36|39|41|42|43|44|45|46|47|48|49|50|51)$/;
+    var basePattern=/^(31|32|33|34|35|36|39|41|42|43|44|45|46|47|48|49|50|51|62)$/;
     var themePattern=/^(0|3|4|5|6|37|60|61)$/;
     var auxPattern=/^(38|40|52|53|54|55|56|57)$/;
     var base=requestedIds.find(id=>basePattern.test(id))||sourceIds.find(id=>basePattern.test(id))||targetIds.find(id=>basePattern.test(id))||"33";
