@@ -502,7 +502,9 @@
 (function(){
  'use strict';
  const ID='61', DEG=Math.PI/180, LABEL_LAT=30, OCEAN_OPACITY=1, LAND_OPACITY=1, DATA='/data/timezones.geojson', LAND_DATA='/data/timezones-land.geojson', CREDIT='Time zone boundaries © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL) · <a href="https://www.naturalearthdata.com/">Natural Earth</a>';
- const COLORS=['#d7c58c','#a9bdc7','#c7d39b','#e6b29a','#e4c27e','#a6c6bd','#e0a78e'];
+ // Reference atlas: sampled solid RGB colors, indexed by UTC hour modulo 4.
+ const LAND_COLORS=['#c9d089','#e6c98c','#e1a880','#a3b7b9'];
+ const OCEAN_COLORS=['#dbe0c3','#f3e3c6','#f1d2bc','#cfdbdb'];
  const root=document.getElementById('map');if(!root)return;
  const cs=()=>/^cs(?:-|$)/i.test(document.documentElement.lang)||/^\/cz(?:\/|$)/.test(location.pathname);
  const tr=(en,cz)=>cs()?cz:en;
@@ -540,12 +542,17 @@
   const changed=next.size!==offsets.size||[...next].some(([id,m])=>offsets.get(id)!==m);
   if(changed){
    offsets=next;const values=[...new Set([...next.values()].filter(Number.isFinite))].sort((a,b)=>a-b);
-   colors=new Map(values.map((m,i)=>[m,COLORS[i%COLORS.length]]));revision++;boundaryCache=null;
+   colors=new Map(values.map(m=>[m,atlasColor(m,LAND_COLORS)]));revision++;boundaryCache=null;
   }
  }
- function blendColor(hex,tint,amount){return '#'+[1,3,5].map((p,i)=>Math.round(parseInt(hex.slice(p,p+2),16)*(1-amount)+tint[i]*amount).toString(16).padStart(2,'0')).join('');}
- function oceanColor(hex){return blendColor(hex,[255,255,255],.42);}
- function color(id){return oceanColor(colors.get(offsets.get(id))||'#b9bdbb');}
+ function atlasColor(m,palette){
+  if(!Number.isFinite(m))return '#b9bdbb';
+  const h=m/60,lo=Math.floor(h),a=palette[((lo%4)+4)%4],b=palette[(((lo+1)%4)+4)%4],t=h-lo;
+  if(!t)return a;
+  // Fractional offsets use a solid blend of their two adjacent atlas colors.
+  return '#'+[1,3,5].map(p=>Math.round(parseInt(a.slice(p,p+2),16)*(1-t)+parseInt(b.slice(p,p+2),16)*t).toString(16).padStart(2,'0')).join('');
+ }
+ function color(id){return atlasColor(offsets.get(id),OCEAN_COLORS);}
  function normalizeRing(ring,anchor){
   let prev=anchor,prevLat=ring[0]?.[1]||0;
   return ring.map(p=>{
@@ -751,7 +758,7 @@
   c.clip(p,'evenodd');
   for(const z of polygons)for(const dx of [-360,0,360]){
    if(z.max+dx< -180||z.min+dx>180)continue;
-   c.save();c.translate(dx,0);c.fillStyle=blendColor(colors.get(offsets.get(z.id))||'#b9bdbb',[89,75,68],.29);
+   c.save();c.translate(dx,0);c.fillStyle=atlasColor(offsets.get(z.id),LAND_COLORS);
    c.globalAlpha=1;c.fill(spherical?z.sphere:z.flat,'evenodd');c.restore();
   }
   c.restore();
@@ -799,10 +806,10 @@
     const o=new THREE.Mesh(sphere,mat);o.renderOrder=order;o.frustumCulled=false;o.raycast=function(){};group.add(o);
    }
    for(const [m,id] of refs){
-    const c=oceanColor(colors.get(m)||'#b9bdbb');
+    const c=atlasColor(m,OCEAN_COLORS);
     fill(id,c,OCEAN_OPACITY,3.57);
-    // Blend in sRGB, matching the flat layer's land tint.
-    const dark=blendColor(colors.get(m)||'#b9bdbb',[89,75,68],.29);
+    // Exact reference palette, shared with the flat renderer.
+    const dark=atlasColor(m,LAND_COLORS);
     fill(id|64,dark,LAND_OPACITY,3.57);
    }
    const edges=sharedEdges.filter(e=>new Set([...e.ids].map(id=>offsets.get(id))).size>1);
@@ -1195,7 +1202,7 @@
  const style=document.createElement('style');style.textContent=String.raw`
 .rm-tz-hover{position:absolute;z-index:5;pointer-events:none;padding:5px 8px;border-radius:4px;background:rgba(255,255,253,.97);border:1px solid rgba(58,70,62,.3);box-shadow:0 1px 5px rgba(18,30,35,.18);color:#24342f;font:12px/1.2 Arial,sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}.rm-tz-hover[hidden],body.rm-ui-hidden .rm-tz-hover{display:none!important}
 `;document.head.appendChild(style);
- window.rmEarthTimeZones={active,available:earth,close:closeDetail,navigate:navigateDetail,focus:focusDetail,fitFeature:()=>selectedFitFeature(scene()),fitFeatureForOffset,detailFacts,stats:()=>({vector:!!vectorState,vectorMeshes:vectorState?.group.children.length||0,vectorSelection:!!vectorState?.selection,labels:labelLayout.map(({offset,text,x,y,kind})=>({offset,text,x,y,kind})),ready:!!data,features:data?.features.length||0,polygons:polygons.length,zones:zones.size,source,offsets:colors.size,landReady:!!land,landError,landVertices:land?.count||0,landOpacity:LAND_OPACITY,oceanOpacity:OCEAN_OPACITY,boundaries:sharedCount,hiddenInternalEdges:hiddenCount,selected,projection:owner?(globe(owner)?'3d':'2d'):null,error:loadError}),offset:(id)=>readOffset(id,new Date()),pick:(lat,lng)=>pick(lng,lat)?.id||null,sync};
+ window.rmEarthTimeZones={active,available:earth,close:closeDetail,navigate:navigateDetail,focus:focusDetail,fitFeature:()=>selectedFitFeature(scene()),fitFeatureForOffset,detailFacts,palette:(m)=>({land:atlasColor(m,LAND_COLORS),ocean:atlasColor(m,OCEAN_COLORS)}),stats:()=>({vector:!!vectorState,vectorMeshes:vectorState?.group.children.length||0,vectorSelection:!!vectorState?.selection,labels:labelLayout.map(({offset,text,x,y,kind})=>({offset,text,x,y,kind})),ready:!!data,features:data?.features.length||0,polygons:polygons.length,zones:zones.size,source,offsets:colors.size,landReady:!!land,landError,landVertices:land?.count||0,landOpacity:LAND_OPACITY,oceanOpacity:OCEAN_OPACITY,boundaries:sharedCount,hiddenInternalEdges:hiddenCount,selected,projection:owner?(globe(owner)?'3d':'2d'):null,error:loadError}),offset:(id)=>readOffset(id,new Date()),pick:(lat,lng)=>pick(lng,lat)?.id||null,sync};
  window.map?.on('layeradd layerremove baselayerchange rmroute',sync);
  window.addEventListener('rmroute',sync);window.addEventListener('popstate',sync);window.addEventListener('rm-earth-globe-options',sync);
  document.addEventListener('change',()=>queueMicrotask(sync));document.addEventListener('visibilitychange',sync);
