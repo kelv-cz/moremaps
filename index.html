@@ -6,7 +6,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <link rel="preload" as="script" href="route-identity.js?v=20261212-deep-state-1">
-<link rel="preload" as="script" href="view-state-isolation.js?v=20261213-timezones-1">
+<link rel="preload" as="script" href="view-state-isolation.js?v=20261213-light-map-1">
 <link rel="preload" as="style" href="app-core.css?v=20261209-planet-dock-1">
 <script>
 (function(){
@@ -26,7 +26,7 @@
     var globe=ids.includes('1')||ids.includes('8');
     var urls=['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js','data/countries.js?v=20261208-countries-en-1'];
     if(ids.includes('3'))urls.push('data/zones.js?v=20261130-eez-wiki-link-1');
-    if(!globe)urls=urls.concat(['space3d-measure.js?v=20261018-native-host-1','universe3d.js?v=20261212-shared-layer-state-1','universe2d.js?v=20261212-earth-manual-integer-1','native-tiles.js?v=20261209-switch-cache-2','earth-flat2d.js?v=20261212-country-order-1']);
+    if(!globe)urls=urls.concat(['space3d-measure.js?v=20261018-native-host-1','universe3d.js?v=20261212-shared-layer-state-1','universe2d.js?v=20261212-earth-manual-integer-1','native-tiles.js?v=20261209-switch-cache-2','earth-flat2d.js?v=20261213-light-map-1']);
     window.rmPreloadPlanetScripts(urls);
     // Start the first local Earth tiles in parallel with the renderer, not
     // after its script chain executes. Only use a known OSM camera/provider.
@@ -113,7 +113,7 @@
 <script>window.__rmPerseusPiscesDetailDeepLink=location.hash==='#perseus-pisces-detail';</script>
 <script>window.__rmUniverseCatalogDeepLink=(location.hash.match(/^#universe-catalog-([a-z0-9-]+)$/)||[])[1]||'';</script>
 <script src="route-identity.js?v=20261212-deep-state-1"></script>
-<script src="view-state-isolation.js?v=20261213-timezones-1"></script>
+<script src="view-state-isolation.js?v=20261213-light-map-1"></script>
 <script>(function(){var q=new URLSearchParams(location.search),parts=location.pathname.split('/').filter(Boolean),key=parts[0]||'earth';window.__rmEntryOverview={route:key,wanted:parts.length<2&&!q.has('z')&&!q.has('lat')&&!q.has('lng')};window.__rmWidePlanetHomePending=!!((key==='moon'||key==='mars')&&q.get('g')!=='1'&&parts.length<2&&!q.has('z')&&!q.has('lat')&&!q.has('lng'));})();</script>
 <script>(function(){try{var route=window.RMRouteIdentity&&window.RMRouteIdentity.resolve(location.href),q=new URLSearchParams(location.search||'');if(route&&route.key==='laniakea'&&route.projection==='2d'&&q.get('z')==='3'&&q.get('lat')==='-10.268999'&&q.get('lng')==='-10.445313'){q.set('lat','-10.2');q.set('lng','-70');q.set('z','3.2');history.replaceState(history.state,'',location.pathname+'?'+q.toString()+location.hash)}}catch(e){}})();</script>
 <script>if(/^\/(?:universe|laniakea|local-group|milkyway|stars|solar|mars|moon)(?:\/|$)/.test(location.pathname))document.documentElement.setAttribute('data-rm-universe-loading','');</script>
@@ -124,7 +124,7 @@
 <script>
 (function(){
   var html=document.documentElement, query=new URLSearchParams(location.search||''), ids=String(query.get('v')||'').split('-');
-  var bases={'31':'physical','32':'photo','33':'osm','34':'night','35':'dark','36':'blank','39':'rail','41':'hot','42':'weather','43':'osm','45':'openfreemap','46':'macrostrat','47':'openinframap','48':'soilgrids','49':'koppen','50':'worldcover','51':'osm'};
+  var bases={'31':'physical','32':'photo','33':'osm','34':'night','35':'dark','62':'light','36':'blank','39':'rail','41':'hot','42':'weather','43':'osm','45':'openfreemap','46':'macrostrat','47':'openinframap','48':'soilgrids','49':'koppen','50':'worldcover','51':'osm'};
   var base='';
   for(var i=0;i<ids.length;i++){if(bases[ids[i]]){base=bases[ids[i]];break;}}
   if(!base&&query.get('g')==='1'){try{base=String(localStorage.getItem('rm_countries_bg_v1')||'physical').toLowerCase();}catch(e){}}
@@ -134,7 +134,7 @@
 })();
 </script>
 <style id="rm-earth-lighting-startup-hide">#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-countries-overlay-control .rm-earth-lighting-controls,#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-planet-lighting-control .rm-earth-lighting-controls,#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-integrated-earth-layers .rm-earth-lighting-controls,#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-planet-lighting-control .rm-planet-options .rm-planet-lighting-controls{display:none!important}</style>
-<link rel="stylesheet" href="css.css?v=20261213-timezones-1" />
+<link rel="stylesheet" href="css.css?v=20261213-light-map-1" />
 <link rel="stylesheet" href="astro-labels.css?v=20261210-solar-no-ring-1">
 <link rel="stylesheet" href="search.css?v=20261210-search-over-detail-1" />
 <style id="rm-map-menu-stacking">
@@ -218,22 +218,22 @@ window.__rmCountriesDataReady=false;
 if(typeof json_coats==='undefined'){var json_coats={type:'FeatureCollection',name:'coats',features:[]};}
 </script>
 <script defer src="earth2d.js?v=20261209-vector-cache-1"></script>
-<script defer src="world.js?v=20261213-timezones-fit-1"></script>
+<script defer src="world.js?v=20261213-light-map-1"></script>
 <script defer src="earth-country-detail.js?v=20261212-globe-seam-1"></script>
 <script defer src="space.js?v=20261212-country-flag-align-1"></script>
 <script defer src="planet2d.js?v=20261018-native-host-1"></script>
 <script defer src="solar2d.js?v=20261210-solar-orbit-grid-23"></script>
 <script defer src="stars2d.js?v=20261018-native-host-1"></script>
 <script defer src="astro-style.js?v=20261018-native-host-1"></script>
-<script defer src="globe.js?v=20261212-greenland-1"></script>
+<script defer src="globe.js?v=20261213-light-map-1"></script>
 <script defer src="measure.js?v=20261118-visible-universe-domain-1"></script>
 <script defer src="independent-space-views.js?v=20261212-shared-layer-state-1"></script>
-<script defer src="lazy.js?v=20261212-localgroup3d-collision-5"></script>
-<script defer src="routes.js?v=20261213-timezones-detail-2"></script>
+<script defer src="lazy.js?v=20261213-light-map-1"></script>
+<script defer src="routes.js?v=20261213-light-map-1"></script>
 
 <script defer src="titles.js?v=20261118-visible-universe-domain-1"></script>
 <script defer src="six-maps-state.js?v=20261212-localgroup3d-collision-5"></script>
-<script defer src="router.js?v=20261212-deep-state-1"></script>
+<script defer src="router.js?v=20261213-light-map-1"></script>
 <script defer src="search.js?v=20261212-solar-search-1"></script>
 
 <script>
@@ -248,7 +248,7 @@ function gtag(){dataLayer.push(arguments)}window.dataLayer=window.dataLayer||[],
 <script defer src="earth-night-detail.js?v=20261018-native-host-1"></script>
 <script defer src="earth-day-night.js?v=20261212-earth-background-1"></script>
 <script defer src="moon-mars-lighting.js?v=20261212-planet-ai-images-1"></script>
-<script defer src="earth-graticule.js?v=20261212-earth-background-1"></script>
+<script defer src="earth-graticule.js?v=20261213-light-map-1"></script>
 <script defer src="earth-lighting-buttons.js?v=20261212-control-gap-1"></script>
 <script defer src="mobile-map-menu-controls.js?v=20261210-regression-fix-1"></script>
 <script defer src="mars-html-detail.js?v=20261105-mars-html-details-1"></script>
