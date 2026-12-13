@@ -1,0 +1,53 @@
+name: Audit basin fill opacity
+on:
+  push:
+    branches: [audit/basin-fill-opacity]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --check earth-globe-options.js && node --check earth-graticule.js && node tests/deep-state-regression.cjs
+      - run: npm install --no-save @playwright/test@1.56.1
+      - run: npx playwright install --with-deps chromium
+      - name: Test fill slider in 2D and 3D
+        run: |
+          cat > tests/basin-opacity-audit.spec.cjs <<'JS'
+          const {test,expect}=require('@playwright/test');
+          const fs=require('fs');
+          for(const mode of ['2d','3d'])test('Fill opacity '+mode,async({page})=>{
+            test.setTimeout(100000);
+            await page.setViewportSize({width:1400,height:900});
+            await page.route(/\/(?:earth-globe-options\.js|earth-graticule\.js)(?:\?|$)/,route=>{
+              const path=new URL(route.request().url()).pathname.split('/').pop();
+              return route.fulfill({body:fs.readFileSync(path),contentType:'application/javascript'});
+            });
+            await page.goto('https://www.moremaps.org/earth?v='+(mode==='3d'?'1-':'')+'33-64-66&lat=48&lng=16&z=4',{waitUntil:'domcontentloaded'});
+            const stats=()=>page.evaluate(()=>window.rmEarthRiverBasins?.stats());
+            await expect.poll(async()=>{const s=await stats();return !!s?.ready&&s.features===3119&&s.projection===mode&&!!s.countryOutlines},{timeout:65000}).toBe(true);
+            const slider=page.getByRole('slider',{name:'Fill opacity'});
+            await expect(slider).toBeVisible();
+            await expect(slider).toHaveValue('100');
+            const picks=()=>page.evaluate(()=>[[48,16],[50,15],[47,20]].map(([a,b])=>window.rmEarthRiverBasins.pick(a,b)));
+            const initial=await picks();
+            const coverage=()=>page.locator('.rm-earth-marine-canvas').evaluate(c=>{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let i=3;i<d.length;i+=4*31)if(d[i]>180)n++;return n});
+            const before=mode==='2d'?await coverage():0;
+            const globe=()=>page.evaluate(()=>{const g=[window.layer_earth_globe,window.layer_countries_globe,window.layer_eez_globe].find(g=>g?._group?.getObjectByName('rmThematicFill'));const fill=g?._group.getObjectByName('rmThematicFill'),edge=g?._group.getObjectByName('rmThematicEdges');return {opacity:fill?.material.opacity,visible:fill?.visible,edgeOpacity:edge?.material.opacity,id:fill?.uuid}});
+            const orig=mode==='3d'?await globe():null;
+            for(const value of [40,0,100]){
+              await slider.fill(String(value));
+              await expect.poll(async()=>(await stats())?.fillOpacity).toBe(value/100);
+              await expect(slider).toHaveValue(String(value));
+              expect(await picks()).toEqual(initial);
+              expect((await stats()).countryOutlines).toBe(true);
+              if(mode==='2d'){
+                if(value===0)await expect.poll(coverage).toBeLessThan(before*.5);
+                if(value===100)await expect.poll(coverage).toBeGreaterThan(before*.9);
+              }else await expect.poll(globe).toEqual({opacity:value/100,visible:value>0,edgeOpacity:1,id:orig.id});
+            }
+          });
+          JS
+          npx playwright test tests/basin-opacity-audit.spec.cjs --config=tests/playwright.config.cjs --workers=2 --reporter=line
