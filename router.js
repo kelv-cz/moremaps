@@ -1209,7 +1209,7 @@
                         ? "36"
                         : "31";
             var keptIds = partsV.filter(function (id) {
-              return id !== "31" && id !== "32" && id !== "33" && id !== "34" && id !== "35" && id !== "36";
+              return id !== "31" && id !== "32" && id !== "33" && id !== "34" && id !== "35" && id !== "36" && id !== "62";
             });
             if (
               !hasVParam &&
