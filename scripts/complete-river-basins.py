@@ -6,10 +6,9 @@ invented river names; Antarctica is a neutral, explicitly unmapped landmass.
 import json, pathlib, tempfile, urllib.request, zipfile
 from concurrent.futures import ThreadPoolExecutor
 import shapefile
-from shapely import make_valid, set_precision
+from shapely import make_valid, set_precision, unary_union
 from shapely.geometry import shape, mapping, Polygon, MultiPolygon
 from shapely.geometry.polygon import orient
-from shapely.ops import unary_union
 from shapely.strtree import STRtree
 from pyproj import Geod
 
