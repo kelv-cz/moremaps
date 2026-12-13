@@ -56,7 +56,7 @@
         }
       }
       // A detail is a route selection, not part of a remembered camera.
-      if(view.key==="earth"){q.delete("tz");q.delete("sea");}
+      if(view.key==="earth")window.RMLayers.clearSelections(q,"");
       raw.set.call(localStorage, rawKey(view.key, view.mode), q.toString());
       raw.set.call(localStorage, "__rm_last_map_mode_v1__:" + view.key, view.mode);
     } catch (_) {}
@@ -108,7 +108,7 @@
       if (!v.some(function (id) { return /^(31|32|33|34|35|36|39|41|42|43|44|45|46|47|48|49|50|51|62)$/.test(id); })) v.push("33");
       if (mode === "2d" && !explicitEarthLayers) v.push("37");
       q.delete("sat");
-      q.delete("tz");q.delete("sea"); // same-map projection switches restore the live source in mergeEarthProjectionLayers
+      window.RMLayers.clearSelections(q,""); // same-map projection switches restore live source
       q.set("v", Array.from(new Set(v)).join("-"));
     } else if (key === "moon" || key === "mars") {
       if (mode === "3d") q.set("g", "1"); else q.delete("g");
@@ -124,7 +124,7 @@
     var ids=function(q){return String(q.get("v")||"").split("-").filter(Boolean);};
     var sourceIds=ids(source),requestedIds=ids(requested),targetIds=ids(target);
     var basePattern=/^(31|32|33|34|35|36|39|41|42|43|44|45|46|47|48|49|50|51|62)$/;
-    var themePattern=/^(0|3|4|5|6|37|60|61|63)$/;
+    var themePattern={test:id=>["0","60",...window.RMLayers.choiceIds()].includes(id)};
     var auxPattern=/^(38|40|52|53|54|55|56|57)$/;
     var base=requestedIds.find(id=>basePattern.test(id))||sourceIds.find(id=>basePattern.test(id))||targetIds.find(id=>basePattern.test(id))||"33";
     if(mode==="3d"&&(base==="50"||base==="51"))base="31";
@@ -134,8 +134,7 @@
     target.set("v",Array.from(new Set((mode==="3d"?["1"]:[]).concat(base,themes,extra,rest))).join("-"));
     if(extra.includes("56")&&source.has("sat")){target.set("sat",source.get("sat"));if(source.has("lb"))target.set("lb","");}
     else {target.delete("sat");}
-    if(themes.includes("61")&&source.has("tz"))target.set("tz",source.get("tz"));else target.delete("tz");
-    if(themes.includes("63")&&source.has("sea"))target.set("sea",source.get("sea"));else target.delete("sea");
+    window.RMLayers.mergeSelections(source,target,themes);
     return target;
   }
   /* A current-projection layer change is authoritative during camera settling. */

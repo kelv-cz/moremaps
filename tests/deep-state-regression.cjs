@@ -88,4 +88,16 @@ const tip={style:ma.style},tipMarker={querySelector:()=>tip};
 window.rmSyncSpaceActiveTip(tipMarker,true);check('core-tooltip','active',ma.styles.get('visibility')?.[0]==='visible');
 window.rmSyncSpaceActiveTip(tipMarker,false);check('core-tooltip','restores old style',ma.styles.get('color')?.[0]==='red'&&!ma.styles.has('visibility'));
 
+
+const registry=window.RMLayers;
+check('registry','existing thematic choices',registry.choiceIds().includes('61')&&registry.choiceIds().includes('63'));
+const adapter={active:()=>true,mapClick:()=>true,hit:()=>true,close:()=>{},navigate:()=>true,fitFeature:()=>null,sync:()=>{}};
+window.rmRegisterLayer({id:'64',key:'test-layer',selectionParam:'testlayer',name:'Test',adapter});
+check('registry','new layer choice',registry.choiceIds().includes('64')&&registry.get('test-layer').api===adapter);
+let testQ=new URLSearchParams('v=64&tz=old&sea=old&testlayer=abc');
+registry.clearSelections(testQ,'64');check('registry','selection isolation',testQ.get('testlayer')==='abc'&&!testQ.has('tz')&&!testQ.has('sea'));
+let destQ=new URLSearchParams('v=1&sea=old');window.__test.mergeEarthProjectionLayers(testQ,new URLSearchParams(),destQ,'3d');
+check('registry','projection preserves registered layer',api.hasLayer(destQ.get('v'),'64')&&destQ.get('testlayer')==='abc'&&!destQ.has('sea'));
+let duplicate=false;try{window.rmRegisterLayer({id:'64',key:'duplicate',selectionParam:'duplicate',adapter});}catch(e){duplicate=true;}check('registry','duplicate ID rejected',duplicate);
+
 const result={total:Object.values(counts).reduce((a,b)=>a+b,0),counts,errors};console.log(JSON.stringify(result,null,2));if(errors.length)process.exitCode=1;

@@ -2923,7 +2923,7 @@ function rmNavigationPolygonAnchor(layer){
                       l = "";
                     }
                     if (("milkyway" === String(i).toLowerCase() && (i = "milkyway"), !l)) return;
-                    if (!i && "countries" !== o && "satellites" !== o && "timezones" !== o && "marine" !== o) return;
+                    if (!i && "countries" !== o && "satellites" !== o && !window.RMLayers.get(o)) return;
                     var s = "ArrowLeft" === e.key ? -1 : 1;
                     if (window.rmFlashPopupArrow) window.rmFlashPopupArrow(s);
                     try {
@@ -3471,8 +3471,8 @@ function createCustomIcon(e, t) {
         } catch (e) {
           n = "";
         }
-        var arrows = '<div class="arrows rm-pop-arrows'+((l.__rm_space||["countries","satellites","timezones","marine"].includes(String(l.__rm_nav||"").toLowerCase()))?"":" rm-pop-share-only")+'" aria-hidden="false">'+
-            ((l.__rm_space||["countries","satellites","timezones","marine"].includes(String(l.__rm_nav||"").toLowerCase()))&&!l.__rm_skip_nav_arrows?
+        var arrows = '<div class="arrows rm-pop-arrows'+((l.__rm_space||(["countries","satellites"].includes(String(l.__rm_nav||"").toLowerCase())||!!window.RMLayers.get(String(l.__rm_nav||"").toLowerCase())))?"":" rm-pop-share-only")+'" aria-hidden="false">'+
+            ((l.__rm_space||(["countries","satellites"].includes(String(l.__rm_nav||"").toLowerCase())||!!window.RMLayers.get(String(l.__rm_nav||"").toLowerCase())))&&!l.__rm_skip_nav_arrows?
                 '<button type="button" class="rm-pop-arrow rm-pop-prev" data-rm-dir="-1" aria-label="Previous">‹</button><button type="button" class="rm-pop-arrow rm-pop-next" data-rm-dir="1" aria-label="Next">›</button>':"")+
             '<button type="button" class="rm-pop-arrow rm-pop-share" aria-label="Share" title="Share"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4m-6.8 7 6.8 4"/></svg></button></div>';
         var countryFlow=!!(t&&typeof t==="object");
@@ -4995,13 +4995,13 @@ function rmUiMutationAffects(records, selector) {
     try { if (window.map && map.closePopup) map.closePopup(); } catch (_e) {}
     try {
       if (window.map && map.eachLayer) map.eachLayer(function (layer) {
-        if (layer && typeof layer._closePopup === "function" && (destinationKey || !layer._popup?.matches(".rm-marine-popup,.rm-timezones-popup"))) layer._closePopup(true);
+        if (layer && typeof layer._closePopup === "function" && (destinationKey || !window.RMLayers.popupEntry(layer._popup))) layer._closePopup(true);
       });
     } catch (_eActivePopup) {}
     ["layer_countries_globe", "layer_eez_globe", "layer_earth_globe", "layer_moon_globe", "layer_mars_globe", "layer_stars_globe", "layer_localgroup_globe"].forEach(function (key) {
       try {
         var layer = window[key];
-        if (layer && layer._closePopup && (destinationKey || !layer._popup?.matches(".rm-marine-popup,.rm-timezones-popup"))) layer._closePopup(true);
+        if (layer && layer._closePopup && (destinationKey || !window.RMLayers.popupEntry(layer._popup))) layer._closePopup(true);
       } catch (_e) {}
     });
     try { if (window.rmClearSelected) window.rmClearSelected(); } catch (_e) {}
@@ -5363,11 +5363,10 @@ window.rmOpenAstroDetail=function(space,id,centerForNavigation){
     return geometry && geometry.type === "Point" && Array.isArray(geometry.coordinates) && geometry.coordinates.length >= 2 ? geometry : null;
   }
   function supportedFeature(feature, type) {
-    return type === "country" || type === "eez" || (type === "timezone" || type === "marine") ? !!geometryOf(feature) : !!pointOf(feature);
+    return type === "country" || type === "eez" || !!window.RMLayers.get(type) ? !!geometryOf(feature) : !!pointOf(feature);
   }
   function featureForPopup(root, popup, type) {
-    if(type==="timezone")return window.rmEarthTimeZones?.fitFeature();
-    if(type==="marine")return window.rmEarthMarine?.fitFeature();
+    var thematic=window.RMLayers.get(type);if(thematic)return thematic.api?.fitFeature();
     var source = popup && popup._source;
     if (source && supportedFeature(source.feature, type)) return source.feature;
     var globe = type === "eez" ? window.layer_eez_globe : window.layer_countries_globe;
@@ -5580,7 +5579,7 @@ window.rmOpenAstroDetail=function(space,id,centerForNavigation){
     var fit=function(f){if(scene._flatCenter)return window.rmFitEarthFlatPolygon(scene,f,root);if(scene.zoomPolygonToFit)return scene.zoomPolygonToFit(f);};
     var lod=window.rmCountryDetailLOD;
     var country=scene._flatCenter?scene._earthKind==='countries':!scene._isEez&&scene.layerName==='layer_countries_globe'&&!scene._iconMode&&!scene._capitalsVisible;
-    if(["timezone","marine"].includes(feature.properties?.type)||!country||!lod)return fit(feature);
+    if(window.RMLayers.popupEntry(root)||window.RMLayers.get(feature.properties?.type)||!country||!lod)return fit(feature);
     var request=scene.__rmCountryFitRequest=(scene.__rmCountryFitRequest||0)+1;
     var selected=lod.original(scene._activeFeature||scene._selectedFeature||feature);
     lod.fitFeature(scene,selected).then(function(detail){
@@ -5634,14 +5633,14 @@ window.rmOpenAstroDetail=function(space,id,centerForNavigation){
   window.rmUiOnPopupOpen = function (root, popup, scene) {
     try {
       if (!root || !root.querySelector) return;
-      var wrap = root.querySelector('.pop-wrap[data-rm-type="country"],.pop-wrap[data-rm-type="eez"],.pop-wrap[data-rm-type="capital"],.pop-wrap[data-rm-type="flag"],.pop-wrap[data-rm-type="coat"],.pop-wrap[data-rm-type="satellite"],.pop-wrap[data-rm-type="timezone"],.pop-wrap[data-rm-type="marine"]');
+      var wrap = root.querySelector('.pop-wrap[data-rm-type="country"],.pop-wrap[data-rm-type="eez"],.pop-wrap[data-rm-type="capital"],.pop-wrap[data-rm-type="flag"],.pop-wrap[data-rm-type="coat"],.pop-wrap[data-rm-type="satellite"]'+window.RMLayers.all().map(e=>',.pop-wrap[data-rm-type="'+e.type+'"]').join(''));
       var isSpace = !wrap && !!(scene && scene._flat && scene._spaceKey && scene._spaceKey !== "earth" && scene._popup === root && root.querySelector('.pop-wrap[data-rm-space]'));
       if (isSpace) wrap = root.querySelector('.pop-wrap[data-rm-space]');
       if (!wrap) return;
       var type = isSpace ? "space" : String(wrap.getAttribute("data-rm-type") || "").toLowerCase();
       var arrows = wrap.querySelector(".rm-pop-arrows");
       if (!arrows) return;
-      var isPolygon = type === "country" || type === "eez" || (type === "timezone" || type === "marine");
+      var isPolygon = type === "country" || type === "eez" || !!window.RMLayers.get(type);
       var label=(isSpace||type==="satellite")?"Zoom to object":isPolygon?"Zoom to polygon":"Zoom to feature";
       window.rmObjectNavigation.bindZoom(root,arrows,label,function(){
         if(type==="satellite"){window.rmEarthSatellites?.focus();return;}
@@ -5652,7 +5651,7 @@ window.rmOpenAstroDetail=function(space,id,centerForNavigation){
         var feature = featureForPopup(root, popup, type);
         if (!supportedFeature(feature, type)) return;
         var globeLayer = type === "eez" ? window.layer_eez_globe : window.layer_countries_globe;
-        if(isPolygon){var polygonScene=scene&&scene._popup===root?scene:globeLayer&&globeLayer._popup===root?globeLayer:window.layer_earth_2d&&window.layer_earth_2d._popup===root?window.layer_earth_2d:null;if(["timezone","marine"].includes(type))window.rmMapViewStateIsolation?.cancelPendingProjection("earth");if(polygonScene&&window.rmFitEarthArrowPolygon(polygonScene,feature))return;}
+        if(isPolygon){var polygonScene=scene&&scene._popup===root?scene:globeLayer&&globeLayer._popup===root?globeLayer:window.layer_earth_2d&&window.layer_earth_2d._popup===root?window.layer_earth_2d:null;if(window.RMLayers.get(type))window.rmMapViewStateIsolation?.cancelPendingProjection("earth");if(polygonScene&&window.rmFitEarthArrowPolygon(polygonScene,feature))return;}
         if (!isPolygon && globeLayer && globeLayer._popup === root && typeof globeLayer.zoomPointToFit === "function" && pointOf(feature)) {
           var coords = pointOf(feature).coordinates;
           if (globeLayer.zoomPointToFit(Number(coords[1]), Number(coords[0]), type === "capital" ? 10 : 6)) return;

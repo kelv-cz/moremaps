@@ -494,17 +494,18 @@
 
 // Native map click dispatch: the shared 2D and globe input engines own drag, pinch, tools and click recognition.
 window.rmEarthThematicPopupClick=function(scene,event){
- for(const api of [window.rmEarthMarine,window.rmEarthTimeZones])if(api?.active()){if(window.rmMeasureTopIsOn?.()||window.rmCoordsTopIsOn?.())return true;if(api.mapClick(scene,event))return true;}
- return false;
+ const api=window.RMLayers.activeEntry()?.api;
+ if(!api)return false;
+ if(window.rmMeasureTopIsOn?.()||window.rmCoordsTopIsOn?.())return true;
+ return !!api.mapClick(scene,event);
 };
 window.rmEarthThematicPopupClose=function(scene){
- const p=scene?._popup;if(!p)return false;
- if(p.classList.contains('rm-marine-popup')){window.rmEarthMarine?.close();return true;}
- if(p.classList.contains('rm-timezones-popup')){window.rmEarthTimeZones?.close();return true;}
- return false;
+ const entry=window.RMLayers.popupEntry(scene?._popup);
+ if(!entry?.api)return false;entry.api.close();return true;
 };
+window.rmEarthThematicActive=()=>!!window.RMLayers.activeEntry();
 
-// Use native geographic picking on Earth scenes, with one matching fallback for plain globes.
+// // Use native geographic picking on Earth scenes, with one matching fallback for plain globes.
 window.rmEarthThematicPoint=function(g,e){
  if(!g)return null;
  const D=Math.PI/180;
@@ -523,10 +524,10 @@ window.rmEarthThematicProject=function(g,lon,lat,w,h){
  if(g._projectLatLngToGlobePoint)return g._projectLatLngToGlobePoint(lat,lon);
  const q=g._group.localToWorld(v).project(g._camera);return Number.isFinite(q.x)&&Number.isFinite(q.y)?{x:(q.x+1)*w/2,y:(1-q.y)*h/2}:null;
 };
-window.rmEarthThematicPopupHit=function(scene,event){for(const api of [window.rmEarthMarine,window.rmEarthTimeZones])if(api?.active())return api.hit(scene,event);return null;};
+window.rmEarthThematicPopupHit=function(scene,event){return window.RMLayers.activeEntry()?.api?.hit(scene,event)??null;};
 window.rmEarthWriteThematicSelection=function(key,id,isActive){
- const q=window.RMMapState.params(),had=q.has(key),other=key==='sea'?'tz':'sea';
- if(id){q.set(key,id);q.delete(other);}else q.delete(key);
+ const q=window.RMMapState.params(),had=q.has(key);
+ if(id){q.set(key,id);for(const entry of window.RMLayers.all())if(entry.selectionParam!==key)q.delete(entry.selectionParam);}else q.delete(key);
  if(isActive&&(id||had))window.rmMapViewStateIsolation?.cancelPendingProjection('earth');
  window.RMRouteIdentity.writeDetail('earth','',q,{replace:true,keepPath:!(isActive&&(id||had)),close:!!(!id&&had&&isActive)});
  if(!id&&had&&isActive)document.title='Earth - More Maps';
@@ -1210,6 +1211,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
 .rm-timezones-country-labels>.rm-countries-globe-label-layer,.rm-timezones-country-labels>.rm-stars3d-markers{z-index:4!important}.rm-timezones-country-labels .rm-timezones-country-label{pointer-events:none!important;cursor:inherit!important}
 `;document.head.appendChild(style);
  window.rmEarthTimeZones={active,available:earth,mapClick,hit:(g,e)=>{if(!data||g!==owner)return false;const ll=point(e);return !!(ll&&pick(ll.lng,ll.lat));},close:closeDetail,navigate:navigateDetail,focus:focusDetail,fitFeature:()=>selectedFitFeature(scene()),fitFeatureForOffset,detailFacts,palette:(m)=>({land:atlasColor(m,LAND_COLORS),ocean:atlasColor(m,OCEAN_COLORS)}),stats:()=>({countryOutlines:globe(owner)?!!vectorState?.countryLines:!!(owner?._drawCountryOutlines&&window.json_countries?.features?.length),vector:!!vectorState,vectorMeshes:vectorState?.group.children.length||0,vectorSelection:!!vectorState?.selection,labels:labelLayout.map(({offset,text,x,y,kind})=>({offset,text,x,y,kind})),ready:!!data,features:data?.features.length||0,polygons:polygons.length,zones:zones.size,source,offsets:colors.size,landReady:!!land,landError,landVertices:land?.count||0,landOpacity:LAND_OPACITY,oceanOpacity:OCEAN_OPACITY,boundaries:sharedCount,hiddenInternalEdges:hiddenCount,selected,projection:owner?(globe(owner)?'3d':'2d'):null,error:loadError}),offset:(id)=>readOffset(id,new Date()),pick:(lat,lng)=>pick(lng,lat)?.id||null,sync};
+ window.rmRegisterLayer({id:ID,key:'timezones',selectionParam:'tz',adapter:window.rmEarthTimeZones});
  window.map?.on('layeradd layerremove baselayerchange rmroute',sync);
  window.addEventListener('rmroute',sync);window.addEventListener('popstate',sync);window.addEventListener('rm-earth-globe-options',sync);
  document.addEventListener('change',()=>queueMicrotask(sync));document.addEventListener('visibilitychange',sync);
@@ -1217,23 +1219,22 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
 })();
 
 
-/* Oceans & Seas: Natural Earth public-domain geographic marine polygons. */
+/* Standard Earth polygon renderer, shared by every registered polygon layer. */
 (function(){
  'use strict';
- const ID='63',D=Math.PI/180,DATA='/data/oceans-seas.geojson',FALLBACK='https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/oceans-seas.geojson',CREDIT='Marine areas: <a href="https://www.naturalearthdata.com/">Natural Earth</a> (public domain)';
- const LAND='#f6f1e7',palette=['#9a8fc5','#89c664','#deb887','#c76854','#f4cb69','#f9b394'];
- // Six-color DSATUR solution for visible marine adjacency (including nested areas and antimeridian).
- // Verified against 405 neighboring pairs by scanline overlay at 0.025 and 0.01 degrees.
- const marineColors=new Map();
- ["1159115079 1159115057 1159115233 1159115321 1159115861 1159115579 1159115305 1159115441 1159116205 1159115987 1159115635 1159115359 1159116253 1159116101 1159116037 1159116059 1159116181 1159117579 1159117561 1159120147 1159119037 1159119885 1159117355 1159116517 1159116999 1159118303 1159119795 1159117489 1159116927 1159117819 1159118365 1159116553 1159117697 1159119103 1159117463 1159117633 1159117955 1159120091 1159118213 1159120375 1159120729 1159120519 1159119625 1159120573 1159119367 1159118877 1159120055 1159119417 1159117391","1159115149 1159115219 1159120667 1159115615 1159115541 1159115771 1159116231 1159115503 1159115655 1159118111 1159116835 1159116607 1159120417 1159117171 1159117021 1159117247 1159115935 1159117265 1159116409 1159118959 1159118743 1159120759 1159118133 1159119867 1159119075 1159117845 1159118439 1159117651 1159119215 1159117683 1159117989 1159120235 1159118351 1159119047 1159119813 1159120493 1159119831 1159118281 1159117409 1159119199 1159120289 1159118761 1159119669 1159119511 1159118943 1159119983 1159120555 1159115811 1159115729","1159115197 1159115343 1159115675 1159115399 1159115419 1159115791 1159117337 1159118715 1159117285 1159116123 1159116169 1159115749 1159117159 1159120167 1159117105 1159116431 1159118457 1159118085 1159119119 1159117723 1159118803 1159120183 1159118005 1159117531 1159118651 1159117475 1159119141 1159118553 1159117043 1159120201 1159118705 1159117973 1159119599 1159118247 1159117445 1159119407 1159116861 1159119247 1159118573 1159120501 1159119271 1159120451 1159119455 1159119583 1159120705 1159120015 1159119155 1159118925 1159118231","1159115123 1159115273 1159116767 1159116027 1159115879 1159116451 1159116333 1159116881 1159116897 1159116359 1159117373 1159118669 1159116625 1159117223 1159118193 1159116991 1159115921 1159118329 1159118493 1159118099 1159117077 1159117827 1159120401 1159116571 1159120217 1159116797 1159118989 1159116643 1159118029 1159119181 1159118537 1159118175 1159118817 1159120643 1159117543 1159118511 1159120315 1159119663 1159119761 1159119313 1159120609 1159119901 1159119471 1159117781 1159119707 1159120037 1159118905 1159117755 1159117067","1159115099 1159115253 1159115695 1159116143 1159115717 1159115959 1159116661 1159115521 1159115461 1159115597 1159116377 1159115831 1159116787 1159120779 1159116535 1159116907 1159118425 1159118407 1159116947 1159120109 1159118871 1159116679 1159118975 1159117901 1159117505 1159117883 1159118321 1159118629 1159120335 1159117771 1159119967 1159119943 1159119849 1159117867 1159119555 1159117597 1159120353 1159117937 1159119925 1159119745 1159120135 1159119915 1159119565 1159119635 1159120685 1159120745 1159118835 1159117301 1159116269","1159115037 1159115017 1159115379 1159117319 1159116315 1159116081 1159115483 1159115171 1159115999 1159116735 1159116715 1159116731 1159116479 1159116697 1159116501 1159116589 1159117123 1159116395 1159118475 1159119235 1159120073 1159117427 1159120253 1159117135 1159116815 1159117203 1159120441 1159117615 1159115891 1159116967 1159119095 1159118683 1159119013 1159118151 1159118589 1159118783 1159117185 1159119327 1159117919 1159117665 1159120591 1159119293 1159118261 1159117797 1159118385 1159120003 1159119727 1159119491 1159118853"].forEach((group,color)=>group.split(' ').forEach(id=>marineColors.set(id,color)));
+ window.RMLayers.registerRenderer('polygon',function(config){
+ const ID=config.id,D=Math.PI/180,DATA=config.data,FALLBACK=config.fallback,CREDIT=config.credit||'',KEY=config.key,PARAM=config.selectionParam,TYPE=config.type,NAV=config.nav;
+ const LAND=config.background||'#f6f1e7',palette=config.palette||['#9a8fc5','#89c664','#deb887','#c76854','#f4cb69','#f9b394'],outline=config.outline||'#667b85';
+ const colorIds=new Map();
+ (config.colorGroups||[]).forEach((group,color)=>String(group).split(/\s+/).forEach(id=>colorIds.set(id,color)));
  const root=document.getElementById('map');if(!root)return;
  const ids=()=>String(new URLSearchParams(location.search).get('v')||'').split('-');
  const earth=()=>window.RMRouteIdentity?.resolve(location.href)?.key==='earth'||/^\/(?:cz\/)?(?:earth|countries|eez|flags|coats)(?:\/|$)/.test(location.pathname)||location.pathname==='/';
- const active=()=>earth()&&ids().includes(ID),cs=()=>/^cs(?:-|$)/i.test(document.documentElement.lang),tr=(a,b)=>cs()?b:a;
+ const active=()=>window.RMLayers.isActive(KEY),cs=()=>/^cs(?:-|$)/i.test(document.documentElement.lang),tr=(a,b)=>cs()?b:a;
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),merc=lat=>Math.asinh(Math.tan(clamp(lat,-85.05112878,85.05112878)*D))/D;
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
  let data=null,features=[],byId=new Map(),load=null,error='',retry=0,owner=null,canvas=null,ctx=null,labelLayer=null,labelNodes=new Map(),raf=0,frame='',mesh=null,selection=null,meshSelected='',panel=null,panelId='',credit=false;
- const selected=()=>window.RMMapState.params().get('sea')||'';
+ const selected=()=>window.RMMapState.params().get(PARAM)||'';
  const hit=document.createElement('canvas').getContext('2d');
  function scene(){
   const m=window.map;if(!m)return null;
@@ -1242,9 +1243,12 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  }
  function polygons(f){return f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.coordinates;}
  function prepare(d){
-  if(d?.type!=='FeatureCollection'||d.features?.length<250)throw Error('Incomplete marine dataset');
+  if(d?.type!=='FeatureCollection'||!Array.isArray(d.features)||d.features.length<(config.minFeatures||1))throw Error('Incomplete polygon dataset: '+KEY);
   data=d;features=[];byId=new Map();
-  d.features.forEach((f,i)=>{
+  d.features.forEach((source,i)=>{
+   if(!['Polygon','MultiPolygon'].includes(source.geometry?.type))return;
+   const props=source.properties||{},rawId=config.featureId?config.featureId(source):props.id??source.id;if(rawId==null||rawId==='')throw Error('Missing feature ID: '+KEY);const fid=String(rawId);if(byId.has(fid))throw Error('Duplicate feature ID: '+fid);
+   const f={...source,properties:{...props,id:fid,type:TYPE,name:String(config.featureName?config.featureName(source):props.name||fid)}};
    const flat=new Path2D(),geo=new Path2D(),parts=[];let min=180,max=-180,top=180,bottom=-180,best=null;
    for(const poly of polygons(f)){
     const p=new Path2D(),q=new Path2D(),edge=new Path2D();let left=180,right=-180,north=-90,south=90;
@@ -1255,16 +1259,16 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
     flat.addPath(p);geo.addPath(q);const part={p,q,edge,left,right,top:-merc(north),bottom:-merc(south)};parts.push(part);min=Math.min(min,left);max=Math.max(max,right);top=Math.min(top,part.top);bottom=Math.max(bottom,part.bottom);
     const score=(right-left)*(north-south);if(!best||score>best.score)best={score,lon:(left+right)/2,lat:(north+south)/2};
    }
-   const z={f,id:f.properties.id,color:palette[marineColors.get(String(f.properties.id))??(i%palette.length)],flat,geo,parts,min,max,top,bottom,best};features.push(z);byId.set(z.id,z);
+   const z={f,id:f.properties.id,color:config.color?config.color(f,i):palette[colorIds.get(String(f.properties.id))??(i%palette.length)],flat,geo,parts,min,max,top,bottom,best};features.push(z);byId.set(z.id,z);
   });
   for(const z of features){const a=z.best;if(!a)continue;if(pick(a.lon,a.lat)===z)continue;let anchor=null;for(const p of z.parts){const ys=[.5,.3,.7,.15,.85],xs=[.5,.3,.7,.15,.85];for(const y of ys){for(const x of xs){const lon=p.left+(p.right-p.left)*x,lat=Math.atan(Math.sinh(-(p.top+(p.bottom-p.top)*y)*D))/D;if(pick(lon,lat)===z){anchor={lon,lat,score:a.score};break;}}if(anchor)break;}if(anchor)break;}z.best=anchor;}
   frame='';
  }
  function ensure(){
   if(data||load||Date.now()<retry)return;
-  load=(async()=>{for(const url of [DATA,FALLBACK])try{const r=await fetch(url);if(r.ok){const d=await r.json();if(d.features?.length>=250)return d;}}catch(e){}throw Error('Marine data unavailable');})().then(prepare).catch(e=>{error=String(e);retry=Date.now()+15000;console.warn('Oceans & Seas',e);}).finally(()=>load=null);
+  load=(async()=>{if(DATA&&typeof DATA==='object')return DATA;for(const url of [DATA,FALLBACK].filter(Boolean))try{const r=await fetch(url);if(r.ok){const d=await r.json();if(d.features?.length>=(config.minFeatures||1))return d;}}catch(e){}throw Error('Polygon data unavailable: '+KEY);})().then(prepare).catch(e=>{data=null;features=[];byId.clear();error=String(e);retry=Date.now()+15000;console.warn(config.name,e);}).finally(()=>load=null);
  }
- function write(id){window.rmEarthWriteThematicSelection('sea',id,active());}
+ function write(id){window.rmEarthWriteThematicSelection(PARAM,id,active());}
  function hidePanel(){
   if(!panel)return;if(owner?._popup===panel){owner._popupGlobeAnchor=null;owner._camera?.clearViewOffset?.();}
   window.rmRemoveDetailPopup(owner,panel);panel=null;panelId='';
@@ -1278,8 +1282,9 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   hidePanel();window.rmEarthSatellites?.close();if(owner._popup)owner._closePopup?.();
   const p=z.f.properties,area=Number(p.area);
   const areaText=area<1?area.toLocaleString(cs()?'cs-CZ':'en-US',{maximumSignificantDigits:3}):Math.round(area).toLocaleString(cs()?'cs-CZ':'en-US');
-  const facts='<div class="pop-row"><span>'+tr('Mapped area (approx.)','Rozloha polygonu (přibl.)')+': '+areaText+' km²</span></div><div class="pop-wiki-links"><a href="'+esc(p.urlwiki||p.wiki)+'" target="_blank" rel="noopener noreferrer">Wikipedia</a></div>';
-  const card=window.rmCreateDetailPopup(owner,window.rmUniversalPopupHtml({type:'marine',id:z.id,name:p.name,desc:p.desc||'',__rm_nav:'marine',__rm_facts_html:facts}),close,'rm-marine-popup');panel=card.root;owner._popupGlobeAnchor=null;panelId=z.id;
+  const facts=(Number.isFinite(area)?'<div class="pop-row"><span>'+tr('Mapped area (approx.)','Rozloha polygonu (přibl.)')+': '+areaText+' km²</span></div>':'')+(/^https?:\/\//i.test(String(p.urlwiki||p.wiki||''))?'<div class="pop-wiki-links"><a href="'+esc(p.urlwiki||p.wiki)+'" target="_blank" rel="noopener noreferrer">Wikipedia</a></div>':'');
+  const extra=config.popup?.(z.f)||{};
+  const card=window.rmCreateDetailPopup(owner,window.rmUniversalPopupHtml({name:p.name,desc:p.desc||'',__rm_facts_html:facts,...extra,type:TYPE,id:z.id,__rm_nav:NAV}),close,config.popupClass);panel=card.root;owner._popupGlobeAnchor=null;panelId=z.id;
   owner._positionPopup?.(panel,owner._container.clientWidth/2,owner._container.clientHeight/2);window.rmUiOnPopupOpen?.(panel,null,owner);window.rmSyncWideDetailNow?.();window.rmSyncMobileDetailNow?.();window.rmSetSpaceFeatureTitle?.('earth',p.name);
  }
  function fitFeature(){return byId.get(selected())?.f||null;}
@@ -1311,7 +1316,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    template.stencilWrite=false;template.needsUpdate=true;
    const land=new THREE.Mesh(new THREE.SphereGeometry(1,96,64),new THREE.MeshBasicMaterial({color:LAND,transparent:true,opacity:1,depthTest:false,depthWrite:false,side:THREE.FrontSide}));land.renderOrder=3.54;land.frustumCulled=false;land.raycast=function(){};mesh.add(land);
    const fill=new THREE.Mesh(geo,template);fill.renderOrder=3.55;fill.frustumCulled=false;fill.raycast=function(){};mesh.add(fill);
-   const outlines=api.countryOutlines(features.map(z=>z.f));outlines.renderOrder=3.56;outlines.material.uniforms.centerColor.value.set('#667b85');mesh.add(outlines);
+   const outlines=api.countryOutlines(features.map(z=>z.f));outlines.renderOrder=3.56;outlines.material.uniforms.centerColor.value.set(outline);mesh.add(outlines);
    g._group.add(mesh);g.__rmGlobeTilesDirty=true;
   }
   const id=selected();if(id!==meshSelected){api.release(selection);selection=null;meshSelected=id;const z=byId.get(id);if(z){selection=new THREE.Group();selection.name='rmMarineSelection';const line=api.countryOutlines([z.f]);line.material.uniforms.radius.value=2.5;line.material.uniforms.centerColor.value.set('#ffff00');line.renderOrder=5.2;selection.add(line);g._group.add(selection);}g.__rmGlobeTilesDirty=true;}
@@ -1331,7 +1336,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    const p=g._ppu(),cx=g._flatCenter.x,cy=g._flatCenter.z,west=cx-w/(2*p),east=cx+w/(2*p),top=cy-h/(2*p),bottom=cy+h/(2*p);
    ctx.save();ctx.setTransform(p*r,0,0,p*r,(w/2-cx*p)*r,(h/2-cy*p)*r);ctx.beginPath();ctx.rect(-180,-180,360,360);ctx.clip();ctx.fillStyle=LAND;ctx.fillRect(-180,-180,360,360);
    const visible=features.filter(z=>z.min<=east&&z.max>=west&&z.top<=bottom&&z.bottom>=top);
-   for(const z of visible){ctx.fillStyle=z.color;ctx.fill(z.flat,'evenodd');ctx.strokeStyle='#667b85';ctx.lineWidth=.85/p;for(const part of z.parts)ctx.stroke(part.edge);}
+   for(const z of visible){ctx.fillStyle=z.color;ctx.fill(z.flat,'evenodd');ctx.strokeStyle=outline;ctx.lineWidth=.85/p;for(const part of z.parts)ctx.stroke(part.edge);}
    const z=byId.get(selected());if(z){ctx.strokeStyle='#ffff00';ctx.lineWidth=5/p;ctx.lineJoin='round';for(const part of z.parts)ctx.stroke(part.edge);}
    ctx.restore();const occupied=[];
    for(const z of visible){const a=z.best;if(!a||a.score*p*p<3000)continue;label(z,w/2+(a.lon-cx)*p,h/2+(-merc(a.lat)-cy)*p,w,h,occupied);}
@@ -1350,8 +1355,10 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   const next=key.join('|');if(next===frame)return;frame=next;draw(g,w,h,r);
  }
  function sync(){if(active()&&!document.hidden){ensure();if(!raf)raf=requestAnimationFrame(tick);}else{if(owner||raf)stop();if(earth()&&!active()&&selected())write('');}}
- window.rmEarthMarine={active,mapClick,hit:(g,e)=>{if(!data||g!==owner)return false;const ll=point(e);return !!(ll&&pick(ll.lng,ll.lat));},close,navigate,fitFeature,stats:()=>({ready:!!data,features:features.length,projection:owner?(owner._flatCenter?'2d':'3d'):null,selected:selected(),vector:!!mesh,error}),pick:(lat,lon)=>pick(lon,lat)?.id||null,sync};
+ const api={active,mapClick,hit:(g,e)=>{if(!data||g!==owner)return false;const ll=point(e);return !!(ll&&pick(ll.lng,ll.lat));},close,navigate,fitFeature,stats:()=>({ready:!!data,features:features.length,projection:owner?(owner._flatCenter?'2d':'3d'):null,selected:selected(),vector:!!mesh,error}),pick:(lat,lon)=>pick(lon,lat)?.id||null,sync};
  const style=document.createElement('style');style.textContent='.rm-marine-country-labels>.rm-countries-globe-label-layer:not(.rm-marine-label-layer),.rm-marine-country-labels .rm-timezones-country-label,.rm-marine-country-labels .rm-eez-base-label,.rm-marine-country-labels .rm-countries-base-label{display:none!important;pointer-events:none!important}.rm-marine-label-layer{z-index:4;pointer-events:none}';document.head.appendChild(style);
- window.map?.on('layeradd layerremove baselayerchange rmroute',sync);['rmroute','popstate','rm-earth-globe-options','pageshow','focus'].forEach(t=>window.addEventListener(t,sync));document.addEventListener('change',()=>queueMicrotask(sync));document.addEventListener('visibilitychange',sync);document.addEventListener('keydown',e=>{if(e.key==='Escape'&&panel&&!document.querySelector('.rm-lightbox'))close();});sync();
+ window.map?.on('layeradd layerremove baselayerchange rmroute',sync);['rmroute','popstate','rm-earth-globe-options','pageshow','focus'].forEach(t=>window.addEventListener(t,sync));document.addEventListener('change',()=>queueMicrotask(sync));document.addEventListener('visibilitychange',sync);document.addEventListener('keydown',e=>{if(e.key==='Escape'&&panel&&!document.querySelector('.rm-lightbox'))close();});sync();return api;
+ });
+ window.rmEarthMarine=window.rmRegisterLayer({id:'63',key:'marine',selectionParam:'sea',geometry:'polygon',name:'Oceans & Seas',nameCs:'Oceány a moře',data:'/data/oceans-seas.geojson',fallback:'https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/oceans-seas.geojson',credit:'Marine areas: <a href="https://www.naturalearthdata.com/">Natural Earth</a> (public domain)',minFeatures:250,background:'#f6f1e7',palette:['#9a8fc5','#89c664','#deb887','#c76854','#f4cb69','#f9b394'],colorGroups:["1159115079 1159115057 1159115233 1159115321 1159115861 1159115579 1159115305 1159115441 1159116205 1159115987 1159115635 1159115359 1159116253 1159116101 1159116037 1159116059 1159116181 1159117579 1159117561 1159120147 1159119037 1159119885 1159117355 1159116517 1159116999 1159118303 1159119795 1159117489 1159116927 1159117819 1159118365 1159116553 1159117697 1159119103 1159117463 1159117633 1159117955 1159120091 1159118213 1159120375 1159120729 1159120519 1159119625 1159120573 1159119367 1159118877 1159120055 1159119417 1159117391","1159115149 1159115219 1159120667 1159115615 1159115541 1159115771 1159116231 1159115503 1159115655 1159118111 1159116835 1159116607 1159120417 1159117171 1159117021 1159117247 1159115935 1159117265 1159116409 1159118959 1159118743 1159120759 1159118133 1159119867 1159119075 1159117845 1159118439 1159117651 1159119215 1159117683 1159117989 1159120235 1159118351 1159119047 1159119813 1159120493 1159119831 1159118281 1159117409 1159119199 1159120289 1159118761 1159119669 1159119511 1159118943 1159119983 1159120555 1159115811 1159115729","1159115197 1159115343 1159115675 1159115399 1159115419 1159115791 1159117337 1159118715 1159117285 1159116123 1159116169 1159115749 1159117159 1159120167 1159117105 1159116431 1159118457 1159118085 1159119119 1159117723 1159118803 1159120183 1159118005 1159117531 1159118651 1159117475 1159119141 1159118553 1159117043 1159120201 1159118705 1159117973 1159119599 1159118247 1159117445 1159119407 1159116861 1159119247 1159118573 1159120501 1159119271 1159120451 1159119455 1159119583 1159120705 1159120015 1159119155 1159118925 1159118231","1159115123 1159115273 1159116767 1159116027 1159115879 1159116451 1159116333 1159116881 1159116897 1159116359 1159117373 1159118669 1159116625 1159117223 1159118193 1159116991 1159115921 1159118329 1159118493 1159118099 1159117077 1159117827 1159120401 1159116571 1159120217 1159116797 1159118989 1159116643 1159118029 1159119181 1159118537 1159118175 1159118817 1159120643 1159117543 1159118511 1159120315 1159119663 1159119761 1159119313 1159120609 1159119901 1159119471 1159117781 1159119707 1159120037 1159118905 1159117755 1159117067","1159115099 1159115253 1159115695 1159116143 1159115717 1159115959 1159116661 1159115521 1159115461 1159115597 1159116377 1159115831 1159116787 1159120779 1159116535 1159116907 1159118425 1159118407 1159116947 1159120109 1159118871 1159116679 1159118975 1159117901 1159117505 1159117883 1159118321 1159118629 1159120335 1159117771 1159119967 1159119943 1159119849 1159117867 1159119555 1159117597 1159120353 1159117937 1159119925 1159119745 1159120135 1159119915 1159119565 1159119635 1159120685 1159120745 1159118835 1159117301 1159116269","1159115037 1159115017 1159115379 1159117319 1159116315 1159116081 1159115483 1159115171 1159115999 1159116735 1159116715 1159116731 1159116479 1159116697 1159116501 1159116589 1159117123 1159116395 1159118475 1159119235 1159120073 1159117427 1159120253 1159117135 1159116815 1159117203 1159120441 1159117615 1159115891 1159116967 1159119095 1159118683 1159119013 1159118151 1159118589 1159118783 1159117185 1159119327 1159117919 1159117665 1159120591 1159119293 1159118261 1159117797 1159118385 1159120003 1159119727 1159119491 1159118853"]});
 })();
 

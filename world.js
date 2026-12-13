@@ -4683,7 +4683,7 @@ function rmInit_countries_globe() {
                       ev.preventDefault();
                       ev.stopPropagation();
                     } catch (_e2) {}
-                    if((window.rmEarthTimeZones?.active()||window.rmEarthMarine?.active()))return;
+                    if((window.rmEarthThematicActive?.()))return;
                     try {
                       var rect = self._container ? self._container.getBoundingClientRect() : null;
                       var x =
@@ -5397,7 +5397,7 @@ function rmInit_countries_globe() {
           var h = Math.max(1, rect.height);
           var z = cameraToUrlZoom(this._zoom);
           if (window.rmUpdateEarthCountryDetail) window.rmUpdateEarthCountryDetail(this, z);
-          var passive=!!(window.rmEarthTimeZones?.active()||window.rmEarthMarine?.active());
+          var passive=!!(window.rmEarthThematicActive?.());
           if((this._emptyBaseVisible&&!passive)||this._iconMode||this._capitalsVisible){
             if(this.__rmHiddenCountryLabels!==this._labels){
               this._labels.forEach(function(item){item.el.style.display="none";});
@@ -5681,7 +5681,7 @@ function rmInit_countries_globe() {
         window.rmEarthGraticule?.afterGlobeRender(this);
         // A lighting/texture-only frame must not reproject every DOM marker.
         var labelState=[this._rotX,this._rotY,this._camera.position.z,this._camera.fov,this._camera.aspect,
-          this._container.clientWidth,this._container.clientHeight,this._baseKey,this._emptyBaseVisible,this._capitalsVisible,this._iconMode,!!(window.rmEarthTimeZones?.active()||window.rmEarthMarine?.active()),
+          this._container.clientWidth,this._container.clientHeight,this._baseKey,this._emptyBaseVisible,this._capitalsVisible,this._iconMode,!!(window.rmEarthThematicActive?.()),
           this._selectedFeature,this._activeCapitalItem,!!(window.rmEarthFlagFill?.active()&&window.rmEarthFlagFill?.ready()),this._labels,this._labels?.length,this._capitalLabels?.length,this._iconLabels,this._iconLabels?.length];
         var previousLabels=this.__rmLabelFrameState;
         if(!previousLabels||labelState.some(function(value,i){return value!==previousLabels[i];})){
