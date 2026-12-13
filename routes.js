@@ -5878,7 +5878,6 @@ function rmMergeEarthLayerIds(current, owned, selected) {
                             c(e, !0);
                           } catch (e) {}
                         }),
-                        (e === 'light' && (function(){var img=document.createElement('img');img.className='rm-earth-light-preview';img.src='/images/basemaps/light-preview.svg';img.alt='';img.draggable=false;r.appendChild(img);})()),
                         r.appendChild(l),
                         i.appendChild(r));
                     }
