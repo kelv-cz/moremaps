@@ -12,7 +12,7 @@ const base = 'http://127.0.0.1:8765';
       try{
         await page.waitForFunction(mode=>{const s=window.rmEarthRiverBasins?.stats();return s?.ready&&s.projection===mode;},projection,{timeout:90000});
         const initial=await page.evaluate(()=>window.rmEarthRiverBasins.stats());
-        assert.equal(initial.features,520);
+        assert.ok(initial.features>620, 'named basins plus additional drainage coverage');
         assert.equal(initial.selected,'3203');
         if(projection==='3d')assert.equal(initial.vector,true);
         const row=page.locator('.rm-river-basins-row');await row.waitFor({state:'attached'});
