@@ -22,12 +22,12 @@
  // instead of interleaving CSS writes with synchronous layout reads for every marker.
  function localgroupCollision(layer){
   var markers=layer._markers||[],boxes=[],ordered=markers.slice();
-  ordered.sort(function(a,b){return Number(b.classList.contains('rm-space3d-selected'))-Number(a.classList.contains('rm-space3d-selected'));});
+  ordered.sort(function(a,b){return Number(window.rmObjectSelection.isSelected(b))-Number(window.rmObjectSelection.isSelected(a));});
   for(var i=0;i<ordered.length;i++){
    var el=ordered[i],value='';
    if(el.__rmLgScreenVisible){
     var x=el.__rmLgScreenX,y=el.__rmLgScreenY,box={left:x-9,right:x+9,top:y-9,bottom:y+9};
-    if(!el.classList.contains('rm-space3d-selected')&&boxes.some(function(b){return box.left<b.right&&box.right>b.left&&box.top<b.bottom&&box.bottom>b.top;}))value='hidden';
+    if(!window.rmObjectSelection.isSelected(el)&&boxes.some(function(b){return box.left<b.right&&box.right>b.left&&box.top<b.bottom&&box.bottom>b.top;}))value='hidden';
     else boxes.push(box);
    }
    if(el.style.visibility!==value)el.style.visibility=value;
@@ -48,15 +48,12 @@
   var show=layer._showFeaturePopup,project=layer._projectMarkers;
   if(show)layer._showFeaturePopup=function(){map.closePopup();var result=show.apply(this,arguments);
    var obj=arguments[0],feature=obj&&(obj.feature||obj),props=feature&&feature.properties||{},self=this;
-   if(this._popup&&this.navFrom&&!this._popup.querySelector('.rm-pop-arrow')){
-    var arrows=document.createElement('div');arrows.className='rm-pop-arrows';
-    [-1,1].forEach(function(dir){var b=document.createElement('button');b.type='button';b.className='rm-pop-arrow';b.textContent=dir<0?'‹':'›';b.setAttribute('aria-label',dir<0?'Previous':'Next');b.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();self.navFrom(String(props.id||props.seq||props.name||''),dir);});arrows.appendChild(b);});(spec.name === 'universe' ? this._popup.querySelector('.rm-pop') || this._popup : this._popup).appendChild(arrows);
-   }
+   if(this._popup&&this.navFrom)window.rmObjectNavigation.ensureArrows(this._popup,spec.name==='universe'?this._popup.querySelector('.rm-pop'):this._popup,function(dir){self.navFrom(String(props.id||props.seq||props.name||''),dir);});
    if(this._syncUrl)this._syncUrl(true);return result;};
-  if(project)layer._projectMarkers=function(){var stamp=performance.now(),camera=this._camera,view=camera&&camera.view;var state=[this._rotX,this._rotY,this._dist,this._container.clientWidth,this._container.clientHeight,view&&view.offsetY,this._popup&&this._popup.textContent].join('|');if(this.__rmProjectState===state&&this.__rmCollisionStamp&&stamp-this.__rmCollisionStamp<200)return;this.__rmProjectState=state;var result=project.apply(this,arguments),boxes=[];if(this.__rmCollisionStamp&&stamp-this.__rmCollisionStamp<200)return result;this.__rmCollisionStamp=stamp;if(spec.name==='localgroup'){localgroupCollision(this);return result;}var markers=Array.prototype.slice.call(this._container.querySelectorAll('button.rm-stars3d-marker,[role="button"].rm-stars3d-marker'));
+  if(project)layer._projectMarkers=function(){var stamp=performance.now(),camera=this._camera,view=camera&&camera.view;var state=[this._rotX,this._rotY,this._dist,this._container.clientWidth,this._container.clientHeight,view&&view.offsetX,view&&view.offsetY,this._popup&&this._popup.textContent].join('|');if(this.__rmProjectState===state&&this.__rmCollisionStamp&&stamp-this.__rmCollisionStamp<200)return;this.__rmProjectState=state;var result=project.apply(this,arguments),boxes=[];if(this.__rmCollisionStamp&&stamp-this.__rmCollisionStamp<200)return result;this.__rmCollisionStamp=stamp;if(spec.name==='localgroup'){localgroupCollision(this);return result;}var markers=Array.prototype.slice.call(this._container.querySelectorAll('button.rm-stars3d-marker,[role="button"].rm-stars3d-marker'));
    if(spec.name==='laniakea'){markers.forEach(function(el){el.style.visibility='';});return result;}
-   markers.sort(function(a,b){return Number(b.classList.contains('rm-globe-selected'))-Number(a.classList.contains('rm-globe-selected'));});
-   markers.forEach(function(el){el.style.visibility='';if(getComputedStyle(el).display==='none')return;var rect=el.getBoundingClientRect();if(!el.classList.contains('rm-globe-selected')&&boxes.some(function(b){return rect.left<b.right&&rect.right>b.left&&rect.top<b.bottom&&rect.bottom>b.top;}))el.style.visibility='hidden';else boxes.push(rect);});return result;};
+   markers.sort(function(a,b){return Number(window.rmObjectSelection.isSelected(b))-Number(window.rmObjectSelection.isSelected(a));});
+   markers.forEach(function(el){el.style.visibility='';if(getComputedStyle(el).display==='none')return;var rect=el.getBoundingClientRect();if(!window.rmObjectSelection.isSelected(el)&&boxes.some(function(b){return rect.left<b.right&&rect.right>b.left&&rect.top<b.bottom&&rect.bottom>b.top;}))el.style.visibility='hidden';else boxes.push(rect);});return result;};
   if(layer._renderer){var render=layer._renderer.render.bind(layer._renderer),lastFrame=0;layer._renderer.render=function(){var now=performance.now();if(now-lastFrame<33)return;lastFrame=now;return render.apply(null,arguments);};}
   var baseFov=layer._camera&&layer._camera.fov||45;
   function applyAspect(scene){var container=scene._container,w=container&&container.clientWidth,h=container&&container.clientHeight;if(scene._camera&&w&&h){scene._camera.fov=2*Math.atan(Math.tan(baseFov*Math.PI/360)*Math.max(1,h/w))*180/Math.PI;scene._camera.updateProjectionMatrix();}}
@@ -74,7 +71,7 @@
     pop.style.setProperty('top','auto','important');pop.style.setProperty('bottom',Math.round(h-edge+5)+'px','important');pop.style.setProperty('left','50%','important');pop.style.setProperty('transform','translate(-50%,0)','important');pop.style.setProperty('width',(w-24)+'px','important');pop.style.setProperty('max-height',Math.max(100,edge-65)+'px','important');
     pop.style.overflowY=pop.scrollHeight>Math.max(100,edge-65)?'auto':'visible';
     if(this._camera&&this._camera.setViewOffset){var freeTop=Math.max(64,edge-5-pop.offsetHeight);this._camera.setViewOffset(w,h,0,h/2-(56+freeTop)/2,w,h);}
-   }else{['top','bottom','left','transform','width','max-height','overflow-y'].forEach(function(k){pop.style.removeProperty(k);});if(this._camera&&this._camera.clearViewOffset)this._camera.clearViewOffset();position.apply(this,arguments);}
+   }else{['top','bottom','left','transform','width','max-height','overflow-y'].forEach(function(k){pop.style.removeProperty(k);});if(this.__rmNavigationOffsetRoot!==pop&&this._camera&&this._camera.clearViewOffset)this._camera.clearViewOffset();position.apply(this,arguments);}
    if(spec.name!=='solar'&&w>700&&!pop.classList.contains('rm-popup-docked')){
     var bounds=pop.getBoundingClientRect(),container=this._container.getBoundingClientRect();
     var dy=Math.max(12-(bounds.top-container.top),Math.min(0,h-12-(bounds.bottom-container.top)));

@@ -6,6 +6,7 @@ on:
       - '.github/workflows/deep-state-regression.yml'
       - 'tests/deep-state-regression.cjs'
       - 'route-identity.js'
+      - 'ui.js'
       - 'router.js'
       - 'scene-contract.js'
       - 'view-state-isolation.js'
@@ -22,6 +23,7 @@ jobs:
           sparse-checkout: |
             tests/deep-state-regression.cjs
             route-identity.js
+            ui.js
             view-state-isolation.js
             router.js
             scene-contract.js

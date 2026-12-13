@@ -378,10 +378,7 @@
       try{Base.prototype._showFeaturePopup.call(this,f,x,y);}finally{this._changingFeature=false;}
       if(!this._popup)return;
       var self=this,close=this._popup.querySelector('.rm-countries-globe-popup-close');if(close)close.setAttribute('aria-label','Close detail');
-      if(!this._popup.querySelector('.rm-pop-arrow')){
-        var arrows=document.createElement('div');arrows.className='rm-pop-arrows';
-        [-1,1].forEach(function(dir){var b=document.createElement('button');b.type='button';b.className='rm-pop-arrow';b.textContent=dir<0?'‹':'›';b.setAttribute('aria-label',dir<0?'Previous':'Next');b.addEventListener('click',function(e){e.stopPropagation();self.navFrom(String(f.properties.id),dir);});arrows.appendChild(b);});(this._popup.querySelector('.rm-pop')||this._popup).appendChild(arrows);
-      }
+      window.rmObjectNavigation.ensureArrows(this._popup,this._popup.querySelector('.rm-pop'),function(dir){self.navFrom(String(f.properties.id),dir);});
       if(key!=='earth'){
         if(window.rmUiOnPopupOpen)window.rmUiOnPopupOpen(this._popup,null,this);
       }
@@ -480,9 +477,15 @@
   var syncPending=false;
   map.on('layeradd layerremove baselayerchange',function(){if(syncPending)return;syncPending=true;setTimeout(function(){syncPending=false;sync();},0);});
   window[api+'ApplyView']=function(lat,lng,z){var s=window[flatName];if(!s||!s._container||!wanted())return;var center=fromGeo(lat,lng),zoom=clampZoom(z);if(Math.abs(center.x-s._flatCenter.x)<1e-8&&Math.abs(center.z-s._flatCenter.z)<1e-8&&zoom===s._flatZoom)return;s._flatCenter=center;s._flatZoom=zoom;s._syncUrl();s._dirty=true;};
+  var restoreGeneration=0;
   window.addEventListener('popstate',function(){
-    var q=new URLSearchParams(location.search),restore=location.pathname.split('/')[1]===routeKey&&(cfg.keepFilters?q.get('g')!=='1':!window.RMRouteIdentity.hasLayer(q.get('v'),'2'))&&['lat','lng','z'].every(function(k){return q.has(k)&&isFinite(Number(q.get(k)));});
-    setTimeout(function(){sync();var s=window[flatName];if(s&&s._container){if(restore){s._flatCenter=fromGeo(Number(q.get('lat')),Number(q.get('lng')));s._flatZoom=clampZoom(q.get('z'),true);s._syncUrl();s._dirty=true;}s._closePopup();s._restorePopupSoon();}},100);
+    var expected=window.RMMapState.identity(),generation=++restoreGeneration,view=window.RMMapState.camera();
+    setTimeout(function(){
+      if(generation!==restoreGeneration||!window.RMMapState.sameRoute(expected))return;
+      sync();var s=window[flatName];if(!s||!s._container||!wanted()||!window.RMMapState.sameRoute(expected))return;
+      if(expected.id===routeKey+':2d'&&view){s._flatCenter=fromGeo(view.lat,view.lng);s._flatZoom=clampZoom(view.z,true);s._syncUrl();s._dirty=true;}
+      s._closePopup();s._restorePopupSoon();
+    },100);
   },true);
   // Existing projection buttons emit layer events, which also cover direct URLs.
   window.rmObjectNavigation.register(routeKey,flatName,function(){return wanted()&&window.rmObjectNavigation.activeScene(window[flatName]);},function(id,dir){return window[flatName].navFrom(id,dir);},20);

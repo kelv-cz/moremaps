@@ -525,7 +525,7 @@ window.rmEarthThematicProject=function(g,lon,lat,w,h){
 };
 window.rmEarthThematicPopupHit=function(scene,event){for(const api of [window.rmEarthMarine,window.rmEarthTimeZones])if(api?.active())return api.hit(scene,event);return null;};
 window.rmEarthWriteThematicSelection=function(key,id,isActive){
- const q=new URLSearchParams(location.search),had=q.has(key),other=key==='sea'?'tz':'sea';
+ const q=window.RMMapState.params(),had=q.has(key),other=key==='sea'?'tz':'sea';
  if(id){q.set(key,id);q.delete(other);}else q.delete(key);
  if(isActive&&(id||had))window.rmMapViewStateIsolation?.cancelPendingProjection('earth');
  window.RMRouteIdentity.writeDetail('earth','',q,{replace:true,keepPath:!(isActive&&(id||had)),close:!!(!id&&had&&isActive)});
@@ -1233,7 +1233,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),merc=lat=>Math.asinh(Math.tan(clamp(lat,-85.05112878,85.05112878)*D))/D;
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
  let data=null,features=[],byId=new Map(),load=null,error='',retry=0,owner=null,canvas=null,ctx=null,labelLayer=null,labelNodes=new Map(),raf=0,frame='',mesh=null,selection=null,meshSelected='',panel=null,panelId='',credit=false;
- const selected=()=>new URLSearchParams(location.search).get('sea')||'';
+ const selected=()=>window.RMMapState.params().get('sea')||'';
  const hit=document.createElement('canvas').getContext('2d');
  function scene(){
   const m=window.map;if(!m)return null;

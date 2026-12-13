@@ -55,4 +55,37 @@ for(const key of ['1','8']){location.href=base+'/earth?v='+key+'-33-37&lat=12&ln
 for(const k of maps){location.href=base+'/cz/'+k+'/test';const p=routerFns.parsePath(location.pathname);check('router','cz '+k,p.key===k&&p.slug==='test');}
 location.href=base+'/earth?v=33-37&p=hello&lb&lbf';const q=new URLSearchParams(routerFns.formatQueryFromMap({}));check('query','closed lightbox and point',!q.has('lb')&&!q.has('lbf')&&q.get('p')==='hello'&&q.get('v')==='33-37');
 const scene=src['scene-contract.js'].slice(0,src['scene-contract.js'].indexOf('  function solarSlug'))+'})(window);';exec(scene);const host=window.RMSceneHost;const owner={mapKey:'test',projection:'flat'};check('scene','register',host.register({...owner,view:{apply(){return true},capture(){return {center:[0,0],zoom:3}}}}));check('scene','duplicate',!host.register({...owner,view:{}}));check('scene','valid',host.applyView(owner,{center:[0,0],zoom:0}).status==='applied');check('scene','invalid NaN',host.applyView(owner,{center:[NaN,0],zoom:1}).status==='error');check('scene','invalid null',host.applyView(owner,{center:[null,0],zoom:1}).status==='error');check('scene','invalid empty',host.applyView(owner,{center:[0,0],zoom:''}).status==='error');
+
+// Audit shared state, navigation, selection and tooltip lifecycle.
+const state=window.RMMapState,nav=window.rmObjectNavigation;
+for(const k of maps)for(const mode of [2,3]){
+ location.href=base+link(k,mode);
+ const identity=state.identity();
+ const q=state.params();q.set('lat','1.25');q.set('lng','-179.75');q.set('z','3.125');q.set('lb','');q.set('p','point');
+ check('core-state',k+mode+' valid camera',state.camera(q)?.z===3.125);
+ check('core-state',k+mode+' current identity',state.sameRoute(identity));
+ check('core-state',k+mode+' no cross-map write',state.writeCamera({lat:0,lng:0,z:1},{key:k==='earth'?'mars':'earth'})===false);
+}
+for(let n=1;n<=40;n++)for(let i=0;i<n;i++)for(const d of [-1,1]){
+ check('core-nav',n+':'+i+':'+d,nav.index(i,n,d)===(i+d+n)%n);
+}
+check('core-nav','invalid index',nav.index(-1,4,1)===-1);
+const ui=fs.readFileSync(path.join(__dirname,'..','ui.js'),'utf8');
+const selection=ui.slice(ui.indexOf('window.rmObjectSelection=(function(){'),ui.indexOf('/* Native object tooltip presentation.'));
+const tooltip=ui.slice(ui.indexOf('window.rmSyncSpaceActiveTip=function'),ui.indexOf('window.rmSyncEarthLabelActive=function'));
+let timers=new Map(),seq=0;
+new Function('window','setTimeout','clearTimeout',selection+tooltip)(window,fn=>{timers.set(++seq,fn);return seq;},id=>timers.delete(id));
+const sel=window.rmObjectSelection;
+function marker(f){const c=new Set(),styles=new Map([['color',['red','']]]);const style={getPropertyValue:k=>styles.get(k)?.[0]||'',getPropertyPriority:k=>styles.get(k)?.[1]||'',setProperty:(k,v,p)=>styles.set(k,[v,p]),removeProperty:k=>styles.delete(k)};return {__rmFeature:f,style,classList:{contains:k=>c.has(k),toggle:(k,on)=>on?c.add(k):c.delete(k),remove:k=>c.delete(k)},querySelector:()=>({style}),styles};}
+const fa={properties:{id:'a',name:'A'}},fb={properties:{id:'b',name:'B'}},ma=marker(fa),mb=marker(fb),selectionScene={_markers:[ma,mb],_featureId:f=>f.properties.id,_popup:{}};
+sel.apply(selectionScene,fa,{});check('core-selection','select A',sel.isSelected(ma)&&!sel.isSelected(mb));
+sel.apply(selectionScene,{properties:{id:'b'}},{});check('core-selection','select rebuilt B',!sel.isSelected(ma)&&sel.isSelected(mb));
+sel.apply(selectionScene,null,{});check('core-selection','clear',!sel.isSelected(ma)&&!sel.isSelected(mb));
+sel.selectPlanet(selectionScene,fa,ma);const stale=[...timers.values()];sel.selectPlanet(selectionScene,fb,mb);stale.forEach(fn=>fn());
+check('core-selection','old callbacks cannot replace selection',selectionScene._selectedMarker===mb&&!sel.isSelected(ma)&&sel.isSelected(mb));
+sel.clearPlanet(selectionScene);check('core-selection','clear cancels all timers',timers.size===0&&!sel.isSelected(mb));
+const tip={style:ma.style},tipMarker={querySelector:()=>tip};
+window.rmSyncSpaceActiveTip(tipMarker,true);check('core-tooltip','active',ma.styles.get('visibility')?.[0]==='visible');
+window.rmSyncSpaceActiveTip(tipMarker,false);check('core-tooltip','restores old style',ma.styles.get('color')?.[0]==='red'&&!ma.styles.has('visibility'));
+
 const result={total:Object.values(counts).reduce((a,b)=>a+b,0),counts,errors};console.log(JSON.stringify(result,null,2));if(errors.length)process.exitCode=1;

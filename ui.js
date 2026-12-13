@@ -5787,6 +5787,7 @@ window.rmObjectSelection=(function(){
   if(options.zIndex&&marker.style)marker.style.zIndex=active?'3000':'';
   return active;
  }
+ function isSelected(marker){return !!(marker?.classList&&(marker.classList.contains('rm-space3d-selected')||marker.classList.contains('rm-globe-selected')||marker.classList.contains('rm-earth-selected-label')||marker.classList.contains('rm-selected')));}
  function markerFeature(marker,options){return marker.__rmFeature||(options?.body?marker.__rmBody:null);}
  function syncMarker(marker,feature,options){
   return markerState(marker,matches(feature,markerFeature(marker,options),options),options);
@@ -5816,7 +5817,7 @@ window.rmObjectSelection=(function(){
   scene._ensureSelectedMarker=sync;sync();
   scene.__rmSelectionTimers=[150,350,700,1200,2200,4500,8000].map(delay=>setTimeout(sync,delay));
  }
- return {props,matches,set,markerState,syncMarker,apply,clearPlanet,selectPlanet};
+ return {props,matches,set,markerState,isSelected,syncMarker,apply,clearPlanet,selectPlanet};
 })();
 window.rmApplySpaceMarkerSelection=function(scene,feature,options){
  window.rmObjectSelection.apply(scene,feature,{...options,zIndex:true});

@@ -664,6 +664,7 @@ function rmInit_moon_globe() {
               }
             }
           }
+          this._ensureSelectedMarker?.();
           this._projectMarkers();
         } catch (b) {}
       },
@@ -1450,6 +1451,7 @@ function rmInit_mars_globe() {
               }
             }
           }
+          this._ensureSelectedMarker?.();
           this._projectMarkers();
         } catch (b) {}
       },
