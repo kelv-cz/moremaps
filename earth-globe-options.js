@@ -1401,9 +1401,28 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   if(!isPoint&&!isLine)for(const z of features){const a=z.best;if(!a)continue;if(pick(a.lon,a.lat)===z)continue;let anchor=null;for(const p of z.parts){const ys=[.5,.3,.7,.15,.85],xs=[.5,.3,.7,.15,.85];for(const y of ys){for(const x of xs){const lon=p.left+(p.right-p.left)*x,lat=Math.atan(Math.sinh(-(p.top+(p.bottom-p.top)*y)*D))/D;if(pick(lon,lat)===z){anchor={lon,lat,score:a.score};break;}}if(anchor)break;}if(anchor)break;}z.best=anchor;}
   frame='';
  }
+ async function loadBasinGapFeatures(){
+  const path='data/river-basins-grdc-gaps.geojson?v=1';
+  for(const url of ['/'+path,'https://raw.githubusercontent.com/kelv-cz/moremaps/main/'+path]){
+   try{
+    const response=await fetch(url);
+    if(!response.ok)continue;
+    const gaps=await response.json();
+    if(gaps.type==='FeatureCollection'&&Array.isArray(gaps.features)&&gaps.features.length&&gaps.features.every(f=>/^grdc-\d+$/.test(f.properties?.id)))return gaps.features;
+   }catch(error){console.warn('GRDC gap data unavailable',error);}
+  }
+  console.warn('GRDC gap data unavailable:',KEY);
+  return [];
+ }
  function ensure(){
   if(data||load||Date.now()<retry)return;
-  load=(async()=>{if(DATA&&typeof DATA==='object')return DATA;for(const url of [DATA,FALLBACK].filter(Boolean))try{const r=await fetch(url,config.validateData?{cache:'no-store'}:undefined);if(r.ok){const d=await r.json();if(d.features?.length>=(config.minFeatures||1)&&(!config.validateData||config.validateData(d))){if(config.inlineMetadata){for(const f of d.features){const extra=config.inlineMetadata[String(f.properties.id)];if(!extra)throw Error('Missing basin metadata: '+f.properties.id);Object.assign(f.properties,extra);if(config.key==='river-basins'&&/^(?:victoria lake|lake victoria|kyoga|lake kyoga|kyoga lake|lake albert|albert lake|lake edward|edward lake)$/i.test(String(f.properties.name||'').trim()))Object.assign(f.properties,{ocean:'Atlantic Ocean',sea:'Mediterranean Sea',secondarySea:null,drainage:'Exorheic'});}}else if(config.metadata){let loaded=false;for(const metaUrl of [config.metadata,config.metadataFallback].filter(Boolean)){try{const mr=await fetch(metaUrl,{cache:'no-store'});if(!mr.ok)continue;const md=await mr.json();if(!md.features||typeof md.features!=='object')continue;for(const f of d.features){const extra=md.features[String(f.properties.id)];if(extra)Object.assign(f.properties,extra);}loaded=true;break;}catch(e){console.warn('Optional layer metadata unavailable',e);}}if(!loaded)console.warn('Layer metadata unavailable:',KEY);}if(config.grdcSupplement){const sr=await fetch('/data/river-basins.geojson');if(!sr.ok)throw Error('GRDC supplement unavailable');const sd=await sr.json(),wanted=new Set(config.grdcSupplement);const additions=sd.features.filter(f=>wanted.has(String(f.properties.id))).map(f=>{const p=f.properties, inland=p.ocean==='---',sea=p.sea==='---'||p.sea===p.ocean||/^(North|South) (Atlantic|Pacific)$/.test(p.sea)?null:p.sea;const name=p.name.toLowerCase().replace(/\b[a-z]/g,m=>m.toUpperCase()).replace(/\(Also /g,'(also ').replace(/, Also /g,', also ');return {...f,properties:{...p,id:'grdc-'+p.id,name,ocean:inland?'Endorheic':p.ocean,sea,secondarySea:null,drainage:inland?'Endorheic':'Exorheic',source:'GRDC 2020'}};});if(additions.length!==wanted.size)throw Error('Incomplete GRDC supplement');d.features.push(...additions);d.features.sort((a,b)=>Number(b.properties.area)-Number(a.properties.area));}return d;}}}catch(e){}throw Error('Vector data unavailable: '+KEY);})().then(prepare).catch(e=>{data=null;features=[];byId.clear();error=String(e);retry=Date.now()+15000;console.warn(config.name,e);}).finally(()=>load=null);
+  load=(async()=>{if(DATA&&typeof DATA==='object')return DATA;for(const url of [DATA,FALLBACK].filter(Boolean))try{const r=await fetch(url,config.validateData?{cache:'no-store'}:undefined);if(r.ok){const d=await r.json();if(d.features?.length>=(config.minFeatures||1)&&(!config.validateData||config.validateData(d))){if(config.inlineMetadata){for(const f of d.features){const extra=config.inlineMetadata[String(f.properties.id)];if(!extra)throw Error('Missing basin metadata: '+f.properties.id);Object.assign(f.properties,extra);if(config.key==='river-basins'&&/^(?:victoria lake|lake victoria|kyoga|lake kyoga|kyoga lake|lake albert|albert lake|lake edward|edward lake)$/i.test(String(f.properties.name||'').trim()))Object.assign(f.properties,{ocean:'Atlantic Ocean',sea:'Mediterranean Sea',secondarySea:null,drainage:'Exorheic'});}}else if(config.metadata){let loaded=false;for(const metaUrl of [config.metadata,config.metadataFallback].filter(Boolean)){try{const mr=await fetch(metaUrl,{cache:'no-store'});if(!mr.ok)continue;const md=await mr.json();if(!md.features||typeof md.features!=='object')continue;for(const f of d.features){const extra=md.features[String(f.properties.id)];if(extra)Object.assign(f.properties,extra);}loaded=true;break;}catch(e){console.warn('Optional layer metadata unavailable',e);}}if(!loaded)console.warn('Layer metadata unavailable:',KEY);}if(config.grdcSupplement){const [sr,gaps]=await Promise.all([fetch('/data/river-basins.geojson'),loadBasinGapFeatures()]);if(!sr.ok)throw Error('GRDC supplement unavailable');const sd=await sr.json(),wanted=new Set(config.grdcSupplement);const additions=sd.features.filter(f=>wanted.has(String(f.properties.id))).map(f=>{const p=f.properties, inland=p.ocean==='---',sea=p.sea==='---'||p.sea===p.ocean||/^(North|South) (Atlantic|Pacific)$/.test(p.sea)?null:p.sea;const name=p.name.toLowerCase().replace(/\b[a-z]/g,m=>m.toUpperCase()).replace(/\(Also /g,'(also ').replace(/, Also /g,', also ');return {...f,properties:{...p,id:'grdc-'+p.id,name,ocean:inland?'Endorheic':p.ocean,sea,secondarySea:null,drainage:inland?'Endorheic':'Exorheic',source:'GRDC 2020'}};});if(additions.length!==wanted.size)throw Error('Incomplete GRDC supplement');const coverage=new Map(d.features.map(f=>[String(f.properties.id),f.properties]));
+     for(const gap of gaps){
+      const p=gap.properties, match=coverage.get(p.drainageFrom);
+      if(match){const {ocean,sea,secondarySea,drainage,urlwiki}=match;Object.assign(p,{ocean,sea,secondarySea,drainage,urlwiki});}
+     }
+     d.features.push(...additions,...gaps);
+     d.features.sort((a,b)=>Number(b.properties.area)-Number(a.properties.area));}return d;}}}catch(e){}throw Error('Vector data unavailable: '+KEY);})().then(prepare).catch(e=>{data=null;features=[];byId.clear();error=String(e);retry=Date.now()+15000;console.warn(config.name,e);}).finally(()=>load=null);
  }
  function write(id){window.rmEarthWriteThematicSelection(PARAM,id,active());}
  function hidePanel(){
@@ -1635,7 +1654,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    const depth=present(p.secondarySea)?2:present(p.sea)?1:0;
    if(ocean==='atlantic ocean'&&String(p.sea||'').trim().toLowerCase()==='mediterranean sea')return present(p.secondarySea)?'#65459e':'#846bc0';
    return palettes[ocean]?.[depth]||'#e4e0dc';
-  },labelFilter:f=>Number(f.properties.area)>30000,
+  },labelFilter:f=>Number(f.properties.area)>30000&&!f.properties.drainageFrom,
   inlineMetadata:basinDrainage,
   fields:[{key:'country',name:'Main country',nameCs:'Hlavní stát'},{key:'drainage',name:'Drainage',nameCs:'Odtok'},{key:'ocean',name:'Ocean',nameCs:'Oceán',showEmpty:true},{key:'sea',name:'Sea',nameCs:'Moře',showEmpty:true},{key:'secondarySea',name:'Secondary sea',nameCs:'Dílčí moře',showEmpty:true}],
   legend:'note',legendRows:[
