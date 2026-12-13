@@ -7533,6 +7533,7 @@ window.rmPersistSpaceYears=function(min,max,from,to){
       var next = (winner ? [String(winner)] : []).concat(ids.filter(function (id) { return choiceIds.indexOf(id) === -1 && !(winner && id === "0") && (winner === "3" || id !== "60"); }));
       next = next.filter(function (id, index) { return id && next.indexOf(id) === index; });
       if (next.length) params.set("v", next.join("-")); else params.delete("v");
+      if (winner !== "61") params.delete("tz");
       var query = params.toString();
       history.replaceState(history.state, "", location.pathname + (query ? "?" + query : "") + (location.hash || ""));
     } catch (_eRoute) {}
@@ -7603,6 +7604,8 @@ window.rmPersistSpaceYears=function(min,max,from,to){
   document.addEventListener("change", function (event) {
     var input = event.target;
     if (!input || !input.matches || !input.matches(choiceSelector)) return;
+    // A real user choice must supersede a projection transition that is still settling.
+    if (event.isTrusted && (idOf(input) === "61" || lastSelected === "61" || routeChoice() === "61")) window.rmMapViewStateIsolation?.cancelPendingProjection("earth");
     if (input.checked) {
       lastSelected = idOf(input);
       normalize(lastSelected, true);
