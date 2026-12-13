@@ -16,3 +16,7 @@ HydroBASINS v1c, Pfafstetter level 4, derived from WWF HydroSHEDS. Lehner, B., G
 ## GRDC coverage gaps
 
 The River Basins layer also loads `river-basins-grdc-gaps.geojson`. To regenerate it, run `python scripts/fill-river-basin-gaps.py` from the repository root with Shapely 2.1+ and pyproj. The script compares all 520 GRDC basins with the Tedesco layer and the GRDC basins already included in the atlas. It clips additions to uncovered areas. A component must cover at least 30 km² and retain at least 5 km² after an inward buffer of 2.5 km in the equal-area grid. This filters thin boundary differences between the sources. The popup area refers to the added portion. When the atlas already has a spatially matching basin with the same name, the added portion shares its drainage classification.
+
+## Marine hierarchy
+
+`secondarySea` is used for sub-seas and named open-sea subdivisions such as the HELCOM Baltic gulfs. Local bays, lagoons, fjords and straits can be shown as `coastalWater` in the popup. This information does not set the fill color. Where only a spatial estimate is available, a coastal area may describe a wider area around the outlet. Standalone marine regions are listed in `sea`.
