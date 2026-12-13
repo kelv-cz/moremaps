@@ -308,7 +308,7 @@
     var label=document.createElement('span');label.className='rm-lbl';label.textContent=/^cs(?:-|$)/i.test(document.documentElement.lang)?e.nameCs||e.name:e.name;
     row.append(input,' ',label);after.parentNode.insertBefore(row,after.nextSibling);
    }
-   row.querySelector('input').checked=ids.includes(e.id);after=row;
+   row.querySelector('input').checked=ids.includes(e.id);e.api?.syncControls?.(row);after=row.closest('.rm-layer-subcontrol-row')||row;
   });
  }
  function register(config){
