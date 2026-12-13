@@ -1,0 +1,48 @@
+name: Audit basin outline basemaps
+on:
+  push:
+    branches: [audit/basin-outline-basemaps]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --check earth-globe-options.js && node --check earth-country-detail.js && node tests/deep-state-regression.cjs
+      - run: npm install --no-save @playwright/test@1.56.1
+      - run: npx playwright install --with-deps chromium
+      - name: Test candidate in both projections
+        run: |
+          cat > tests/basin-basemaps-audit.spec.cjs <<'JS'
+          const {test,expect}=require('@playwright/test');
+          const fs=require('fs');
+          for(const mode of ['2d','3d'])test('Basin styles '+mode,async({page})=>{
+            test.setTimeout(150000);
+            await page.setViewportSize({width:1400,height:900});
+            await page.route(/\/(?:earth-globe-options\.js|earth-country-detail\.js)(?:\?|$)/,route=>{
+              const path=new URL(route.request().url()).pathname.split('/').pop();
+              return route.fulfill({body:fs.readFileSync(path),contentType:'application/javascript'});
+            });
+            page.on('pageerror',e=>console.log('PAGE ERROR',e.message));
+            await page.goto('https://www.moremaps.org/earth?v='+(mode==='3d'?'1-':'')+'36-64-66&lat=48&lng=16&z=4',{waitUntil:'domcontentloaded'});
+            const stats=()=>page.evaluate(()=>window.rmEarthRiverBasins?.stats());
+            const ready=async(filled)=>expect.poll(async()=>{const s=await stats();return !!s?.ready&&s.features===3119&&s.projection===mode&&s.filledAreas===filled&&!!s.countryOutlines&&(mode==='2d'||s.globeTexture===filled)},{timeout:65000}).toBe(true);
+            await ready(true);
+            const picks=()=>page.evaluate(()=>[[48,16],[50,15],[47,20]].map(([a,b])=>window.rmEarthRiverBasins.pick(a,b)));
+            const initial=await picks();
+            const coverage=()=>page.locator('.rm-earth-marine-canvas').evaluate(c=>{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let i=3;i<d.length;i+=4*31)if(d[i]>100)n++;return n});
+            const before=mode==='2d'?await coverage():0;
+            const switchBase=async id=>page.evaluate(id=>{const q=new URLSearchParams(location.search);const v=q.get('v').split('-').filter(x=>!['33','36'].includes(x));v.push(id);q.set('v',v.join('-'));history.replaceState(history.state,'',location.pathname+'?'+q);window.dispatchEvent(new Event('rm-earth-globe-options'));},id);
+            await switchBase('33');
+            await ready(false);
+            expect(await picks()).toEqual(initial);
+            if(mode==='2d')await expect.poll(coverage).toBeLessThan(before*.55);
+            else expect(await page.evaluate(()=>[window.layer_earth_globe,window.layer_countries_globe,window.layer_eez_globe].some(g=>{const o=g?._group?.getObjectByName('rmMarineVector');return o?.children.some(m=>m.material?.uniforms?.radius?.value===4&&m.material?.uniforms?.centerOnly?.value===0)}))).toBe(true);
+            await switchBase('36');await ready(true);
+            if(mode==='2d')await expect.poll(coverage).toBeGreaterThan(before*.9);
+            expect(await picks()).toEqual(initial);
+          });
+          JS
+          npx playwright test tests/basin-basemaps-audit.spec.cjs --config=tests/playwright.config.cjs --workers=2 --reporter=line
