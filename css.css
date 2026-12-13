@@ -609,12 +609,14 @@ body.moon .rm-coords-pop-share,body.mars .rm-coords-pop-share,body.solar .rm-coo
  }
 }
 .rm-earth-basemap-thumb-dark::after{background:#8cc7ff}
+.rm-earth-basemap-thumb-light::after{background:#53616d}
 .rm-earth-basemap-thumb-night::after{background:#ffd86b}
 .rm-earth-basemap-thumb-physical{background-image:url('images/basemaps/physical.jpg')}
 .rm-earth-basemap-thumb-photo{background-image:url('images/basemaps/photo.jpg')}
 .rm-earth-basemap-thumb-osm{background-image:url('images/basemaps/osm.jpg')}
 .rm-earth-basemap-thumb-night{background-image:url('images/basemaps/night.jpg')}
 .rm-earth-basemap-thumb-dark{background-image:url('images/basemaps/dark.jpg')}
+.rm-earth-basemap-thumb-light{background-image:url('https://basemaps.cartocdn.com/rastertiles/light_all/2/2/1.png')}
 .rm-earth-basemap-thumb-blank{background-image:none;background-color:#000000;
  &::before{background:none}
 }
