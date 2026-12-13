@@ -616,7 +616,7 @@ body.moon .rm-coords-pop-share,body.mars .rm-coords-pop-share,body.solar .rm-coo
 .rm-earth-basemap-thumb-osm{background-image:url('images/basemaps/osm.jpg')}
 .rm-earth-basemap-thumb-night{background-image:url('images/basemaps/night.jpg')}
 .rm-earth-basemap-thumb-dark{background-image:url('images/basemaps/dark.jpg')}
-.rm-earth-basemap-thumb-light{background-image:url('https://basemaps.cartocdn.com/rastertiles/light_all/2/2/1.png')}
+.rm-earth-basemap-thumb-light{background-color:#e5e9e9; &::before{background:url('images/basemaps/dark.jpg') center / cover no-repeat;filter:invert(1) grayscale(1) brightness(1.05)}}
 .rm-earth-basemap-thumb-blank{background-image:none;background-color:#000000;
  &::before{background:none}
 }
@@ -1536,6 +1536,7 @@ html[data-rm-arrow-flash="prev"] #map#map#map .rm-pop .rm-pop-prev,html[data-rm-
  #map#map#map#map#map#map#map#map#map .mm-bottom.mm-left .rm-subcontrol:not(.rm-maps-control){transform:none!important}
 }
 .rm-earth-dark-tiles{filter:invert(1) hue-rotate(180deg) brightness(.65) saturate(.6)}
+.rm-earth-light-tiles{filter:grayscale(1) brightness(1.05)}
 .rm-countries-overlay-control input[type=radio]{float:right;margin-left:12px;accent-color:#55c768}
 @media(max-width:790px),(orientation:landscape) and (max-height:520px) and (max-width:1100px){
  #map .mm-bottom.mm-left .mm-control-attribution{position:relative!important;left:auto!important;right:auto!important;bottom:auto!important;width:100vw!important;max-width:100vw!important;box-sizing:border-box!important;clear:both!important;white-space:normal!important;line-height:1.3!important;overflow:visible!important}
