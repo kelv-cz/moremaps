@@ -143,7 +143,7 @@
     } },
     night: { max: 8 },
     dark: { max: 7 },
-    light: { max: 19, detail: "https://basemaps.cartocdn.com/rastertiles/light_all/" },
+    light: { max: 7, local: globeTilesRoot + "dark/" },
     rail: { max: 19, local: "/tiles/rail-native-20261208/", detail: "https://tiles.openrailwaymap.org/standard/", background: "dark" },
     weather: { max: 8, detailUrl: function (tile) {
       return rmWeatherMapUrl(tile.z, tile.x, tile.y);
@@ -164,7 +164,7 @@
     physical: osmCredit + ' | SRTM | © <a href="https://opentopomap.org/">OpenTopoMap</a> (<a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA</a>)',
     photo: 'Imagery: <a href="https://www.esri.com/">Esri World Imagery</a>',
     night: 'Night lights: <a href="https://earthobservatory.nasa.gov/">NASA Earth Observatory</a>',
-    light: osmCredit + ' | © <a href="https://carto.com/attributions">CARTO</a>',
+    light: osmCredit + ' | <a href="https://protomaps.com/">Protomaps</a> / <a href="https://carto.com/attributions">CARTO</a>',
     dark: osmCredit + ' | <a href="https://protomaps.com/">Protomaps</a> / <a href="https://carto.com/attributions">CARTO</a>',
     rail: osmCredit + ' | Natural Earth | <a href="https://www.openrailwaymap.org/">OpenRailwayMap</a> (<a href="https://creativecommons.org/licenses/by-sa/2.0/">CC BY-SA</a>)',
     weather: 'Temperature preview (static)',
@@ -258,7 +258,7 @@
     // Tile resolution follows projected pixels, independently of the shared camera zoom.
     var projectedZoom=Math.round(Math.log2(2*Math.PI*focal*cosLat/(256*Math.max(.000001,distance))));
     var basicZoom=base==="osm"?Math.max(0,Math.min(profile.max,projectedZoom)):null;
-    var useLocalTiles = base==="light"?false:base==="osm"?basicZoom<=5:layer._zoom > 1.475;
+    var useLocalTiles = base==="osm"?basicZoom<=5:layer._zoom > 1.475;
     var maxTileZoom = useLocalTiles ? Math.min(5, profile.max) : profile.max;
     var zoom = base==="osm"?Math.max(5,Math.min(profile.max,basicZoom)):Math.max(4, Math.min(maxTileZoom, Math.round(Math.log2(2 * Math.PI * focal * cosLat / (256 * distance)))));
     var tileViewKey=[base,zoom,basicZoom,layer._rotX,layer._rotY,camera.position.z,camera.fov,camera.aspect,layer._container.clientWidth,layer._container.clientHeight,base==="weather"?rmWeatherMapTime():""].join("|");
@@ -313,6 +313,7 @@
         if (detailedTiles.layer !== layer || cache.get(key) !== entry || layer._baseKey !== base ||
             !overlayReady || entry.background && !backgroundReady) return;
         var pixels = base==="osm" ? window.rmBasicGlobeIceTile(image,tile.z,tile.x,tile.y) : image;
+        if(base==="light"){pixels=document.createElement("canvas");pixels.width=image.width;pixels.height=image.height;var lightCtx=pixels.getContext("2d");lightCtx.filter="invert(1) grayscale(1) brightness(1.05)";lightCtx.drawImage(image,0,0);}
         if (entry.background) {
           pixels = document.createElement("canvas");
           pixels.width = pixels.height = Math.min(512, image.width);
