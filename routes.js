@@ -5878,7 +5878,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
                             c(e, !0);
                           } catch (e) {}
                         }),
-                        (e === 'light' && (function(){var img=document.createElement('img');img.className='rm-earth-light-preview';img.src='/images/basemaps/dark.jpg';img.alt='';img.draggable=false;r.appendChild(img);})()),
+                        (e === 'light' && (function(){var img=document.createElement('img');img.className='rm-earth-light-preview';img.alt='';img.draggable=false;img.onload=function(){try{var c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;var x=c.getContext('2d');x.drawImage(img,0,0);var d=x.getImageData(0,0,c.width,c.height);for(var k=0;k<d.data.length;k+=4){var v=Math.min(255,Math.round((.2126*d.data[k]+.7152*d.data[k+1]+.0722*d.data[k+2])*1.05));d.data[k]=d.data[k+1]=d.data[k+2]=v;}x.putImageData(d,0,0);img.onload=null;img.src=c.toDataURL('image/png');}catch(_e){img.style.setProperty('filter','grayscale(1) brightness(1.05)','important');}};img.onerror=function(){img.onerror=null;img.src='/tiles/osmblank/2/2/1.png';};img.src='/images/basemaps/osm.jpg';r.appendChild(img);})()),
                         r.appendChild(l),
                         i.appendChild(r));
                     }
