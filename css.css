@@ -617,7 +617,7 @@ body.moon .rm-coords-pop-share,body.mars .rm-coords-pop-share,body.solar .rm-coo
 .rm-earth-basemap-thumb-night{background-image:url('images/basemaps/night.jpg')}
 .rm-earth-basemap-thumb-dark{background-image:url('images/basemaps/dark.jpg')}
 .rm-earth-basemap-thumb-light{background-color:#e5e9e9}
-.rm-earth-light-preview{position:absolute;inset:0 0 auto;width:100%;height:calc(100% - 22px);object-fit:cover;filter:invert(1) grayscale(1) brightness(1.05);pointer-events:none;z-index:1}
+.rm-earth-light-preview{position:absolute;inset:0 0 auto;width:100%;height:calc(100% - 22px);object-fit:cover;filter:none!important;pointer-events:none;z-index:1}
 .rm-earth-basemap-thumb-blank{background-image:none;background-color:#000000;
  &::before{background:none}
 }
