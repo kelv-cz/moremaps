@@ -1487,7 +1487,9 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  window.rmEarthRiverBasins=window.rmRegisterLayer({
   id:'64',key:'river-basins',selectionParam:'basin',geometry:'polygon',
   name:'River Basins',nameCs:'Povodí světa',data:'/data/river-basins.geojson',minFeatures:520,
-  credit:'<a href="/data/river-basins.README.md">GRDC Major River Basins (2020) / HydroSHEDS</a>',
+  fallback:'https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/river-basins.geojson',
+  credit:'<a href="https://github.com/kelv-cz/moremaps/blob/main/data/river-basins.README.md">GRDC Major River Basins (2020) / HydroSHEDS</a>',
+  featureName:f=>String(f.properties.name).replace(/\p{Lu}[\p{Lu}\p{M}]+/gu,w=>w[0]+w.slice(1).toLowerCase()),
   background:'#dce7e7',outline:'#6f7d74',
   color:f=>f.properties.color,
   fields:[{key:'sea',name:'Sea',nameCs:'Moře'},{key:'ocean',name:'Ocean',nameCs:'Oceán'}],
