@@ -522,7 +522,7 @@
  let data=null,source=null,load=null,loadError='',retryAt=0,polygons=[],zones=new Map(),formats=new Map(),offsets=new Map(),colors=new Map(),minute=-1,revision=0;
  let sharedEdges=[],boundaryCache=null,sharedCount=0,hiddenCount=0;
  let land=null,landLoad=null,landError='',landRetry=0;
- let owner=null,canvas=null,ctx=null,vectorState=null,frameKey='',raf=0,selected='',down=null,creditOn=false;
+ let owner=null,canvas=null,ctx=null,vectorState=null,frameKey='',raf=0,selected='',creditOn=false;
  let panel=null,panelScene=null,panelBody=null,panelKey='',panelLiveKey='';
  const hit=document.createElement('canvas').getContext('2d');
  function readOffset(id,date){
@@ -725,15 +725,13 @@
  function detach(){
   hideDetail();clearMesh();
   if(owner){owner._container?.classList.remove('rm-timezones-country-labels');owner.__rmLabelFrameState=null;owner.__rmGlobeTilesDirty=true;owner._dirty=true;}
-  if(owner){owner._container?.removeEventListener('pointerdown',onDown,true);owner._container?.removeEventListener('pointerup',onUp,true);owner._container?.removeEventListener('pointercancel',onCancel,true);owner._container?.removeEventListener('pointermove',onMove,true);}
-  canvas?.remove();canvas=null;ctx=null;owner=null;down=null;frameKey='';labelLayout=[];
+  canvas?.remove();canvas=null;ctx=null;owner=null;frameKey='';labelLayout=[];
  }
  function attach(g){
   if(owner===g&&canvas?.parentNode===g._container)return;
   detach();owner=g;g._container.classList.add('rm-timezones-country-labels');g.__rmLabelFrameState=null;g.__rmGlobeTilesDirty=true;g._dirty=true;canvas=document.createElement('canvas');canvas.className='rm-earth-timezones-canvas';canvas.setAttribute('aria-hidden','true');
   canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;';
   g._container.appendChild(canvas);ctx=canvas.getContext('2d');
-  g._container.addEventListener('pointerdown',onDown,true);g._container.addEventListener('pointerup',onUp,true);g._container.addEventListener('pointercancel',onCancel,true);g._container.addEventListener('pointermove',onMove,true);
  }
  function canvasSize(){
   const w=canvas.clientWidth,h=canvas.clientHeight,r=Math.min(devicePixelRatio||1,2);
@@ -967,15 +965,6 @@
   const p=ray.ray.clone().applyMatrix4(new THREE.Matrix4().copy(owner._group.matrixWorld).invert()).intersectSphere(new THREE.Sphere(new THREE.Vector3(),1),new THREE.Vector3());
   return p?{lat:Math.asin(clamp(p.y,-1,1))/DEG,lng:wrap(Math.atan2(p.z,-p.x)/DEG-180)}:null;
  }
- function mapGesture(e){
-  return !active()||!data||e.button>0||window.rmMeasureTopIsOn?.()||window.rmCoordsTopIsOn?.()||e.target.closest?.('button,a,input,label,.mm-control,.rm-popup-docked,.rm-mobile-detail-sheet,.rm-timezones-card,.rm-timezones-popup,.rm-lightbox,.rm-earth-satellite-popup');
- }
- function onDown(e){down=mapGesture(e)?null:{id:e.pointerId,x:e.clientX,y:e.clientY};}
- function onMove(e){
-  if(down&&e.pointerId===down.id&&Math.hypot(e.clientX-down.x,e.clientY-down.y)>6)down=null;
- }
- function onCancel(){down=null;}
-
  // Original short notes, with the corresponding Wikipedia offset article.
  // The nominal meridian is computed from the offset, not a political boundary.
  const NOTES={
@@ -1166,11 +1155,10 @@
   const q=new URLSearchParams(location.search);if(id)q.set('tz',id);else q.delete('tz');
   history.replaceState(history.state,'',location.pathname+(q.size?'?'+q.toString():'')+location.hash);
  }
- function onUp(e){
-  const d=down;down=null;if(!d||d.id!==e.pointerId||mapGesture(e)||Math.hypot(e.clientX-d.x,e.clientY-d.y)>6)return;
-  const ll=point(e),z=ll&&pick(ll.lng,ll.lat);
-  if(!z){closeDetail();return;}
-  choose(z.id);
+ function mapClick(g,e){
+  if(!active()||g!==scene())return false;
+  if(data&&owner===g){const ll=point(e),z=ll&&pick(ll.lng,ll.lat);if(z){choose(z.id);showDetail(g);}else closeDetail();}
+  return true;
  }
  function attribute(on){
   if(creditOn===on)return;creditOn=on;
@@ -1200,7 +1188,7 @@
  const style=document.createElement('style');style.textContent=String.raw`
 .rm-timezones-country-labels>.rm-countries-globe-label-layer,.rm-timezones-country-labels>.rm-stars3d-markers{z-index:4!important}.rm-timezones-country-labels .rm-timezones-country-label{pointer-events:none!important;cursor:inherit!important}
 `;document.head.appendChild(style);
- window.rmEarthTimeZones={active,available:earth,close:closeDetail,navigate:navigateDetail,focus:focusDetail,fitFeature:()=>selectedFitFeature(scene()),fitFeatureForOffset,detailFacts,palette:(m)=>({land:atlasColor(m,LAND_COLORS),ocean:atlasColor(m,OCEAN_COLORS)}),stats:()=>({countryOutlines:globe(owner)?!!vectorState?.countryLines:!!(owner?._drawCountryOutlines&&window.json_countries?.features?.length),vector:!!vectorState,vectorMeshes:vectorState?.group.children.length||0,vectorSelection:!!vectorState?.selection,labels:labelLayout.map(({offset,text,x,y,kind})=>({offset,text,x,y,kind})),ready:!!data,features:data?.features.length||0,polygons:polygons.length,zones:zones.size,source,offsets:colors.size,landReady:!!land,landError,landVertices:land?.count||0,landOpacity:LAND_OPACITY,oceanOpacity:OCEAN_OPACITY,boundaries:sharedCount,hiddenInternalEdges:hiddenCount,selected,projection:owner?(globe(owner)?'3d':'2d'):null,error:loadError}),offset:(id)=>readOffset(id,new Date()),pick:(lat,lng)=>pick(lng,lat)?.id||null,sync};
+ window.rmEarthTimeZones={active,available:earth,mapClick,close:closeDetail,navigate:navigateDetail,focus:focusDetail,fitFeature:()=>selectedFitFeature(scene()),fitFeatureForOffset,detailFacts,palette:(m)=>({land:atlasColor(m,LAND_COLORS),ocean:atlasColor(m,OCEAN_COLORS)}),stats:()=>({countryOutlines:globe(owner)?!!vectorState?.countryLines:!!(owner?._drawCountryOutlines&&window.json_countries?.features?.length),vector:!!vectorState,vectorMeshes:vectorState?.group.children.length||0,vectorSelection:!!vectorState?.selection,labels:labelLayout.map(({offset,text,x,y,kind})=>({offset,text,x,y,kind})),ready:!!data,features:data?.features.length||0,polygons:polygons.length,zones:zones.size,source,offsets:colors.size,landReady:!!land,landError,landVertices:land?.count||0,landOpacity:LAND_OPACITY,oceanOpacity:OCEAN_OPACITY,boundaries:sharedCount,hiddenInternalEdges:hiddenCount,selected,projection:owner?(globe(owner)?'3d':'2d'):null,error:loadError}),offset:(id)=>readOffset(id,new Date()),pick:(lat,lng)=>pick(lng,lat)?.id||null,sync};
  window.map?.on('layeradd layerremove baselayerchange rmroute',sync);
  window.addEventListener('rmroute',sync);window.addEventListener('popstate',sync);window.addEventListener('rm-earth-globe-options',sync);
  document.addEventListener('change',()=>queueMicrotask(sync));document.addEventListener('visibilitychange',sync);
@@ -1223,7 +1211,7 @@
  const active=()=>earth()&&ids().includes(ID),cs=()=>/^cs(?:-|$)/i.test(document.documentElement.lang),tr=(a,b)=>cs()?b:a;
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),merc=lat=>Math.asinh(Math.tan(clamp(lat,-85.05112878,85.05112878)*D))/D;
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
- let data=null,features=[],byId=new Map(),load=null,error='',retry=0,owner=null,canvas=null,ctx=null,raf=0,frame='',mesh=null,selection=null,meshSelected='',panel=null,panelId='',down=null,credit=false;
+ let data=null,features=[],byId=new Map(),load=null,error='',retry=0,owner=null,canvas=null,ctx=null,raf=0,frame='',mesh=null,selection=null,meshSelected='',panel=null,panelId='',credit=false;
  const selected=()=>new URLSearchParams(location.search).get('sea')||'';
  const hit=document.createElement('canvas').getContext('2d');
  function scene(){
@@ -1287,15 +1275,10 @@
   const p=ray.ray.clone().applyMatrix4(new THREE.Matrix4().copy(owner._group.matrixWorld).invert()).intersectSphere(new THREE.Sphere(new THREE.Vector3(),1),new THREE.Vector3());return p?{lat:Math.asin(clamp(p.y,-1,1))/D,lng:((Math.atan2(p.z,-p.x)/D)%360+360)%360-180}:null;
  }
  function pick(lon,lat){for(let i=features.length-1;i>=0;i--){const z=features[i];for(const p of z.parts)if(lon>=p.left&&lon<=p.right&&hit.isPointInPath(p.q,lon,-lat,'evenodd'))return z;}return null;}
- function ignore(e){return !active()||!data||e.button>0||window.rmMeasureTopIsOn?.()||window.rmCoordsTopIsOn?.()||e.target.closest?.('button,a,input,label,.mm-control,.rm-popup-docked,.rm-mobile-detail-sheet,.rm-marine-popup,.rm-lightbox');}
- function onDown(e){down=ignore(e)?null:{id:e.pointerId,x:e.clientX,y:e.clientY};}
- function onMove(e){if(down&&e.pointerId===down.id&&Math.hypot(e.clientX-down.x,e.clientY-down.y)>6)down=null;}
- function onCancel(){down=null;}
- function onUp(e){const a=down;down=null;if(!a||a.id!==e.pointerId||ignore(e)||Math.hypot(e.clientX-a.x,e.clientY-a.y)>6)return;const ll=point(e),z=ll&&pick(ll.lng,ll.lat);if(!z){close();return;}write(z.id);frame='';showPanel();}
- const events=[['pointerdown',onDown],['pointermove',onMove],['pointercancel',onCancel],['pointerup',onUp]];
+ function mapClick(g,e){if(!active()||g!==scene())return false;if(data&&owner===g){const ll=point(e),z=ll&&pick(ll.lng,ll.lat);if(z){write(z.id);frame='';showPanel();}else close();}return true;}
  function dispose(){const api=window.rmEarthGlobeVectorTools;api?.release(mesh);api?.release(selection);mesh=selection=null;meshSelected='';if(owner)owner.__rmGlobeTilesDirty=true;}
- function detach(){hidePanel();dispose();if(owner){events.forEach(([t,f])=>owner._container?.removeEventListener(t,f,true));owner._container?.classList.remove('rm-marine-country-labels');owner.__rmLabelFrameState=null;owner.__rmGlobeTilesDirty=true;owner._dirty=true;}canvas?.remove();canvas=ctx=owner=null;down=null;frame='';}
- function attach(g){if(owner===g&&canvas?.parentNode===g._container)return;detach();owner=g;g._container.classList.add('rm-marine-country-labels');g.__rmLabelFrameState=null;g.__rmGlobeTilesDirty=true;g._dirty=true;canvas=document.createElement('canvas');canvas.className='rm-earth-marine-canvas';canvas.setAttribute('aria-hidden','true');canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none';g._container.appendChild(canvas);ctx=canvas.getContext('2d');events.forEach(([t,f])=>g._container.addEventListener(t,f,true));}
+ function detach(){hidePanel();dispose();if(owner){owner._container?.classList.remove('rm-marine-country-labels');owner.__rmLabelFrameState=null;owner.__rmGlobeTilesDirty=true;owner._dirty=true;}canvas?.remove();canvas=ctx=owner=null;frame='';}
+ function attach(g){if(owner===g&&canvas?.parentNode===g._container)return;detach();owner=g;g._container.classList.add('rm-marine-country-labels');g.__rmLabelFrameState=null;g.__rmGlobeTilesDirty=true;g._dirty=true;canvas=document.createElement('canvas');canvas.className='rm-earth-marine-canvas';canvas.setAttribute('aria-hidden','true');canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none';g._container.appendChild(canvas);ctx=canvas.getContext('2d');}
  function drawGlobe(g,w,h,r){
   const api=window.rmEarthGlobeVectorTools;if(!api||!window.THREE)return;
   if(!mesh||mesh.parent!==g._group){
@@ -1353,7 +1336,19 @@
   const next=key.join('|');if(next===frame)return;frame=next;draw(g,w,h,r);
  }
  function sync(){if(active()&&!document.hidden){ensure();if(!raf)raf=requestAnimationFrame(tick);}else{if(owner||raf)stop();if(earth()&&!active()&&selected())write('');}}
- window.rmEarthMarine={active,close,navigate,fitFeature,stats:()=>({ready:!!data,features:features.length,projection:owner?(owner._flatCenter?'2d':'3d'):null,selected:selected(),vector:!!mesh,error}),pick:(lat,lon)=>pick(lon,lat)?.id||null,sync};
+ window.rmEarthMarine={active,mapClick,close,navigate,fitFeature,stats:()=>({ready:!!data,features:features.length,projection:owner?(owner._flatCenter?'2d':'3d'):null,selected:selected(),vector:!!mesh,error}),pick:(lat,lon)=>pick(lon,lat)?.id||null,sync};
  const style=document.createElement('style');style.textContent='.rm-marine-country-labels>.rm-countries-globe-label-layer,.rm-marine-country-labels .rm-timezones-country-label,.rm-marine-country-labels .rm-eez-base-label,.rm-marine-country-labels .rm-countries-base-label{display:none!important;pointer-events:none!important}';document.head.appendChild(style);
  window.map?.on('layeradd layerremove baselayerchange rmroute',sync);['rmroute','popstate','rm-earth-globe-options','pageshow','focus'].forEach(t=>window.addEventListener(t,sync));document.addEventListener('change',()=>queueMicrotask(sync));document.addEventListener('visibilitychange',sync);document.addEventListener('keydown',e=>{if(e.key==='Escape'&&panel&&!document.querySelector('.rm-lightbox'))close();});sync();
 })();
+
+// Native map click dispatch: the shared 2D and globe input engines own drag, pinch, tools and click recognition.
+window.rmEarthThematicPopupClick=function(scene,event){
+ for(const api of [window.rmEarthMarine,window.rmEarthTimeZones])if(api?.active()&&api.mapClick(scene,event))return true;
+ return false;
+};
+window.rmEarthThematicPopupClose=function(scene){
+ const p=scene?._popup;if(!p)return false;
+ if(p.classList.contains('rm-marine-popup')){window.rmEarthMarine?.close();return true;}
+ if(p.classList.contains('rm-timezones-popup')){window.rmEarthTimeZones?.close();return true;}
+ return false;
+};
