@@ -3162,6 +3162,10 @@ body.earth #map{
  & :is(.rm-flag-fill-toggle,.rm-layer-subtoggle){flex:0 0 auto!important;align-self:stretch!important;line-height:1.2!important;min-height:28px!important;font-size:13px!important;padding:5px 10px!important;box-sizing:border-box!important;
   &:focus-visible{outline:2px solid #527f50;outline-offset:2px}
  }
+ & .rm-basin-countries-row{flex-wrap:nowrap!important}
+ & .rm-basin-opacity-slider{flex:0 0 64px!important;width:64px!important;min-width:0!important;height:20px!important;margin:0 0 0 2px!important;padding:0!important;align-self:center;accent-color:#68836b;cursor:pointer;touch-action:none}
+ & .rm-basin-opacity-slider[hidden]{display:none!important}
+ & .rm-mobile-earth-drawer .rm-basin-opacity-slider{flex-basis:52px!important;width:52px!important}
  &.rm-flag-fill-active{
   & .rm-countries-globe-flag,& .rm-earth-flat-marker:not(.rm-city-marker):not(.rm-countries-base-label):not(.rm-eez-base-label){display:none!important;pointer-events:none!important}
  }
