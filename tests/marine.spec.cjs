@@ -4,7 +4,7 @@ const info=page=>page.evaluate(()=>window.rmEarthMarine?.stats());
 for(const narrow of [false,true])for(const initial of ['2d','3d'])test('Oceans & Seas '+initial+' '+(narrow?'narrow':'wide'),async({page},testInfo)=>{
  test.setTimeout(180000);await page.setViewportSize(narrow?{width:390,height:844}:{width:1440,height:900});
  const errors=[];page.on('pageerror',e=>{errors.push(e.message);console.log('PAGE ERROR',e.message)});
- await expect.poll(async()=>{try{return (await (await page.request.get(base+'/earth',{headers:{'Cache-Control':'no-cache'}})).text()).includes('earth-globe-options.js?v=20261213-oceans-seas-3')}catch{return false}},{timeout:120000}).toBe(true);
+ await expect.poll(async()=>{try{return (await (await page.request.get(base+'/earth',{headers:{'Cache-Control':'no-cache'}})).text()).includes('earth-globe-options.js?v=20261213-oceans-seas-4')}catch{return false}},{timeout:120000}).toBe(true);
  const v=(initial==='3d'?'1-':'')+'33-63';await page.goto(base+'/earth?v='+v+'&lat=25&lng=-90&z=4',{waitUntil:'domcontentloaded'});
  await expect.poll(async()=>{const s=await info(page);return s?.ready&&s.features===294&&s.projection===initial&&(initial==='2d'||s.vector);},{timeout:90000}).toBe(true);
  const picks=await page.evaluate(()=>[[25,-90],[43,35],[26,51],[20,-150],[50,15]].map(([lat,lon])=>window.rmEarthMarine.pick(lat,lon)));
@@ -12,7 +12,7 @@ for(const narrow of [false,true])for(const initial of ['2d','3d'])test('Oceans &
  const row=page.locator('.rm-marine-cb');await expect(row).toBeChecked();
  const target=page.locator('.rm-earth-marine-canvas');await expect(target).toHaveCount(1);
  if(initial==='2d'){const count=await target.evaluate(c=>{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let i=3;i<d.length;i+=4*61)if(d[i]===255)n++;return n});expect(count).toBeGreaterThan(50);}
- const id=picks[0];await page.goto(base+'/earth?v='+v+'&lat=25&lng=-90&z=4&sea='+id,{waitUntil:'domcontentloaded'});
+ const id=picks[0];const rect=await target.boundingBox();await page.mouse.click(rect.x+rect.width/2,rect.y+rect.height/2);await expect.poll(async()=> (await info(page))?.selected,{timeout:15000}).toBe(id);
  const popup=page.locator('.rm-marine-popup');await expect(popup).toBeVisible({timeout:90000});await expect(popup).toContainText('Gulf of Mexico');await expect(popup).toContainText('km²');await expect(popup.locator('a[href*="wik"]')).toHaveCount(1);
  await expect(popup.locator('.rm-pop-zoom-fit')).toBeVisible();await expect(popup.locator('.rm-pop-next')).toBeVisible();
  await popup.locator('.rm-pop-next').click();await expect.poll(async()=> (await info(page))?.selected).not.toBe(id);
