@@ -12,18 +12,32 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - run: pip install 'shapely>=2.1,<3' pyproj
       - run: python scripts/expand-river-basins.py
       - run: |
-          npx --yes mapshaper data/river-basins-level4.geojson -simplify 50% keep-shapes -o force format=geojson data/river-basins-level4.geojson
+          npx --yes mapshaper data/river-basins-level4.geojson -simplify 12% keep-shapes -clean -o force format=geojson precision=0.00001 data/river-basins-level4.geojson
       - run: |
           python - <<'PY'
           import json
-          from shapely.geometry import shape
+          from shapely.geometry import shape, mapping, Polygon
+          from shapely import make_valid, unary_union
+          def polygons(g):
+              if g.geom_type in ('Polygon','MultiPolygon'): return g
+              return unary_union([polygons(p) for p in getattr(g,'geoms',[])]) if hasattr(g,'geoms') else Polygon()
           f=json.load(open('data/river-basins-level4.geojson'))['features']
           assert len(f)==1342
           assert len({x['properties']['id'] for x in f})==1342
+          for x in f:
+              g=shape(x['geometry'])
+              if not g.is_valid:
+                  repaired=polygons(make_valid(g))
+                  assert not repaired.is_empty and repaired.is_valid, x['properties']['id']
+                  assert abs(repaired.area-g.area) <= max(g.area*0.001,0.000001), x['properties']['id']
+                  x['geometry']=mapping(repaired)
           assert all(x['properties']['source']=='HydroBASINS v1c, level 4' and shape(x['geometry']).is_valid and not shape(x['geometry']).is_empty for x in f)
+          with open('data/river-basins-level4.geojson','w') as out: json.dump({'type':'FeatureCollection','features':f},out,ensure_ascii=False,separators=(',',':'))
           PY
       - run: |
           git config user.name "github-actions[bot]"
