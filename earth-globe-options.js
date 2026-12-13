@@ -1518,8 +1518,8 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   background:false,outline:'#7a887f',globeMode:'texture',
   color:f=>f.properties.color,labelFilter:f=>Number(f.properties.area)>30000,
   fields:[{key:'country',name:'Main country',nameCs:'Hlavní stát'},{key:'drainage',name:'Drainage',nameCs:'Odtok'}],
-  legend:'note',legendNote:'3,119 named drainage basins from Tedesco et al. (2017). Coverage is not complete.',
-  legendNoteCs:'3 119 pojmenovaných povodí podle Tedesco et al. (2017). Pokrytí není úplné.'
+  legend:'note',legendNote:'Explore 3,119 river basins. Each colored area shows land where water drains into the same river or inland basin.',
+  legendNoteCs:'Mapa 3 119 povodí. Každá barevná plocha znázorňuje území, ze kterého voda odtéká do stejné řeky nebo bezodtoké oblasti.'
  });
 })();
 
