@@ -254,7 +254,7 @@ window.rmUpdateEarthCountryDetail=function(g,z){
   g.setAttribute('inward',new THREE.InstancedBufferAttribute(new Float32Array(ss),1));
   return g;
  }
- window.rmEarthGlobeVectorTools={polygonMask,segmentGeometry,stroke:mesh,release};
+ window.rmEarthGlobeVectorTools={polygonMask,segmentGeometry,stroke:mesh,release,countryOutlines:function(features){return mesh(geometry(features,'#7a7a7a'),.5,true,1,5.1,'#7a7a7a');}};
  window.rmUpdateEarthCountryVector=function(g){
   if(!g||!g._group||!g._renderer)return false;
   g.__rmVectorSelectionActive=false;
