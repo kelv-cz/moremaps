@@ -3785,12 +3785,8 @@ function rmInit_countries_globe() {
       _setSelectedFeature: function (feature) {
         try {
           var nextKey = globeFeatureKey(feature);
-          if (nextKey === this._highlightSelectedKey) {
-            this._selectedFeature = feature;
-            return;
-          }
-          this._selectedFeature = feature;
-          this._updateHighlight();
+          window.rmObjectSelection.set(this,feature,{slot:'_selectedFeature'});
+          if(nextKey!==this._highlightSelectedKey)this._updateHighlight();
         } catch (_e) {}
       },
       _selectionTextureWidth: function () {
@@ -5576,7 +5572,7 @@ function rmInit_countries_globe() {
             // Compare catalogue features, not wrapper object identity.
             var activeCapital=this._activeCapitalItem;
             var selected=!!this._popup && !!activeCapital &&
-              (activeCapital.feature===item.feature ||
+              (window.rmObjectSelection.matches(activeCapital.feature,item.feature) ||
                (activeCapital.lon===item.lon && activeCapital.lat===item.lat &&
                 this._capitalSlug(activeCapital.properties)===this._capitalSlug(item.properties)));
             if(selected && activeCapital!==item)this._activeCapitalItem=item;

@@ -185,7 +185,7 @@
           var hitRing=document.createElementNS('http://www.w3.org/2000/svg','circle');hitRing.setAttribute('class','rm-cmb-hit-ring');hitRing.setAttribute('cx','50');hitRing.setAttribute('cy','50');hitRing.setAttribute('r','50');ring.appendChild(hitRing);b.appendChild(ring);
         }
         if(cfg.styleMarker)cfg.styleMarker.call(self,b);
-        if(/^(stars|milkyway|localgroup|laniakea|universe)$/.test(key)){var f=self._activeFeature,selected=!!f&&(b.__rmFeature===f||(f.properties?.id!=null&&String(b.__rmFeature?.properties?.id)===String(f.properties.id)));b.classList.toggle('rm-space3d-selected',selected);window.rmSyncSpaceActiveTip(b,selected);}
+        if(/^(stars|milkyway|localgroup|laniakea|universe)$/.test(key)){window.rmObjectSelection.syncMarker(b,self._activeFeature,{tip:window.rmSyncSpaceActiveTip});}
         b.addEventListener('click',function(){self._dirty=true;});
       });
     },
@@ -394,10 +394,10 @@
     _setActiveFeature: function(f) {
       if(!f&&this._changingFeature)return;
       if(this._activeFeature===f)return;
-      this._activeFeature=f||null;
+      window.rmObjectSelection.set(this,f);
       if(key==='universe'){this.__rmUniverseLabelLayoutViewKey=null;this.__rmUniversePanLayoutKeepOnce=false;}
       var colors=this._dots&&this._dots.geometry.getAttribute('color');
-      (this._markers||[]).forEach(function(marker,index){var active=!!f&&marker.__rmFeature===f,home=/^Laniakea/.test(marker.__rmFeature.properties.name);marker.classList.toggle('rm-space3d-selected',active);if(/^(stars|milkyway|localgroup|laniakea|universe)$/.test(key))window.rmSyncSpaceActiveTip(marker,active);if(colors)colors.setXYZ(index,home?.66:1,home?.94:1,home?.69:1);});
+      (this._markers||[]).forEach(function(marker,index){var home=/^Laniakea/.test(marker.__rmFeature.properties.name);window.rmObjectSelection.syncMarker(marker,f,{tip:/^(stars|milkyway|localgroup|laniakea|universe|solar)$/.test(key)?window.rmSyncSpaceActiveTip:null});if(colors)colors.setXYZ(index,home?.66:1,home?.94:1,home?.69:1);});
       if(colors)colors.needsUpdate=true;
       this._dirty=true;
     },

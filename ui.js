@@ -5769,18 +5769,65 @@ window.rmScheduleDetailRestore=function(scene,key,items,slugFor,open,delay){
   }catch(e){}
  },delay||120);
 };
-window.rmApplySpaceMarkerSelection=function(scene,feature,options){
- options=options||{};
- scene._activeFeature=feature||null;
- var props=function(item){return item?.feature?.properties||item?.properties||null;},fp=props(feature);
- for(var marker of scene._markers||[]){
-  var item=marker.__rmFeature||(options.body?marker.__rmBody:null),ip=props(item);
-  var active=!!(feature&&item&&(feature===item||(fp&&ip&&fp.id!=null&&String(fp.id)===String(ip.id))||(options.name&&fp&&ip&&fp.name&&String(fp.name)===String(ip.name))));
-  marker.classList?.toggle("rm-space3d-selected",active);
-  if(options.tip)options.tip(marker,active);
-  if(options.globeClass)marker.classList?.toggle("rm-globe-selected",active);
-  marker.style.zIndex=active?"3000":"";
+/* Shared object selection: the feature is authoritative, marker nodes are
+   disposable render output. Keep projection-specific painting in adapters. */
+window.rmObjectSelection=(function(){
+ function props(item){return item?.feature?.properties||item?.properties||null;}
+ function matches(a,b,options){
+  if(!a||!b)return false;if(a===b)return true;
+  options=options||{};var ap=props(a),bp=props(b);
+  if(options.key){var ak=options.key(a),bk=options.key(b);if(ak!=null&&ak!==''&&bk!=null&&String(ak)===String(bk))return true;}
+  if(!ap||!bp)return false;
+  if(ap.id!=null&&bp.id!=null&&String(ap.id)===String(bp.id))return true;
+  return !!(options.name&&ap.name&&bp.name&&String(ap.name)===String(bp.name));
  }
+ function set(scene,feature,options){
+  options=options||{};var slot=options.slot||'_activeFeature',old=scene[slot],value=feature||null;
+  scene[slot]=value;
+  if(options.invalidate&&old!==value)options.invalidate(scene,old,value);
+  return old!==value;
+ }
+ function markerState(marker,active,options){
+  options=options||{};active=!!active;
+  marker.classList?.toggle(options.className||'rm-space3d-selected',active);
+  if(options.globeClass)marker.classList?.toggle('rm-globe-selected',active);
+  if(options.tip)options.tip(marker,active);
+  if(options.zIndex&&marker.style)marker.style.zIndex=active?'3000':'';
+  return active;
+ }
+ function markerFeature(marker,options){return marker.__rmFeature||(options?.body?marker.__rmBody:null);}
+ function syncMarker(marker,feature,options){
+  return markerState(marker,matches(feature,markerFeature(marker,options),options),options);
+ }
+ function apply(scene,feature,options){
+  options=options||{};set(scene,feature,options);
+  for(var marker of scene._markers||[])syncMarker(marker,feature,options);
+ }
+ function clearPlanet(scene){
+  for(var timer of scene.__rmSelectionTimers||[])clearTimeout(timer);
+  scene.__rmSelectionTimers=[];scene._ensureSelectedMarker=null;
+  if(scene._selectedMarker)scene._selectedMarker.classList?.remove('rm-globe-selected');
+  scene._selectedMarker=null;set(scene,null,{slot:'_selectedFeature'});
+ }
+ function selectPlanet(scene,feature,preferred){
+  clearPlanet(scene);set(scene,feature,{slot:'_selectedFeature'});
+  var popup=scene._popup,options={className:'rm-globe-selected',key:f=>scene._featureId(f)};
+  function sync(){
+   if(scene._selectedFeature!==feature||scene._popup!==popup||!popup)return false;
+   var markers=scene._markers||[];
+   var marker=markers.find(m=>matches(m.__rmFeature,feature,options))||null;
+   if(!marker)return false;
+   if(scene._selectedMarker&&scene._selectedMarker!==marker)markerState(scene._selectedMarker,false,options);
+   markerState(marker,true,options);scene._selectedMarker=marker;return true;
+  }
+  if(preferred&&matches(preferred.__rmFeature,feature,options)){markerState(preferred,true,options);scene._selectedMarker=preferred;}
+  scene._ensureSelectedMarker=sync;sync();
+  scene.__rmSelectionTimers=[150,350,700,1200,2200,4500,8000].map(delay=>setTimeout(sync,delay));
+ }
+ return {props,matches,set,markerState,syncMarker,apply,clearPlanet,selectPlanet};
+})();
+window.rmApplySpaceMarkerSelection=function(scene,feature,options){
+ window.rmObjectSelection.apply(scene,feature,{...options,zIndex:true});
 };
 
 

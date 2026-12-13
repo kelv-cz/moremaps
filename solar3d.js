@@ -699,8 +699,7 @@
         if(!this.__rmProjectedAfterRender){this._group.updateMatrixWorld(true);this._camera.updateMatrixWorld(true);}
         var moonLabelsVisible = distToZ(this._dist) >= 5.9;
         for (var i = 0; i < this._markers.length; i++) {
-          var markerBody = this._markers[i].__rmBody,selected=!!this._activeFeature&&markerBody===this._activeFeature;
-          this._markers[i].classList.toggle('rm-space3d-selected',selected);window.rmSyncSpaceActiveTip(this._markers[i],selected);
+          var markerBody = this._markers[i].__rmBody,selected=window.rmObjectSelection.syncMarker(this._markers[i],this._activeFeature,{body:true,tip:window.rmSyncSpaceActiveTip});
           if (markerBody && markerBody.kind === "moon" && !moonLabelsVisible && !selected) this._markers[i].style.display = "none";
           else this._projectOne(this._markers[i], w, h, true);
         }
@@ -972,7 +971,7 @@
         return 0.05;
       }
     },
-    _setActiveFeature: function (f) {window.rmApplySpaceMarkerSelection(this,f,{body:true,name:true});},
+    _setActiveFeature: function (f) {window.rmApplySpaceMarkerSelection(this,f,{body:true,name:true,tip:window.rmSyncSpaceActiveTip});},
     _closePopup: function () {
       window.rmRemoveDetailPopup(this);
       this._setActiveFeature(null);

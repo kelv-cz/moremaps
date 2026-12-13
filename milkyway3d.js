@@ -569,7 +569,7 @@
           });
           this._markerLayer.appendChild(b);
           this._markers.push(b);
-          var af=self._activeFeature,ap=af&&(af.feature?.properties||af.properties);var selected=!!af&&(af===f||(ap?.id!=null&&String(p.id)===String(ap.id)));b.classList.toggle('rm-space3d-selected',selected);window.rmSyncSpaceActiveTip(b,selected);
+          window.rmObjectSelection.syncMarker(b,self._activeFeature,{tip:window.rmSyncSpaceActiveTip});
         }
         this._projectMarkers();
       } catch (e) {}

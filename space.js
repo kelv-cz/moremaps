@@ -843,13 +843,7 @@ function rmInit_moon_globe() {
         } catch (r) {}
       },
       _closePopup: function () {
-        try {
-          this._selectedMarker &&
-            this._selectedMarker.classList &&
-            this._selectedMarker.classList.remove("rm-globe-selected");
-        } catch (r) {}
-        this._selectedMarker = null;
-        this._selectedFeature = null;
+        window.rmObjectSelection.clearPlanet(this);
         window.rmRemoveDetailPopup(this);
         try {
           this.__rmCoordsGlobePoint && this.__rmCoordsGlobePoint.parentNode && this.__rmCoordsGlobePoint.parentNode.removeChild(this.__rmCoordsGlobePoint);
@@ -923,47 +917,7 @@ function rmInit_moon_globe() {
           }
           var self=this, o=window.rmCreateDetailPopup(this,i,function(){self._closePopupAndUrl();},'', 'rm-countries-globe-popup rm-moon-globe-popup').root;
         if (window.rmSetSpaceFeatureTitle) window.rmSetSpaceFeatureTitle("moon", a.name || a.title || a.ms_name || "");
-          try {
-            var rmSel = markerEl || null;
-            if (!rmSel && this._markers) {
-              for (var rmSelIdx = 0; rmSelIdx < this._markers.length; rmSelIdx++) {
-                if (this._markers[rmSelIdx] && this._markers[rmSelIdx].__rmFeature === r) {
-                  rmSel = this._markers[rmSelIdx];
-                  break;
-                }
-              }
-            }
-            if (rmSel && rmSel.classList) {
-              rmSel.classList.add("rm-globe-selected");
-              this._selectedMarker = rmSel;
-            }
-          } catch (r) {}
-          this._selectedFeature = r;
-          try {
-            var selectedSelf = this,
-              selectedFeature = r;
-            var ensureSelectedMarker = function () {
-              try {
-                if (selectedSelf._selectedFeature !== selectedFeature || !selectedSelf._popup) return !1;
-                for (var selectedIdx = 0; selectedSelf._markers && selectedIdx < selectedSelf._markers.length; selectedIdx++) {
-                  var selectedEl = selectedSelf._markers[selectedIdx];
-                  if (selectedEl && selectedEl.__rmFeature === selectedFeature) {
-                    if (selectedSelf._selectedMarker && selectedSelf._selectedMarker !== selectedEl && selectedSelf._selectedMarker.classList)
-                      selectedSelf._selectedMarker.classList.remove("rm-globe-selected");
-                    if (selectedEl.classList) selectedEl.classList.add("rm-globe-selected");
-                    selectedSelf._selectedMarker = selectedEl;
-                    return !0;
-                  }
-                }
-              } catch (_eEnsureSelected) {}
-              return !1;
-            };
-            this._ensureSelectedMarker = ensureSelectedMarker;
-            ensureSelectedMarker();
-            [150, 350, 700, 1200, 2200, 4500, 8000].forEach(function (delay) {
-              setTimeout(ensureSelectedMarker, delay);
-            });
-          } catch (_eScheduleSelected) {}
+          window.rmObjectSelection.selectPlanet(this,r,markerEl);
           var l = this._featureCenter(r);
           try {
             if (!markerEl || (this._container ? this._container.clientWidth : window.innerWidth || 0) <= 700) {
@@ -1753,13 +1707,7 @@ function rmInit_mars_globe() {
         } catch (r) {}
       },
       _closePopup: function () {
-        try {
-          this._selectedMarker &&
-            this._selectedMarker.classList &&
-            this._selectedMarker.classList.remove("rm-globe-selected");
-        } catch (r) {}
-        this._selectedMarker = null;
-        this._selectedFeature = null;
+        window.rmObjectSelection.clearPlanet(this);
         window.rmRemoveDetailPopup(this);
         try {
           this.__rmCoordsGlobePoint && this.__rmCoordsGlobePoint.parentNode && this.__rmCoordsGlobePoint.parentNode.removeChild(this.__rmCoordsGlobePoint);
@@ -1833,47 +1781,7 @@ function rmInit_mars_globe() {
           }
           var self=this, o=window.rmCreateDetailPopup(this,i,function(){self._closePopupAndUrl();},'', 'rm-countries-globe-popup rm-mars-globe-popup').root;
         if (window.rmSetSpaceFeatureTitle) window.rmSetSpaceFeatureTitle("mars", a.name || a.title || a.ms_name || "");
-          try {
-            var rmSel = markerEl || null;
-            if (!rmSel && this._markers) {
-              for (var rmSelIdx = 0; rmSelIdx < this._markers.length; rmSelIdx++) {
-                if (this._markers[rmSelIdx] && this._markers[rmSelIdx].__rmFeature === r) {
-                  rmSel = this._markers[rmSelIdx];
-                  break;
-                }
-              }
-            }
-            if (rmSel && rmSel.classList) {
-              rmSel.classList.add("rm-globe-selected");
-              this._selectedMarker = rmSel;
-            }
-          } catch (r) {}
-          this._selectedFeature = r;
-          try {
-            var selectedSelf = this,
-              selectedFeature = r;
-            var ensureSelectedMarker = function () {
-              try {
-                if (selectedSelf._selectedFeature !== selectedFeature || !selectedSelf._popup) return !1;
-                for (var selectedIdx = 0; selectedSelf._markers && selectedIdx < selectedSelf._markers.length; selectedIdx++) {
-                  var selectedEl = selectedSelf._markers[selectedIdx];
-                  if (selectedEl && selectedEl.__rmFeature === selectedFeature) {
-                    if (selectedSelf._selectedMarker && selectedSelf._selectedMarker !== selectedEl && selectedSelf._selectedMarker.classList)
-                      selectedSelf._selectedMarker.classList.remove("rm-globe-selected");
-                    if (selectedEl.classList) selectedEl.classList.add("rm-globe-selected");
-                    selectedSelf._selectedMarker = selectedEl;
-                    return !0;
-                  }
-                }
-              } catch (_eEnsureSelected) {}
-              return !1;
-            };
-            this._ensureSelectedMarker = ensureSelectedMarker;
-            ensureSelectedMarker();
-            [150, 350, 700, 1200, 2200, 4500, 8000].forEach(function (delay) {
-              setTimeout(ensureSelectedMarker, delay);
-            });
-          } catch (_eScheduleSelected) {}
+          window.rmObjectSelection.selectPlanet(this,r,markerEl);
           var l = this._featureCenter(r);
           try {
             if (!markerEl || (this._container ? this._container.clientWidth : window.innerWidth || 0) <= 700) {
