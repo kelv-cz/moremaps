@@ -14,16 +14,16 @@ const code=section.slice(0,section.indexOf(' window.rmEarthMarine=window.rmRegis
  new Function("window","document","location","requestAnimationFrame","cancelAnimationFrame","devicePixelRatio","URLSearchParams",source)(w,doc,{href:"https://test/earth",pathname:"/earth",search:"?v=65"},f=>{frames.set(++seq,f);return seq},id=>frames.delete(id),1,Params);
  assert(!!factories.point&&!!factories.polygon&&!!factories.line,"all three renderers registered");
  const feat=(id,name,type,coordinates)=>({type:"Feature",properties:{id,name},geometry:{type,coordinates}});
- const data={type:"FeatureCollection",features:[feat("a","Alpha","LineString",[[-40,0],[40,0]]),feat("b","Beta","MultiLineString",[[[170,25],[-170,25]],[[20,40],[40,40]]])]};
+ const data={type:"FeatureCollection",features:[feat("a","Alpha","LineString",[[-40,0],[40,0]]),feat("b","Beta","MultiLineString",[[[170,25],[-170,25]],[[20,40],[40,40]],[[180,45],[-180,55]]])]};
  const api=factories.line({geometry:"line",id:"65",key:"test",selectionParam:"test",type:"test",nav:"test",data,popupClass:"test-popup",lineWidth:2});
  async function tick(){for(let i=0;i<8;i++)await Promise.resolve();const batch=[...frames.values()];frames.clear();batch.forEach(f=>f());}
  await tick();assert(api.stats().ready&&api.stats().features===2,"LineString and MultiLineString loaded");
  assert(painted.length===2,"two line features drawn in 2D");
  assert(api.hit(flat,{clientX:180,clientY:180}),"segment midpoint pick");assert(!api.hit(flat,{clientX:180,clientY:154}),"no false hit across antimeridian");
- const beta=painted[1].segments;assert(beta.every((v,i)=>v[0]!=="L"||Math.abs(v[1]-beta[i-1][1])<=20.000001),"seam split without world-spanning line");
+ const beta=painted[1].segments;assert(beta.some((v,i)=>v[0]==="L"&&v[1]===360&&beta[i-1][1]===360&&Math.abs(v[2]-beta[i-1][2])>1),"line on 180 meridian preserved");assert(beta.every((v,i)=>v[0]!=="L"||Math.abs(v[1]-beta[i-1][1])<=20.000001),"seam split without world-spanning line");
  api.mapClick(flat,{clientX:180,clientY:180});assert(popup.name==="Alpha"&&param.get("test")==="a","shared popup and URL");
  await tick();assert(painted.at(-1).color==="#ffff00"&&painted.at(-1).width===5,"selected line drawn last in yellow");
- api.navigate(1);assert(param.get("test")==="b"&&fits[0][1].geometry.coordinates.length===3,"shared navigation fits all seam-split parts");
+ api.navigate(1);assert(param.get("test")==="b"&&fits[0][1].geometry.coordinates.length===4,"shared navigation fits all seam-split parts");
  mode="3d";await tick();assert(api.stats().projection==="3d"&&globe._popup&&api.stats().selected==="b","selection restored on globe");
  assert(!api.hit(globe,{clientX:160,clientY:180})&&api.hit(globe,{clientX:200,clientY:180}),"hidden portion not pickable");
  assert(painted.flatMap(p=>p.segments).every(p=>p[1]>=180),"visible globe segments only");
