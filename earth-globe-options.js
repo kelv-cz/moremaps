@@ -1628,22 +1628,22 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
     'atlantic ocean':['#a0d4f7','#68afe6','#398acb'],
     'indian ocean':['#ffa5a1','#ed777d','#ce505f'],
     'pacific ocean':['#b2e49a','#79ca79','#46a764'],
-    'arctic ocean':['#c8b9ef','#a591d9','#846bc0'],
+    'arctic ocean':['#bde6e3','#80c8c3','#479e9b'],
     'southern ocean':['#f9dfa0','#e9c16b','#c99a45']
    };
    const present=v=>!!String(v??'').trim()&&!/^(?:none|null|unknown|—|-)$/i.test(String(v).trim());
    const depth=present(p.secondarySea)?2:present(p.sea)?1:0;
-   if(ocean==='atlantic ocean'&&String(p.sea||'').trim().toLowerCase()==='mediterranean sea')return present(p.secondarySea)?'#367fae':'#55b6cf';
+   if(ocean==='atlantic ocean'&&String(p.sea||'').trim().toLowerCase()==='mediterranean sea')return present(p.secondarySea)?'#846bc0':'#a591d9';
    return palettes[ocean]?.[depth]||'#e4e0dc';
   },labelFilter:f=>Number(f.properties.area)>30000,
   inlineMetadata:basinDrainage,
   fields:[{key:'country',name:'Main country',nameCs:'Hlavní stát'},{key:'drainage',name:'Drainage',nameCs:'Odtok'},{key:'ocean',name:'Ocean',nameCs:'Oceán',showEmpty:true},{key:'sea',name:'Sea',nameCs:'Moře',showEmpty:true},{key:'secondarySea',name:'Secondary sea',nameCs:'Dílčí moře',showEmpty:true}],
   legend:'note',legendRows:[
    {colors:['#a0d4f7','#68afe6','#398acb'],name:'Atlantic Ocean',nameCs:'Atlantský oceán',symbol:'area'},
-   {colors:['#55b6cf','#367fae'],name:'Mediterranean Sea',nameCs:'Středozemní moře',symbol:'area'},
+   {colors:['#a591d9','#846bc0'],name:'Mediterranean Sea',nameCs:'Středozemní moře',symbol:'area'},
    {colors:['#ffa5a1','#ed777d','#ce505f'],name:'Indian Ocean',nameCs:'Indický oceán',symbol:'area'},
    {colors:['#b2e49a','#79ca79','#46a764'],name:'Pacific Ocean',nameCs:'Tichý oceán',symbol:'area'},
-   {colors:['#c8b9ef','#a591d9','#846bc0'],name:'Arctic Ocean',nameCs:'Severní ledový oceán',symbol:'area'},
+   {colors:['#bde6e3','#80c8c3','#479e9b'],name:'Arctic Ocean',nameCs:'Severní ledový oceán',symbol:'area'},
    {color:'#e9b64e',name:'Caspian Sea',nameCs:'Kaspické moře',symbol:'area'},
    {color:'#d78bb6',name:'Aral Sea',nameCs:'Aralské jezero',symbol:'area'},
    {color:'#ce9365',name:'Lake Chad',nameCs:'Čadské jezero',symbol:'area'},
