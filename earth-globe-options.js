@@ -501,7 +501,7 @@
    Current civil offsets are computed from the browser's IANA timezone rules. */
 (function(){
  'use strict';
- const ID='61', DEG=Math.PI/180, OCEAN_OPACITY=.48, LAND_OPACITY=.85, DATA='/data/timezones.geojson', LAND_DATA='/data/timezones-land.geojson', CREDIT='Time zone boundaries © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL) · <a href="https://www.naturalearthdata.com/">Natural Earth</a>';
+ const ID='61', DEG=Math.PI/180, LABEL_LAT=30, OCEAN_OPACITY=.48, LAND_OPACITY=.85, DATA='/data/timezones.geojson', LAND_DATA='/data/timezones-land.geojson', CREDIT='Time zone boundaries © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL) · <a href="https://www.naturalearthdata.com/">Natural Earth</a>';
  const COLORS=['#d7c58c','#a9bdc7','#c7d39b','#e6b29a','#e4c27e','#a6c6bd','#e0a78e'];
  const root=document.getElementById('map');if(!root)return;
  const cs=()=>/^cs(?:-|$)/i.test(document.documentElement.lang)||/^\/cz(?:\/|$)/.test(location.pathname);
@@ -611,7 +611,7 @@
  function boundaryPaths(){
   const key=revision+'|'+selected;
   if(boundaryCache?.key===key)return boundaryCache;
-  const paths={key,flat:new Path2D(),sphere:new Path2D(),selectedFlat:new Path2D(),selectedSphere:new Path2D()};
+  const paths={key,flat:new Path2D(),sphere:new Path2D(),selectedFlat:new Path2D(),selectedSphere:new Path2D(),clipFlat:new Path2D(),clipSphere:new Path2D()};
   sharedCount=0;hiddenCount=0;
   for(const e of sharedEdges){
    const values=new Set([...e.ids].map(id=>offsets.get(id)));
@@ -631,13 +631,18 @@
     }
    }
   }
+  if(selected)for(const z of polygons)if(isSelectedZone(z.id)){
+   for(const dx of [-360,0,360])if(z.max+dx>=-180&&z.min+dx<=180){
+    const t=new DOMMatrix().translate(dx,0);
+    paths.clipFlat.addPath(z.flat,t);paths.clipSphere.addPath(z.sphere,t);
+   }
+  }
   return boundaryCache=paths;
  }
- function drawBoundaries(c,scale,spherical){
+ function drawBoundaries(c,scale,spherical,selectionScale=1/scale){
   const b=boundaryPaths();c.save();c.globalAlpha=1;c.lineCap='round';c.lineJoin='round';
   c.strokeStyle='#805b49';c.lineWidth=(spherical?3.5:2.1)/scale;c.stroke(spherical?b.sphere:b.flat);
-  if(selected){c.strokeStyle='#75681f';c.lineWidth=3.3/scale;c.stroke(spherical?b.selectedSphere:b.selectedFlat);
-   c.strokeStyle='#ffeb00';c.lineWidth=2.1/scale;c.stroke(spherical?b.selectedSphere:b.selectedFlat);}
+  if(selected&&window.rmEarthStrokeActiveArea){c.save();c.clip(spherical?b.clipSphere:b.clipFlat,'evenodd');window.rmEarthStrokeActiveArea(c,()=>c.stroke(spherical?b.selectedSphere:b.selectedFlat),selectionScale);c.restore();}
   c.restore();
  }
  function prepare(d){
@@ -739,7 +744,7 @@
   const w=c.canvas.width,h=c.canvas.height,p=land&&(spherical?land.sphere:land.flat);
   c.save();
   if(p){
-   c.globalCompositeOperation='source-atop';c.globalAlpha=.13;c.fillStyle='#594b44';c.fill(p,'evenodd');
+   c.globalCompositeOperation='source-atop';c.globalAlpha=.29;c.fillStyle='#594b44';c.fill(p,'evenodd');
   }
   if(!landMask)landMask=document.createElement('canvas');
   if(landMask.width!==w)landMask.width=w;if(landMask.height!==h)landMask.height=h;
@@ -763,22 +768,25 @@
   fadeFills(ctx,false);
   drawBoundaries(ctx,p,false);
   ctx.restore();ctx.setTransform(r,0,0,r,0,0);
-  equatorLabels(g,s,(x,y)=>{const lng=cx+(x-w/2)/p,lat=Math.atan(Math.sinh(-(cy+(y-h/2)/p)*DEG))/DEG;return lng>=-180&&lng<=180&&Math.abs(cy+(y-h/2)/p)<=180?{lng,lat}:null;},a=>({x:w/2+(wrap(a.lon)-cx)*p,y:h/2+(-merc(a.lat)-cy)*p,span:a.span*p}));
+  parallelLabels(g,s,(x,y)=>{const lng=cx+(x-w/2)/p,lat=Math.atan(Math.sinh(-(cy+(y-h/2)/p)*DEG))/DEG;return lng>=-180&&lng<=180&&Math.abs(cy+(y-h/2)/p)<=180?{lng,lat}:null;},a=>({x:w/2+(wrap(a.lon)-cx)*p,y:h/2+(-merc(a.lat)-cy)*p,span:a.span*p}));
  }
- function makeAtlas(width){
+ function makeAtlas(width,selectionScale){
   const c=document.createElement('canvas');c.width=width;c.height=width/2;const x=c.getContext('2d');
   const p=width/360;x.setTransform(p,0,0,p,width/2,c.height/2);
   function paint(z){for(const dx of [-360,0,360])if(z.max+dx>=-180&&z.min+dx<=180)drawShape(x,z,z.sphere,dx,p,z.id===selected);}
   for(const z of polygons)paint(z);
   fadeFills(x,true);
-  drawBoundaries(x,p,true);
+  drawBoundaries(x,p,true,selectionScale);
   return c;
  }
  function globeMesh(g){
   if(!window.THREE||!g._group||!g._renderer)return;
   const width=Math.min(g._renderer.capabilities?.maxTextureSize||4096,innerWidth<800?2048:4096);
-  const key=[width,revision,selected].join('|');
-  if(atlasKey!==key||!atlas){atlas=makeAtlas(width);atlasKey=key;}
+  const pixelsPerRadian=g._container.clientHeight/(2*Math.tan(g._camera.fov*Math.PI/360)*Math.max(.05,g._zoom-1));
+  const selectionScale=180/(Math.PI*Math.max(1,pixelsPerRadian));
+  const bucket=selected?Math.round(Math.log2(selectionScale)*16)/16:0;
+  const key=[width,revision,selected,bucket].join('|');
+  if(atlasKey!==key||!atlas){atlas=makeAtlas(width,selected?2**bucket:1/(width/360));atlasKey=key;}
   if(mesh?.parent!==g._group)clearMesh();
   if(!mesh){
    texture=new THREE.CanvasTexture(atlas);texture.minFilter=THREE.LinearFilter;texture.magFilter=THREE.LinearFilter;texture.generateMipmaps=false;
@@ -804,13 +812,13 @@
    const q=g._group.localToWorld(v.clone()).project(g._camera);
    return {x:(q.x+1)*s.w/2,y:(1-q.y)*s.h/2};
   }
-  equatorLabels(g,s,(x,y)=>point({clientX:rect.left+x,clientY:rect.top+y}),a=>{
+  parallelLabels(g,s,(x,y)=>point({clientX:rect.left+x,clientY:rect.top+y}),a=>{
    const p=project(a.lon,a.lat);if(!p)return null;
    const e=project(a.lon+Math.min(15,a.span/2),a.lat);
    return {...p,span:e?Math.hypot(e.x-p.x,e.y-p.y)*2:0};
   });
  }
- function equatorLabels(g,s,geo,project){
+ function parallelLabels(g,s,geo,project){
   const {w,h}=s,rect=g._container.getBoundingClientRect();
   let left=8,right=w-8,top=45,bottom=h-55;
   // Respect the actual visible map when the shared detail panel is open.
@@ -832,11 +840,10 @@
    else{run={m,last:p,points:[p]};runs.push(run);}
   }
   if(globe(g)){
-   // Project the actual geographic equator, including the curvature
-   // of the globe; never substitute a screen-horizontal latitude.
-   for(let lon=-180;lon<=180;lon+=.5)sample(project({lon,lat:0,span:0}),{lng:lon,lat:0});
+   // Follow the actual 30° N parallel on the globe.
+   for(let lon=-180;lon<=180;lon+=.5)sample(project({lon,lat:LABEL_LAT,span:0}),{lng:lon,lat:LABEL_LAT});
   }else{
-   const p=g._ppu(),y=h/2-g._flatCenter.z*p;
+   const p=g._ppu(),y=h/2+(-merc(LABEL_LAT)-g._flatCenter.z)*p;
    if(y>=top&&y<=bottom)for(let x=left;x<=right;x+=step)sample({x,y},geo(x,y));
   }
   const best=new Map();
@@ -858,10 +865,10 @@
   for(const r of [...best.values()].sort((a,b)=>b.width-a.width)){
    const label=shortOffset(r.m),tw=ctx.measureText(label).width,p=r.points[Math.floor(r.points.length/2)];
    if(!label||r.width+step<tw+7)continue;
-   place(r.m,p.x,p.y,'equator');
+   place(r.m,p.x,p.y,'parallel');
   }
   // Other visible offsets receive a single interior label, including
-  // fractional offsets and regions not intersecting the equator.
+  // fractional offsets and regions not intersecting the 30° N parallel.
   const candidates=[];
   for(const z of polygons){
    const m=offsets.get(z.id);if(!Number.isFinite(m)||seen.has(m)||!z.label)continue;
