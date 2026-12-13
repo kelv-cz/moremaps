@@ -1307,7 +1307,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   if(!row?.parentNode)return;
   if(!countryButton){
    countryButton=document.createElement('button');countryButton.type='button';countryButton.className='rm-layer-subtoggle rm-basin-countries-toggle';
-   countryButton.textContent=tr('Countries','Státy');countryButton.title=tr('Show country borders','Zobrazit hranice států');countryButton.setAttribute('aria-label',countryButton.title);
+   countryButton.innerHTML='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5.5 9 3l6 3 6-2.5v15L15 21l-6-3-6 2.5z"/><path d="m9 3 1 5-2 4 1 6m6-12-2 5 3 4-1 6M8 12l5-1m3 4 5-2"/></svg>';countryButton.title=tr('Show country borders','Zobrazit hranice států');countryButton.setAttribute('aria-label',countryButton.title);
    countryButton.style.cssText='display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:5px 10px;border:0;border-radius:16px;background:#f4f1e8;color:#202020;font:inherit;font-size:13px;font-weight:600;min-height:28px;cursor:pointer;white-space:nowrap;';
    countryButton.addEventListener('pointerdown',e=>e.stopPropagation());
    countryButton.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(!active())return;window.RMRouteIdentity.writeLayer(countryOption,!countryBorders());frame='';syncControls();if(owner){owner._dirty=true;owner.__rmGlobeTilesDirty=true;}window.dispatchEvent(new Event('rm-earth-globe-options'));});
@@ -1327,7 +1327,8 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
     for(const type of ['pointerdown','pointerup','mousedown','mouseup','touchstart','touchend','click','dblclick','wheel','change','keydown'])opacitySlider.addEventListener(type,e=>e.stopPropagation());
     opacitySlider.addEventListener('input',e=>{e.stopPropagation();setFillOpacity(Number(opacitySlider.value)/100);});
    }
-   if(opacitySlider.parentNode!==parent)parent.appendChild(opacitySlider);
+   if(opacitySlider.parentNode!==parent||row.nextElementSibling!==opacitySlider)parent.insertBefore(opacitySlider,row.nextElementSibling);
+   if(opacitySlider.nextElementSibling!==countryButton)parent.insertBefore(countryButton,opacitySlider.nextElementSibling);
    opacitySlider.hidden=!active();opacitySlider.style.display=active()?'block':'none';
   }
   parent.style.display=active()?'flex':'contents';countryButton.style.display=active()?'inline-flex':'none';
