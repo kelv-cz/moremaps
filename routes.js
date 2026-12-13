@@ -5672,7 +5672,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
                       try {
                         var at = document.querySelector(".mm-control-attribution"), el = at && at.querySelector(".rm-rail-attribution");
                         var carto = at && at.querySelector(".rm-light-attribution");
-                        if(n==="light" && at && !carto){carto=document.createElement("span");carto.className="rm-light-attribution";carto.innerHTML=" | &copy; <a href='https://www.openstreetmap.org/copyright' target='_blank' rel='noopener'>OpenStreetMap</a> contributors, &copy; <a href='https://carto.com/attributions' target='_blank' rel='noopener'>CARTO</a>";at.appendChild(carto);}else if(n!=="light"&&carto)carto.remove();
+                        if(n==="light" && at && !carto){carto=document.createElement("span");carto.className="rm-light-attribution";carto.innerHTML=" | &copy; <a href='https://www.openstreetmap.org/copyright' target='_blank' rel='noopener'>OpenStreetMap</a> contributors";at.appendChild(carto);}else if(n!=="light"&&carto)carto.remove();
                         if (n === "rail" && at && !el) {
                           el = document.createElement("span"); el.className = "rm-rail-attribution";
                           el.innerHTML = " | Map data: &copy; <a href='https://www.openstreetmap.org/copyright' target='_blank' rel='noopener'>OpenStreetMap</a> contributors | Map style: &copy; <a href='https://www.openrailwaymap.org' target='_blank' rel='noopener'>OpenRailwayMap</a> (<a href='https://creativecommons.org/licenses/by-sa/3.0/' target='_blank' rel='noopener'>CC-BY-SA</a>)";
@@ -5889,7 +5889,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
                       e("photo", "Photo", "Satellite"),
                       e("night", "World at Night", "Night Lights"),
                       e("dark", "Dark Matter", "Dark Map"),
-                      e("light", "CARTO Positron", "Light Map"),
+                      e("light", "Light Map", "Light Map"),
                       e("rail", "OpenRailwayMap", "Railways"),
                       e("weather", "WeatherAPI 2m Temperature", "Temp Map"),
 
