@@ -83,7 +83,7 @@ window.rmUpdateEarthCountryDetail=function(g,z){
   var aa=[],bb=[],cc=[],ss=[];
   features.forEach(function(f){
    var geom=f.geometry||{},polys=geom.type==='Polygon'?[geom.coordinates]:geom.type==='MultiPolygon'?geom.coordinates:[];
-   var color=new THREE.Color(override||rmSolidColorFromFeature(f,'color')),cuts=window.rmCountryDetailLOD?.cutSet(f),ringIndex=0;
+   var color=new THREE.Color((typeof override==='function'?override(f):override)||rmSolidColorFromFeature(f,'color')),cuts=window.rmCountryDetailLOD?.cutSet(f),ringIndex=0;
    polys.forEach(function(poly){(poly||[]).forEach(function(ring,ri){
     var skip=cuts?.get(ringIndex++);
     if(!ring||ring.length<2)return;
@@ -254,7 +254,12 @@ window.rmUpdateEarthCountryDetail=function(g,z){
   g.setAttribute('inward',new THREE.InstancedBufferAttribute(new Float32Array(ss),1));
   return g;
  }
- window.rmEarthGlobeVectorTools={polygonMask,segmentGeometry,stroke:mesh,release,countryOutlines:function(features){return mesh(geometry(features,'#7a7a7a'),.5,true,1,5.1,'#7a7a7a');}};
+ // Colored interior edge bands use the existing country screen-space stroke shader.
+ function coloredOutlines(features,color,order){
+  var geo=geometry(features,color);
+  return [mesh(geo,4,false,.8,order),mesh(geo,.5,true,1,order+.01,'#808080')];
+ }
+ window.rmEarthGlobeVectorTools={polygonMask,segmentGeometry,stroke:mesh,release,coloredOutlines,countryOutlines:function(features){return mesh(geometry(features,'#7a7a7a'),.5,true,1,5.1,'#7a7a7a');}};
  window.rmUpdateEarthCountryVector=function(g){
   if(!g||!g._group||!g._renderer)return false;
   g.__rmVectorSelectionActive=false;
