@@ -1241,7 +1241,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  }
  function legend(){
   if(config.legend===false)return null;
-  if(config.legend==='note')return {title:config.name,titleCs:config.nameCs||config.name,rows:[],note:config.legendNote||'',noteCs:config.legendNoteCs||config.legendNote||''};
+  if(config.legend==='note')return {title:config.name,titleCs:config.nameCs||config.name,rows:config.legendRows||[],note:config.legendNote||'',noteCs:config.legendNoteCs||config.legendNote||''};
   let rows=[];
   if(categories.length){
    rows=categories.map(c=>({color:c.color,name:c.name,nameCs:c.nameCs||c.name,symbol}));
@@ -1631,8 +1631,14 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   },labelFilter:f=>Number(f.properties.area)>30000,
   inlineMetadata:basinDrainage,
   fields:[{key:'country',name:'Main country',nameCs:'Hlavní stát'},{key:'drainage',name:'Drainage',nameCs:'Odtok'},{key:'ocean',name:'Ocean',nameCs:'Oceán',showEmpty:true},{key:'sea',name:'Sea',nameCs:'Moře',showEmpty:true},{key:'secondarySea',name:'Secondary sea',nameCs:'Dílčí moře',showEmpty:true}],
-  legend:'note',legendNote:'Colors show ocean drainage: blue Atlantic, red Indian, green Pacific, violet Arctic, gold Southern, gray inland. Darker shades indicate seas and secondary seas.',
-  legendNoteCs:'Barvy podle úmoří: modrá Atlantik, červená Indický, zelená Tichý, fialová Severní ledový, zlatá Jižní, šedá bezodtoké oblasti. Tmavší odstíny označují moře a dílčí moře.'
+  legend:'note',legendRows:[
+   {colors:['#a0d4f7','#68afe6','#398acb'],name:'Atlantic Ocean',nameCs:'Atlantský oceán',symbol:'area'},
+   {colors:['#ffa5a1','#ed777d','#ce505f'],name:'Indian Ocean',nameCs:'Indický oceán',symbol:'area'},
+   {colors:['#b2e49a','#79ca79','#46a764'],name:'Pacific Ocean',nameCs:'Tichý oceán',symbol:'area'},
+   {colors:['#c8b9ef','#a591d9','#846bc0'],name:'Arctic Ocean',nameCs:'Severní ledový oceán',symbol:'area'},
+   {color:'#85818b',name:'Endorheic basins',nameCs:'Bezodtoké oblasti',symbol:'area'}
+  ],legendNote:'Light to dark: ocean → sea → secondary sea.',
+  legendNoteCs:'Od světlé po tmavou: oceán → moře → dílčí moře.'
  });
 })();
 
