@@ -12,11 +12,14 @@ const base = 'http://127.0.0.1:8765';
       try{
         await page.waitForFunction(mode=>{const s=window.rmEarthRiverBasins?.stats();return s?.ready&&s.projection===mode;},projection,{timeout:90000});
         const initial=await page.evaluate(()=>window.rmEarthRiverBasins.stats());
-        assert.equal(initial.features,520);
+        assert.ok(initial.features>=1000&&initial.features<=2000,'expanded feature count');
+        const gaps=await page.evaluate(()=>[[25,15],[24,46],[72,-40],[-25,134],[65,-105]].filter(([lat,lon])=>!window.rmEarthRiverBasins.pick(lat,lon)));
+        assert.deepEqual(gaps,[],'previously uncovered continental interiors');
         assert.equal(initial.selected,'3203');
         if(projection==='3d')assert.equal(initial.vector,true);
         const row=page.locator('.rm-river-basins-row');await row.waitFor({state:'attached'});
         assert.equal(await row.evaluate(el=>el.previousElementSibling?.classList.contains('rm-marine-row')),true);
+        assert.equal(await row.evaluate(el=>{const a=getComputedStyle(el),b=getComputedStyle(el.previousElementSibling);return a.height===b.height&&a.borderRadius===b.borderRadius&&a.fontSize===b.fontSize;}),true,'shared menu styling');
         const popup=page.locator('.rm-river-basins-popup');
         await popup.waitFor({state:'visible',timeout:15000});
         assert.match(await popup.innerText(),/Amazon/i);
@@ -32,6 +35,11 @@ const base = 'http://127.0.0.1:8765';
         assert.match(await legend.textContent(),/River Basins/);
         assert.equal(await page.evaluate(()=>new URLSearchParams(location.search).has('basin')),false);
         if(errors.length)throw Error(errors.join('\n'));
+        await page.goto(base+'/earth?v='+v+'&lat=15&lng=0&z=2',{waitUntil:'domcontentloaded',timeout:60000});
+        await page.waitForFunction(mode=>{const s=window.rmEarthRiverBasins?.stats();return s?.ready&&s.projection===mode;},projection,{timeout:90000});
+        await page.waitForTimeout(1000);
+        await page.screenshot({path:'basin-preview-'+projection+'-'+viewport.width+'.png'});
+        if(name==='desktop 2D')console.log('BASIN_PREVIEW_B64='+ (await page.screenshot({type:'jpeg',quality:32})).toString('base64'));
         console.log('PASS '+name+' '+JSON.stringify(initial));
       }catch(e){console.error('FAIL '+name,await page.evaluate(()=>({url:location.href,stats:window.rmEarthRiverBasins?.stats(),registry:window.RMLayers?.choiceIds(),routeTrace:window.__basinRouteTrace})),errors);await page.screenshot({path:'basin-failure-'+projection+'-'+viewport.width+'.png'});throw e;}
       finally{await page.close();}
