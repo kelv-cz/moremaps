@@ -3180,6 +3180,10 @@ body.earth #map{
 #map#map#map#map#map{
  & .rm-earth-map-info-panel{
   &>.rm-mini-panel-header{margin-bottom:5px;text-transform:uppercase;letter-spacing:.5px}
+  &[data-compact-legend='thematic']{
+   &>.rm-mini-panel-header{font-size:13px;text-transform:none;letter-spacing:normal}
+   & .rm-earth-thematic-legend>.rm-earth-geology-note{font:400 13px/1.45 Arial,Helvetica,sans-serif;color:#24322d;margin-top:5px}
+  }
   &.rm-mini-panel-collapsed{width:max-content!important;max-width:calc(100vw - 24px)!important;padding:4px 8px!important;
    &>.rm-mini-panel-header{margin:0}
   }
