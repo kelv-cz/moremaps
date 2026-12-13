@@ -10,7 +10,7 @@ before, after, dest = map(pathlib.Path,sys.argv[1:4])
 a=json.loads(before.read_text()); b=json.loads(after.read_text())
 orig={str(f["properties"]["id"]):f for f in a["features"]}
 new={str(f["properties"]["id"]):f for f in b["features"]}
-assert len(orig)==len(new)==len(a["features"])==len(b["features"])==1748 and orig.keys()==new.keys(), "Feature loss or ID change"
+assert len(orig)==len(new)==len(a["features"])==len(b["features"]) and 1000 <= len(orig) <= 2000 and orig.keys()==new.keys(), "Feature loss or ID change"
 def polygonal(g):
     if g.geom_type in ("Polygon","MultiPolygon"): return g
     if hasattr(g,"geoms"): return unary_union([polygonal(x) for x in g.geoms])

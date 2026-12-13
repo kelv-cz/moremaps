@@ -109,7 +109,9 @@ def main():
     print(f"Coverage of HydroBASINS land: {coverage:.6%}; missing {missing_area:.1f} km²; added {len(additions)} regions",flush=True)
     assert coverage>.999, f"Insufficient coverage: {coverage}"
     # Antarctica has no hydrological coverage; leave the basemap visible.
-    features=additions+majors
+    from repair_river_basin_slivers import repair, verify
+    features, _ = repair(additions+majors)
+    verify(additions+majors, features)
     assert len({f["properties"]["id"] for f in features})==len(features)
     out={"type":"FeatureCollection","features":features}
     dest=ROOT/"river-basins-level4.geojson"
