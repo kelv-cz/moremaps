@@ -25,7 +25,7 @@ def build(source):
             return next((p[k] for k in keys if k in p and p[k] is not None and str(p[k]).strip()), None)
         fid = get("MRBID","MRB_ID","BASIN_ID","BASINID")
         name = get("RIVERBASIN","RIVERBAS","RIVERBA","RIVER_BASIN","BASIN_NAME","BASINNAME","BASIN","NAME")
-        area = get("AREA_KM2","SUM_SUB_A","SUM_SUB","DRAINAGE_AREA")
+        area = get("SUM_SUB_AREA","AREA_KM2","SUM_SUB_A","SUM_SUB","DRAINAGE_AREA")
         if fid is None or name is None or area is None:
             raise ValueError(f"Unknown GRDC schema: {sorted(p)}")
         area = float(area)
