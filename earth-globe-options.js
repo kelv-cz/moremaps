@@ -1241,6 +1241,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  }
  function legend(){
   if(config.legend===false)return null;
+  if(config.legend==='note')return {title:config.name,titleCs:config.nameCs||config.name,rows:[],note:config.legendNote||'',noteCs:config.legendNoteCs||config.legendNote||''};
   let rows=[];
   if(categories.length){
    rows=categories.map(c=>({color:c.color,name:c.name,nameCs:c.nameCs||c.name,symbol}));
@@ -1517,6 +1518,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   labelFilter:f=>!String(f.properties.id).startsWith('hb-'),
   color:f=>({"#9dbb8f":"#b8e0a5","#c7b37a":"#ffd9a8","#c98f7a":"#f4b183","#88a9b8":"#e6a3b2","#b39ac9":"#c7b5e8","#d8c27a":"#f6d27a","#8fb7a2":"#a8d8b9","#caa6b8":"#f7c6d0"})[String(f.properties.color).toLowerCase()]||f.properties.color,
   fields:[{key:'sea',name:'Sea',nameCs:'Moře'},{key:'ocean',name:'Ocean',nameCs:'Oceán'}],
+  legend:'note',
   legendNote:'Named major river basins (GRDC) and remaining regional drainage areas (HydroBASINS level 4). Antarctica is not covered.',
   legendNoteCs:'Hlavní pojmenovaná povodí (GRDC) a zbývající odtokové oblasti (HydroBASINS, úroveň 4). Antarktida bez dat.'
  });
