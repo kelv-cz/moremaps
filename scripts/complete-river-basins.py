@@ -4,8 +4,6 @@ Preserve existing named basin IDs. Unnamed residual regions are not assigned
 invented river names; Antarctica is a neutral, explicitly unmapped landmass.
 """
 import json, pathlib, tempfile, urllib.request, zipfile
-from concurrent.futures import ThreadPoolExecutor
-import shapefile
 from shapely import make_valid, set_precision, unary_union
 from shapely.geometry import shape, mapping, Polygon, MultiPolygon
 from shapely.geometry.polygon import orient
@@ -14,7 +12,8 @@ from pyproj import Geod
 
 ROOT = pathlib.Path("data")
 REGIONS = {"af":("Africa","Afrika"),"eu":("Europe","Evropa"),"si":("Siberia","Sibiř"),"as":("Asia","Asie"),"au":("Australia and Oceania","Austrálie a Oceánie"),"sa":("South America","Jižní Amerika"),"na":("North America","Severní Amerika"),"ar":("Arctic","Arktida"),"gr":("Greenland","Grónsko")}
-URL = "https://data.hydrosheds.org/file/HydroBASINS/standard/hybas_{}_lev03_v1c.zip"
+URL = "https://drawonamap.com/library/world-major-watersheds.213817555292.geojson"
+REGION_IDS = dict(zip('123456789', ['af','eu','si','as','au','sa','na','ar','gr']))
 PALETTE = ["#9dbb8f","#c7b37a","#c98f7a","#88a9b8","#b39ac9","#d8c27a","#8fb7a2","#caa6b8"]
 GEOD = Geod(ellps="WGS84")
 GRID = 0.0001
@@ -31,23 +30,21 @@ def area(g):
     parts = [g] if g.geom_type == "Polygon" else list(g.geoms)
     return sum(abs(GEOD.geometry_area_perimeter(orient(p,sign=1))[0])/1e6 for p in parts)
 
-def fetch_region(code,tmp):
-    path = tmp / f"{code}.zip"
-    with urllib.request.urlopen(URL.format(code),timeout=120) as r:
-        path.write_bytes(r.read())
-    with zipfile.ZipFile(path) as z:
-        shp = next(n for n in z.namelist() if n.lower().endswith(".shp"))
-        prefix = shp[:-4]
-        with z.open(shp) as sh, z.open(prefix+".shx") as sx, z.open(prefix+".dbf") as db:
-            reader = shapefile.Reader(shp=sh,shx=sx,dbf=db)
-            out = []
-            for row in reader.iterShapeRecords():
-                p = row.record.as_dict()
-                g = clean(shape(row.shape.__geo_interface__).simplify(.025,preserve_topology=True))
-                if not g.is_empty:
-                    out.append((code,p,g))
-            print(f"{code}: {len(out)} level-3 regions",flush=True)
-            return out
+def fetch_global():
+    with urllib.request.urlopen(urllib.request.Request(URL,headers={"User-Agent":"Mozilla/5.0"}),timeout=120) as r:
+        source=json.load(r)
+    assert source["type"]=="FeatureCollection" and len(source["features"])==292
+    rows=[]
+    for f in source["features"]:
+        props=f["properties"]
+        fid=str(props["basin_id"]).split(".")[0]
+        code=REGION_IDS[fid[0]]
+        p={"HYBAS_ID":fid,"PFAF_ID":props["pfafstetter_code"]}
+        g=clean(shape(f["geometry"]))
+        if g.is_empty: raise ValueError(f"Empty source basin {fid}")
+        rows.append((code,p,g))
+    assert len(set(code for code,p,g in rows))==9
+    return rows
 
 def main():
     source=json.loads((ROOT/"river-basins.geojson").read_text())
@@ -55,10 +52,7 @@ def main():
     assert len(majors)==520
     original=[clean(shape(f["geometry"])) for f in majors]
     occupied=unary_union(original,grid_size=GRID)
-    with tempfile.TemporaryDirectory() as t:
-        with ThreadPoolExecutor(max_workers=5) as pool:
-            groups=list(pool.map(lambda code:fetch_region(code,pathlib.Path(t)),REGIONS))
-    base=[row for group in groups for row in group]
+    base=fetch_global()
     assert len(base)>200
     residual=[]
     for code,p,g in base:
@@ -74,7 +68,7 @@ def main():
         en,cs=REGIONS[code]; pf=str(p["PFAF_ID"]); fid="hb-"+str(p["HYBAS_ID"])
         name=f"{en} – other drainage {pf}"
         name_cs=f"{cs} – ostatní povodí {pf}"
-        props={"id":fid,"name":name,"nameCs":name_cs,"area":round(size,2),"desc":"Remaining drainage areas within HydroBASINS level-3 region "+pf+", excluding the separately mapped major river basins. Not a single named river basin.","descCs":"Zbývající odtokové oblasti regionu HydroBASINS úrovně 3 mimo samostatně mapovaná hlavní povodí.","source":"HydroBASINS v1c, level 3","urlwiki":""}
+        props={"id":fid,"name":name,"nameCs":name_cs,"area":round(size,2),"desc":"Remaining drainage areas within HydroBASINS level-3 region "+pf+", excluding the separately mapped major river basins. Not a single named river basin.","descCs":"Zbývající odtokové oblasti regionu HydroBASINS úrovně 3 mimo samostatně mapovaná hlavní povodí.","source":"HydroATLAS v1, BasinATLAS level 3","urlwiki":""}
         residual.append((props,rest))
     assert len(residual)>100
     # Keep existing named-basin colors and select a contrasting color for each
@@ -95,6 +89,7 @@ def main():
     missing=clean(reference.difference(combined,grid_size=GRID))
     missing_area=0 if missing.is_empty else area(missing)
     reference_area=area(reference)
+    assert 125_000_000 < reference_area < 145_000_000, f'Unexpected total land area {reference_area}'
     coverage=1-missing_area/reference_area
     print(f"Coverage of HydroBASINS land: {coverage:.6%}; missing {missing_area:.1f} km²; added {len(additions)} regions",flush=True)
     assert coverage>.999, f"Insufficient coverage: {coverage}"
