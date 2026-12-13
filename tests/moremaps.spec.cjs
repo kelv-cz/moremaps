@@ -18,9 +18,28 @@ for (const [map, slug] of Object.entries(maps)) for (const globe of [false,true]
   const hard=async()=>{const c=await page.context().newCDPSession(page);await c.send('Network.enable');await c.send('Network.setCacheDisabled',{cacheDisabled:true});try{await page.reload({waitUntil:'domcontentloaded'});}finally{await c.send('Network.setCacheDisabled',{cacheDisabled:false});await c.detach();}};
   const restore=async(reload,withLight)=>{const before=await id();await reload();await check();await expect.poll(id,{timeout:25000}).toBe(before);if(withLight)await expect(light).toBeVisible({timeout:25000});};
   try {
-   await expect.poll(async()=>{try{return (await (await page.request.get(base+'/earth',{headers:{'Cache-Control':'no-cache'}})).text()).includes('20261210-regression-fix-1')}catch{return false}},{timeout:120000,intervals:[3000]}).toBe(true);
+   await expect.poll(async()=>{try{return (await (await page.request.get(base+'/earth',{headers:{'Cache-Control':'no-cache'}})).text()).includes('earth-globe-options.js?v=20261213-popup-lifecycle-1')}catch{return false}},{timeout:120000,intervals:[3000]}).toBe(true);
    await page.goto(base+'/'+map+'/'+slug+'?'+q,{waitUntil:'domcontentloaded'});
    await check();
+   // Empty map clicks must dismiss the standard detail in every map and projection.
+   // Search map pixels only; do not click a marker, panel, or UI control.
+   const candidates=await page.evaluate(()=>{
+    const root=document.querySelector('#map'),r=root.getBoundingClientRect(),out=[];
+    for(const fy of [.35,.2,.48,.58,.7,.8])for(const fx of [.25,.45,.65,.15,.55,.75,.35,.85]){
+     const x=r.left+r.width*fx,y=r.top+r.height*fy,el=document.elementFromPoint(x,y);
+     if(el&&root.contains(el)&&!el.closest('button,a,input,select,label,.mm-control,.leaflet-control,.rm-countries-globe-popup,.rm-stars3d-popup,.rm-popup-docked,.rm-mobile-detail-sheet,.rm-lightbox,.rm-stars3d-marker,.rm-moon-globe-marker,.rm-mars-globe-marker,.rm-solar3d-marker,.rm-earth-flat-marker,.rm-countries-globe-label'))out.push({x,y});
+    }return out;
+   });
+   expect(candidates.length,'visible map pixels').toBeGreaterThan(0);
+   let closed=false;
+   for(const p of candidates){
+    if(!await page.evaluate(({x,y})=>{const el=document.elementFromPoint(x,y);return el&&!el.closest('button,a,input,select,label,.mm-control,.leaflet-control,.rm-countries-globe-popup,.rm-stars3d-popup,.rm-popup-docked,.rm-mobile-detail-sheet,.rm-lightbox,.rm-stars3d-marker,.rm-moon-globe-marker,.rm-mars-globe-marker,.rm-solar3d-marker,.rm-earth-flat-marker,.rm-countries-globe-label');},p))continue;
+    await page.mouse.click(p.x,p.y);
+    try{await expect(detail).toHaveCount(0,{timeout:750});closed=true;break;}catch(e){}
+   }
+   expect(closed,'map background must close detail').toBe(true);
+   await page.reload({waitUntil:'domcontentloaded'});await expect(detail).toHaveCount(0,{timeout:10000});
+   await page.goto(base+'/'+map+'/'+slug+'?'+q,{waitUntil:'domcontentloaded'});await check();
    await restore(()=>page.reload({waitUntil:'domcontentloaded'}),false);await restore(hard,false);
    for(const dir of [-1,1]) for(let i=0;i<7;i++){const before=await id();await detail.locator('button.rm-pop-arrow[data-rm-dir="'+dir+'"]').click({timeout:10000});await check();await expect.poll(id,{timeout:15000}).not.toBe(before);}
    await detail.locator('.rm-pop-photo').first().click({timeout:15000});await expect(light).toBeVisible({timeout:25000});await check();
