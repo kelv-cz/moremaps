@@ -850,10 +850,7 @@ function rmInit_moon_globe() {
         } catch (r) {}
         this._selectedMarker = null;
         this._selectedFeature = null;
-        try {
-          this._popup && this._popup.parentNode && this._popup.parentNode.removeChild(this._popup);
-        } catch (r) {}
-        this._popup = null;
+        window.rmRemoveDetailPopup(this);
         try {
           this.__rmCoordsGlobePoint && this.__rmCoordsGlobePoint.parentNode && this.__rmCoordsGlobePoint.parentNode.removeChild(this.__rmCoordsGlobePoint);
         } catch (r) {}
@@ -926,12 +923,7 @@ function rmInit_moon_globe() {
           } catch (r) {
             i = "<b>" + String(a.name || "") + "</b>";
           }
-          var o = RMCore.DomUtil.create("div", "rm-countries-globe-popup rm-moon-globe-popup", this._container),
-            s = RMCore.DomUtil.create("button", "rm-countries-globe-popup-close", o);
-          ((s.type = "button"),
-            (s.innerHTML = "&times;"),
-            (RMCore.DomUtil.create("div", "", o).innerHTML = i),
-            (this._popup = o));
+          var self=this, o=window.rmCreateDetailPopup(this,i,function(){self._closePopupAndUrl();},'', 'rm-countries-globe-popup rm-moon-globe-popup').root;
         if (window.rmSetSpaceFeatureTitle) window.rmSetSpaceFeatureTitle("moon", a.name || a.title || a.ms_name || "");
           try {
             var rmSel = markerEl || null;
@@ -1012,18 +1004,6 @@ function rmInit_moon_globe() {
             window.rmUiOnPopupOpen && window.rmUiOnPopupOpen(o);
           } catch (r) {}
           try { window.rmSpace3dAddZoom && window.rmSpace3dAddZoom(this, o, r); } catch (r) {}
-          var m = this,
-            u = function (r) {
-              try {
-                r &&
-                  (r.preventDefault(), r.stopPropagation(), r.stopImmediatePropagation && r.stopImmediatePropagation());
-              } catch (r) {}
-              m._closePopupAndUrl();
-            };
-          (s.addEventListener("pointerdown", u, !0),
-            s.addEventListener("mousedown", u, !0),
-            s.addEventListener("touchstart", u, !0),
-            s.addEventListener("click", u, !0));
           try {
             var p = this._slug(r);
             if (p) {
@@ -1787,10 +1767,7 @@ function rmInit_mars_globe() {
         } catch (r) {}
         this._selectedMarker = null;
         this._selectedFeature = null;
-        try {
-          this._popup && this._popup.parentNode && this._popup.parentNode.removeChild(this._popup);
-        } catch (r) {}
-        this._popup = null;
+        window.rmRemoveDetailPopup(this);
         try {
           this.__rmCoordsGlobePoint && this.__rmCoordsGlobePoint.parentNode && this.__rmCoordsGlobePoint.parentNode.removeChild(this.__rmCoordsGlobePoint);
         } catch (r) {}
@@ -1863,12 +1840,7 @@ function rmInit_mars_globe() {
           } catch (r) {
             i = "<b>" + String(a.name || "") + "</b>";
           }
-          var o = RMCore.DomUtil.create("div", "rm-countries-globe-popup rm-mars-globe-popup", this._container),
-            s = RMCore.DomUtil.create("button", "rm-countries-globe-popup-close", o);
-          ((s.type = "button"),
-            (s.innerHTML = "&times;"),
-            (RMCore.DomUtil.create("div", "", o).innerHTML = i),
-            (this._popup = o));
+          var self=this, o=window.rmCreateDetailPopup(this,i,function(){self._closePopupAndUrl();},'', 'rm-countries-globe-popup rm-mars-globe-popup').root;
         if (window.rmSetSpaceFeatureTitle) window.rmSetSpaceFeatureTitle("mars", a.name || a.title || a.ms_name || "");
           try {
             var rmSel = markerEl || null;
@@ -1949,18 +1921,6 @@ function rmInit_mars_globe() {
             window.rmUiOnPopupOpen && window.rmUiOnPopupOpen(o);
           } catch (r) {}
           try { window.rmSpace3dAddZoom && window.rmSpace3dAddZoom(this, o, r); } catch (r) {}
-          var m = this,
-            u = function (r) {
-              try {
-                r &&
-                  (r.preventDefault(), r.stopPropagation(), r.stopImmediatePropagation && r.stopImmediatePropagation());
-              } catch (r) {}
-              m._closePopupAndUrl();
-            };
-          (s.addEventListener("pointerdown", u, !0),
-            s.addEventListener("mousedown", u, !0),
-            s.addEventListener("touchstart", u, !0),
-            s.addEventListener("click", u, !0));
           try {
             var p = this._slug(r);
             if (p) {

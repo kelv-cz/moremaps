@@ -3893,7 +3893,7 @@ function rmInit_countries_globe() {
           }
           var rect = this._container.getBoundingClientRect();
           var self=this;
-          var pop=window.rmCreateEarthDetailPopup(this,html,function(){self._closePopupAndUrl();}).root;
+          var pop=window.rmCreateDetailPopup(this,html,function(){self._closePopupAndUrl();}).root;
           this._positionPopup(pop,clientX-rect.left,clientY-rect.top);
           try{window.rmUiOnPopupOpen?.(pop,null,this);}catch(_eUi){}
           var slug = "";
@@ -4280,13 +4280,8 @@ function rmInit_countries_globe() {
             html = "<b>" + String(q.name || "") + "</b>";
           }
           var rect = this._container.getBoundingClientRect();
-          var pop = RMCore.DomUtil.create("div", "rm-countries-globe-popup", this._container);
-          var close = RMCore.DomUtil.create("button", "rm-countries-globe-popup-close", pop);
-          close.type = "button";
-          close.innerHTML = "&times;";
-          var body = RMCore.DomUtil.create("div", "", pop);
-          body.innerHTML = html;
-          this._popup = pop;
+          var self=this;
+          var pop=window.rmCreateDetailPopup(this,html,function(){self._closePopupAndUrl();},'',"rm-countries-globe-popup").root;
           try {
             if (typeof window.rmSetSpaceFeatureTitle === "function") window.rmSetSpaceFeatureTitle("earth", q.name || q.title || q.tname || "");
           } catch (_eTitle) {}
@@ -4294,32 +4289,6 @@ function rmInit_countries_globe() {
           try {
             if (window.rmUiOnPopupOpen) window.rmUiOnPopupOpen(pop);
           } catch (_eUi) {}
-          var self = this;
-          var closePopup = function (ev) {
-            try {
-              if (ev) {
-                ev.preventDefault();
-                ev.stopPropagation();
-                if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
-              }
-            } catch (_eClose) {}
-            self._closePopupAndUrl();
-          };
-          close.addEventListener("pointerdown", closePopup, true);
-          close.addEventListener("mousedown", closePopup, true);
-          close.addEventListener("touchstart", closePopup, true);
-          close.addEventListener("click", closePopup, true);
-          pop.addEventListener(
-            "click",
-            function (ev) {
-              try {
-                var t =
-                  ev && ev.target && ev.target.closest ? ev.target.closest(".rm-countries-globe-popup-close") : null;
-                if (t) closePopup(ev);
-              } catch (_ePopClose) {}
-            },
-            true,
-          );
           var slug = "";
           try {
             if (typeof window.rmSlugForFeature === "function")
@@ -4501,17 +4470,8 @@ function rmInit_countries_globe() {
             html = "<b>" + String(q.name || "") + "</b>";
           }
           var rect = this._container.getBoundingClientRect();
-          var pop = RMCore.DomUtil.create(
-            "div",
-            "rm-countries-globe-popup rm-countries-globe-capital-popup",
-            this._container,
-          );
-          var close = RMCore.DomUtil.create("button", "rm-countries-globe-popup-close", pop);
-          close.type = "button";
-          close.innerHTML = "&times;";
-          var body = RMCore.DomUtil.create("div", "", pop);
-          body.innerHTML = html;
-          this._popup = pop;
+          var self=this;
+          var pop=window.rmCreateDetailPopup(this,html,function(){self._closePopupAndUrl();},'',"rm-countries-globe-popup rm-countries-globe-capital-popup").root;
           try {
             if (typeof window.rmSetSpaceFeatureTitle === "function") window.rmSetSpaceFeatureTitle("earth", q.name || q.title || q.tname || "");
           } catch (_eTitle) {}
@@ -4519,21 +4479,6 @@ function rmInit_countries_globe() {
           try {
             if (window.rmUiOnPopupOpen) window.rmUiOnPopupOpen(pop);
           } catch (_eUi) {}
-          var self = this;
-          var closePopup = function (ev) {
-            try {
-              if (ev) {
-                ev.preventDefault();
-                ev.stopPropagation();
-                if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
-              }
-            } catch (_eClose) {}
-            self._closePopupAndUrl();
-          };
-          close.addEventListener("pointerdown", closePopup, true);
-          close.addEventListener("mousedown", closePopup, true);
-          close.addEventListener("touchstart", closePopup, true);
-          close.addEventListener("click", closePopup, true);
           var slug = this._capitalSlug(p);
           if (slug) {
             try {
@@ -4752,13 +4697,7 @@ function rmInit_countries_globe() {
       _closePopup: function (clearSelected) {
         if(this.__rmFlagFillSelected){this.__rmFlagFillSelected=null;this.__rmGlobeTilesDirty=true;}
         if(this._activeCapitalItem){window.rmEarthCapitalSelection(this._activeCapitalItem.el,false);this._activeCapitalItem=null;}
-        try {
-          if (this._popup && this._popup.__rmEarthCompactObserver) this._popup.__rmEarthCompactObserver.disconnect();
-        } catch (_ePopupObserver) {}
-        try {
-          if (this._popup && this._popup.parentNode) this._popup.parentNode.removeChild(this._popup);
-        } catch (_e) {}
-        this._popup = null;
+        window.rmRemoveDetailPopup(this);
         this._popupGlobeAnchor = null;
         this.__rmLabelFrameState=null;this.__rmGlobeTilesDirty=true;
         if (this._camera && this._camera.clearViewOffset) this._camera.clearViewOffset();

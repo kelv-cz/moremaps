@@ -996,10 +996,7 @@
       } catch (e) {}
     },
     _closePopup: function () {
-      try {
-        this._popup && this._popup.parentNode && this._popup.parentNode.removeChild(this._popup);
-      } catch (e) {}
-      this._popup = null;
+      window.rmRemoveDetailPopup(this);
       this._setActiveFeature(null);
     },
     _closePopupToBase: function () {
@@ -1044,12 +1041,7 @@
           typeof rmSpacePopupSchema === "function" && (schema = rmSpacePopupSchema(props, "solar"));
         } catch (e) {}
         var html = window.rmUniversalPopupHtml ? window.rmUniversalPopupHtml(schema) : "<b>" + esc(props.name || body.name) + "</b>";
-        var pop = RMCore.DomUtil.create("div", "rm-countries-globe-popup rm-stars3d-popup rm-solar3d-popup rm-no-click-ring", this._container),
-          close = RMCore.DomUtil.create("button", "rm-countries-globe-popup-close", pop);
-        close.type = "button";
-        close.innerHTML = "&times;";
-        RMCore.DomUtil.create("div", "", pop).innerHTML = html;
-        this._popup = pop;
+        var self=this, pop=window.rmCreateDetailPopup(this,html,function(){self._closePopupToBase();},'',"rm-countries-globe-popup rm-stars3d-popup rm-solar3d-popup rm-no-click-ring").root;
         if (window.rmSetSpaceFeatureTitle) window.rmSetSpaceFeatureTitle("solar", props.name || props.title || props.ms_name || "");
         try {
           var v = body.v.clone(),
@@ -1078,15 +1070,6 @@
           window.rmUniversePopupLayout && window.rmUniversePopupLayout(this, pop);
         } catch (e) {}
         try { window.rmSpace3dAddZoom && window.rmSpace3dAddZoom(this, pop, body); } catch (e) {}
-        var self = this;
-        close.addEventListener("click", function (ev) {
-          ev.preventDefault();
-          ev.stopPropagation();
-          self._closePopupToBase();
-        });
-        pop.addEventListener("pointerdown", function (ev) {
-          ev.stopPropagation();
-        });
         try {
           var s = typeof rmSpaceFeatureSlug === "function" ? rmSpaceFeatureSlug("solar", props) : slug(props.name || body.name);
           if (s) {

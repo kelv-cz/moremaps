@@ -5778,12 +5778,28 @@ document.addEventListener('load',function(event){
   row.classList.add('rm-ident-ratio-ready');
 },true);
 
-// Standard Earth object detail shell, shared by Countries, EEZ and thematic polygons.
-window.rmCreateEarthDetailPopup=function(scene,html,onClose,extraClass){
- var pop=document.createElement('div');pop.className='rm-countries-globe-popup rm-no-click-ring'+(scene._flatCenter?' rm-earth-flat-popup':'')+(extraClass?' '+extraClass:'');
+// Standard object detail shell for all native map scenes.
+window.rmCreateDetailPopup=function(scene,html,onClose,extraClass,exactClasses){
+ var pop=document.createElement('div');pop.className=exactClasses||('rm-countries-globe-popup rm-no-click-ring'+(scene._flatCenter?' rm-earth-flat-popup':'')+(extraClass?' '+extraClass:''));
+ pop.setAttribute('data-rm-shared-detail','1');
  var close=document.createElement('button');close.type='button';close.className='rm-countries-globe-popup-close';close.setAttribute('aria-label',/^cs(?:-|$)/i.test(document.documentElement.lang)?'Zavřít detail':'Close detail');close.textContent='×';
  var body=document.createElement('div');body.innerHTML=html||'';pop.append(close,body);scene._container.appendChild(pop);scene._popup=pop;
- var dismiss=function(e){e.preventDefault();e.stopImmediatePropagation();onClose();};['pointerdown','mousedown','touchstart','click'].forEach(function(t){close.addEventListener(t,dismiss,true);});
+ var dismiss=function(e){e.preventDefault();e.stopImmediatePropagation();if(scene._popup===pop)onClose();};['pointerdown','mousedown','touchstart','click'].forEach(function(t){close.addEventListener(t,dismiss,true);});
  ['pointerdown','dblclick','wheel'].forEach(function(t){pop.addEventListener(t,function(e){e.stopPropagation();});});
  return {root:pop,body:body};
+};
+
+// Remove only the owned detail, including a docked panel and its observer.
+window.rmRemoveDetailPopup=function(scene,root=scene?._popup){
+ if(!root)return false;
+ root.__rmEarthCompactObserver?.disconnect();
+ if(scene?._popup===root)scene._popup=null;
+ if(root.parentNode)root.parentNode.removeChild(root);
+ return true;
+};
+window.rmCloseSpaceDetailRoute=function(scene,key){
+ if(!scene._popup)return;
+ scene._closePopup();window.rmSetSpaceLayerTitle?.(key);
+ const q=new URLSearchParams(location.search||''),qs=typeof rmQsWithLb==='function'?rmQsWithLb(q):q.toString();
+ const path='/'+key;if(location.pathname!==path)history.pushState(null,'',path+(qs?'?'+qs:'')+(location.hash||''));
 };

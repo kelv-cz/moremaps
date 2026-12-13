@@ -1012,10 +1012,7 @@
       } catch (e) {}
     },
     _closePopup: function () {
-      try {
-        this._popup && this._popup.parentNode && this._popup.parentNode.removeChild(this._popup);
-      } catch (e) {}
-      this._popup = null;
+      window.rmRemoveDetailPopup(this);
       this._setActiveFeature(null);
     },
     resetHome: function () {
@@ -1051,17 +1048,7 @@
         return false;
       }
     },
-    _closePopupToBase: function () {
-      if (!this._popup) return;
-      this._closePopup();
-        if (window.rmSetSpaceLayerTitle) window.rmSetSpaceLayerTitle("local-group");
-      try {
-        var sp = new URLSearchParams(location.search || ""),
-          qs = "function" == typeof rmQsWithLb ? rmQsWithLb(sp) : sp.toString();
-        if (location.pathname !== "/local-group")
-          history.pushState(null, "", "/local-group" + (qs ? "?" + qs : "") + (location.hash || ""));
-      } catch (e) {}
-    },
+    _closePopupToBase: function () {window.rmCloseSpaceDetailRoute(this,"local-group");},
     _positionPopup: function (el, x, y) {
       try {
         if (!el || !this._container) return;
@@ -1100,12 +1087,7 @@
         } catch (e) {
           html = "<b>" + String(props.name || "") + "</b>";
         }
-        var pop = RMCore.DomUtil.create("div", "rm-countries-globe-popup rm-stars3d-popup rm-no-click-ring", this._container),
-          close = RMCore.DomUtil.create("button", "rm-countries-globe-popup-close", pop);
-        close.type = "button";
-        close.innerHTML = "&times;";
-        RMCore.DomUtil.create("div", "", pop).innerHTML = html;
-        this._popup = pop;
+        var self=this, pop=window.rmCreateDetailPopup(this,html,function(){self._closePopupToBase();},'',"rm-countries-globe-popup rm-stars3d-popup rm-no-click-ring").root;
         if (window.rmSetSpaceFeatureTitle) window.rmSetSpaceFeatureTitle("local-group", props.name || props.title || props.ms_name || "");
         try {
           var p3 = this._p3(props) || [0, 0, 0],
@@ -1136,19 +1118,6 @@
           window.rmUniversePopupLayout && window.rmUniversePopupLayout(this, pop);
         } catch (e) {}
         try { window.rmSpace3dAddZoom && window.rmSpace3dAddZoom(this, pop, f); } catch (e) {}
-        var self = this;
-        close.addEventListener("click", function (ev) {
-          try {
-            ev.preventDefault();
-            ev.stopPropagation();
-          } catch (e) {}
-          self._closePopupToBase();
-        });
-        pop.addEventListener("pointerdown", function (ev) {
-          try {
-            ev.stopPropagation();
-          } catch (e) {}
-        });
         try {
           var slug = "function" == typeof rmSpaceFeatureSlug ? rmSpaceFeatureSlug("local-group", props) : "";
           if (slug) {
