@@ -610,6 +610,28 @@
         ['#ffff00','Selected feature','Vybraný objekt','selection']
       ],note:['A clean canvas for your chosen map layers. Only enabled overlays are shown.','Čistý podklad pro vybrané mapové vrstvy. Zobrazují se jen zapnuté vrstvy.']}
     };
+    const thematic=document.createElement('section');thematic.className='rm-earth-thematic-legend';thematic.hidden=true;
+    let thematicKey='';
+    function updateThematic(data){
+      const key=data?JSON.stringify(data):'';if(key===thematicKey)return;thematicKey=key;thematic.replaceChildren();
+      if(!data)return;
+      const title=document.createElement('h3');title.textContent=czech?data.titleCs||data.title:data.title;thematic.appendChild(title);
+      for(const rowData of data.rows){
+        const row=document.createElement('div');row.className='rm-earth-extra-row';
+        const symbols=document.createElement('span');symbols.className='rm-earth-thematic-symbols';
+        for(const color of rowData.colors||[rowData.color]){
+          const symbol=document.createElement('span'),type=rowData.symbol;
+          symbol.className='rm-earth-extra-symbol rm-earth-extra-'+type;
+          if(type==='line')symbol.style.borderTopColor=color;
+          else if(type==='outline'||type==='selection')symbol.style.borderColor=color;
+          else symbol.style.backgroundColor=color;
+          symbols.appendChild(symbol);
+        }
+        const label=document.createElement('span');label.textContent=czech?rowData.nameCs||rowData.name:rowData.name;row.append(symbols,label);thematic.appendChild(row);
+      }
+      const note=czech?data.noteCs:data.note;
+      if(note){const el=document.createElement('div');el.className='rm-earth-geology-note';el.textContent=note;thematic.appendChild(el);}
+    }
     let extraKind='';
     function updateExtra(kind){
       if(kind===extraKind)return;extraKind=kind;extra.replaceChildren();if(!extraData[kind])return;
@@ -626,7 +648,7 @@
       if(!['photo','rail'].includes(kind)){const note=document.createElement('div');note.className='rm-earth-geology-note';note.textContent=data.note[czech?1:0];extra.appendChild(note);}
       if(!['photo','rail'].includes(kind)&&data.credit){const a=document.createElement('a');a.className='rm-earth-climate-credit';a.textContent=data.credit[0];a.href=data.credit[1];a.target='_blank';a.rel='noopener';extra.appendChild(a);}
     }
-    panel.append(legend,soil,land,geology,temp,terrain,night,extra,facts);
+    panel.append(thematic,legend,soil,land,geology,temp,terrain,night,extra,facts);
     const header=document.createElement('div'), label=document.createElement('span'), close=document.createElement('button');
     header.className='rm-mini-panel-header';label.className='rm-mini-panel-title';label.textContent=czech?'Legenda':'Legend';
     close.type='button';close.className='rm-menu-minimize rm-earth-legend-close';close.textContent='×';close.title=czech?'Skrýt legendu':'Hide legend';close.setAttribute('aria-label',close.title);
@@ -639,14 +661,16 @@
     wrapper.addEventListener('keydown',e=>{if(e.key==='Escape'&&infoOpen){e.stopPropagation();show(false);button.focus();}});
     ['pointerdown','pointerup','mousedown','mouseup','touchstart','touchend','dblclick','wheel','click'].forEach(type=>wrapper.addEventListener(type,e=>e.stopPropagation(),{passive:true}));
     wrapper.append(panel,button);root.appendChild(wrapper);show(infoOpen);
-    return {wrapper,panel,legend,soil,land,geology,temp,terrain,night,extra,updateExtra,facts,show,setTitle(value){if(label.textContent!==value)label.textContent=value;}};
+    return {wrapper,panel,thematic,updateThematic,legend,soil,land,geology,temp,terrain,night,extra,updateExtra,facts,show,setTitle(value){if(label.textContent!==value)label.textContent=value;}};
   }
   infoCompact.addEventListener('change',()=>{infoOpen=!infoCompact.matches;earthInfo?.show(infoOpen);});
   document.addEventListener('pointerdown',event=>{if(infoCompact.matches&&infoOpen&&earthInfo&&!earthInfo.wrapper.contains(event.target))earthInfo.show(false);},true);
   function syncEarthInfo(kind,on){
-    const climate=kind==='earth'&&climateActive(),soil=kind==='earth'&&soilActive(),land=kind==='earth'&&landActive(),geology=kind==='earth'&&geologyActive(),temp=kind==='earth'&&tempActive(),terrain=kind==='earth'&&terrainActive(),night=kind==='earth'&&nightActive(),extra=kind==='earth'?extraActive():'',dimensions=kind==='earth'&&on&&!!currentGlobe(),wanted=climate||soil||land||geology||temp||terrain||night||extra||dimensions,root=window.map?.getContainer?.();
+    const theme=kind==='earth'?window.RMLayers?.activeEntry()?.api?.legend?.():null;
+    const climate=kind==='earth'&&climateActive(),soil=kind==='earth'&&soilActive(),land=kind==='earth'&&landActive(),geology=kind==='earth'&&geologyActive(),temp=kind==='earth'&&tempActive(),terrain=kind==='earth'&&terrainActive(),night=kind==='earth'&&nightActive(),extra=kind==='earth'?extraActive():'',dimensions=kind==='earth'&&on&&!!currentGlobe(),wanted=theme||climate||soil||land||geology||temp||terrain||night||extra||dimensions,root=window.map?.getContainer?.();
     if(!wanted||!root){if(earthInfo){earthInfo.wrapper.remove();earthInfo=null;}infoOpen=!infoCompact.matches;return;}
     if(!earthInfo||earthInfo.wrapper.parentNode!==root){earthInfo?.wrapper.remove();earthInfo=makeEarthInfo(root);}
+    earthInfo.thematic.hidden=!theme;earthInfo.updateThematic(theme);
     if(earthInfo.legend.hidden===climate)earthInfo.legend.hidden=!climate;
     if(earthInfo.soil.hidden===soil)earthInfo.soil.hidden=!soil;
     if(earthInfo.land.hidden===land)earthInfo.land.hidden=!land;
@@ -656,11 +680,11 @@
     if(earthInfo.night.hidden===night)earthInfo.night.hidden=!night;
     if(earthInfo.extra.hidden===!!extra)earthInfo.extra.hidden=!extra;
     earthInfo.updateExtra(extra);
-    const compactLegend=terrain?'terrain':night?'night':temp?'temp':geology?'geology':soil?'soil':land?'land':climate?'climate':extra==='rail'?'rail':dimensions&&!extra?'dimensions':'';
+    const compactLegend=theme?'thematic':terrain?'terrain':night?'night':temp?'temp':geology?'geology':soil?'soil':land?'land':climate?'climate':extra==='rail'?'rail':dimensions&&!extra?'dimensions':'';
     if(earthInfo.panel.dataset.compactLegend!==compactLegend)earthInfo.panel.dataset.compactLegend=compactLegend;
 
     if(earthInfo.facts.hidden===dimensions)earthInfo.facts.hidden=!dimensions;
-    const section=[earthInfo.legend,earthInfo.soil,earthInfo.land,earthInfo.geology,earthInfo.temp,earthInfo.terrain,earthInfo.night,earthInfo.extra,earthInfo.facts].find(el=>!el.hidden);
+    const section=[earthInfo.thematic,earthInfo.legend,earthInfo.soil,earthInfo.land,earthInfo.geology,earthInfo.temp,earthInfo.terrain,earthInfo.night,earthInfo.extra,earthInfo.facts].find(el=>!el.hidden);
     const heading=section?.querySelector('h3');if(heading){earthInfo.setTitle(heading.textContent);for(const el of earthInfo.panel.querySelectorAll('section>h3'))el.classList.toggle('rm-mini-panel-replaced-title',el===heading);}
   }
 
@@ -799,7 +823,7 @@
     const path=location.pathname,search=location.search;
     if(!lastPlanetFlat && path===lastInfoPath && search===lastInfoSearch && now-lastInfoFrame<100)return;
     lastInfoFrame=now;lastInfoPath=path;lastInfoSearch=search;
-    if(!active()&&!globeCanvas&&!earthFacts&&!lastPlanetFlat&&!earthInfo&&!(bodyKind()==='earth'&&(climateActive()||soilActive()||landActive()||geologyActive()||tempActive()||terrainActive()||nightActive()||extraActive())))return;
+    if(!active()&&!globeCanvas&&!earthFacts&&!lastPlanetFlat&&!earthInfo&&!(bodyKind()==='earth'&&(climateActive()||soilActive()||landActive()||geologyActive()||tempActive()||terrainActive()||nightActive()||extraActive()||window.RMLayers?.activeEntry()?.api?.legend?.())))return;
     try { syncGlobe(); } catch (error) {
       if (!globeFrame.warned) { globeFrame.warned=true; console.warn('Earth graticule:',error); }
     }
@@ -835,9 +859,18 @@
 #map>.rm-earth-map-info .rm-earth-climate-row{display:grid;grid-template-columns:12px 30px 1fr;gap:5px;align-items:center;margin:3px 0;font-size:11px}
 #map>.rm-earth-map-info .rm-earth-climate-swatch{display:block;width:11px;height:11px;border:1px solid #0003;border-radius:2px;box-sizing:border-box}
 #map>.rm-earth-map-info .rm-earth-climate-credit{display:block;font-size:10px;color:#52735e;margin-top:8px}
-#map>.rm-earth-map-info .rm-earth-map-info-panel:has(:is(.rm-earth-climate-legend,.rm-earth-soil-legend,.rm-earth-land-legend,.rm-earth-geology-legend,.rm-earth-temp-legend,.rm-earth-terrain-legend,.rm-earth-night-legend,.rm-earth-extra-legend):not([hidden]))>.rm-earth-info-dimensions{border-top:1px solid #0002;margin-top:12px;padding-top:12px}
+#map>.rm-earth-map-info .rm-earth-map-info-panel:has(:is(.rm-earth-climate-legend,.rm-earth-soil-legend,.rm-earth-land-legend,.rm-earth-geology-legend,.rm-earth-temp-legend,.rm-earth-terrain-legend,.rm-earth-night-legend,.rm-earth-extra-legend,.rm-earth-thematic-legend):not([hidden]))>.rm-earth-info-dimensions{border-top:1px solid #0002;margin-top:12px;padding-top:12px}
 #map>.rm-earth-map-info .rm-earth-extra-row{display:grid;grid-template-columns:28px 1fr;gap:8px;align-items:center;margin:5px 0;font-size:11px}
 #map>.rm-earth-map-info .rm-earth-extra-symbol{display:block;width:26px;height:13px;box-sizing:border-box}
+ #map>.rm-earth-map-info .rm-earth-map-info-panel[data-compact-legend='thematic']{width:min(235px,calc(100vw - 24px));padding:10px}
+#map>.rm-earth-map-info .rm-earth-thematic-legend:not(:first-child){margin-bottom:8px}
+#map>.rm-earth-map-info .rm-earth-thematic-legend .rm-earth-extra-row{grid-template-columns:58px 1fr;gap:6px}
+#map>.rm-earth-map-info .rm-earth-thematic-symbols{display:flex;flex-wrap:wrap;gap:2px;align-items:center}
+#map>.rm-earth-map-info .rm-earth-thematic-symbols .rm-earth-extra-symbol{width:12px;height:12px;flex:none;margin:0}
+#map>.rm-earth-map-info .rm-earth-thematic-symbols .rm-earth-extra-line{height:0;border-top-width:3px}
+#map>.rm-earth-map-info .rm-earth-thematic-symbols .rm-earth-extra-point{width:10px;height:10px;border:1px solid #26343c;border-radius:50%}
+#map>.rm-earth-map-info .rm-earth-thematic-symbols .rm-earth-extra-outline{border:2px solid;border-radius:2px}
+#map>.rm-earth-map-info .rm-earth-thematic-symbols .rm-earth-extra-selection{border-width:3px;border-radius:50%}
 #map>.rm-earth-map-info .rm-earth-extra-area{border:1px solid #0003;border-radius:2px}
 #map>.rm-earth-map-info :is(.rm-earth-extra-line,.rm-earth-extra-dash,.rm-earth-extra-road){height:0;border-top:3px solid;margin:6px 0}
 #map>.rm-earth-map-info .rm-earth-extra-dash{border-top-style:dashed}
