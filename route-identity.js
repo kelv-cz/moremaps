@@ -279,6 +279,7 @@
  }
  define({id:'61',key:'timezones',selectionParam:'tz',type:'timezone',name:'Time Zones',nameCs:'Časová pásma',priority:10});
  define({id:'63',key:'marine',selectionParam:'sea',type:'marine',name:'Oceans & Seas',nameCs:'Oceány a moře',priority:20});
+ define({id:'64',key:'river-basins',selectionParam:'basin',type:'river-basins',name:'River Basins',nameCs:'Povodí světa',priority:30});
  function all(){return Array.from(entries.values());}
  function get(key){return entries.get(String(key))||all().find(e=>e.id===String(key)||e.type===key||e.nav===key)||null;}
  function activeEntry(){if(w.RMRouteIdentity.resolve(w.location.href)?.key!=='earth')return null;var ids=w.RMRouteIdentity.ids(w.RMMapState.params().get('v'));return all().filter(e=>ids.includes(e.id)).sort((a,b)=>(b.priority||0)-(a.priority||0))[0]||null;}
