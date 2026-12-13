@@ -3721,7 +3721,3 @@ body.earth #map#map#map#map#map#map#map .mm-bottom.mm-left .rm-planet-lighting-c
   &>.rm-search-mobile-toggle svg{width:18px!important;height:18px!important;flex:0 0 18px!important;opacity:.84!important}
  }
 }
-
-/* Two independent basin views, using the existing layer pills. */
-body.earth #map#map#map#map#map#map .rm-earth-layer-choices .rm-registered-theme-pair{display:flex!important;flex-flow:row nowrap!important;align-items:center!important;gap:5px!important;width:max-content!important;max-width:210px!important}
-body.earth #map#map#map#map#map#map .rm-earth-layer-choices .rm-registered-theme-pair>.rm-registered-theme-row{width:max-content!important;flex:0 0 auto!important}
