@@ -46,23 +46,7 @@
     } catch (e) { return true; }
   };
 
-  var BOOT = (function () {
-    try {
-      var sp = new URLSearchParams(location.search || "");
-      return {
-        v: sp.get("v"),
-        lat: sp.get("lat"),
-        lng: sp.get("lng"),
-        z: sp.get("z"),
-        p: sp.get("p"),
-        plat: sp.get("plat"),
-        plng: sp.get("plng"),
-        t: sp.get("t"),
-      };
-    } catch (e) {
-      return {};
-    }
-  })();
+  var BOOT=window.RMMapState.read(["v","lat","lng","z","p","plat","plng","t"]);
 
   var D2R = Math.PI / 180;
   var SCALE = 6; // scene units per Mly (rings 1..5 Mly -> radius 6..30)
@@ -608,25 +592,7 @@
         z != null && "" !== z && (this._dist = zToDist(z));
       } catch (e) {}
     },
-    _syncUrl: function (force) {
-      try {
-        var now = Date.now();
-        if (!force && now - this._lastUrlSync < 120) return;
-        this._lastUrlSync = now;
-        var sp = new URLSearchParams(location.search || ""),
-          lng = (180 * -this._rotY) / Math.PI;
-        while (lng > 180) lng -= 360;
-        while (lng < -180) lng += 360;
-        var lat = Math.max(-83, Math.min(83, (180 * this._rotX) / Math.PI));
-        sp.set("lng", String(Math.round(1e5 * lng) / 1e5));
-        sp.set("lat", String(Math.round(1e5 * lat) / 1e5));
-        sp.set("z", String(distToZ(this._dist)));
-        window.RMRouteIdentity.setLayer(sp,"2",true);
-        sp.set("space3d", "local-group");
-        var qs = "function" == typeof rmQsWithLb ? rmQsWithLb(sp) : sp.toString();
-        history.replaceState(null, "", location.pathname + (qs ? "?" + qs : "") + (location.hash || ""));
-      } catch (e) {}
-    },
+    _syncUrl: function(force){return window.RMMapState.syncGlobe(this,force,{key:"local-group",zoom:s=>distToZ(s._dist),layers:q=>window.RMMapState.spaceLayers(q,"local-group")});},
     setViewLatLng: function (lat, lng, z, writeUrl) {
       try {
         lat = Number(lat); lng = Number(lng); z = Number(z);

@@ -60,14 +60,7 @@
   var solarStyle=document.createElement('style');solarStyle.textContent=".rm-solar-au-grid{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}.rm-solar-au-grid[hidden],.rm-solar-orbit-controls [hidden]{display:none!important}.rm-solar-orbit-controls{position:absolute;left:10px;bottom:170px;z-index:1001;display:flex;flex-direction:column;align-items:flex-start;gap:4px;pointer-events:none;font:12px Arial,sans-serif}.rm-solar-orbit-row{display:flex;background:#f5f2e9;border:1px solid rgba(54,65,51,.34);border-radius:8px;padding:1px;box-shadow:0 2px 6px #0005;pointer-events:auto}.rm-solar-orbit-row button{display:flex;align-items:center;justify-content:center;width:26px;height:30px;padding:0;border:0;border-radius:6px;background:transparent;color:#374139;cursor:pointer}.rm-solar-orbit-row svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.rm-solar-orbit-row button.is-active{background:#a8e69a;color:#17612a}.rm-solar-orbit-row button:hover:not(.is-active){background:#e8e5dc}.rm-solar-orbit-speed{width:135px;box-sizing:border-box;padding:6px;background:#f5f2e9;border:1px solid #817969;border-radius:6px;pointer-events:auto;color:#202b34}.rm-solar-orbit-speed label{display:flex;justify-content:space-between;font-size:10px;font-weight:bold}.rm-solar-orbit-speed input{width:100%;margin:4px 0 0;accent-color:#159b2d}.rm-solar-grid-caption{color:#bad8e8;text-shadow:0 1px 3px #000;font-size:10px;pointer-events:none}body.rm-ui-right .rm-solar-orbit-controls{left:auto;right:10px;align-items:flex-end}body.rm-ui-hidden .rm-solar-orbit-controls,#map.rm-mobile-detail-sheet-open .rm-solar-orbit-controls{display:none!important}.rm-solar3d-orbit-controls{bottom:112px}.rm-solar3d-orbit-controls[hidden]{display:none!important}";document.head.appendChild(solarStyle);
   // Explicit selection style, identical to the Moon active label. Restore normal labels verbatim.
   var THREE_URL = "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js";
-  var BOOT = (function () {
-    try {
-      var sp = new URLSearchParams(location.search || "");
-      return { v: sp.get("v"), lat: sp.get("lat"), lng: sp.get("lng"), z: sp.get("z") };
-    } catch (e) {
-      return {};
-    }
-  })();
+  var BOOT=window.RMMapState.read(["v","lat","lng","z"]);
 
   function clamp(n, a, b) {
     n = Number(n);
@@ -722,23 +715,7 @@
         z != null && z !== "" && (this._dist = zToDist(z));
       } catch (e) {}
     },
-    _syncUrl: function (force) {
-      try {
-        var now = Date.now();
-        if (!force && now - this._lastUrlSync < 120) return;
-        this._lastUrlSync = now;
-        var sp = new URLSearchParams(location.search || ""),
-          lng = (180 * -this._rotY) / Math.PI;
-        while (lng > 180) lng -= 360;
-        while (lng < -180) lng += 360;
-        sp.set("lng", String(Math.round(1e5 * lng) / 1e5));
-        sp.set("lat", String(Math.round(1e5 * Math.max(-83, Math.min(83, (180 * this._rotX) / Math.PI))) / 1e5));
-        sp.set("z", String(distToZ(this._dist)));
-        window.RMRouteIdentity.setLayer(sp,"2",true);
-        var qs = typeof rmQsWithLb === "function" ? rmQsWithLb(sp) : sp.toString();
-        history.replaceState(null, "", location.pathname + (qs ? "?" + qs : "") + (location.hash || ""));
-      } catch (e) {}
-    },
+    _syncUrl: function(force){return window.RMMapState.syncGlobe(this,force,{key:"solar",zoom:s=>distToZ(s._dist),layers:q=>window.RMMapState.spaceLayers(q,null)});},
     setViewLatLng: function (lat, lng, z, writeUrl) {
       try {
         lat = Number(lat);

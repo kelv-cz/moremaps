@@ -737,23 +737,7 @@ function rmInit_moon_globe() {
             isFinite(n) && (this._zoom = r(n)));
         } catch (r) {}
       },
-      _syncUrl: function (r) {
-        try {
-          var e = Date.now();
-          if (!r && e - this._lastUrlSync < 120) return;
-          this._lastUrlSync = e;
-          for (var a = new URLSearchParams(location.search || ""), n = (180 * -this._rotY) / Math.PI; n > 180;)
-            n -= 360;
-          for (; n < -180;) n += 360;
-          var i = Math.max(-78, Math.min(78, (180 * this._rotX) / Math.PI));
-          (a.set("lng", String(Math.round(1e5 * n) / 1e5)),
-            a.set("lat", String(Math.round(1e5 * i) / 1e5)),
-            a.set("z", String(t(this._zoom))),
-            a.set("g", "1"));
-          var o = "function" == typeof rmQsWithLb ? rmQsWithLb(a) : a.toString();
-          history.replaceState(null, "", location.pathname + (o ? "?" + o : "") + (location.hash || ""));
-        } catch (r) {}
-      },
+      _syncUrl: function(force){return window.RMMapState.syncGlobe(this,force,{key:'moon',latitudeLimit:78,zoom:s=>t(s._zoom),layers:q=>q.set('g','1')});},
       _bindEvents: function () {
         var r = this;
         ((this._onDown = function (t) {
@@ -856,7 +840,7 @@ function rmInit_moon_globe() {
         if (window.rmSetSpaceLayerTitle) window.rmSetSpaceLayerTitle("moon");
         } catch (r) {}
         try {
-          sessionStorage.removeItem("rm_space_globe_active:moon");
+          window.RMMapState.clearDetail("rm_space_globe_active:moon");
         } catch (_eClearActiveMoon) {}
         try {
           window.RMRouteIdentity.writeDetail("moon","",null,{close:true});
@@ -961,11 +945,10 @@ function rmInit_moon_globe() {
             if (p) {
               try {
                 var restoreKind = this === window.layer_mars_globe ? "mars" : "moon";
-                sessionStorage.setItem("rm_space_globe_active:" + restoreKind, JSON.stringify({ slug: p, savedAt: Date.now() }));
+                window.RMMapState.saveDetail("rm_space_globe_active:" + restoreKind,{ slug: p, savedAt: Date.now() });
                 var restoreRect = this._container ? this._container.getBoundingClientRect() : null;
-                sessionStorage.setItem(
-                  "rm_space_globe_view:" + restoreKind + ":" + p,
-                  JSON.stringify({
+                window.RMMapState.saveDetail(
+                  "rm_space_globe_view:" + restoreKind + ":" + p,{
                     rotX: Number(this._rotX),
                     rotY: Number(this._rotY),
                     zoom: Number(this._zoom),
@@ -974,8 +957,7 @@ function rmInit_moon_globe() {
                     geoLat: Number(l.lat || 0),
                     geoLng: Number(l.lng || 0),
                     savedAt: Date.now(),
-                  }),
-                );
+                  });
               } catch (_eStoreGlobeView) {}
               var d = new URLSearchParams(location.search || "");
               d.set("g", "1");
@@ -1039,13 +1021,7 @@ function rmInit_moon_globe() {
           if(this._popup?.isConnected && this._selectedFeature && this._slug(this._selectedFeature)===this._slug(t))return !0;
           var kind = this === window.layer_mars_globe ? "mars" : "moon";
           var key = this._slug(t);
-          var stored = null;
-          try {
-            var raw = sessionStorage.getItem("rm_space_globe_view:" + kind + ":" + key);
-            stored = raw ? JSON.parse(raw) : null;
-          } catch (_eStoredGlobeView) {
-            stored = null;
-          }
+          var stored=window.RMMapState.loadDetail("rm_space_globe_view:"+kind+":"+key);
           if (
             stored &&
             isFinite(Number(stored.rotX)) &&
@@ -1083,66 +1059,12 @@ function rmInit_moon_globe() {
         } catch (_eRestoreAtView) {}
         return !1;
       },
-      _restoreFromUrlSoon: function () {
-        var r = this;
-        try {
-          var t = 250,
-            e = function () {
-              try {
-                var a = String(location.pathname || "")
-                  .split("/")
-                  .filter(Boolean);
-                if ("moon" !== String(a[0] || "").toLowerCase()) return;
-                if (!a[1]) return;
-                var n = new URLSearchParams(location.search || "");
-                if ("1" !== String(n.get("g") || "")) return;
-                var s = decodeURIComponent(a[1]);
-                var o = function () {
-                  var wide = (r._container ? r._container.clientWidth : window.innerWidth || 0) > 700;
-                  return wide && typeof r.openFeaturePopupBySlugAtCurrentView === "function"
-                    ? r.openFeaturePopupBySlugAtCurrentView(s)
-                    : r.openFeaturePopupBySlug(s);
-                };
-                if (o()) {
-                  [150, 350, 700, 1200, 2200, 4500, 8000].forEach(function (delay) {
-                    setTimeout(function () {
-                      try {
-                        var path = String(location.pathname || "").split("/").filter(Boolean);
-                        if (String(path[0] || "").toLowerCase() !== String(a[0] || "").toLowerCase()) return;
-                        if (!path[1] || decodeURIComponent(path[1]) !== s) return;
-                        if (String(new URLSearchParams(location.search || "").get("g") || "") !== "1") return;
-                        var pop = r._popup;
-                        var visible = !!(pop && pop.isConnected);
-                        if (visible && pop.getBoundingClientRect) {
-                          var box = pop.getBoundingClientRect();
-                          visible = box.width > 0 && box.height > 0 && box.right > 0 && box.bottom > 0 && box.left < window.innerWidth && box.top < window.innerHeight;
-                          var panel = pop.querySelector && pop.querySelector(":scope > div:not(.rm-countries-globe-popup-close)");
-                          if (visible && panel && panel.getBoundingClientRect) {
-                            var panelBox = panel.getBoundingClientRect();
-                            var panelStyle = getComputedStyle(panel);
-                            visible =
-                              panelStyle.display !== "none" &&
-                              panelStyle.visibility !== "hidden" &&
-                              panelBox.width > 0 &&
-                              panelBox.height > 0 &&
-                              panelBox.right > 0 &&
-                              panelBox.bottom > 0 &&
-                              panelBox.left < window.innerWidth &&
-                              panelBox.top < window.innerHeight;
-                          }
-                        }
-                        if (!visible) o();
-                        else if (typeof r._ensureSelectedMarker === "function") r._ensureSelectedMarker();
-                      } catch (_eRestoreWatch) {}
-                    }, delay);
-                  });
-                  return;
-                }
-                t-- > 0 && setTimeout(e, 120);
-              } catch (r) {}
-            };
-          setTimeout(e, 0);
-        } catch (r) {}
+      _restoreFromUrlSoon:function(){
+        var self=this;
+        return window.RMMapState.schedule(this,'moon',function(slug){
+          var wide=(self._container?self._container.clientWidth:window.innerWidth||0)>700;
+          return wide&&typeof self.openFeaturePopupBySlugAtCurrentView==='function'?self.openFeaturePopupBySlugAtCurrentView(slug):self.openFeaturePopupBySlug(slug);
+        },{delay:0,retries:250,interval:120});
       },
       _resize: function () {
         try {
@@ -1601,23 +1523,7 @@ function rmInit_mars_globe() {
             isFinite(n) && (this._zoom = r(n)));
         } catch (r) {}
       },
-      _syncUrl: function (r) {
-        try {
-          var e = Date.now();
-          if (!r && e - this._lastUrlSync < 120) return;
-          this._lastUrlSync = e;
-          for (var a = new URLSearchParams(location.search || ""), n = (180 * -this._rotY) / Math.PI; n > 180;)
-            n -= 360;
-          for (; n < -180;) n += 360;
-          var i = Math.max(-78, Math.min(78, (180 * this._rotX) / Math.PI));
-          (a.set("lng", String(Math.round(1e5 * n) / 1e5)),
-            a.set("lat", String(Math.round(1e5 * i) / 1e5)),
-            a.set("z", String(t(this._zoom))),
-            a.set("g", "1"));
-          var o = "function" == typeof rmQsWithLb ? rmQsWithLb(a) : a.toString();
-          history.replaceState(null, "", location.pathname + (o ? "?" + o : "") + (location.hash || ""));
-        } catch (r) {}
-      },
+      _syncUrl: function(force){return window.RMMapState.syncGlobe(this,force,{key:'mars',latitudeLimit:78,zoom:s=>t(s._zoom),layers:q=>q.set('g','1')});},
       _bindEvents: function () {
         var r = this;
         ((this._onDown = function (t) {
@@ -1720,7 +1626,7 @@ function rmInit_mars_globe() {
         if (window.rmSetSpaceLayerTitle) window.rmSetSpaceLayerTitle("mars");
         } catch (r) {}
         try {
-          sessionStorage.removeItem("rm_space_globe_active:mars");
+          window.RMMapState.clearDetail("rm_space_globe_active:mars");
         } catch (_eClearActiveMars) {}
         try {
           window.RMRouteIdentity.writeDetail("mars","",null,{close:true});
@@ -1825,11 +1731,10 @@ function rmInit_mars_globe() {
             if (p) {
               try {
                 var restoreKind = this === window.layer_mars_globe ? "mars" : "moon";
-                sessionStorage.setItem("rm_space_globe_active:" + restoreKind, JSON.stringify({ slug: p, savedAt: Date.now() }));
+                window.RMMapState.saveDetail("rm_space_globe_active:" + restoreKind,{ slug: p, savedAt: Date.now() });
                 var restoreRect = this._container ? this._container.getBoundingClientRect() : null;
-                sessionStorage.setItem(
-                  "rm_space_globe_view:" + restoreKind + ":" + p,
-                  JSON.stringify({
+                window.RMMapState.saveDetail(
+                  "rm_space_globe_view:" + restoreKind + ":" + p,{
                     rotX: Number(this._rotX),
                     rotY: Number(this._rotY),
                     zoom: Number(this._zoom),
@@ -1838,8 +1743,7 @@ function rmInit_mars_globe() {
                     geoLat: Number(l.lat || 0),
                     geoLng: Number(l.lng || 0),
                     savedAt: Date.now(),
-                  }),
-                );
+                  });
               } catch (_eStoreGlobeView) {}
               var d = new URLSearchParams(location.search || "");
               d.set("g", "1");
@@ -1903,13 +1807,7 @@ function rmInit_mars_globe() {
           if(this._popup?.isConnected && this._selectedFeature && this._slug(this._selectedFeature)===this._slug(t))return !0;
           var kind = this === window.layer_mars_globe ? "mars" : "moon";
           var key = this._slug(t);
-          var stored = null;
-          try {
-            var raw = sessionStorage.getItem("rm_space_globe_view:" + kind + ":" + key);
-            stored = raw ? JSON.parse(raw) : null;
-          } catch (_eStoredGlobeView) {
-            stored = null;
-          }
+          var stored=window.RMMapState.loadDetail("rm_space_globe_view:"+kind+":"+key);
           if (
             stored &&
             isFinite(Number(stored.rotX)) &&
@@ -1947,66 +1845,12 @@ function rmInit_mars_globe() {
         } catch (_eRestoreAtView) {}
         return !1;
       },
-      _restoreFromUrlSoon: function () {
-        var r = this;
-        try {
-          var t = 250,
-            e = function () {
-              try {
-                var a = String(location.pathname || "")
-                  .split("/")
-                  .filter(Boolean);
-                if ("mars" !== String(a[0] || "").toLowerCase()) return;
-                if (!a[1]) return;
-                var n = new URLSearchParams(location.search || "");
-                if ("1" !== String(n.get("g") || "")) return;
-                var s = decodeURIComponent(a[1]);
-                var o = function () {
-                  var wide = (r._container ? r._container.clientWidth : window.innerWidth || 0) > 700;
-                  return wide && typeof r.openFeaturePopupBySlugAtCurrentView === "function"
-                    ? r.openFeaturePopupBySlugAtCurrentView(s)
-                    : r.openFeaturePopupBySlug(s);
-                };
-                if (o()) {
-                  [150, 350, 700, 1200, 2200, 4500, 8000].forEach(function (delay) {
-                    setTimeout(function () {
-                      try {
-                        var path = String(location.pathname || "").split("/").filter(Boolean);
-                        if (String(path[0] || "").toLowerCase() !== String(a[0] || "").toLowerCase()) return;
-                        if (!path[1] || decodeURIComponent(path[1]) !== s) return;
-                        if (String(new URLSearchParams(location.search || "").get("g") || "") !== "1") return;
-                        var pop = r._popup;
-                        var visible = !!(pop && pop.isConnected);
-                        if (visible && pop.getBoundingClientRect) {
-                          var box = pop.getBoundingClientRect();
-                          visible = box.width > 0 && box.height > 0 && box.right > 0 && box.bottom > 0 && box.left < window.innerWidth && box.top < window.innerHeight;
-                          var panel = pop.querySelector && pop.querySelector(":scope > div:not(.rm-countries-globe-popup-close)");
-                          if (visible && panel && panel.getBoundingClientRect) {
-                            var panelBox = panel.getBoundingClientRect();
-                            var panelStyle = getComputedStyle(panel);
-                            visible =
-                              panelStyle.display !== "none" &&
-                              panelStyle.visibility !== "hidden" &&
-                              panelBox.width > 0 &&
-                              panelBox.height > 0 &&
-                              panelBox.right > 0 &&
-                              panelBox.bottom > 0 &&
-                              panelBox.left < window.innerWidth &&
-                              panelBox.top < window.innerHeight;
-                          }
-                        }
-                        if (!visible) o();
-                        else if (typeof r._ensureSelectedMarker === "function") r._ensureSelectedMarker();
-                      } catch (_eRestoreWatch) {}
-                    }, delay);
-                  });
-                  return;
-                }
-                t-- > 0 && setTimeout(e, 120);
-              } catch (r) {}
-            };
-          setTimeout(e, 0);
-        } catch (r) {}
+      _restoreFromUrlSoon:function(){
+        var self=this;
+        return window.RMMapState.schedule(this,'mars',function(slug){
+          var wide=(self._container?self._container.clientWidth:window.innerWidth||0)>700;
+          return wide&&typeof self.openFeaturePopupBySlugAtCurrentView==='function'?self.openFeaturePopupBySlugAtCurrentView(slug):self.openFeaturePopupBySlug(slug);
+        },{delay:0,retries:250,interval:120});
       },
       _resize: function () {
         try {

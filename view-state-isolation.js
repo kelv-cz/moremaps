@@ -259,8 +259,7 @@
     attempt = attempt || 0;
     if (!target || !window.map) return;
     if ((target.key === "moon" || target.key === "mars") && target.mode === "2d") ensureTargetHomeCamera(target);
-    var q = new URLSearchParams(target.search != null ? target.search : (location.search || "")), mapNameValue = mapName(target.key), lat = Number(q.get("lat")), lng = Number(q.get("lng")), z = Number(q.get("z"));
-    var valid = q.has("lat") && q.has("lng") && q.has("z") && isFinite(lat) && isFinite(lng) && isFinite(z);
+    var q=new URLSearchParams(target.search!=null?target.search:(location.search||'')),mapNameValue=mapName(target.key),camera=window.RMMapState.camera(q),valid=!!camera,lat=camera?.lat,lng=camera?.lng,z=camera?.z;
     var host = window.RMSceneHost, owner = { mapKey: target.key, projection: target.mode==="2d"&&/^(earth|moon|mars)$/.test(target.key)?"flat":target.mode, variant: null }, adapter = host && host.get && host.get(owner);
     if (adapter && adapter.view) {
       var hostResult = valid
@@ -273,7 +272,7 @@
     }
     if (target.mode === "3d") {
       var scene = target.key === "earth" ? window.layer_earth_globe : target.key === "moon" || target.key === "mars" ? window["layer_" + target.key + "_globe"] : window["layer_" + SPACE[target.key] + "_3d"];
-      if (!scene || !scene._container) { if (attempt < 20) setTimeout(function () { if (classify(location.href) && classify(location.href).id === target.id) applyTargetView(target, attempt + 1); }, 180); return; }
+      if(!scene||!scene._container){var generation=settleGeneration;if(attempt<20)setTimeout(function(){if(generation===settleGeneration&&classify(location.href)?.id===target.id)applyTargetView(target,attempt+1);},180);return;}
       if (valid && typeof scene.setViewLatLng === "function") scene.setViewLatLng(lat, lng, z, false);
       else if (valid && typeof scene._readUrlState === "function") scene._readUrlState();
       else if (!valid && typeof scene.resetHome === "function") scene.resetHome();

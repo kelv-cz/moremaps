@@ -5739,7 +5739,7 @@ window.rmCreateDetailPopup=function(scene,html,onClose,extraClass,exactClasses){
 
 // Remove only the owned detail, including a docked panel and its observer.
 window.rmRemoveDetailPopup=function(scene,root=scene?._popup){
- if(arguments.length===1&&scene){clearTimeout(scene.__rmDetailRestoreTimer);scene.__rmDetailRestoreTimer=null;}
+ if(arguments.length===1&&scene)window.RMMapState.cancel(scene);
  if(!root)return false;
  window.rmObjectNavigation.releasePerspective(scene,root);
  root.__rmEarthCompactObserver?.disconnect();
@@ -5756,18 +5756,10 @@ window.rmCloseSpaceDetailRoute=function(scene,key,afterClose){
  window.RMRouteIdentity.writeDetail(key,'',null,{close:true});
 };
 window.rmScheduleDetailRestore=function(scene,key,items,slugFor,open,delay){
- clearTimeout(scene.__rmDetailRestoreTimer);
- scene.__rmDetailRestoreTimer=setTimeout(function(){
-  scene.__rmDetailRestoreTimer=null;
-  try{
-   if(scene._popup||!scene._container||scene._container.isConnected===false)return;
-   if(scene._map?.hasLayer&&!scene._map.hasLayer(scene))return;
-   var slug=window.RMRouteIdentity.detailSlug(key);
-   if(!slug)return;
-   var item=(items()||[]).find(function(f){return slugFor(f)===slug;});
-   if(item)open(item);
-  }catch(e){}
- },delay||120);
+ return window.RMMapState.schedule(scene,key,function(slug){
+  var item=(items()||[]).find(function(f){return slugFor(f)===slug;});
+  if(!item)return false;return open(item)!==false;
+ },{delay:delay||120,retries:20,interval:120});
 };
 /* Shared object selection: the feature is authoritative, marker nodes are
    disposable render output. Keep projection-specific painting in adapters. */

@@ -3340,32 +3340,7 @@ function rmInit_countries_globe() {
           if (isFinite(z)) this._zoom = urlZoomToCamera(z);
         } catch (_e) {}
       },
-      _syncUrl: function (force) {
-        try {
-          var now = Date.now();
-          if (!force && now - this._lastUrlSync < 120) return;
-          this._lastUrlSync = now;
-          var sp = new URLSearchParams(location.search || "");
-          var lng = (-this._rotY * 180) / Math.PI - 90;
-          while (lng > 180) lng -= 360;
-          while (lng < -180) lng += 360;
-          var lat = Math.max(-78, Math.min(78, (this._rotX * 180) / Math.PI));
-          var z = rmEarthGlobeSavedZoom(this._zoom);
-          sp.set("lng", String(Math.round(lng * 100000) / 100000));
-          sp.set("lat", String(Math.round(lat * 100000) / 100000));
-          sp.set("z", String(z));
-          var ids = String(sp.get("v") || "")
-            .split("-")
-            .filter(Boolean);
-          if (ids.indexOf("1") === -1) ids.unshift("1");
-          ids = ids.filter(function (id, idx) {
-            return id !== "2" && ids.indexOf(id) === idx;
-          });
-          sp.set("v", ids.join("-"));
-          var qs = typeof rmQsWithLb === "function" ? rmQsWithLb(sp) : sp.toString();
-          history.replaceState(null, "", location.pathname + (qs ? "?" + qs : "") + (location.hash || ""));
-        } catch (_e) {}
-      },
+      _syncUrl: function(force){return window.RMMapState.syncGlobe(this,force,{key:'earth',latitudeLimit:78,longitudeOffset:-90,zoom:s=>rmEarthGlobeSavedZoom(s._zoom),layers:function(q){var ids=String(q.get('v')||'').split('-').filter(Boolean);if(!ids.includes('1'))ids.unshift('1');q.set('v',ids.filter((id,i)=>id!=='2'&&ids.indexOf(id)===i).join('-'));}});},
       _routeSlugFromUrl: function () {
         try {
           var parts = String(location.pathname || "")
@@ -3458,9 +3433,12 @@ function rmInit_countries_globe() {
           // On an uncached reload both globe datasets can finish after the route itself.
           // Keep retrying long enough for Countries as well as EEZ so the saved camera,
           // popup anchor and optional lightbox can be restored instead of recentering.
-          var tries = 180;
+          var tries=180,expected=window.RMRouteIdentity.resolve(location.href),generation=self.__rmEarthRestoreGeneration=(self.__rmEarthRestoreGeneration||0)+1;
+          if(!expected||!expected.slug)return;
           var run = function () {
             try {
+              var current=window.RMRouteIdentity.resolve(location.href);
+              if(generation!==self.__rmEarthRestoreGeneration||!current||current.id!==expected.id||current.slug!==expected.slug)return;
               var sceneMap = self._map || window.map;
               var sceneReady = !!(
                 self._container &&
@@ -3547,7 +3525,7 @@ function rmInit_countries_globe() {
               var lbKey = self._lightboxKeyFromUrl();
               if (lbKey)
                 setTimeout(function () {
-                  if (popupOwner._popup && popupOwner._popup.isConnected && !document.querySelector(".rm-lightbox")) {
+                  if (window.RMRouteIdentity.resolve(location.href)?.id===expected.id&&window.RMRouteIdentity.resolve(location.href)?.slug===expected.slug&&self._lightboxKeyFromUrl()===lbKey&&popupOwner._popup&&popupOwner._popup.isConnected&&!document.querySelector(".rm-lightbox")) {
                     if(window.rmRestoreLightboxFromPopup)window.rmRestoreLightboxFromPopup();
                     else self._openLightboxForFeature(popupFeature, lbKey);
                   }
@@ -3910,9 +3888,8 @@ function rmInit_countries_globe() {
               var viewLat = Math.max(-78, Math.min(78, (this._rotX * 180) / Math.PI));
               var anchorX = rect && rect.width ? (Number(clientX) - rect.left) / rect.width : 0.5;
               var anchorY = rect && rect.height ? (Number(clientY) - rect.top) / rect.height : 0.5;
-              sessionStorage.setItem(
-                "rm_globe_view:" + routeKey + ":" + slug,
-                JSON.stringify({
+              window.RMMapState.saveDetail(
+                "rm_globe_view:" + routeKey + ":" + slug,{
                   lat: viewLat,
                   lng: viewLng,
                   z: rmEarthGlobeSavedZoom(this._zoom),
@@ -3921,8 +3898,7 @@ function rmInit_countries_globe() {
                   geoLon: this._popupGlobeAnchor ? Number(this._popupGlobeAnchor.lng) : Number(lon),
                   geoLat: this._popupGlobeAnchor ? Number(this._popupGlobeAnchor.lat) : Number(lat),
                   t: Date.now(),
-                }),
-              );
+                });
             } catch (_eStoreView) {}
             var sp = new URLSearchParams(location.search || "");
             var keepWideView = routeRestore || preserveCamera || rect && rect.width > 700;
@@ -4143,13 +4119,7 @@ function rmInit_countries_globe() {
               slug = String(window.rmSlugForFeature("countries", p) || "");
           } catch (_eSlugStored) {}
           if (!slug) slug = slugifyGlobe(p.slug || p.id || p.s_id || p.name || "");
-          var stored = null;
-          try {
-            var storedRaw = slug ? sessionStorage.getItem("rm_globe_view:countries:" + slugifyGlobe(slug)) : "";
-            stored = !centerForNavigation && storedRaw ? JSON.parse(storedRaw) : null;
-          } catch (_eStoredIconView) {
-            stored = null;
-          }
+          var stored=!centerForNavigation&&slug?window.RMMapState.loadDetail("rm_globe_view:countries:"+slugifyGlobe(slug)):null;
           if (stored && isFinite(Number(stored.lat)) && isFinite(Number(stored.lng))) {
             try {
               item.__rmStoredView = stored;
@@ -4314,9 +4284,8 @@ function rmInit_countries_globe() {
                   : rect && rect.height
                     ? (Number(clientY) - rect.top) / rect.height
                     : 0.5;
-              sessionStorage.setItem(
-                "rm_globe_view:countries:" + slugifyGlobe(slug),
-                JSON.stringify({
+              window.RMMapState.saveDetail(
+                "rm_globe_view:countries:" + slugifyGlobe(slug),{
                   lat: viewLat,
                   lng: viewLng,
                   z: savedView && isFinite(Number(savedView.z)) ? Number(savedView.z) : rmEarthGlobeSavedZoom(this._zoom),
@@ -4325,8 +4294,7 @@ function rmInit_countries_globe() {
                   geoLon: c.lon,
                   geoLat: c.lat,
                   t: Date.now(),
-                }),
-              );
+                });
               var sp = new URLSearchParams(location.search || "");
               var fillView=mode==="flags"&&window.rmEarthFlagFill?.active();
               sp.set("lng", String(Math.round((fillView?viewLng:c.lon) * 100000) / 100000));
@@ -4382,13 +4350,7 @@ function rmInit_countries_globe() {
               if (candidate && this._capitalSlug(candidate.properties || {}) === slug) { item = candidate; break; }
             }
           } catch (_eCapitalItem) {}
-          var stored = null;
-          try {
-            var storedRaw = slug ? sessionStorage.getItem("rm_globe_capital_view:" + slug) : "";
-            stored = restoreStoredView && storedRaw ? JSON.parse(storedRaw) : null;
-          } catch (_eStoredCapital) {
-            stored = null;
-          }
+          var stored=restoreStoredView&&slug?window.RMMapState.loadDetail("rm_globe_capital_view:"+slug):null;
           var rect = this._container ? this._container.getBoundingClientRect() : null;
           var x = rect ? rect.left + rect.width / 2 : (window.innerWidth || 800) / 2;
           var y = rect ? rect.top + rect.height / 2 - 50 : (window.innerHeight || 600) / 2 - 50;
@@ -4486,17 +4448,15 @@ function rmInit_countries_globe() {
                   : rect.height
                     ? (Number(clientY) - rect.top) / rect.height
                     : 0.5;
-              sessionStorage.setItem(
-                "rm_globe_capital_view:" + slug,
-                JSON.stringify({
+              window.RMMapState.saveDetail(
+                "rm_globe_capital_view:" + slug,{
                   lat: viewLat,
                   lng: viewLng,
                   z: savedView && isFinite(Number(savedView.z)) ? Number(savedView.z) : rmEarthGlobeSavedZoom(this._zoom),
                   anchorX: Math.max(0, Math.min(1, anchorX)),
                   anchorY: Math.max(0, Math.min(1, anchorY)),
                   t: Date.now(),
-                }),
-              );
+                });
               var sp = new URLSearchParams(location.search || "");
               sp.set("lng", String(Math.round(Number(item.lon) * 100000) / 100000));
               sp.set("lat", String(Math.round(Number(item.lat) * 100000) / 100000));
@@ -4630,15 +4590,7 @@ function rmInit_countries_globe() {
           var f = this.findFeatureBySlug(slug, routeKey);
           if (!f) return false;
           if (this._iconMode && this._openIconPopupForFeature(f)) return true;
-          var stored = null;
-          try {
-            var storedRaw = sessionStorage.getItem(
-              "rm_globe_view:" + (routeKey || (this._isEez ? "eez" : "countries")) + ":" + slugifyGlobe(slug),
-            );
-            stored = storedRaw ? JSON.parse(storedRaw) : null;
-          } catch (_eStoredView) {
-            stored = null;
-          }
+          var stored=window.RMMapState.loadDetail("rm_globe_view:"+(routeKey||(this._isEez?"eez":"countries"))+":"+slugifyGlobe(slug));
           if (!stored || stored.lat == null || stored.lng == null) return false;
           var storedLat = Number(stored.lat);
           var storedLng = Number(stored.lng);
@@ -8039,45 +7991,7 @@ function rmInit_earth_globe() {
           } catch (_eT) {}
         } catch (_e) {}
       },
-      _syncUrl: function (force) {
-        try {
-          var now = Date.now();
-          if (!force && now - this._lastUrlSync < 120) return;
-          this._lastUrlSync = now;
-          var sp = new URLSearchParams(location.search || "");
-          var lng = (-this._rotY * 180) / Math.PI;
-          while (lng > 180) lng -= 360;
-          while (lng < -180) lng += 360;
-          var lat = Math.max(-78, Math.min(78, (this._rotX * 180) / Math.PI));
-          sp.set("lng", String(Math.round(lng * 100000) / 100000));
-          sp.set("lat", String(Math.round(lat * 100000) / 100000));
-          sp.set("z", String(rmEarthGlobeCameraToUrlZoom(this._zoom)));
-          var ids = String(sp.get("v") || "")
-            .split("-")
-            .map(function (s) {
-              return String(s).trim();
-            })
-            .filter(Boolean);
-          ids = ids.filter(function (id, idx) {
-            return (
-              id !== "1" &&
-              id !== "2" &&
-              id !== "3" &&
-              id !== "4" &&
-              id !== "5" &&
-              id !== "6" &&
-              id !== "7" &&
-              id !== "8" &&
-              ids.indexOf(id) === idx
-            );
-          });
-          ids.unshift(rmEarthGlobeBaseId(this._baseKey || rmEarthGlobeCurrentBaseKey()));
-          ids.unshift("8");
-          sp.set("v", ids.join("-"));
-          var qs = typeof rmQsWithLb === "function" ? rmQsWithLb(sp) : sp.toString();
-          history.replaceState(null, "", location.pathname + (qs ? "?" + qs : "") + (location.hash || ""));
-        } catch (_e) {}
-      },
+      _syncUrl: function(force){var self=this;return window.RMMapState.syncGlobe(this,force,{key:'earth',latitudeLimit:78,zoom:s=>rmEarthGlobeCameraToUrlZoom(s._zoom),layers:function(q){var ids=window.RMRouteIdentity.ids(q.get('v')).filter(id=>!(/^[1-8]$/.test(id)));ids.unshift(rmEarthGlobeBaseId(self._baseKey||rmEarthGlobeCurrentBaseKey()));ids.unshift('8');q.set('v',ids.join('-'));}});},
       _bindEvents: function () {
         var self = this;
         this._onDown = function (ev) {

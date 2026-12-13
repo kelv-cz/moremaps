@@ -210,11 +210,7 @@
         this._writingHost=true;
         var snap=this._map.options.zoomSnap;this._map.options.zoomSnap=0;
         try{if(hostView!==this._lastHostView){this._map.setView([ll.lat,ll.lng],this._flatZoom,{animate:false});this._lastHostView=hostView;}}finally{this._map.options.zoomSnap=snap;this._writingHost=false;}
-        var q=new URLSearchParams(location.search);if(!cfg.keepFilters)window.RMRouteIdentity.setLayer(q,'2',false);q.delete('space3d');
-        q.set('lat',String(Number(ll.lat.toFixed(cfg.precision||6))));q.set('lng',String(Number(ll.lng.toFixed(cfg.precision||6))));q.set('z',String(Math.round(this._flatZoom*1e6)/1e6));
-        var qs=window.rmQsWithLb?rmQsWithLb(q):q.toString();
-        var url=location.pathname+'?'+qs+location.hash;
-        if(url!==location.pathname+location.search+location.hash)history.replaceState(history.state,'',url);
+        window.RMMapState.writeCamera({lat:ll.lat,lng:ll.lng,z:this._flatZoom},{key:routeKey,flat:true,precision:cfg.precision||6,zoomPrecision:6,skipSame:true,layers:function(q){if(!cfg.keepFilters)window.RMRouteIdentity.setLayer(q,'2',false);q.delete('space3d');}});
         this._map.fire('rm-universe-view');
       } finally {this._syncing=false;}
     },
