@@ -981,11 +981,13 @@
   return out;
  }
  function fitFeatureForOffset(m,spherical){
-  const ps=polygons.filter(p=>offsets.get(p.id)===m&&p.ring&&p.area>0).sort((a,b)=>b.area-a.area);
+  const ps=polygons.filter(p=>offsets.get(p.id)===m&&p.ring&&p.area>0&&!(p.max-p.min>180&&(p.north< -60||p.south>60))).sort((a,b)=>b.area-a.area);
   if(!ps.length)return null;
   const main=ps[0],rawCenter=main.label?.lon??(main.min+main.max)/2,center=wrap(rawCenter);
-  const left=center-55,right=center+55,low=spherical&&main.north-main.south>78?clamp((main.south+main.north)/2,-39,39)-39:-85.05112878;
-  const high=spherical&&main.north-main.south>78?low+78:85.05112878;
+  const left=center-55,right=center+55;
+  const near=ps.filter(p=>{const shift=360*Math.round((center-(p.min+p.max)/2)/360);return p.max+shift>=left&&p.min+shift<=right;});
+  const south=Math.min(...near.map(p=>p.south)),north=Math.max(...near.map(p=>p.north)),tall=spherical&&north-south>78;
+  const low=tall?clamp((south+north)/2,-39,39)-39:-85.05112878,high=tall?low+78:85.05112878;
   const rings=[];
   for(const p of ps){
    const shift=360*Math.round((center-(p.min+p.max)/2)/360);
