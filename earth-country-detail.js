@@ -116,18 +116,18 @@ window.rmUpdateEarthCountryDetail=function(g,z){
  // Triangulate the selected polygon (including holes) into a spherical stencil.
  // Boundary subdivision matches the stroke geometry; interior triangles are
  // further subdivided to follow the globe rather than cutting through it.
- function polygonMask(features,ref,order,fillColor){
+ function polygonMask(features,ref,order,fillColor,canonical){
   var pos=[];
   function ringPoints(ring,anchor){
    var pts=[],prev=anchor;
    (ring||[]).forEach(function(p){
-    var x=prev+lonDelta(prev,Number(p[0])),y=Number(p[1]);
+    var x=canonical?Number(p[0]):prev+lonDelta(prev,Number(p[0])),y=Number(p[1]);
     if(isFinite(x)&&isFinite(y)){pts.push(new THREE.Vector2(x,y));prev=x;}
    });
-   if(pts.length>1&&Math.abs(lonDelta(pts[0].x,pts[pts.length-1].x))<1e-8&&Math.abs(pts[0].y-pts[pts.length-1].y)<1e-8)pts.pop();
+   if(pts.length>1&&Math.abs(canonical?pts[0].x-pts[pts.length-1].x:lonDelta(pts[0].x,pts[pts.length-1].x))<1e-8&&Math.abs(pts[0].y-pts[pts.length-1].y)<1e-8)pts.pop();
    var out=[];
    for(var i=0;i<pts.length;i++){
-    var a=pts[i],b=pts[(i+1)%pts.length],dx=lonDelta(a.x,b.x),dy=b.y-a.y;
+    var a=pts[i],b=pts[(i+1)%pts.length],dx=canonical?b.x-a.x:lonDelta(a.x,b.x),dy=b.y-a.y;
     var steps=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dy))/.5));
     for(var j=0;j<steps;j++)out.push(new THREE.Vector2(a.x+dx*j/steps,a.y+dy*j/steps));
    }
@@ -234,6 +234,27 @@ window.rmUpdateEarthCountryDetail=function(g,z){
   }
   return group;
  }
+ // Reuse the Countries stencil and screen-space stroke for thematic globe layers.
+ function segmentGeometry(segments){
+  var aa=[],bb=[],cc=[],ss=[];
+  segments.forEach(function(e){
+   var p=e.a,q=e.b,dx=lonDelta(p[0],q[0]),dy=q[1]-p[1],steps=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dy))/.5));
+   for(var k=0;k<steps;k++){
+    var a=vector(p[0]+dx*k/steps,p[1]+dy*k/steps),b=vector(p[0]+dx*(k+1)/steps,p[1]+dy*(k+1)/steps);
+    if(Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])<1e-8)continue;
+    aa.push(...a);bb.push(...b);cc.push(1,1,1);ss.push(1);
+   }
+  });
+  var g=new THREE.InstancedBufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute([0,-1,0,1,-1,0,0,1,0,1,1,0],3));
+  g.setIndex([0,1,2,2,1,3]);g.instanceCount=ss.length;
+  g.setAttribute('endpointA',new THREE.InstancedBufferAttribute(new Float32Array(aa),3));
+  g.setAttribute('endpointB',new THREE.InstancedBufferAttribute(new Float32Array(bb),3));
+  g.setAttribute('edgeColor',new THREE.InstancedBufferAttribute(new Float32Array(cc),3));
+  g.setAttribute('inward',new THREE.InstancedBufferAttribute(new Float32Array(ss),1));
+  return g;
+ }
+ window.rmEarthGlobeVectorTools={polygonMask,segmentGeometry,stroke:mesh,release};
  window.rmUpdateEarthCountryVector=function(g){
   if(!g||!g._group||!g._renderer)return false;
   g.__rmVectorSelectionActive=false;
