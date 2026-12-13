@@ -1515,7 +1515,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   featureName:f=>String(/^cs(?:-|$)/i.test(document.documentElement.lang)&&f.properties.nameCs||f.properties.name).replace(/\p{Lu}[\p{Lu}\p{M}]+/gu,w=>w[0]+w.slice(1).toLowerCase()),
   background:false,outline:'#7a887f',globeMode:'texture',
   labelFilter:f=>!String(f.properties.id).startsWith('hb-'),
-  color:f=>({"#9dbb8f":"#b8e0a5","#c7b37a":"#ffd9a8","#c98f7a":"#f4b183","#88a9b8":"#9fd0e6","#b39ac9":"#c7b5e8","#d8c27a":"#f6d27a","#8fb7a2":"#a8d8b9","#caa6b8":"#f7c6d0"})[String(f.properties.color).toLowerCase()]||f.properties.color,
+  color:f=>({"#9dbb8f":"#b8e0a5","#c7b37a":"#ffd9a8","#c98f7a":"#f4b183","#88a9b8":"#e6a3b2","#b39ac9":"#c7b5e8","#d8c27a":"#f6d27a","#8fb7a2":"#a8d8b9","#caa6b8":"#f7c6d0"})[String(f.properties.color).toLowerCase()]||f.properties.color,
   fields:[{key:'sea',name:'Sea',nameCs:'Moře'},{key:'ocean',name:'Ocean',nameCs:'Oceán'}],
   legendNote:'Named major river basins (GRDC) and remaining regional drainage areas (HydroBASINS level 4). Antarctica is not covered.',
   legendNoteCs:'Hlavní pojmenovaná povodí (GRDC) a zbývající odtokové oblasti (HydroBASINS, úroveň 4). Antarktida bez dat.'
