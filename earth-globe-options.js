@@ -1211,7 +1211,7 @@
 (function(){
  'use strict';
  const ID='63',D=Math.PI/180,DATA='/data/oceans-seas.geojson',FALLBACK='https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/oceans-seas.geojson',CREDIT='Marine areas: <a href="https://www.naturalearthdata.com/">Natural Earth</a> (public domain)';
- const LAND='#f6f1e7',palette=['#9a8fc5','#89c664','#dec087','#c76854','#f4cb69','#f9b394'];
+ const LAND='#f6f1e7',palette=['#9a8fc5','#89c664','#deb887','#c76854','#f4cb69','#f9b394'];
  const root=document.getElementById('map');if(!root)return;
  const ids=()=>String(new URLSearchParams(location.search).get('v')||'').split('-');
  const earth=()=>window.RMRouteIdentity?.resolve(location.href)?.key==='earth'||/^\/(?:cz\/)?(?:earth|countries|eez|flags|coats)(?:\/|$)/.test(location.pathname)||location.pathname==='/';
