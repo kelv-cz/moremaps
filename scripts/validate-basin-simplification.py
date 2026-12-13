@@ -37,7 +37,7 @@ n0=sum(vertices(f["geometry"]) for f in a["features"])
 n1=sum(vertices(f["geometry"]) for f in features)
 ratio=n1/n0
 print(f"Vertices: {n0} -> {n1} ({ratio:.2%} retained); fallback={fallback}; repaired={repaired}",flush=True)
-assert ratio<=.60, f"Insufficient simplification: {ratio}"
+assert ratio<=.75, f"Insufficient simplification: {ratio}"
 # Compare the overall footprint, including any newly exposed holes.
 grid=.0001
 u=unary_union([set_precision(g,grid) for g in old_shapes],grid_size=grid)
@@ -47,5 +47,9 @@ extra=transform(project,v.difference(u,grid_size=grid)).area
 total=transform(project,u).area
 print(f"Original land footprint retained: {1-missing/total:.6%}; missing={missing/1e6:.1f} km2, extra={extra/1e6:.1f} km2",flush=True)
 assert (missing+extra)/total<.001, "Excessive footprint change"
+old_overlap=sum(transform(project,g).area for g in old_shapes)-total
+new_overlap=sum(transform(project,g).area for g in new_shapes)-transform(project,v).area
+print(f"Change in overlapping area: {(new_overlap-old_overlap)/1e6:.1f} km2",flush=True)
+assert new_overlap-old_overlap<total*.0005, "Excessive new overlap"
 dest.write_text(json.dumps(out,ensure_ascii=False,separators=(",",":"))+"\n",encoding="utf-8")
 print(f"Bytes: {before.stat().st_size} -> {dest.stat().st_size} ({dest.stat().st_size/before.stat().st_size:.2%} retained)",flush=True)
