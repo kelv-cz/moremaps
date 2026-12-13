@@ -388,32 +388,6 @@
       }
       if(key!=='earth'){
         if(window.rmUiOnPopupOpen)window.rmUiOnPopupOpen(this._popup,null,this);
-        var spaceRoot=this._popup,spaceWrap=spaceRoot.querySelector('.pop-wrap[data-rm-space]'),spaceArrows=spaceWrap&&spaceWrap.querySelector('.rm-pop-arrows');
-        if(spaceArrows&&!spaceArrows.querySelector('.rm-pop-zoom-fit')){
-          var zoomButton=document.createElement('button');zoomButton.type='button';zoomButton.className='rm-pop-arrow rm-pop-zoom-fit';zoomButton.setAttribute('aria-label','Zoom to object');zoomButton.setAttribute('title','Zoom to object');
-          zoomButton.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="6.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M14.6 14.6 21 21M7.8 7.8l4.4 4.4m0-4.4-4.4 4.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
-          zoomButton.addEventListener('pointerdown',function(e){e.stopPropagation();});
-          function zoomToSpaceObject(){if(self._popup!==spaceRoot||self._activeFeature!==f)return;
-            var p=self._flatP3(f),x=Number(p&&p[0]),y=-Number(p&&p[1]);if(!isFinite(x)||!isFinite(y))return;
-            var cr=self._container.getBoundingClientRect(),pr=spaceRoot.getBoundingClientRect(),left=18,top=58,right=18,bottom=24;
-            if(pr.width&&pr.right>=cr.right-8&&pr.left>cr.left+cr.width*.45)right+=Math.min(cr.width*.55,cr.right-pr.left+18);
-            else if(pr.height&&pr.bottom>=cr.bottom-8&&pr.top>cr.top+cr.height*.35)bottom+=Math.min(cr.height*.65,cr.bottom-pr.top+18);
-            var mobileArea=window.rmMobileFitArea?.(self._container,spaceRoot);if(mobileArea){left=mobileArea.left;top=mobileArea.top;right=mobileArea.right;bottom=mobileArea.bottom;}
-            var usableW=Math.max(1,cr.width-left-right),usableH=Math.max(1,cr.height-top-bottom),radius=Number(f.solar&&f.solar.radius),starArt=null,z;
-            if(key==='stars'&&Array.isArray(window.rmStarsArtwork)){var starId=String(f.properties&&f.properties.id||'');starArt=window.rmStarsArtwork.find(function(item){return String(item.id)===starId;})||null;}
-            if(key==='solar'&&isFinite(radius)&&radius>0)z=Math.log2((Math.min(usableW,usableH)*.7/(2*radius))*360*K/256)-3;
-            else if(key==='stars'&&starArt&&Array.isArray(starArt.bounds)&&starArt.bounds.length>=4){var starSpan=Math.max(starArt.bounds[2]-starArt.bounds[0],starArt.bounds[3]-starArt.bounds[1])*(360/298),starTarget=Math.max(120,Math.min(usableW,usableH)*.66);z=Math.floor(Math.log2((starTarget/Math.max(.001,starSpan))*360/(256*(self._flatK||1))));}
-            else z=/^(moon|mars)$/.test(key)?10:key==='milkyway'?Math.max(8,Number(f.properties&&f.properties.lz)||0):8;
-            z=clampZoom(z);var ppu=self._ppu()*Math.pow(2,z-self._flatZoom),ux=left+usableW/2,uy=top+usableH/2;
-            self._fitFlatView(x-(ux-cr.width/2)/ppu,y-(uy-cr.height/2)/ppu,z);
-          }
-          zoomButton.addEventListener('click',function(e){
-            e.preventDefault();e.stopPropagation();if(self._popup!==spaceRoot||self._activeFeature!==f)return;
-            var mobileToggle=window.innerWidth<=790&&spaceRoot.classList.contains('rm-mobile-detail-sheet-expanded')&&spaceRoot.querySelector('.rm-mobile-sheet-toggle');
-            if(mobileToggle){mobileToggle.click();requestAnimationFrame(zoomToSpaceObject);}else zoomToSpaceObject();
-          });
-          spaceArrows.insertBefore(zoomButton,spaceArrows.firstChild);
-        }
       }
       this._dirty=true;
     },
@@ -515,8 +489,7 @@
     setTimeout(function(){sync();var s=window[flatName];if(s&&s._container){if(restore){s._flatCenter=fromGeo(Number(q.get('lat')),Number(q.get('lng')));s._flatZoom=clampZoom(q.get('z'),true);s._syncUrl();s._dirty=true;}s._closePopup();s._restorePopupSoon();}},100);
   },true);
   // Existing projection buttons emit layer events, which also cover direct URLs.
-  var nav=window.rmSpacePopupNav;
-  if(nav)window.rmSpacePopupNav=function(kind,id,dir){if((kind===key||kind===routeKey)&&wanted()&&window[flatName])return window[flatName].navFrom(id,dir);return nav.apply(this,arguments);};
+  window.rmObjectNavigation.register(routeKey,flatName,function(){return wanted()&&window.rmObjectNavigation.activeScene(window[flatName]);},function(id,dir){return window[flatName].navFrom(id,dir);},20);
   var home=window.rmZoomHomeReset;
   if(home)window.rmZoomHomeReset=function(){if(wanted()&&window[flatName]){window[flatName].resetHome();return true;}return home.apply(this,arguments);};
   var lc=window.lc;if(lc&&lc._onClick){var locate=lc._onClick;lc._onClick=function(){if(wanted()&&window[flatName]){var on=window[flatName].locateToggle();if(on&&lc._setClasses)lc._setClasses('active');else if(lc._cleanClasses)lc._cleanClasses();return;}return locate.apply(this,arguments);};}

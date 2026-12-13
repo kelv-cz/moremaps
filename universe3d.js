@@ -58,16 +58,6 @@
       var wrap = popup && popup.querySelector('.pop-wrap[data-rm-space]');
       var arrows = wrap && wrap.querySelector('.rm-pop-arrows');
       if (!scene || !popup || !wrap || !arrows) return false;
-      var button = arrows.querySelector('.rm-pop-zoom-fit');
-      if (!button) {
-        button = document.createElement('button'); button.type = 'button'; button.className = 'rm-pop-arrow rm-pop-zoom-fit';
-        button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="6.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M14.6 14.6 21 21M7.8 7.8l4.4 4.4m0-4.4-4.4 4.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
-        arrows.insertBefore(button, arrows.firstChild);
-      }
-      button.setAttribute('aria-label', 'Zoom to object'); button.setAttribute('title', 'Zoom to object');
-      if (button.__rmSpace3dZoomBound) return true;
-      button.__rmSpace3dZoomBound = true;
-      button.addEventListener('pointerdown', function (event) { event.stopPropagation(); });
       function fit() {
         if (scene._flat || scene._camera?.isOrthographicCamera || scene._popup !== popup || !scene._container || !scene._camera) return;
         var key = String(wrap.getAttribute('data-rm-space') || '').toLowerCase();
@@ -127,27 +117,13 @@
           scene._camera.position.set(0, 0, key === 'moon' || key === 'mars' ? scene._zoom : scene._dist);
           scene._camera.lookAt(0, 0, 0);
         }
-        if (scene._camera.setViewOffset) scene._camera.setViewOffset(cr.width, cr.height, cr.width / 2 - usableCx, cr.height / 2 - usableCy, cr.width, cr.height);
+        window.rmObjectNavigation.perspective(scene,popup);
         scene._camera.updateProjectionMatrix(); scene._camera.updateMatrixWorld(true);
         if (typeof scene._syncUrl === 'function') scene._syncUrl(true);
         if (typeof scene._projectMarkers === 'function') scene._projectMarkers();
         if (scene._renderer && scene._scene) { try { scene._renderer.render(scene._scene, scene._camera); } catch (_eRender) {} }
-        if (!popup.__rmSpace3dOffsetObserver && typeof MutationObserver === 'function') {
-          popup.__rmSpace3dOffsetObserver = new MutationObserver(function () {
-            if (popup.isConnected) return;
-            if (scene._camera && scene._camera.clearViewOffset) { scene._camera.clearViewOffset(); scene._camera.updateProjectionMatrix(); }
-            popup.__rmSpace3dOffsetObserver.disconnect(); popup.__rmSpace3dOffsetObserver = null;
-          });
-          popup.__rmSpace3dOffsetObserver.observe(scene._container, { childList: true });
-        }
       }
-      button.addEventListener('click', function (event) {
-        event.preventDefault(); event.stopPropagation();
-        if (scene._popup !== popup) return;
-        var toggle = window.innerWidth <= 790 && popup.classList.contains('rm-mobile-detail-sheet-expanded') && popup.querySelector('.rm-mobile-sheet-toggle');
-        if (toggle) { toggle.click(); requestAnimationFrame(fit); } else fit();
-      });
-      return true;
+      return window.rmObjectNavigation.bindZoom(popup,arrows,'Zoom to object',fit);
     } catch (_eSpace3dZoom) { return false; }
   };
 
@@ -1098,27 +1074,7 @@
       } catch (e) {}
       return null;
     },
-    navFrom: function (id, dir) {
-      try {
-        id = String(id == null ? "" : id).trim();
-        var feats = this._features();
-        if (!feats.length) return;
-        var idx = -1;
-        for (var i = 0; i < feats.length; i++) {
-          var p = feats[i].properties || {};
-          var fid = String(p.id != null ? p.id : p.seq != null ? p.seq : "").trim();
-          if (fid && fid === id) {
-            idx = i;
-            break;
-          }
-        }
-        if (idx < 0) return;
-        var n = (idx + (dir < 0 ? -1 : 1) + feats.length) % feats.length;
-        if(window.rmCenterSpaceArrow)window.rmCenterSpaceArrow(this,feats[n],"universe");
-        this._showFeaturePopup(feats[n], 0, 0);
-        if(this._syncUrl)this._syncUrl(true);
-      } catch (e) {}
-    },
+    navFrom: function(id,dir){return window.rmObjectNavigation.navigateSpace(this,this._features(),id,dir,"universe");},
     _tiltFor: function (len) {
       // tilt needed so the centred target lands ~50 px above the Sun on screen
       try {
@@ -1339,7 +1295,7 @@
     });
     if(!layout){
       scene.__rmCompactFeature=null;
-      if(scene._camera && scene._camera.clearViewOffset)scene._camera.clearViewOffset();
+      if(scene.__rmNavigationOffsetRoot!==pop&&scene._camera&&scene._camera.clearViewOffset)scene._camera.clearViewOffset();
       return false;
     }
     // The mobile sheet is independent of the map view; preserve the user's current center and camera orientation.
@@ -1525,21 +1481,7 @@
       if (window.RMRouteIdentity.hasLayer(v,"2") && !is3DActive()) enter3D();
     } catch (e) {}
   }
-  function patchPopupNav() {
-    try {
-      if (window.__rmUniverse3DNavPatched) return;
-      var orig = window.rmSpacePopupNav;
-      if ("function" != typeof orig) { retryBounded(patchPopupNav, 400, 60); return; }
-      window.__rmUniverse3DNavPatched = true;
-      window.rmSpacePopupNav = function (space, id, dir) {
-        try {
-          if ("universe" === String(space || "").trim().toLowerCase() && is3DActive() && window.layer_universe_3d)
-            return void window.layer_universe_3d.navFrom(id, dir);
-        } catch (e) {}
-        return orig.apply(this, arguments);
-      };
-    } catch (e) {}
-  }
+  function patchPopupNav(){window.rmObjectNavigation.register('universe','universe:3d',is3DActive,function(id,dir){return window.layer_universe_3d.navFrom(id,dir);},10);}
   /* Home button resets the sphere itself while the 3D view is up — the stock
      handler would only setView the invisible 2D map underneath. */
   function patchZoomHome() {

@@ -382,7 +382,7 @@
   else if(g._flatCenter){g._flatCenter.set(lon,0,-Math.log(Math.tan(Math.PI/4+Math.max(-85,Math.min(85,lat))*Math.PI/360))*180/Math.PI);g._flatZoom=z;g._dirty=true;g._syncUrl?.();}
   return true;
  }
- function navigate(dir){if(selected<0||!names.length)return false;var list=countryMode?countryClasses:classes,category=list[selected];for(var k=1;k<names.length;k++){var i=(selected+(dir<0?-k:k)+names.length)%names.length;if(list[i]===category&&visibleSatellite(i)&&Number.isFinite(frame?.a?.[i*7])&&selectSatellite(i,false)){focusSatellite(false);return true;}}return false;}
+ function navigate(dir){if(selected<0||!names.length)return false;var list=countryMode?countryClasses:classes,category=list[selected];for(var k=1;k<names.length;k++){var i=window.rmObjectNavigation.index(selected,names.length,dir,k);if(list[i]===category&&visibleSatellite(i)&&Number.isFinite(frame?.a?.[i*7])&&selectSatellite(i,false)){focusSatellite(false);return true;}}return false;}
  function showDetail(){
   var g=layer();if(!names[selected]||!g||typeof window.rmUniversalPopupHtml!=='function')return;
   var n=stationName(selected),row=names[selected],name=n==='ISS'?'International Space Station (ISS)':n==='Tiangong'?'Tiangong Space Station':row[0],desc=n==='ISS'?satTr('The International Space Station is the largest space station ever built. Assembly began in 1998, and it has been continuously inhabited since November 2000. It serves as an international laboratory for research in microgravity.','Mezinárodní vesmírná stanice je největší dosud postavenou vesmírnou stanicí. Její výstavba začala v roce 1998 a od listopadu 2000 je trvale obydlena. Slouží jako mezinárodní laboratoř pro výzkum v mikrogravitaci.'):n==='Tiangong'?satTr('Tiangong is a Chinese modular space station. Its core module Tianhe was launched in 2021, and two laboratory modules followed in 2022. The station normally accommodates three astronauts and supports scientific research in orbit.','Tchien-kung je čínská modulární vesmírná stanice. Její základní modul Tchien-che byl vypuštěn v roce 2021, dva laboratorní moduly následovaly v roce 2022. Stanice běžně hostí tři kosmonauty a slouží k vědeckému výzkumu.'): ['Starlink communications satellite.','Navigation satellite.','Satellite in a near-geostationary orbit.','Space station.','Earth-orbiting satellite.'][classes[selected]??4];
@@ -1138,7 +1138,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  function navigateDetail(dir){
   if(!selected)return false;const values=[...colors.keys()].sort((a,b)=>a-b),i=values.indexOf(offsets.get(selected));
   if(i<0||!values.length)return false;
-  const next=values[(i+(dir<0?-1:1)+values.length)%values.length],id=[...zones.keys()].find(id=>offsets.get(id)===next);
+  const next=values[window.rmObjectNavigation.index(i,values.length,dir)],id=[...zones.keys()].find(id=>offsets.get(id)===next);
   if(!id||!choose(id))return false;
   return focusDetail();
  }
@@ -1283,7 +1283,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   owner._positionPopup?.(panel,owner._container.clientWidth/2,owner._container.clientHeight/2);window.rmUiOnPopupOpen?.(panel,null,owner);window.rmSyncWideDetailNow?.();window.rmSyncMobileDetailNow?.();window.rmSetSpaceFeatureTitle?.('earth',p.name);
  }
  function fitFeature(){return byId.get(selected())?.f||null;}
- function navigate(dir){const z=byId.get(selected());if(!z||!features.length)return;const sorted=features.slice().sort((a,b)=>a.f.properties.name.localeCompare(b.f.properties.name));const i=sorted.indexOf(z),next=sorted[(i+(dir<0?-1:1)+sorted.length)%sorted.length];write(next.id);frame='';showPanel();window.rmMapViewStateIsolation?.cancelPendingProjection('earth');window.rmFitEarthArrowPolygon?.(owner,next.f);}
+ function navigate(dir){const z=byId.get(selected());if(!z||!features.length)return;const sorted=features.slice().sort((a,b)=>a.f.properties.name.localeCompare(b.f.properties.name));const i=sorted.indexOf(z),next=sorted[window.rmObjectNavigation.index(i,sorted.length,dir)];write(next.id);frame='';showPanel();window.rmMapViewStateIsolation?.cancelPendingProjection('earth');window.rmFitEarthArrowPolygon?.(owner,next.f);}
  function point(e){return window.rmEarthThematicPoint(owner,e);}
  function pick(lon,lat){for(let i=features.length-1;i>=0;i--){const z=features[i];for(const p of z.parts)if(lon>=p.left&&lon<=p.right&&hit.isPointInPath(p.q,lon,-lat,'evenodd'))return z;}return null;}
  function mapClick(g,e){if(!active()||g!==scene())return false;if(data){attach(g);const ll=point(e),z=ll&&pick(ll.lng,ll.lat);if(z){if(panel&&(!panel.isConnected||g._popup!==panel))hidePanel();write(z.id);frame='';showPanel();}else close();}return true;}

@@ -941,27 +941,7 @@
       } catch (e) {}
       return null;
     },
-    navFrom: function (id, dir) {
-      try {
-        id = String(id == null ? "" : id).trim();
-        var feats = this._features();
-        if (!feats.length) return;
-        var idx = -1;
-        for (var i = 0; i < feats.length; i++) {
-          var p = feats[i].properties || {};
-          var fid = String(p.id != null ? p.id : p.seq != null ? p.seq : "").trim();
-          if (fid && fid === id) {
-            idx = i;
-            break;
-          }
-        }
-        if (idx < 0) return;
-        var n = (idx + (dir < 0 ? -1 : 1) + feats.length) % feats.length;
-        if(window.rmCenterSpaceArrow)window.rmCenterSpaceArrow(this,feats[n],"localgroup");
-        this._showFeaturePopup(feats[n], 0, 0);
-        if(this._syncUrl)this._syncUrl(true);
-      } catch (e) {}
-    },
+    navFrom: function(id,dir){return window.rmObjectNavigation.navigateSpace(this,this._features(),id,dir,"localgroup");},
     _tiltFor: function (len) {
       try {
         var h = (this._container && this._container.clientHeight) || 800,
@@ -1248,25 +1228,7 @@
       if (window.RMRouteIdentity.hasLayer(v,"2") && !is3DActive()) enter3D();
     } catch (e) {}
   }
-  function patchPopupNav() {
-    try {
-      if (window.__rmLg3DNavPatched) return;
-      var orig = window.rmSpacePopupNav;
-      if ("function" != typeof orig) { retryBounded(patchPopupNav, 400, 60); return; }
-      window.__rmLg3DNavPatched = true;
-      window.rmSpacePopupNav = function (space, id, dir) {
-        try {
-          if (
-            "localgroup" === String(space || "").trim().toLowerCase() &&
-            is3DActive() &&
-            window.layer_localgroup_3d
-          )
-            return void window.layer_localgroup_3d.navFrom(id, dir);
-        } catch (e) {}
-        return orig.apply(this, arguments);
-      };
-    } catch (e) {}
-  }
+  function patchPopupNav(){window.rmObjectNavigation.register('localgroup','localgroup:3d',is3DActive,function(id,dir){return window.layer_localgroup_3d.navFrom(id,dir);},10);}
   function patchZoomHome() {
     try {
       if (window.__rmLg3DHomePatched) return;

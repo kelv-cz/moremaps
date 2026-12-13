@@ -4266,21 +4266,19 @@ function rmBallsPopupHtmlByName(r, t) {
   patch(window['layer_'+kind+'_globe'],kind);
  });
 })();
-/* Keep globe detail navigation in the active projection, after the current click ends. */
+/* Planet globe catalogue adapter; selection and centering share the controller. */
 (function(){
- var original=window.rmSpacePopupNav;
- if(typeof original!=='function')return;
- window.rmSpacePopupNav=function(kind,id,direction){
-  var globe=window['layer_'+kind+'_globe'];
-  if((kind!=='moon'&&kind!=='mars')||!globe||typeof map==='undefined'||!map.hasLayer(globe))return original.apply(this,arguments);
-  var features=[],seen={};
-  (globe._markers||[]).forEach(function(marker){var f=marker.__rmFeature;if(!f)return;var key=globe._featureId(f);if(!seen[key]){seen[key]=true;features.push(f);}});
-  if(kind==='moon')features.sort(function(a,b){return new Date(a.properties.date)-new Date(b.properties.date);});
-  var index=features.findIndex(function(f){return globe._featureId(f)===String(id);});
-  if(index<0||!features.length)return;
-  var next=features[(index+(direction<0?-1:1)+features.length)%features.length];
-  setTimeout(function(){globe.openFeaturePopupById(globe._featureId(next));},0);
- };
+ ['moon','mars'].forEach(function(kind){
+  function globe(){return window['layer_'+kind+'_globe'];}
+  window.rmObjectNavigation.register(kind,kind+':globe',function(){return window.rmObjectNavigation.activeScene(globe());},function(id,dir){
+   var g=globe(),features=[],seen=new Set();
+   (g._markers||[]).forEach(function(marker){var f=marker.__rmFeature;if(!f)return;var k=g._featureId(f);if(!seen.has(k)){seen.add(k);features.push(f);}});
+   if(kind==='moon')features.sort((a,b)=>new Date(a.properties.date)-new Date(b.properties.date));
+   var next=window.rmObjectNavigation.next(features,String(id),dir,(f,v)=>g._featureId(f)===v);
+   if(!next)return false;
+   var ok=g.openFeaturePopupById(g._featureId(next));if(ok&&g._popup)window.rmObjectNavigation.perspective(g,g._popup);return !!ok;
+  },10);
+ });
 })();
 
 

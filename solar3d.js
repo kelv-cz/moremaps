@@ -25,7 +25,7 @@
   function apply(){var token=++gen;render();if(!enabled){open=false;items=[];accept([]);render();return;}state='loading';list();load().then(function(d){if(token!==gen||!scene._container||!line.isConnected)return;items=d.objects.filter(valid);total=d.objects.length;state='ready';accept(items);list();var path=decodeURIComponent(location.pathname.split('/')[2]||'');var restore=items.find(function(o){return path===o.id||path===o.id.replace('spacecraft-','');});if(restore&&!scene._popup)focus(restore.id,true);}).catch(function(){if(token===gen){state='error';list();}});}
   button.addEventListener('click',function(e){e.stopPropagation();enabled=!enabled;window.RMRouteIdentity.writeLayer('56',enabled);apply();});
   arrow.addEventListener('click',function(e){e.stopPropagation();if(enabled){open=!open;render();}});
-  scene.__rmSolarSatNav=function(id,dir){var i=items.findIndex(function(o){return o.id===id;});if(i<0||!enabled)return false;focus(items[(i+(dir<0?-1:1)+items.length)%items.length].id,false);return true;};
+  scene.__rmSolarSatNav=function(id,dir){var i=items.findIndex(function(o){return o.id===id;});if(i<0||!enabled)return false;focus(items[window.rmObjectNavigation.index(i,items.length,dir)].id,false);return true;};
   if(enabled&&!window.RMRouteIdentity.activeLayer('56'))window.RMRouteIdentity.writeLayer('56',true);
   apply();
  }
@@ -1340,31 +1340,15 @@
       if (window.RMRouteIdentity.hasLayer(v,"2") && !is3DActive()) enter3D();
     } catch (e) {}
   }
-  function patchPopupNav() {
-    try {
-      if (window.__rmSolar3DNavPatched) return;
-      var orig = window.rmSpacePopupNav;
-      if (typeof orig !== "function") { retryBounded(patchPopupNav, 400, 60); return; }
-      window.__rmSolar3DNavPatched = true;
-      window.rmSpacePopupNav = function (space, id, dir) {
-        try {
-          if (String(space || "").trim().toLowerCase() === "solar" && is3DActive()) {
-            var features = typeof json_solar !== "undefined" && json_solar && json_solar.features || (typeof json_planet !== "undefined" && json_planet && json_planet.features) || [];
-            var current = String(id || "").trim(), index = -1;
-            for (var i = 0; i < features.length; i++) {
-              var props = features[i] && features[i].properties || {};
-              if (String(props.id || "").trim() === current) { index = i; break; }
-            }
-            if (index < 0 || !features.length) return;
-            var next = (index + (Number(dir) < 0 ? 1 : -1) + features.length) % features.length;
-            var nextProps = features[next] && features[next].properties || {};
-            if (nextProps.id != null && window.rmOpenAstroDetail) window.rmOpenAstroDetail("solar", nextProps.id,true);
-            return;
-          }
-        } catch (e) {}
-        return orig.apply(this, arguments);
-      };
-    } catch (e) {}
+  function patchPopupNav(){
+    window.rmObjectNavigation.register('solar','solar:3d',is3DActive,function(id,dir){
+      var fs=typeof json_solar!=='undefined'&&json_solar?.features||typeof json_planet!=='undefined'&&json_planet?.features||[];
+      var next=window.rmObjectNavigation.next(fs,String(id||'').trim(),-Number(dir),(f,v)=>String(f.properties?.id||'').trim()===v);
+      if(!next)return false;
+      var ok=window.rmOpenAstroDetail?.('solar',next.properties.id,true),scene=window.layer_solar_3d;
+      if(ok&&scene._popup)window.rmObjectNavigation.perspective(scene,scene._popup);
+      return !!ok;
+    },10);
   }
   function patchZoomHome() {
     try {

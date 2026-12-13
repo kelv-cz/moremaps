@@ -2102,7 +2102,7 @@ function rmNavigationPolygonAnchor(layer){
         } catch (e) {}
         return null;
       }),
-      (window.rmCountriesPopupNav = function (e, t) {
+      (window.rmLegacyCountriesPopupNav = function (e, t) {
         try {
           if (((e = String(null == e ? "" : e).trim()), (t = t < 0 ? -1 : 1), !e)) return;
           try {
@@ -2117,7 +2117,7 @@ function rmNavigationPolygonAnchor(layer){
                   break;
                 }
               if (n >= 0 && a.length) {
-                var o = a[(n + t + a.length) % a.length],
+                var o = a[window.rmObjectNavigation.index(n,a.length,t)],
                   l = String((o && o.id) || "").trim();
                 if (l) return void r.openFeaturePopupById(l);
               }
@@ -2152,7 +2152,7 @@ function rmNavigationPolygonAnchor(layer){
                 }
               }
               if (__ci2 >= 0 && __cn.length) {
-                var __cnx = __cn[(__ci2 + t + __cn.length) % __cn.length];
+                var __cnx = __cn[window.rmObjectNavigation.index(__ci2,__cn.length,t)];
                 if (__cnx && __cnx.feature) {
                   window.layer_countries_globe._openCapitalPopupForFeature(__cnx.feature);
                   return;
@@ -2286,9 +2286,9 @@ function rmNavigationPolygonAnchor(layer){
               break;
             }
           if (d < 0) return;
-          var f = (d + t + p.length) % p.length,
+          var f = window.rmObjectNavigation.index(d,p.length,t),
             y = p[f];
-          (y && null != y.id) || (y = p[(f = (d + (t > 0 ? 1 : -1) + p.length) % p.length)]);
+          (y && null != y.id) || (y = p[(f = window.rmObjectNavigation.index(d,p.length,t))]);
           var g = String((y && y.id) || "").trim();
           if (!g) return;
           var v = (function (e, t) {
@@ -2450,7 +2450,7 @@ function rmNavigationPolygonAnchor(layer){
           }
         } catch (A) {}
       }),
-      (window.rmSpacePopupNav = function (e, t, r) {
+      (window.rmLegacySpacePopupNav = function (e, t, r) {
         try {
           if(e==='solar'&&String(t).startsWith('spacecraft-')){var scene=[window.layer_solar_2d,window.layer_solar_3d].find(function(s){return s&&s._container&&window.map?.hasLayer(s);});if(scene?.__rmSolarSatNav?.(String(t),r))return;}
           if (
@@ -2688,9 +2688,9 @@ function rmNavigationPolygonAnchor(layer){
             } catch (S) {
               l = r < 0 ? 1 : -1;
             }
-          var y = (i + l + n.length) % n.length,
+          var y = window.rmObjectNavigation.index(i,n.length,l),
             g = n[y];
-          (g && null != g.id) || (g = n[(y = (i + (r > 0 ? 1 : -1) + n.length) % n.length)]);
+          (g && null != g.id) || (g = n[(y = window.rmObjectNavigation.index(i,n.length,r))]);
           var v = String((g && g.id) || "").trim();
           if (!v) return;
           try {
@@ -2854,13 +2854,7 @@ function rmNavigationPolygonAnchor(layer){
                   } catch (e) {}
                   if (!l) return;
                   if(window.rmFlashPopupArrow)window.rmFlashPopupArrow(a);
-                  if(o==="satellites"){window.rmEarthSatellites?.navigate(a);return;}
-                  if(o==="timezones"){window.rmEarthTimeZones?.navigate(a);return;}
-                  if(o==="marine"){window.rmEarthMarine?.navigate(a);return;}
-                  if (("milkyway" === String(i).toLowerCase() && (i = "milkyway"), !i && "countries" !== o)) return;
-                  i
-                    ? window.rmSpacePopupNav && window.rmSpacePopupNav(i, l, a)
-                    : window.rmCountriesPopupNav && window.rmCountriesPopupNav(l, a);
+                  window.rmObjectNavigation.dispatch(o,i,l,a);
                 } catch (e) {}
               },
               !0,
@@ -2942,9 +2936,7 @@ function rmNavigationPolygonAnchor(layer){
                       e.stopImmediatePropagation();
                     } catch (e) {}
                     try {
-                      o==="satellites" ? window.rmEarthSatellites?.navigate(s) : o==="timezones" ? window.rmEarthTimeZones?.navigate(s) : o==="marine" ? window.rmEarthMarine?.navigate(s) : i
-                        ? window.rmSpacePopupNav && window.rmSpacePopupNav(i, l, s)
-                        : "countries" === o && window.rmCountriesPopupNav && window.rmCountriesPopupNav(l, s);
+                      window.rmObjectNavigation.dispatch(o,i,l,s);
                     } catch (e) {}
                   } catch (e) {}
                 },
@@ -5142,9 +5134,7 @@ window.rmCenterSpaceArrow=function(scene,feature,key){
   if(scene._flat&&scene._flatCenter&&typeof scene._flatP3==='function'){
     var p=scene._flatP3(feature);
     if(!p||!Number.isFinite(Number(p[0]))||!Number.isFinite(Number(p[1])))return false;
-    scene._popupFitFlight=null;scene._solarFlight=null;
-    scene._flatCenter.set(Number(p[0]),0,-Number(p[1]));
-    scene._dirty=true;return true;
+    return window.rmObjectNavigation.centerFlat(scene,Number(p[0]),-Number(p[1]));
   }
   var props=feature.properties||{};
   var p3=typeof scene._p3==='function'?scene._p3(key==='localgroup'||key==='laniakea'?props:feature):props.p3;
@@ -5159,8 +5149,7 @@ window.rmCenterSpaceArrow=function(scene,feature,key){
   var near=Number(scene._camera&&scene._camera.near)||.01;
   if(Number.isFinite(scene._dist))scene._dist=Math.max(scene._dist,len+Math.max(near*2,len*.04,.01));
   if(scene._camera&&scene._camera.view&&scene._camera.view.enabled)scene._camera.clearViewOffset();
-  if(scene._group){scene._group.rotation.x=scene._rotX;scene._group.rotation.y=scene._rotY;scene._group.updateMatrixWorld(true);}
-  scene.__rmAstroRenderState=null;scene.__rm3dRenderState=null;
+  window.rmObjectNavigation.rotate(scene,scene._rotX,scene._rotY);
   return true;
 };
 window.rmOpenAstroDetail=function(space,id,centerForNavigation){
@@ -5432,33 +5421,9 @@ window.rmOpenAstroDetail=function(space,id,centerForNavigation){
   }
   // Shared popup zoom area: horizontal center, upper golden section vertically.
   // Keep the historical name because Earth and Space renderers already use it.
-  window.rmMobileFitArea = function(container, panel) {
-    if (!container || !panel) return null;
-    var cr=container.getBoundingClientRect(), pr=panel.getBoundingClientRect();
-    if (!cr.width || !cr.height || !pr.width || !pr.height) return null;
-    var mobile=panel.classList.contains('rm-mobile-detail-sheet');
-    var toolbar=document.querySelector('.mm-top.mm-left > .rm-maps-control');
-    var tr=toolbar&&toolbar.getBoundingClientRect();
-    var left=mobile?12:18, right=left;
-    var top=Math.min(Math.max(0,cr.height-1),Math.max(0,tr&&tr.height ? tr.bottom-cr.top+8 : 54));
-    var edge=cr.height-24;
-    if(mobile){
-      // A centered narrow sheet still reserves the full bottom band.
-      edge=Math.min(cr.height,Math.max(top+1,pr.top-cr.top))-10;
-      if(edge<=top)edge=Math.min(cr.height,Math.max(top+1,pr.top-cr.top));
-    }else if(pr.right>=cr.right-8 && pr.left>cr.left+cr.width*.30 && pr.left<cr.right){
-      right=Math.max(right,cr.right-pr.left+18);
-    }else if(pr.bottom>=cr.bottom-8 && pr.top>cr.top+cr.height*.35){
-      edge=pr.top-cr.top-18;
-    }else if(!panel.classList.contains('rm-popup-docked')){
-      return null;
-    }
-    var w=Math.max(1,cr.width-left-right), visibleH=Math.max(1,edge-top);
-    var h=visibleH*(3-Math.sqrt(5)), cy=top+h/2;
-    return {left:left,top:top,right:cr.width-left-w,bottom:cr.height-top-h,width:w,height:h,cx:left+w/2,cy:cy};
-  };
+  // Shared navigation viewport (full available rectangle).
   // Earth 3D polygon fit: the entire free rectangle, not the golden section.
-  window.rmEarthPolygonFitArea=function(container,panel){
+  window.rmNavigationFitArea=function(container,panel){
     if(!container||!panel)return null;
     var cr=container.getBoundingClientRect(),pr=panel.getBoundingClientRect();
     if(!cr.width||!cr.height||!pr.width||!pr.height)return null;
@@ -5486,6 +5451,7 @@ window.rmOpenAstroDetail=function(space,id,centerForNavigation){
     if(w<16||h<16)return null;
     return {preciseFit:!bottomSheet,left:left,right:right,top:top,bottom:bottom,width:w,height:h,cx:left+w/2,cy:top+h/2};
   };
+  window.rmMobileFitArea=window.rmEarthPolygonFitArea=window.rmNavigationFitArea;
   // Fit the actual projected Earth polygon, using the same free rectangle as 3D.
   function earthFlatFitValues(points,area,w,h,baseZoom,basePpu,minZoom,maxZoom){
     var minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
@@ -5610,10 +5576,7 @@ window.rmOpenAstroDetail=function(space,id,centerForNavigation){
     if(!root.isConnected||!scene._container||!window.map||!map.hasLayer(scene))return;
     // Finish docking and sheet geometry synchronously, before the next paint.
     // The usual observers remain for ordinary popup/resize events.
-    if(window.rmSyncWideDetailNow)window.rmSyncWideDetailNow();
-    if(window.rmSyncMobileDetailNow)window.rmSyncMobileDetailNow();
-    if(scene._popup!==root||!root.isConnected)return;
-    if(root.classList.contains('rm-mobile-detail-sheet-expanded')){var toggle=root.querySelector('.rm-mobile-sheet-toggle');if(toggle)toggle.click();}
+    if(!window.rmObjectNavigation.prepare(scene,root))return;
     var fit=function(f){if(scene._flatCenter)return window.rmFitEarthFlatPolygon(scene,f,root);if(scene.zoomPolygonToFit)return scene.zoomPolygonToFit(f);};
     var lod=window.rmCountryDetailLOD;
     var country=scene._flatCenter?scene._earthKind==='countries':!scene._isEez&&scene.layerName==='layer_countries_globe'&&!scene._iconMode&&!scene._capitalsVisible;
@@ -5679,20 +5642,8 @@ window.rmOpenAstroDetail=function(space,id,centerForNavigation){
       var arrows = wrap.querySelector(".rm-pop-arrows");
       if (!arrows) return;
       var isPolygon = type === "country" || type === "eez" || (type === "timezone" || type === "marine");
-      var button = arrows.querySelector(".rm-pop-zoom-fit");
-      if (!button) {
-        button = document.createElement("button");
-        button.type = "button";
-        button.className = "rm-pop-arrow rm-pop-zoom-fit";
-        button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="6.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M14.6 14.6 21 21M7.8 7.8l4.4 4.4m0-4.4-4.4 4.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
-        arrows.insertBefore(button, arrows.firstChild);
-      }
-      button.setAttribute("aria-label", (isSpace||type==="satellite") ? "Zoom to object" : isPolygon ? "Zoom to polygon" : "Zoom to feature");
-      button.setAttribute("title", (isSpace||type==="satellite") ? "Zoom to object" : isPolygon ? "Zoom to polygon" : "Zoom to feature");
-      if (button.__rmZoomBound) return;
-      button.__rmZoomBound = true;
-      button.addEventListener("click", function (event) {
-        event.preventDefault(); event.stopPropagation();
+      var label=(isSpace||type==="satellite")?"Zoom to object":isPolygon?"Zoom to polygon":"Zoom to feature";
+      window.rmObjectNavigation.bindZoom(root,arrows,label,function(){
         if(type==="satellite"){window.rmEarthSatellites?.focus();return;}
         if (isSpace) {
           if (scene && scene._popup === root) fitFlatSpaceFeature(scene._activeFeature, root, scene);
@@ -5700,8 +5651,6 @@ window.rmOpenAstroDetail=function(space,id,centerForNavigation){
         }
         var feature = featureForPopup(root, popup, type);
         if (!supportedFeature(feature, type)) return;
-        var expandedToggle=root.classList.contains('rm-mobile-detail-sheet-expanded')&&root.querySelector('.rm-mobile-sheet-toggle');
-        if(expandedToggle){expandedToggle.click();requestAnimationFrame(function(){if(root.isConnected)button.click();});return;}
         var globeLayer = type === "eez" ? window.layer_eez_globe : window.layer_countries_globe;
         if(isPolygon){var polygonScene=scene&&scene._popup===root?scene:globeLayer&&globeLayer._popup===root?globeLayer:window.layer_earth_2d&&window.layer_earth_2d._popup===root?window.layer_earth_2d:null;if(["timezone","marine"].includes(type))window.rmMapViewStateIsolation?.cancelPendingProjection("earth");if(polygonScene&&window.rmFitEarthArrowPolygon(polygonScene,feature))return;}
         if (!isPolygon && globeLayer && globeLayer._popup === root && typeof globeLayer.zoomPointToFit === "function" && pointOf(feature)) {
@@ -5710,7 +5659,6 @@ window.rmOpenAstroDetail=function(space,id,centerForNavigation){
         }
         fitLeaflet(feature, root, scene, popup, type);
       });
-      button.addEventListener("pointerdown", function (event) { event.stopPropagation(); });
     } catch (_ePopupZoom) {}
   };
 })();
@@ -5793,6 +5741,7 @@ window.rmCreateDetailPopup=function(scene,html,onClose,extraClass,exactClasses){
 window.rmRemoveDetailPopup=function(scene,root=scene?._popup){
  if(arguments.length===1&&scene){clearTimeout(scene.__rmDetailRestoreTimer);scene.__rmDetailRestoreTimer=null;}
  if(!root)return false;
+ window.rmObjectNavigation.releasePerspective(scene,root);
  root.__rmEarthCompactObserver?.disconnect();
  if(scene?._popup===root)scene._popup=null;
  if(root.parentNode)root.parentNode.removeChild(root);
