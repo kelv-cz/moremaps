@@ -465,7 +465,7 @@
   function tempActive(){climateActive();return tempEnabled;}
   function terrainActive(){climateActive();return terrainEnabled;}
   function nightActive(){climateActive();return nightEnabled;}
-  function extraActive(){climateActive();return ['basic','blank','dark','photo'].includes(extraBase)?'':extraBase;}
+  function extraActive(){climateActive();return ['basic','blank','dark','photo','light'].includes(extraBase)?'':extraBase;}
   function makeEarthInfo(root){
     const wrapper=document.createElement('div');wrapper.className='rm-earth-map-info';
     const panel=document.createElement('section');panel.className='rm-earth-map-info-panel';panel.id='rm-earth-map-info-panel';panel.hidden=true;
@@ -595,9 +595,7 @@
       ],note:['Track types and usage. More details appear as you zoom in.','Druhy a využití tratí. Další podrobnosti při přiblížení.'],credit:['OpenRailwayMap / OpenStreetMap','https://github.com/OpenRailwayMap/OpenRailwayMap-CartoCSS/blob/master/standard.mss']},
       basic:{title:['Basic Map','Základní mapa'],rows:[
         ['#aad3df','Water','Voda','area'],['#cdebb0','Woodland and vegetation','Lesy a vegetace','area'],['#e8e5e1','Built-up areas','Zástavba','area'],['#f7cd83','Major roads','Hlavní silnice','line'],['#ffffff','Local roads','Místní silnice','road'],['#777777','Railways','Železnice','dash']
-      ],note:['Typical map symbols; detail and colors vary with zoom.','Typické mapové značky; podrobnosti a barvy závisí na přiblížení.'],credit:['OpenStreetMap contributors','https://www.openstreetmap.org/copyright']},
-      light:{title:['Light Map','Světlá mapa'],rows:[['#d0d0d0','Water','Voda','area'],['#f3f3f3','Land','Pevnina','area'],['#777777','Place names','Místní názvy','text']],note:['Grayscale basemap for thematic overlays; 2D and 3D tones differ.','Šedotónový podklad pro tematické vrstvy; odstíny 2D a 3D se liší.'],credit:['OpenStreetMap','https://www.openstreetmap.org/copyright']},
-      dark:{title:['Dark Map','Tmavá mapa'],rows:[
+      ],note:['Typical map symbols; detail and colors vary with zoom.','Typické mapové značky; podrobnosti a barvy závisí na přiblížení.'],credit:['OpenStreetMap contributors','https://www.openstreetmap.org/copyright']},      dark:{title:['Dark Map','Tmavá mapa'],rows:[
         ['#111e29','Water','Voda','area'],['#304035','Vegetation','Vegetace','area'],['#45454b','Built-up areas','Zástavba','area'],['#a8a6a0','Road network','Silniční síť','line'],['#bcbcbc','Place names','Místní názvy','text']
       ],note:['Illustrative tones for low-light viewing; the 2D and 3D styles differ.','Orientační odstíny pro tmavé zobrazení; styly 2D a 3D se liší.'],credit:['OpenStreetMap / CARTO / Protomaps','https://www.openstreetmap.org/copyright']},
       photo:{title:['Satellite','Satelitní mapa'],rows:[
