@@ -1299,7 +1299,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  }
  function drawFlatCountryBorders(p){
   if(!flatCountryPath)return;
-  ctx.save();ctx.globalAlpha=1;ctx.strokeStyle='#303934';ctx.lineWidth=1.35/p;ctx.lineJoin='round';ctx.lineCap='round';ctx.stroke(flatCountryPath);ctx.restore();
+  ctx.save();ctx.globalAlpha=1;ctx.strokeStyle='#233e60';ctx.lineWidth=2/p;ctx.lineJoin='round';ctx.lineCap='round';ctx.stroke(flatCountryPath);ctx.restore();
  }
  function syncControls(row){
   if(!countryOption)return;
@@ -1492,7 +1492,8 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    }
    if(wanted&&!countryMesh&&api.countryOutlines){
     countryMesh=api.countryOutlines(source);countryMesh.name='rmThematicCountryOutlines';countryMesh.renderOrder=5.1;
-    countryMesh.material.uniforms.centerColor?.value.set('#303934');
+    countryMesh.material.uniforms.centerColor?.value.set('#233e60');
+    countryMesh.material.uniforms.radius.value=1;
     countryMesh.raycast=function(){};
     mesh.add(countryMesh);countryMeshFeatures=source;mesh.__w=0;g.__rmGlobeTilesDirty=true;
    }
