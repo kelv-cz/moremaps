@@ -1373,7 +1373,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   x.strokeStyle=outline;x.lineWidth=.8/Math.min(sx,sy);x.lineJoin='round';
   for(const z of features){if(!z.geo||!z.geoEdge)continue;x.fillStyle=z.color;x.fill(z.geo,'evenodd');x.stroke(z.geoEdge);}
   const texture=new THREE.CanvasTexture(c);texture.generateMipmaps=false;texture.minFilter=THREE.LinearFilter;texture.magFilter=THREE.LinearFilter;
-  if(THREE.SRGBColorSpace)texture.colorSpace=THREE.SRGBColorSpace;else if(THREE.sRGBEncoding)texture.encoding=THREE.sRGBEncoding;
+  texture.colorSpace=THREE.SRGBColorSpace||texture.colorSpace;
   return texture;
  }
  function textureSphere(west,east,south,north,width,height,order){
@@ -1412,6 +1412,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   for(const group of [mesh,selection])if(group&&(group.__w!==w||group.__h!==h)){group.__w=w;group.__h=h;for(const m of group.children)m.material.uniforms?.viewport?.value.set(w,h);g.__rmGlobeTilesDirty=true;}
  }
  function label(z,x,y,w,h,occupied){
+  if(config.labelFilter&&!config.labelFilter(z.f)&&z.id!==selected())return;
   if(!Number.isFinite(x)||!Number.isFinite(y)||x<0||x>w||y<0||y>h)return;
   let item=labelNodes.get(z.id);if(!item){const el=window.rmCreateMapTooltip(labelLayer,z.f.properties.name,'rm-countries-globe-label');item={el,w:el.offsetWidth,h:el.offsetHeight};labelNodes.set(z.id,item);}
   const ew=item.w||28,eh=item.h||16,rect={l:x-ew/2-4,r:x+ew/2+4,t:y-eh/2-2,b:y+eh/2+2};
@@ -1513,6 +1514,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   credit:'<a href="https://github.com/kelv-cz/moremaps/blob/main/data/river-basins.README.md">GRDC / HydroBASINS (level 4)</a>',
   featureName:f=>String(/^cs(?:-|$)/i.test(document.documentElement.lang)&&f.properties.nameCs||f.properties.name).replace(/\p{Lu}[\p{Lu}\p{M}]+/gu,w=>w[0]+w.slice(1).toLowerCase()),
   background:false,outline:'#6f7d74',globeMode:'texture',
+  labelFilter:f=>!String(f.properties.id).startsWith('hb-'),
   color:f=>f.properties.color,
   fields:[{key:'sea',name:'Sea',nameCs:'Moře'},{key:'ocean',name:'Ocean',nameCs:'Oceán'}],
   legendNote:'Named major river basins (GRDC) and remaining regional drainage areas (HydroBASINS level 4). Antarctica is not covered.',
