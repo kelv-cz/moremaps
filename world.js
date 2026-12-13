@@ -7565,13 +7565,13 @@ function rmInit_earth_globe() {
       srcCanvas.width = Math.max(tileSize, n * tileSize);
       srcCanvas.height = Math.max(tileSize, n * tileSize);
       var srcCtx = srcCanvas.getContext("2d");
-      srcCtx.fillStyle = baseKey === "blank" ? "#071a2b" : "#001428";
+      srcCtx.fillStyle = baseKey === "light" ? "#e5e9e9" : baseKey === "blank" ? "#071a2b" : "#001428";
       srcCtx.fillRect(0, 0, srcCanvas.width, srcCanvas.height);
       var canvas = document.createElement("canvas");
       canvas.width = srcCanvas.width;
       canvas.height = Math.round(srcCanvas.width / 2);
       var ctx = canvas.getContext("2d");
-      ctx.fillStyle = baseKey === "blank" ? "#071a2b" : "#001428";
+      ctx.fillStyle = baseKey === "light" ? "#e5e9e9" : baseKey === "blank" ? "#071a2b" : "#001428";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       var texture = new THREE.CanvasTexture(canvas);
       try {
