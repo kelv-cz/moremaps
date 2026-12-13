@@ -1223,7 +1223,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
 (function(){
  'use strict';
  function createVectorRenderer(config){
- const isPoint=config.geometry==='point',isLine=config.geometry==='line';
+ const isPoint=config.geometry==='point',isLine=config.geometry==='line',rasterGlobe=config.globeMode==='texture'&&!isPoint&&!isLine;
  const lineWidth=Math.max(1,Math.min(12,Number(config.lineWidth)||2));
  const radius=Math.max(2,Math.min(16,Number(config.radius)||4));
  const ID=config.id,D=Math.PI/180,DATA=config.data,FALLBACK=config.fallback,CREDIT=config.credit||'',KEY=config.key,PARAM=config.selectionParam,TYPE=config.type,NAV=config.nav;
@@ -1311,17 +1311,17 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
     const z={f,id:fid,color:featureColor(f,i),lon,lat};features.push(z);byId.set(fid,z);return;
    }
    if(isLine){const parts=lineParts(source.geometry);if(!parts.length)throw Error('Empty line: '+fid);const z={f:{...f,geometry:{type:'MultiLineString',coordinates:parts}},id:fid,color:featureColor(f,i),lines:parts};features.push(z);byId.set(fid,z);return;}
-   const flat=new Path2D(),geo=new Path2D(),parts=[];let min=180,max=-180,top=180,bottom=-180,best=null;
+   const flat=new Path2D(),geo=new Path2D(),geoEdge=rasterGlobe?new Path2D():null,parts=[];let min=180,max=-180,top=180,bottom=-180,best=null;
    for(const poly of polygons(f)){
     const p=new Path2D(),q=new Path2D(),edge=new Path2D();let left=180,right=-180,north=-90,south=90;
     for(const ring of poly){
      if(ring.length<3)continue;
-     ring.forEach(([lon,lat],j)=>{const y=-merc(lat);p[j?'lineTo':'moveTo'](lon,y);q[j?'lineTo':'moveTo'](lon,-lat);if(j&&Math.abs(lon-ring[j-1][0])<180&&!(Math.abs(lon)===180&&Math.abs(ring[j-1][0])===180))edge.lineTo(lon,y);else edge.moveTo(lon,y);left=Math.min(left,lon);right=Math.max(right,lon);north=Math.max(north,lat);south=Math.min(south,lat);});p.closePath();q.closePath();
+     ring.forEach(([lon,lat],j)=>{const y=-merc(lat);p[j?'lineTo':'moveTo'](lon,y);q[j?'lineTo':'moveTo'](lon,-lat);if(j&&Math.abs(lon-ring[j-1][0])<180&&!(Math.abs(lon)===180&&Math.abs(ring[j-1][0])===180)){edge.lineTo(lon,y);geoEdge?.lineTo(lon,-lat);}else{edge.moveTo(lon,y);geoEdge?.moveTo(lon,-lat);}left=Math.min(left,lon);right=Math.max(right,lon);north=Math.max(north,lat);south=Math.min(south,lat);});p.closePath();q.closePath();
     }
     flat.addPath(p);geo.addPath(q);const part={p,q,edge,left,right,top:-merc(north),bottom:-merc(south)};parts.push(part);min=Math.min(min,left);max=Math.max(max,right);top=Math.min(top,part.top);bottom=Math.max(bottom,part.bottom);
     const score=(right-left)*(north-south);if(!best||score>best.score)best={score,lon:(left+right)/2,lat:(north+south)/2};
    }
-   const z={f,id:f.properties.id,color:featureColor(f,i),flat,geo,parts,min,max,top,bottom,best};features.push(z);byId.set(z.id,z);
+   const z={f,id:f.properties.id,color:featureColor(f,i),flat,geo,geoEdge,parts,min,max,top,bottom,best};features.push(z);byId.set(z.id,z);
   });
   if(features.length<(config.minFeatures||1))throw Error('Insufficient supported features: '+KEY);
   if(!isPoint&&!isLine)for(const z of features){const a=z.best;if(!a)continue;if(pick(a.lon,a.lat)===z)continue;let anchor=null;for(const p of z.parts){const ys=[.5,.3,.7,.15,.85],xs=[.5,.3,.7,.15,.85];for(const y of ys){for(const x of xs){const lon=p.left+(p.right-p.left)*x,lat=Math.atan(Math.sinh(-(p.top+(p.bottom-p.top)*y)*D))/D;if(pick(lon,lat)===z){anchor={lon,lat,score:a.score};break;}}if(anchor)break;}if(anchor)break;}z.best=anchor;}
@@ -1359,15 +1359,36 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  function pickPoint(g,e){const rect=g._container.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top,w=g._container.clientWidth,h=g._container.clientHeight;let best=null,distance=(radius+5)**2;for(const z of features){const q=projectPoint(g,z,w,h);if(!q)continue;const d=(q.x-x)**2+(q.y-y)**2;if(d<=distance){best=z;distance=d;}}return best;}
  function pickEvent(g,e){if(isPoint)return pickPoint(g,e);if(isLine)return pickLine(g,e);const ll=point(e);return ll&&pick(ll.lng,ll.lat);}
  function mapClick(g,e){if(!active()||g!==scene())return false;if(data){attach(g);const z=pickEvent(g,e);if(z){if(panel&&(!panel.isConnected||g._popup!==panel))hidePanel();write(z.id);frame='';showPanel();}else close();}return true;}
- function dispose(){const api=window.rmEarthGlobeVectorTools;api?.release(mesh);api?.release(selection);mesh=selection=null;meshSelected='';if(owner)owner.__rmGlobeTilesDirty=true;}
+ function dispose(){const api=window.rmEarthGlobeVectorTools;if(rasterGlobe&&mesh)for(const m of mesh.children)m.material.map?.dispose();api?.release(mesh);api?.release(selection);mesh=selection=null;meshSelected='';if(owner)owner.__rmGlobeTilesDirty=true;}
  function detach(){lineCache=null;hidePanel();dispose();if(owner){owner._container?.classList.remove('rm-marine-country-labels');owner.__rmLabelFrameState=null;owner.__rmGlobeTilesDirty=true;owner._dirty=true;}canvas?.remove();labelLayer?.remove();labelNodes.clear();labelLayer=null;canvas=ctx=owner=null;frame='';}
  function attach(g){if(owner===g&&canvas?.parentNode===g._container)return;detach();owner=g;g._container.classList.add('rm-marine-country-labels');g.__rmLabelFrameState=null;g.__rmGlobeTilesDirty=true;g._dirty=true;canvas=document.createElement('canvas');canvas.className='rm-earth-marine-canvas';canvas.setAttribute('aria-hidden','true');canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none';g._container.appendChild(canvas);ctx=canvas.getContext('2d');labelLayer=document.createElement('div');labelLayer.className='rm-countries-globe-label-layer rm-marine-label-layer';labelLayer.setAttribute('aria-hidden','true');g._container.appendChild(labelLayer);}
+ // Large polygon datasets share the exact same GeoJSON, picking and popup
+ // logic. Rasterize the static fills once instead of triangulating millions
+ // of vertices on the globe; keep the active outline as a screen-space vector.
+ function globeTexture(west,east,south,north,width,height){
+  const c=document.createElement('canvas');c.width=width;c.height=height;
+  const x=c.getContext('2d'),sx=width/(east-west),sy=height/(north-south);
+  x.setTransform(sx,0,0,sy,-west*sx,north*sy);
+  if(LAND){x.fillStyle=LAND;x.fillRect(west,-north,east-west,north-south);}
+  x.strokeStyle=outline;x.lineWidth=.8/Math.min(sx,sy);x.lineJoin='round';
+  for(const z of features){if(!z.geo||!z.geoEdge)continue;x.fillStyle=z.color;x.fill(z.geo,'evenodd');x.stroke(z.geoEdge);}
+  const texture=new THREE.CanvasTexture(c);texture.generateMipmaps=false;texture.minFilter=THREE.LinearFilter;texture.magFilter=THREE.LinearFilter;
+  if(THREE.SRGBColorSpace)texture.colorSpace=THREE.SRGBColorSpace;else if(THREE.sRGBEncoding)texture.encoding=THREE.sRGBEncoding;
+  return texture;
+ }
+ function textureSphere(west,east,south,north,width,height,order){
+  const texture=globeTexture(west,east,south,north,width,height);
+  const geo=new THREE.SphereGeometry(1,128,96,(west+180)*D,(east-west)*D,(90-north)*D,(north-south)*D);
+  const mat=new THREE.MeshBasicMaterial({map:texture,transparent:true,alphaTest:.01,depthTest:false,depthWrite:false,side:THREE.FrontSide});
+  const obj=new THREE.Mesh(geo,mat);obj.renderOrder=order;obj.frustumCulled=false;obj.raycast=function(){};return obj;
+ }
  function drawGlobe(g,w,h,r){
   const api=window.rmEarthGlobeVectorTools;if(!api||!window.THREE)return;
   if(!mesh||mesh.parent!==g._group){
    dispose();mesh=new THREE.Group();mesh.name='rmMarineVector';
    // Combine triangles into one vertex-colored mesh, keeping source
    // order (large ocean regions first, smaller seas/straits last).
+   if(rasterGlobe){mesh.add(textureSphere(-180,180,-90,90,4096,2048,3.55));}else{
    const chunks=[];let total=0,template=null;
    for(const z of features){
     const fill=api.polygonMask([z.f],1,3.55,z.color,true),pos=fill.geometry.attributes.position.array;
@@ -1384,6 +1405,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    if(LAND){const land=new THREE.Mesh(new THREE.SphereGeometry(1,96,64),new THREE.MeshBasicMaterial({color:LAND,transparent:true,opacity:1,depthTest:false,depthWrite:false,side:THREE.FrontSide}));land.renderOrder=3.54;land.frustumCulled=false;land.raycast=function(){};mesh.add(land);}
    const fill=new THREE.Mesh(geo,template);fill.renderOrder=3.55;fill.frustumCulled=false;fill.raycast=function(){};mesh.add(fill);
    const outlines=api.countryOutlines(features.map(z=>z.f));outlines.renderOrder=3.56;outlines.material.uniforms.centerColor.value.set(outline);mesh.add(outlines);
+   }
    g._group.add(mesh);g.__rmGlobeTilesDirty=true;
   }
   const id=selected();if(id!==meshSelected){api.release(selection);selection=null;meshSelected=id;const z=byId.get(id);if(z){selection=new THREE.Group();selection.name='rmMarineSelection';const line=api.countryOutlines([z.f]);line.material.uniforms.radius.value=2.5;line.material.uniforms.centerColor.value.set('#ffff00');line.renderOrder=5.2;selection.add(line);g._group.add(selection);}g.__rmGlobeTilesDirty=true;}
@@ -1476,7 +1498,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   const next=key.join('|');if(next===frame)return;frame=next;draw(g,w,h,r);
  }
  function sync(){if(active()&&!document.hidden){ensure();if(!raf)raf=requestAnimationFrame(tick);}else{if(owner||raf)stop();if(earth()&&!active()&&selected())write('');}}
- const api={active,legend,mapClick,hit:(g,e)=>{if(!data||g!==owner)return false;return !!pickEvent(g,e);},close,navigate,fitFeature,stats:()=>({ready:!!data,features:features.length,projection:owner?(owner._flatCenter?'2d':'3d'):null,selected:selected(),vector:!!mesh,error}),pick:(lat,lon)=>isPoint?(features.find(z=>z.lat===lat&&z.lon===lon)?.id||null):isLine?null:(pick(lon,lat)?.id||null),sync};
+ const api={active,legend,mapClick,hit:(g,e)=>{if(!data||g!==owner)return false;return !!pickEvent(g,e);},close,navigate,fitFeature,stats:()=>({ready:!!data,features:features.length,projection:owner?(owner._flatCenter?'2d':'3d'):null,selected:selected(),vector:!!mesh&&!rasterGlobe,globeTexture:!!mesh&&rasterGlobe,error}),pick:(lat,lon)=>isPoint?(features.find(z=>z.lat===lat&&z.lon===lon)?.id||null):isLine?null:(pick(lon,lat)?.id||null),sync};
  const style=document.createElement('style');style.textContent='.rm-marine-country-labels>.rm-countries-globe-label-layer:not(.rm-marine-label-layer),.rm-marine-country-labels .rm-timezones-country-label,.rm-marine-country-labels .rm-eez-base-label,.rm-marine-country-labels .rm-countries-base-label{display:none!important;pointer-events:none!important}.rm-marine-label-layer{z-index:4;pointer-events:none}';document.head.appendChild(style);
  window.map?.on('layeradd layerremove baselayerchange rmroute',sync);['rmroute','popstate','rm-earth-globe-options','pageshow','focus'].forEach(t=>window.addEventListener(t,sync));document.addEventListener('change',()=>queueMicrotask(sync));document.addEventListener('visibilitychange',sync);document.addEventListener('keydown',e=>{if(e.key==='Escape'&&panel&&!document.querySelector('.rm-lightbox'))close();});sync();return api;
  }
@@ -1490,7 +1512,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   fallback:'https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/river-basins-level4.geojson',
   credit:'<a href="https://github.com/kelv-cz/moremaps/blob/main/data/river-basins.README.md">GRDC / HydroBASINS (level 4)</a>',
   featureName:f=>String(/^cs(?:-|$)/i.test(document.documentElement.lang)&&f.properties.nameCs||f.properties.name).replace(/\p{Lu}[\p{Lu}\p{M}]+/gu,w=>w[0]+w.slice(1).toLowerCase()),
-  background:false,outline:'#6f7d74',
+  background:false,outline:'#6f7d74',globeMode:'texture',
   color:f=>f.properties.color,
   fields:[{key:'sea',name:'Sea',nameCs:'Moře'},{key:'ocean',name:'Ocean',nameCs:'Oceán'}],
   legendNote:'Named major river basins (GRDC) and remaining regional drainage areas (HydroBASINS level 4). Antarctica is not covered.',
