@@ -631,14 +631,6 @@
       }
       const note=czech?data.noteCs:data.note;
       if(note){const el=document.createElement('div');el.className='rm-earth-geology-note';el.textContent=note;thematic.appendChild(el);}
-      if(data.fillOpacityControl){
-        const api=window.RMLayers?.activeEntry()?.api;
-        const row=document.createElement('label'),caption=document.createElement('span'),range=document.createElement('input');
-        row.className='rm-thematic-opacity-control';caption.textContent=czech?'Krytí':'Opacity';
-        range.type='range';range.min='0';range.max='100';range.step='1';range.value=String(Math.round((api?.getFillOpacity?.()??1)*100));range.setAttribute('aria-label',czech?'Krytí ploch':'Fill opacity');
-        range.addEventListener('input',()=>api?.setFillOpacity?.(Number(range.value)/100));
-        row.append(caption,range);thematic.appendChild(row);
-      }
     }
     let extraKind='';
     function updateExtra(kind){
@@ -899,8 +891,6 @@
 #map>.rm-earth-map-info .rm-earth-geology-row{grid-column:1/-1;grid-template-columns:subgrid;gap:6px}
 #map>.rm-earth-map-info .rm-earth-geology-age{color:#5c6861;font-size:10px;font-variant-numeric:tabular-nums;white-space:nowrap}
 #map>.rm-earth-map-info .rm-earth-geology-note{font-size:10px;margin-top:8px;color:#5c6861}
-#map>.rm-earth-map-info .rm-thematic-opacity-control{display:flex;align-items:center;gap:8px;margin-top:8px;font:11px/1.3 Arial,sans-serif;color:#526058}
-#map>.rm-earth-map-info .rm-thematic-opacity-control input{flex:1;min-width:0;width:100%;margin:0;height:18px;accent-color:#68836b;cursor:pointer;touch-action:pan-y}
 #map>.rm-earth-map-info :is(.rm-earth-soil-legend,.rm-earth-temp-legend) img{display:block;max-width:100%;height:auto;background:#fff;border-radius:3px}
 #map>.rm-earth-map-info .rm-earth-soil-status{font-size:11px}
 #map>.rm-earth-map-info .rm-earth-soil-fallback{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:8px}
