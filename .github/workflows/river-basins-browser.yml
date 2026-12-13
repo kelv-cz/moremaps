@@ -1,11 +1,13 @@
 name: River Basins browser smoke
 on:
   push:
-    branches: [framework-point-renderer]
+    branches: [river-basins-level4, river-basins-level4-ui]
     paths:
       - '.github/workflows/river-basins-browser.yml'
       - 'tests/river-basins-browser.cjs'
       - 'tests/atlas-test-server.py'
+      - 'data/river-basins-level4.geojson'
+      - 'earth-globe-options.js'
   workflow_dispatch:
 permissions:
   contents: read
@@ -22,7 +24,9 @@ jobs:
           python tests/atlas-test-server.py > /tmp/atlas-server.log 2>&1 &
           node tests/river-basins-browser.cjs
       - uses: actions/upload-artifact@v4
-        if: failure()
+        if: always()
         with:
-          name: river-basins-browser-failure
-          path: basin-failure-*.png
+          name: river-basins-browser-previews
+          path: |
+            basin-failure-*.png
+            basin-preview-*.png
