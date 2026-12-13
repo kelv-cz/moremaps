@@ -6367,7 +6367,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
       if (pathKey !== "earth") return;
       var ids = String(new URLSearchParams(location.search || "").get("v") || "").split("-");
       if (ids.indexOf("43") !== -1 || ids.indexOf("51") !== -1) {
-        ids = ids.filter(function (id) { return id !== "43" && id !== "51" && id !== "62"; });
+        ids = ids.filter(function (id) { return id !== "43" && id !== "51"; });
         ids.unshift("33");
         var legacyParams = new URLSearchParams(location.search || "");
         legacyParams.set("v", ids.join("-"));
