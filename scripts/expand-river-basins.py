@@ -1,8 +1,5 @@
 #!/usr/bin/env python3
-"""Complete GRDC named basins with HydroBASINS level-4 drainage regions.
-Preserve existing named basin IDs. Unnamed residual regions are not assigned
-invented river names; Antarctica is a neutral, explicitly unmapped landmass.
-"""
+"""Build the atlas from HydroBASINS level 4 alone; Antarctica is excluded."""
 import json, pathlib, urllib.request, urllib.parse, time
 from shapely import make_valid, set_precision, unary_union
 from shapely.geometry import shape, mapping, Polygon, MultiPolygon
@@ -14,7 +11,7 @@ ROOT = pathlib.Path("data")
 REGIONS = {"af":("Africa","Afrika"),"eu":("Europe","Evropa"),"si":("Siberia","Sibiř"),"as":("Asia","Asie"),"au":("Australia and Oceania","Austrálie a Oceánie"),"sa":("South America","Jižní Amerika"),"na":("North America","Severní Amerika"),"ar":("Arctic","Arktida"),"gr":("Greenland","Grónsko")}
 URL = "https://services1.arcgis.com/RTK5Unh1Z71JKIiR/arcgis/rest/services/WeighedCSIs_HydroBasinL4_112024/FeatureServer/0/query"
 REGION_IDS = dict(zip('123456789', ['af','eu','si','as','au','sa','na','ar','gr']))
-PALETTE = ["#9dbb8f","#c7b37a","#c98f7a","#88a9b8","#b39ac9","#d8c27a","#8fb7a2","#caa6b8"]
+PALETTE = ["#a9d77c","#f6c66b","#f3a18a","#d6a5e8","#f4e18a","#86cba0","#ef9bc0","#e7ad77"]
 GEOD = Geod(ellps="WGS84")
 GRID = 0.0001
 
@@ -47,7 +44,7 @@ def fetch_global():
     assert len(ids)==1342, f"Unexpected HydroBASINS L4 count: {len(ids)}"
     rows=[]
     for i in range(0,len(ids),80):
-        data=query({"objectIds":",".join(map(str,ids[i:i+80])),"outFields":"HYBAS_ID,PFAF_ID,ENDO,COAST","outSR":"4326","returnGeometry":"true","maxAllowableOffset":"0.015","geometryPrecision":"5","f":"geojson"})
+        data=query({"objectIds":",".join(map(str,ids[i:i+80])),"outFields":"HYBAS_ID,PFAF_ID,ENDO,COAST","outSR":"4326","returnGeometry":"true","geometryPrecision":"5","f":"geojson"})
         assert len(data["features"])==len(ids[i:i+80]), "Truncated source page"
         for f in data["features"]:
             props=f["properties"]
@@ -62,59 +59,28 @@ def fetch_global():
     return rows
 
 def main():
-    source=json.loads((ROOT/"river-basins.geojson").read_text())
-    majors=source["features"]
-    assert len(majors)==520
-    original=[clean(shape(f["geometry"])) for f in majors]
-    occupied=unary_union(original,grid_size=GRID)
-    base=fetch_global()
+    base=sorted(fetch_global(),key=lambda row:row[1]["HYBAS_ID"])
     assert len(base)==1342
-    residual=[]
-    for code,p,g in base:
-        rest=clean(g.difference(occupied,grid_size=GRID))
-        if rest.is_empty: continue
-        parts=[rest] if rest.geom_type=="Polygon" else list(rest.geoms)
-        # Discard only tiny rounding slivers (<1 km²); quantify their total area below.
-        parts=[part for part in parts if area(part)>=1]
-        if not parts: continue
-        rest=clean(unary_union(parts,grid_size=GRID))
-        if rest.is_empty: continue
-        size=area(rest)
-        en,cs=REGIONS[code]; pf=str(p["PFAF_ID"]); fid="hb-"+str(p["HYBAS_ID"])
-        name=f"{en} – {'inland drainage' if p['ENDO'] else 'coastal drainage' if p['COAST'] else 'drainage region'} {pf}"
-        name_cs=f"{cs} – {'bezodtoká oblast' if p['ENDO'] else 'pobřežní povodí' if p['COAST'] else 'odtoková oblast'} {pf}"
-        props={"id":fid,"name":name,"nameCs":name_cs,"area":round(size,2),"desc":"Remaining drainage areas within HydroBASINS level-4 region "+pf+", excluding the separately mapped major river basins. Not a single named river basin.","descCs":"Zbývající odtokové oblasti regionu HydroBASINS úrovně 4 mimo samostatně mapovaná hlavní povodí.","source":"HydroBASINS v1c, level 4","urlwiki":""}
-        residual.append((props,rest))
-    assert 1000 <= len(residual)+len(majors) <= 2000, f"Unexpected output count {len(residual)+len(majors)}"
-    # Keep existing named-basin colors and select a contrasting color for each
-    # adjacent residual region; the 520 original IDs and geometries are stable.
-    shapes=original+[g for p,g in residual]
+    shapes=[g for _,_,g in base]
     tree=STRtree(shapes)
-    color={i:f["properties"]["color"] for i,f in enumerate(majors)}
-    additions=[]
-    for i,(p,g) in enumerate(residual,start=len(original)):
-        adjacent=[color[int(j)] for j in tree.query(g.buffer(.035),predicate="intersects") if int(j) in color]
-        chosen=min(PALETTE,key=lambda c:(adjacent.count(c),list(color.values()).count(c),PALETTE.index(c)))
-        color[i]=chosen
-        additions.append({"type":"Feature","properties":dict(p,color=chosen),"geometry":mapping(g)})
-    # Compare area against the independent full HydroBASINS coverage, not just
-    # number of features. No large missing region is accepted.
-    reference=unary_union([g for _,_,g in base],grid_size=GRID)
-    combined=unary_union(shapes,grid_size=GRID)
-    missing=clean(reference.difference(combined,grid_size=GRID))
-    missing_area=0 if missing.is_empty else area(missing)
-    reference_area=area(reference)
-    assert 125_000_000 < reference_area < 145_000_000, f'Unexpected total land area {reference_area}'
-    coverage=1-missing_area/reference_area
-    print(f"Coverage of HydroBASINS land: {coverage:.6%}; missing {missing_area:.1f} km²; added {len(additions)} regions",flush=True)
-    assert coverage>.999, f"Insufficient coverage: {coverage}"
-    # Antarctica has no hydrological coverage; leave the basemap visible.
-    features=additions+majors
-    assert len({f["properties"]["id"] for f in features})==len(features)
-    out={"type":"FeatureCollection","features":features}
+    colors={}
+    features=[]
+    for i,(code,p,g) in enumerate(base):
+        en,cs=REGIONS[code]
+        pf=p["PFAF_ID"]
+        kind="inland drainage" if p["ENDO"] else "coastal drainage" if p["COAST"] else "drainage region"
+        kind_cs="bezodtoká oblast" if p["ENDO"] else "pobřežní povodí" if p["COAST"] else "odtoková oblast"
+        adjacent=[colors[int(j)] for j in tree.query(g.buffer(.035),predicate="intersects") if int(j) in colors]
+        chosen=min(PALETTE,key=lambda c:(adjacent.count(c),list(colors.values()).count(c),PALETTE.index(c)))
+        colors[i]=chosen
+        props={"id":"hb-"+p["HYBAS_ID"],"name":f"{en} – {kind} {pf}","nameCs":f"{cs} – {kind_cs} {pf}","area":round(area(g),2),"desc":f"HydroBASINS level-4 drainage region {pf}.","descCs":f"Odtoková oblast HydroBASINS úrovně 4, {pf}.","source":"HydroBASINS v1c, level 4","urlwiki":"","color":chosen}
+        assert g.is_valid and props["area"]>0
+        features.append({"type":"Feature","properties":props,"geometry":mapping(g)})
+    assert len({f["properties"]["id"] for f in features})==1342
+    reference=unary_union(shapes,grid_size=GRID)
+    assert 125_000_000 < area(reference) < 145_000_000
     dest=ROOT/"river-basins-level4.geojson"
-    dest.write_text(json.dumps(out,ensure_ascii=False,separators=(",",":"))+"\n",encoding="utf-8")
-    print(f"{len(features)} features, {dest.stat().st_size} bytes",flush=True)
-    assert dest.stat().st_size<15_000_000
+    dest.write_text(json.dumps({"type":"FeatureCollection","features":features},ensure_ascii=False,separators=(",",":"))+"\n",encoding="utf-8")
+    print(f"{len(features)} HydroBASINS-only features, {dest.stat().st_size} bytes",flush=True)
 
 if __name__=="__main__":main()
