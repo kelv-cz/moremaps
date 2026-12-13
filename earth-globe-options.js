@@ -584,7 +584,7 @@
     if(score>best){best=score;label={lon:(xx[j]+xx[j+1])/2,lat:y,span};}
    }
   }
-  return {id,flat,sphere,min,max,south,north,top:-merc(north),bottom:-merc(south),area,label,nautical};
+  return {id,flat,sphere,ring:rr[0],min,max,south,north,top:-merc(north),bottom:-merc(south),area,label,nautical};
  }
  // The upstream simplification preserves shared arcs. Index each undirected
  // segment using canonical longitude, so +/-180 represents the same meridian.
@@ -967,20 +967,62 @@
  }
  function closeDetail(){selected='';writeSelection('');frameKey='';cardKey='';hideDetail();}
  function choose(id){if(!zones.has(id))return false;selected=id;writeSelection(id);frameKey='';cardKey='';panelKey='';return true;}
- function focusDetail(zoom=true){
-  if(!owner||!selected)return false;
-  const m=offsets.get(selected),ps=polygons.filter(p=>offsets.get(p.id)===m&&p.label).sort((a,b)=>b.area-a.area);
-  const a=ps[0]?.label;if(!a)return false;
-  const g=owner,z=zoom?3:Number(new URLSearchParams(location.search).get('z')||3);
-  if(typeof g.setViewLatLng==='function')g.setViewLatLng(a.lat,wrap(a.lon),z,true);
-  else if(g._flatCenter){g._flatCenter.set(wrap(a.lon),0,-merc(a.lat));g._flatZoom=z;g._dirty=true;g._syncUrl?.();}
-  return true;
+ // Real UTC polygons, not a city centroid or a fixed zoom. Prefer the
+ // principal contiguous longitude column; keep the visible half at the
+ // date line in Mercator, and the visible middle section on a sphere.
+ function clipFitRing(r,axis,edge,lower){
+  if(!r.length)return r;
+  const out=[];let a=r[r.length-1],inside=p=>lower?p[axis]>=edge:p[axis]<=edge;
+  for(const b of r){
+   const ia=inside(a),ib=inside(b);
+   if(ia!==ib){const k=(edge-a[axis])/(b[axis]-a[axis]);out.push([a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k]);}
+   if(ib)out.push(b);a=b;
+  }
+  return out;
+ }
+ function fitFeatureForOffset(m,spherical){
+  const ps=polygons.filter(p=>offsets.get(p.id)===m&&p.ring&&p.area>0).sort((a,b)=>b.area-a.area);
+  if(!ps.length)return null;
+  const main=ps[0],rawCenter=main.label?.lon??(main.min+main.max)/2,center=wrap(rawCenter);
+  const left=center-55,right=center+55,low=spherical&&main.north-main.south>78?clamp((main.south+main.north)/2,-39,39)-39:-85.05112878;
+  const high=spherical&&main.north-main.south>78?low+78:85.05112878;
+  const rings=[];
+  for(const p of ps){
+   const shift=360*Math.round((center-(p.min+p.max)/2)/360);
+   if(p.max+shift<left||p.min+shift>right)continue;
+   // Ignore separated small islands far outside the principal UTC column.
+   const mainLeft=main.min+360*Math.round((center-(main.min+main.max)/2)/360);
+   const mainRight=main.max+360*Math.round((center-(main.min+main.max)/2)/360);
+   if(p.max+shift<mainLeft-12||p.min+shift>mainRight+12)continue;
+   let ring=p.ring.map(([x,y])=>[x+shift,y]);
+   for(const [axis,edge,lower] of [[0,spherical?left:Math.max(-180,left),true],[0,spherical?right:Math.min(180,right),false],[1,low,true],[1,high,false]])ring=clipFitRing(ring,axis,edge,lower);
+   if(ring.length<3)continue;
+   if(spherical&&ring.length>240){
+    // Retain extrema and an evenly distributed outline for the shared
+    // globe solver, which projects every vertex many times per fit.
+    const ext=[0,1].flatMap(axis=>[ring.reduce((a,b)=>a[axis]<b[axis]?a:b),ring.reduce((a,b)=>a[axis]>b[axis]?a:b)]);
+    const step=Math.ceil(ring.length/236);ring=ring.filter((p,i)=>i%step===0||ext.includes(p));
+   }
+   ring.push(ring[0]);rings.push([ring]);
+  }
+  return rings.length?{type:'Feature',properties:{type:'timezone',utc:m},geometry:{type:'MultiPolygon',coordinates:rings}}:null;
+ }
+ function selectedFitFeature(g){
+  return selected&&zones.has(selected)?fitFeatureForOffset(offsets.get(selected),globe(g)):null;
+ }
+ function focusDetail(){
+  const g=scene();if(!g||!selected)return false;
+  showDetail(g);
+  const feature=selectedFitFeature(g);if(!feature||!panel)return false;
+  window.rmMapViewStateIsolation?.cancelPendingProjection('earth');
+  return !!window.rmFitEarthArrowPolygon?.(g,feature);
  }
  function navigateDetail(dir){
   if(!selected)return false;const values=[...colors.keys()].sort((a,b)=>a-b),i=values.indexOf(offsets.get(selected));
   if(i<0||!values.length)return false;
   const next=values[(i+(dir<0?-1:1)+values.length)%values.length],id=[...zones.keys()].find(id=>offsets.get(id)===next);
-  if(!id||!choose(id))return false;focusDetail(false);return true;
+  if(!id||!choose(id))return false;
+  return focusDetail();
  }
  function showDetail(g){
   if(!g||!selected||!zones.has(selected)||!Number.isFinite(offsets.get(selected))||typeof window.rmUniversalPopupHtml!=='function'){hideDetail();return;}
@@ -1096,7 +1138,7 @@
 body.rm-ui-hidden #map>.rm-timezones-card,#map:has(>.rm-popup-docked)>.rm-timezones-card,#map.rm-mobile-detail-sheet-open>.rm-timezones-card{display:none!important}
 @media(max-width:790px){#map>.rm-timezones-card{bottom:54px;right:8px;width:190px;padding:8px 9px;font-size:11px}}
 `;document.head.appendChild(style);
- window.rmEarthTimeZones={active,available:earth,close:closeDetail,navigate:navigateDetail,focus:()=>focusDetail(true),detailFacts,stats:()=>({ready:!!data,features:data?.features.length||0,polygons:polygons.length,zones:zones.size,source,offsets:colors.size,landReady:!!land,landError,landVertices:land?.count||0,landOpacity:LAND_OPACITY,oceanOpacity:OCEAN_OPACITY,boundaries:sharedCount,hiddenInternalEdges:hiddenCount,selected,projection:owner?(globe(owner)?'3d':'2d'):null,error:loadError}),offset:(id)=>readOffset(id,new Date()),pick:(lat,lng)=>pick(lng,lat)?.id||null,sync};
+ window.rmEarthTimeZones={active,available:earth,close:closeDetail,navigate:navigateDetail,focus:focusDetail,fitFeature:()=>selectedFitFeature(scene()),fitFeatureForOffset,detailFacts,stats:()=>({ready:!!data,features:data?.features.length||0,polygons:polygons.length,zones:zones.size,source,offsets:colors.size,landReady:!!land,landError,landVertices:land?.count||0,landOpacity:LAND_OPACITY,oceanOpacity:OCEAN_OPACITY,boundaries:sharedCount,hiddenInternalEdges:hiddenCount,selected,projection:owner?(globe(owner)?'3d':'2d'):null,error:loadError}),offset:(id)=>readOffset(id,new Date()),pick:(lat,lng)=>pick(lng,lat)?.id||null,sync};
  window.map?.on('layeradd layerremove baselayerchange rmroute',sync);
  window.addEventListener('rmroute',sync);window.addEventListener('popstate',sync);window.addEventListener('rm-earth-globe-options',sync);
  document.addEventListener('change',()=>queueMicrotask(sync));document.addEventListener('visibilitychange',sync);
