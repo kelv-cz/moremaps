@@ -6,14 +6,14 @@ permissions:
   contents: read
 jobs:
   browser:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
       - run: node --check earth-globe-options.js && node --check route-identity.js && node --check view-state-isolation.js
       - run: node tests/deep-state-regression.cjs
       - run: npm install --no-save @playwright/test@1.56.1
-      - run: npx playwright install chromium
+      - run: npx playwright install --with-deps chromium
       - name: Test real app with candidate scripts
         run: |
           cat > tests/basin-borders-audit.spec.cjs <<'JS'
