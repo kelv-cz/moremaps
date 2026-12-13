@@ -3155,11 +3155,11 @@ body:is(.earth,.countries,.eez,.flags,.coats) #map#map#map#map#map#map#map#map :
  body:has(#map>.rm-popup-docked:not([hidden]):not([style*="display: none"]):not([style*="display:none"]))>.rm-support{right:calc(var(--rm-docked-detail-width) + 10px)!important}
 }
 body.earth #map{
- & .rm-earth-layer-choices .rm-flag-fill-row{align-items:center!important;gap:5px!important}
- & .rm-mobile-earth-drawer .rm-flag-fill-row{width:100%!important;max-width:none!important;
-  & .rm-countries-flags-row{flex:1 1 auto!important;min-width:0!important;max-width:none!important;box-shadow:none!important}
+ & .rm-earth-layer-choices :is(.rm-flag-fill-row,.rm-layer-subcontrol-row){align-items:center!important;gap:5px!important}
+ & .rm-mobile-earth-drawer :is(.rm-flag-fill-row,.rm-layer-subcontrol-row){width:100%!important;max-width:none!important;
+  & :is(.rm-countries-flags-row,.rm-river-basins-row){flex:1 1 auto!important;min-width:0!important;max-width:none!important;box-shadow:none!important}
  }
- & .rm-flag-fill-toggle{flex:0 0 auto!important;align-self:stretch!important;line-height:1.2!important;min-height:28px!important;font-size:13px!important;padding:5px 10px!important;box-sizing:border-box!important;
+ & :is(.rm-flag-fill-toggle,.rm-layer-subtoggle){flex:0 0 auto!important;align-self:stretch!important;line-height:1.2!important;min-height:28px!important;font-size:13px!important;padding:5px 10px!important;box-sizing:border-box!important;
   &:focus-visible{outline:2px solid #527f50;outline-offset:2px}
  }
  &.rm-flag-fill-active{
