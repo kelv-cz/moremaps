@@ -9,9 +9,15 @@ for(const narrow of [false,true])test('Light Map '+(narrow?'narrow':'wide'),asyn
  await expect.poll(active,{timeout:30000}).toBe(true);
  await expect.poll(()=>tiles.size,{timeout:30000}).toBeGreaterThan(0);
  const light=page.locator('.rm-earth-basemap-thumb-light').first();
- expect(await light.evaluate(el=>el.previousElementSibling?.dataset.k)).toBe('dark');
+ expect(await light.evaluate(el=>{const dark=document.querySelector('.rm-earth-basemap-thumb-dark');return !!dark&&el.__rmEarthBasemapMoreOrder===dark.__rmEarthBasemapMoreOrder+1;})).toBe(true);
  await expect.poll(()=>light.evaluate(async el=>{const bg=getComputedStyle(el).backgroundImage;const match=bg.match(/^url\(["']?(.*?)["']?\)$/);if(!match||!match[1].startsWith('data:image/svg+xml,'))return 0;const img=new Image();img.src=match[1];await img.decode();const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;const x=c.getContext('2d');x.drawImage(img,0,0);const d=x.getImageData(0,0,c.width,c.height).data;let sum=0;for(let i=0;i<d.length;i+=4)sum+=(d[i]+d[i+1]+d[i+2])/3;return sum/(d.length/4);}),{timeout:15000}).toBeGreaterThan(205);
  await expect(light.locator('img')).toHaveCount(0);
+ await expect(light).toBeVisible();
+ const preview=await light.screenshot({animations:'disabled'});
+ const brightness=await page.evaluate(async png=>{const img=new Image();img.src='data:image/png;base64,'+png;await img.decode();const c=document.createElement('canvas');c.width=img.width;c.height=img.height;const x=c.getContext('2d');x.drawImage(img,0,0);const d=x.getImageData(3,3,c.width-6,Math.floor(c.height*.55)-3).data;let sum=0;for(let i=0;i<d.length;i+=4)sum+=(d[i]+d[i+1]+d[i+2])/3;return sum/(d.length/4);},preview.toString('base64'));
+ console.log('Actual visible Light Map thumbnail brightness:',brightness);
+ expect(brightness).toBeGreaterThan(185);
+ await test.info().attach('light-thumbnail',{body:preview,contentType:'image/png'});
  await expect(page.locator('.rm-earth-extra-legend:visible')).toHaveCount(0);
  await page.reload({waitUntil:'domcontentloaded'});await expect.poll(active,{timeout:30000}).toBe(true);
  const btn=page.locator('.rm-projection-docked .rm-countries-mode-btn:visible,.rm-earth-projection-btn:visible').last();
