@@ -107,6 +107,7 @@
       if (mode === "2d" && !explicitEarthLayers) v.push("37");
       q.delete("sat");
       if(!v.includes("61"))q.delete("tz");
+      if(!v.includes("63"))q.delete("sea");
       q.set("v", Array.from(new Set(v)).join("-"));
     } else if (key === "moon" || key === "mars") {
       if (mode === "3d") q.set("g", "1"); else q.delete("g");
@@ -122,7 +123,7 @@
     var ids=function(q){return String(q.get("v")||"").split("-").filter(Boolean);};
     var sourceIds=ids(source),requestedIds=ids(requested),targetIds=ids(target);
     var basePattern=/^(31|32|33|34|35|36|39|41|42|43|44|45|46|47|48|49|50|51|62)$/;
-    var themePattern=/^(0|3|4|5|6|37|60|61)$/;
+    var themePattern=/^(0|3|4|5|6|37|60|61|63)$/;
     var auxPattern=/^(38|40|52|53|54|55|56|57)$/;
     var base=requestedIds.find(id=>basePattern.test(id))||sourceIds.find(id=>basePattern.test(id))||targetIds.find(id=>basePattern.test(id))||"33";
     if(mode==="3d"&&(base==="50"||base==="51"))base="31";
@@ -133,6 +134,7 @@
     if(extra.includes("56")&&source.has("sat")){target.set("sat",source.get("sat"));if(source.has("lb"))target.set("lb","");}
     else {target.delete("sat");}
     if(themes.includes("61")&&source.has("tz"))target.set("tz",source.get("tz"));else target.delete("tz");
+    if(themes.includes("63")&&source.has("sea"))target.set("sea",source.get("sea"));else target.delete("sea");
     return target;
   }
   /* A current-projection layer change is authoritative during camera settling. */
