@@ -23,7 +23,7 @@ for(const narrow of [false,true])for(const initial of ['2d','3d']){
   await page.setViewportSize(narrow?{width:390,height:844}:{width:1440,height:900});
   const errors=[];page.on('pageerror',e=>{errors.push(e.message);console.log('PAGE ERROR',e.message)});page.on('response',r=>{if(/earth-globe-options\.js|timezones\.geojson/.test(r.url()))console.log('ASSET',r.status(),r.url())});
   try{
-   await expect.poll(async()=>{try{return (await (await page.request.get(base+'/earth',{headers:{'Cache-Control':'no-cache'}})).text()).includes('earth-globe-options.js?v=20261213-oceans-seas-4')}catch{return false}},{timeout:120000,intervals:[3000]}).toBe(true);
+   await expect.poll(async()=>{try{return (await (await page.request.get(base+'/earth',{headers:{'Cache-Control':'no-cache'}})).text()).includes('earth-globe-options.js?v=20261213-popup-lifecycle-1')}catch{return false}},{timeout:120000,intervals:[3000]}).toBe(true);
    const v=(initial==='3d'?'1-':'')+'33-37';
    await page.goto(base+'/earth?v='+v+'&lat=26&lng=11&z=3',{waitUntil:'domcontentloaded'});
    await expect.poll(()=>page.evaluate(()=>!!window.rmEarthTimeZones),{timeout:30000}).toBe(true);
@@ -118,6 +118,7 @@ for(const narrow of [false,true])for(const initial of ['2d','3d']){
    await expect.poll(async()=> (await info(page))?.countryOutlines,{timeout:15000}).toBe(true);
    await expect.poll(()=>page.locator('.rm-timezones-country-label:visible').count(),{timeout:15000}).toBeGreaterThan(0);
    expect((await info(page)).selected).toBe(restored.selected);
+   await assertEmptyClickCloses(page,other,'timezones','tz');
    await openChoices(page);await page.locator('.rm-countries-base-row').click();
    await expect.poll(()=>page.evaluate(()=>window.rmEarthTimeZones.active())).toBe(false);
    await expect(page.locator('.rm-earth-timezones-canvas')).toHaveCount(0,{timeout:10000});
@@ -130,10 +131,36 @@ for(const narrow of [false,true])for(const initial of ['2d','3d']){
 
  test('Isolated fractional offsets have interior labels in Asia',async({page})=>{
   test.setTimeout(180000);await page.setViewportSize({width:1440,height:900});
-  await expect.poll(async()=>{try{return (await (await page.request.get(base+'/earth',{headers:{'Cache-Control':'no-cache'}})).text()).includes('earth-globe-options.js?v=20261213-oceans-seas-4')}catch{return false}},{timeout:120000}).toBe(true);
+  await expect.poll(async()=>{try{return (await (await page.request.get(base+'/earth',{headers:{'Cache-Control':'no-cache'}})).text()).includes('earth-globe-options.js?v=20261213-popup-lifecycle-1')}catch{return false}},{timeout:120000}).toBe(true);
   await page.goto(base+'/earth?v=33-61&lat=28&lng=77&z=4',{waitUntil:'domcontentloaded'});
   await projection(page,'2d');
   await expect.poll(async()=>{const l=(await info(page))?.labels||[];return l.some(x=>x.offset===330);},{timeout:30000}).toBe(true);
   await expect(page.locator('.rm-timezones-card')).toHaveCount(0);
   await page.screenshot({path:test.info().outputPath('asia-interior.png')});
  });
+
+// Exercise real map input on an unoccupied point, not the close API.
+async function assertEmptyClickCloses(page, mode, kind, param){
+ const canvas=page.locator(kind==='marine'?'.rm-earth-marine-canvas':'.rm-earth-timezones-canvas');
+ const popup=page.locator(kind==='marine'?'.rm-marine-popup':'.rm-timezones-popup');
+ const url=new URL(page.url());url.searchParams.set('z',mode==='3d'?'-3':'0');url.searchParams.set('lat','26');url.searchParams.set('lng','11');
+ await page.goto(url.href,{waitUntil:'domcontentloaded'});
+ await expect(popup).toBeVisible({timeout:90000});await expect(canvas).toHaveCount(1);
+ const pos=await page.evaluate(({mode,kind})=>{
+  const g=mode==='2d'?window.layer_earth_2d:[window.layer_countries_globe,window.layer_eez_globe,window.layer_earth_globe].find(x=>x&&map.hasLayer(x));
+  if(!g?._container)return null;const r=g._container.getBoundingClientRect();
+  const api=kind==='marine'?window.rmEarthMarine:window.rmEarthTimeZones;
+  for(let y=r.top+60;y<r.bottom-30;y+=24)for(let x=r.left+60;x<r.right-30;x+=24){
+   const el=document.elementFromPoint(x,y);if(!el||!g._container.contains(el)||el.closest('button,a,input,select,label,.mm-control,.rm-countries-globe-popup,.rm-popup-docked,.rm-mobile-detail-sheet,.rm-lightbox,.leaflet-control'))continue;
+   let ll=null;
+   if(mode==='2d'){const p=g._ppu(),lon=g._flatCenter.x+(x-r.left-r.width/2)/p,latY=g._flatCenter.z+(y-r.top-r.height/2)/p;if(Math.abs(lon)<=180&&Math.abs(latY)<=180)ll={lng:lon,lat:Math.atan(Math.sinh(-latY*Math.PI/180))*180/Math.PI};}
+   else if(g._latLngFromEvent)ll=g._latLngFromEvent({clientX:x,clientY:y});
+   else{const rr=g._renderer.domElement.getBoundingClientRect(),ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2((x-rr.left)/rr.width*2-1,1-(y-rr.top)/rr.height*2),g._camera);const p=ray.ray.clone().applyMatrix4(new THREE.Matrix4().copy(g._group.matrixWorld).invert()).intersectSphere(new THREE.Sphere(new THREE.Vector3(),1),new THREE.Vector3());if(p)ll={lat:Math.asin(p.y)*180/Math.PI,lng:((Math.atan2(p.z,-p.x)*180/Math.PI)%360+360)%360-180};}
+   if(!ll||!api.pick(ll.lat,ll.lng))return {x,y};
+  }return null;
+ },{mode,kind});expect(pos,'empty map location').not.toBeNull();
+ await page.mouse.click(pos.x,pos.y);
+ await expect(popup).toHaveCount(0,{timeout:15000});
+ await expect.poll(()=>page.evaluate(p=>new URLSearchParams(location.search).get(p),param)).toBeNull();
+ await page.reload({waitUntil:'domcontentloaded'});await expect(canvas).toHaveCount(1,{timeout:90000});await expect(popup).toHaveCount(0);
+}
