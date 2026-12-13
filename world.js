@@ -6799,7 +6799,7 @@ var layer_earth_base_night = rmEarthTileHandle(
     pane: "pane_world_bg",
   },
 );
-var layer_earth_base_light = rmEarthTileHandle("https://basemaps.cartocdn.com/rastertiles/light_all/{z}/{x}/{y}.png", {attribution:'© OpenStreetMap contributors © CARTO',maxNativeZoom:19,maxZoom:19,noWrap:true,pane:"pane_world_bg"});
+var layer_earth_base_light = rmEarthTileHandle("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {attribution:'© OpenStreetMap contributors',className:'rm-earth-light-tiles',maxNativeZoom:19,maxZoom:19,noWrap:true,pane:"pane_world_bg"});
 var layer_earth_base_dark = rmEarthTileHandle("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
   attribution:
     '© OpenStreetMap contributors | <a href="/credits.html" target="_blank" rel="noopener">&copy;</a>',
@@ -6939,7 +6939,7 @@ var layer_countries_base_night = rmEarthTileHandle(
     pane: "pane_world_bg",
   },
 );
-var layer_countries_base_light = rmEarthTileHandle("https://basemaps.cartocdn.com/rastertiles/light_all/{z}/{x}/{y}.png", {attribution:'© OpenStreetMap contributors © CARTO',maxNativeZoom:19,maxZoom:19,noWrap:true,pane:"pane_world_bg"});
+var layer_countries_base_light = rmEarthTileHandle("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {attribution:'© OpenStreetMap contributors',className:'rm-earth-light-tiles',maxNativeZoom:19,maxZoom:19,noWrap:true,pane:"pane_world_bg"});
 var layer_countries_base_dark = rmEarthTileHandle("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
   attribution:
     '© OpenStreetMap contributors | <a href="/credits.html" target="_blank" rel="noopener">&copy;</a>',
@@ -7414,7 +7414,7 @@ function rmInit_earth_globe() {
           x +
           ".jpg"
         );
-      if (key === "light") return "https://basemaps.cartocdn.com/rastertiles/light_all/"+z+"/"+x+"/"+y+".png";
+      if (key === "light") return "https://tile.openstreetmap.org/"+z+"/"+x+"/"+y+".png";
       if (key === "dark")
         return (
           "https://" +
@@ -7467,11 +7467,17 @@ function rmInit_earth_globe() {
       // Keep prepared globe textures for the established basemaps and SoilGrids.
       // Railway must use the live OpenRailwayMap tiles below, matching Earth 2D.
       var packagedOverview = /^(rail|weather|macrostrat|soilgrids|koppen)$/.test(baseKey);
-      if (packagedOverview || /^(physical|photo|night|dark|topo)$/.test(baseKey)) {
+      if (packagedOverview || /^(physical|photo|night|dark|light|topo)$/.test(baseKey)) {
         var staticKey = baseKey === "topo" ? "physical" : baseKey;
         var staticRoot = baseKey === "rail" ? "/tiles/rail-native-20261208/" : packagedOverview ? "/tiles/globe-bases-20261208/" : "/images/earth/basemaps/";
         var staticDetailSize = packagedOverview && baseKey !== "rail" ? 2048 : 4096;
         var staticCacheKey = staticKey + ":static";
+        var staticAssetKey = baseKey === "light" ? "dark" : staticKey;
+        function staticPixels(img) {
+          if(baseKey !== "light") return img;
+          var c=document.createElement("canvas");c.width=img.width;c.height=img.height;
+          var cx=c.getContext("2d");cx.filter="invert(1) grayscale(1) brightness(1.05)";cx.drawImage(img,0,0);return c;
+        }
         var staticState = __rmEarthGlobeStaticStates[staticCacheKey];
         if (staticState) {
           if (cb && staticState.callbacks.indexOf(cb) === -1) staticState.callbacks.push(cb);
@@ -7487,7 +7493,7 @@ function rmInit_earth_globe() {
         placeholder.width = 2;
         placeholder.height = 1;
         var placeholderCtx = placeholder.getContext("2d");
-        placeholderCtx.fillStyle = "#001428";
+        placeholderCtx.fillStyle = baseKey === "light" ? "#e5e9e9" : "#001428";
         placeholderCtx.fillRect(0, 0, 2, 1);
         var staticTexture = new THREE.CanvasTexture(placeholder);
         try {
@@ -7526,17 +7532,17 @@ function rmInit_earth_globe() {
           var detail = new Image();
           detail.decoding = "async";
           detail.onload = function () {
-            staticTexture.image = detail;
+            staticTexture.image = staticPixels(detail);
             staticTexture.needsUpdate = true;
             staticState.ready = true;
             notifyStatic();
           };
-          detail.src = staticRoot + staticKey + "-" + staticDetailSize + ".webp";
+          detail.src = staticRoot + staticAssetKey + "-" + staticDetailSize + ".webp";
         }
         var preview = new Image();
         preview.decoding = "async";
         preview.onload = function () {
-          staticTexture.image = preview;
+          staticTexture.image = staticPixels(preview);
           staticTexture.needsUpdate = true;
           staticState.ready = true;
           notifyStatic();
@@ -7549,7 +7555,7 @@ function rmInit_earth_globe() {
             notifyStatic();
           }
         };
-        preview.src = staticRoot + staticKey + "-2048.webp";
+        preview.src = staticRoot + staticAssetKey + "-2048.webp";
         return staticTexture;
       }
       var cacheKey = baseKey + ":" + z + (baseKey === "weather" ? ":" + rmWeatherMapTime() : "");
