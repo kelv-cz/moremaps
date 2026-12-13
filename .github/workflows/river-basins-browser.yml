@@ -1,0 +1,28 @@
+name: River Basins browser smoke
+on:
+  push:
+    branches: [framework-point-renderer]
+    paths:
+      - '.github/workflows/river-basins-browser.yml'
+      - 'tests/river-basins-browser.cjs'
+      - 'tests/atlas-test-server.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/deep-state-regression.cjs
+      - run: |
+          python tests/atlas-test-server.py > /tmp/atlas-server.log 2>&1 &
+          node tests/river-basins-browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: river-basins-browser-failure
+          path: basin-failure-*.png
