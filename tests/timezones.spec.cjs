@@ -23,7 +23,7 @@ for(const narrow of [false,true])for(const initial of ['2d','3d']){
   await page.setViewportSize(narrow?{width:390,height:844}:{width:1440,height:900});
   const errors=[];page.on('pageerror',e=>{errors.push(e.message);console.log('PAGE ERROR',e.message)});page.on('response',r=>{if(/earth-globe-options\.js|timezones\.geojson/.test(r.url()))console.log('ASSET',r.status(),r.url())});
   try{
-   await expect.poll(async()=>{try{return (await (await page.request.get(base+'/earth',{headers:{'Cache-Control':'no-cache'}})).text()).includes('earth-globe-options.js?v=20261213-timezones-9')}catch{return false}},{timeout:120000,intervals:[3000]}).toBe(true);
+   await expect.poll(async()=>{try{return (await (await page.request.get(base+'/earth',{headers:{'Cache-Control':'no-cache'}})).text()).includes('earth-globe-options.js?v=20261213-timezones-fit-1')}catch{return false}},{timeout:120000,intervals:[3000]}).toBe(true);
    const v=(initial==='3d'?'1-':'')+'33-37';
    await page.goto(base+'/earth?v='+v+'&lat=26&lng=11&z=3',{waitUntil:'domcontentloaded'});
    await expect.poll(()=>page.evaluate(()=>!!window.rmEarthTimeZones),{timeout:30000}).toBe(true);
@@ -73,13 +73,34 @@ for(const narrow of [false,true])for(const initial of ['2d','3d']){
    await expect(popup.locator('.rm-pop-next')).toHaveCount(1);
    await expect.poll(()=>popup.evaluate((el,n)=>el.classList.contains(n?'rm-mobile-detail-sheet':'rm-popup-docked'),narrow)).toBe(true);
    expect(new URL(page.url()).searchParams.get('tz')).toBe(selected);
+   const fitState=()=>page.evaluate(()=>{
+     const api=window.rmEarthTimeZones, f=api.fitFeature(),s=api.stats(),q=new URLSearchParams(location.search);
+     return {utc:f?.properties.utc,parts:f?.geometry.coordinates.length||0,selected:s.selected,lat:Number(q.get('lat')),lng:Number(q.get('lng')),z:Number(q.get('z'))};
+   });
+   const clickControl=async selector=>{
+     const direct=popup.locator(selector+':visible').first();
+     if(await direct.count())return direct.click();
+     const labels={'.rm-pop-zoom-fit':/Zoom|Přiblížit/,'.rm-pop-next':/Next|Další/,'.rm-pop-prev':/Previous|Předchozí/};
+     const action=popup.locator('.rm-expanded-sheet-action:visible').filter({hasText:labels[selector]}).first();
+     await action.click();
+   };
+   const before=await fitState();expect(before.parts).toBeGreaterThan(0);
+   await clickControl('.rm-pop-zoom-fit');
+   await expect.poll(async()=>{const v=await fitState();return [v.lat,v.lng,v.z].some((x,i)=>Math.abs(x-[before.lat,before.lng,before.z][i])>.0001);},{timeout:15000}).toBe(true);
+   const fitted=await fitState();
+   await clickControl('.rm-pop-next');
+   await expect.poll(async()=>{const v=await fitState();return v.utc!==fitted.utc&&v.parts>0&&[v.lat,v.lng,v.z].some((x,i)=>Math.abs(x-[fitted.lat,fitted.lng,fitted.z][i])>.0001);},{timeout:15000}).toBe(true);
+   await clickControl('.rm-pop-prev');
+   await expect.poll(async()=>(await fitState()).utc,{timeout:15000}).toBe(fitted.utc);
+   const restored=await fitState();
+   await expect.poll(async()=>{const q=await fitState();return Math.abs(q.lng-fitted.lng)<.1&&Math.abs(q.lat-fitted.lat)<.1;},{timeout:15000}).toBe(true);
    await page.screenshot({path:testInfo.outputPath('timezones-'+initial+'.png')});
-   await page.reload({waitUntil:'domcontentloaded'});await projection(page,initial);expect((await info(page)).selected).toBe(selected);
-   await hardReload(page);await projection(page,initial);expect((await info(page)).selected).toBe(selected);
+   await page.reload({waitUntil:'domcontentloaded'});await projection(page,initial);expect((await info(page)).selected).toBe(restored.selected);
+   await hardReload(page);await projection(page,initial);expect((await info(page)).selected).toBe(restored.selected);
    const other=initial==='2d'?'3d':'2d';
    const btn=page.locator('.rm-projection-docked .rm-countries-mode-btn:visible').last();await expect(btn).toBeVisible({timeout:15000});await btn.click();
    await projection(page,other);
-   expect((await info(page)).selected).toBe(selected);
+   expect((await info(page)).selected).toBe(restored.selected);
    await openChoices(page);await page.locator('.rm-countries-base-row').click();
    await expect.poll(()=>page.evaluate(()=>window.rmEarthTimeZones.active())).toBe(false);
    await expect(page.locator('.rm-earth-timezones-canvas')).toHaveCount(0,{timeout:10000});
