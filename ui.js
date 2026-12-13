@@ -5791,6 +5791,7 @@ window.rmCreateDetailPopup=function(scene,html,onClose,extraClass,exactClasses){
 
 // Remove only the owned detail, including a docked panel and its observer.
 window.rmRemoveDetailPopup=function(scene,root=scene?._popup){
+ if(arguments.length===1&&scene){clearTimeout(scene.__rmDetailRestoreTimer);scene.__rmDetailRestoreTimer=null;}
  if(!root)return false;
  root.__rmEarthCompactObserver?.disconnect();
  if(scene?._popup===root)scene._popup=null;
