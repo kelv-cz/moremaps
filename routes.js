@@ -4704,13 +4704,13 @@ function rmMergeEarthLayerIds(current, owned, selected) {
             var target = event.target;
             var basemapButton = target && target.closest && target.closest(".rm-earth-basemap-thumb");
             if (basemapButton) { if (event.isTrusted) rmProjectionBaseSyncToken++; return; }
-            var contentChoice = target && target.closest && target.closest(".rm-countries-base-row, .rm-countries-eez-row, .rm-countries-capitals-row, .rm-countries-flags-row, .rm-countries-coats-row, .rm-timezones-row");
+            var contentChoice = target && target.closest && target.closest(".rm-countries-base-row, .rm-countries-eez-row, .rm-countries-capitals-row, .rm-countries-flags-row, .rm-countries-coats-row, .rm-timezones-row, .rm-marine-row");
             if (contentChoice) { rmProjectionBaseSyncToken++; return; }
             var projectionButton = target && target.closest && target.closest(".rm-earth-projection-btn, .rm-countries-mode-btn[title='3D View'], .rm-countries-mode-btn[aria-label='3D View'], .rm-countries-mode-btn[title='3D pohled'], .rm-countries-mode-btn[aria-label='3D pohled']");
             if (!projectionButton) return;
             var oldIds = String(new URLSearchParams(location.search || "").get("v") || "").split("-");
-            var choiceSelector = ".rm-countries-base-cb, .rm-countries-eez-cb, .rm-countries-capitals-cb, .rm-countries-flags-cb, .rm-countries-coats-cb, .rm-timezones-cb";
-            var choiceIds = ["37", "3", "4", "5", "6", "61"];
+            var choiceSelector = ".rm-countries-base-cb, .rm-countries-eez-cb, .rm-countries-capitals-cb, .rm-countries-flags-cb, .rm-countries-coats-cb, .rm-timezones-cb, .rm-marine-cb";
+            var choiceIds = ["37", "3", "4", "5", "6", "61", "63"];
             var selectedChoices = Array.prototype.slice.call(document.querySelectorAll(choiceSelector)).filter(function (input) { return input.checked; });
             var selectedChoice = selectedChoices.length === 1 ? String(selectedChoices[0].getAttribute("data-id") || "") : "";
             if (choiceIds.indexOf(selectedChoice) === -1) {
@@ -4719,7 +4719,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
             }
             function restoreSelectedChoice() {
               var inputs = Array.prototype.slice.call(document.querySelectorAll(choiceSelector));
-              if (inputs.length < 6) return;
+              if (inputs.length < 7) return;
               var changedInputs = [];
               inputs.forEach(function (input) {
                 var shouldBeChecked = !!selectedChoice && String(input.getAttribute("data-id") || "") === selectedChoice;
@@ -6805,7 +6805,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
   function replacementInputs() {
     return Array.prototype.slice.call(
       document.querySelectorAll(
-        ".rm-countries-eez-cb, .rm-countries-capitals-cb, .rm-countries-flags-cb, .rm-countries-coats-cb, .rm-timezones-cb",
+        ".rm-countries-eez-cb, .rm-countries-capitals-cb, .rm-countries-flags-cb, .rm-countries-coats-cb, .rm-timezones-cb, .rm-marine-cb",
       ),
     );
   }
@@ -6863,6 +6863,9 @@ function rmMergeEarthLayerIds(current, owned, selected) {
       coatsRow.parentNode.insertBefore(timeRow, coatsRow.nextSibling);
     }
     timeRow.querySelector("input").checked = idsFromUrl().indexOf("61") !== -1;
+    var marineRow=document.querySelector(".rm-marine-row");
+    if(!marineRow){marineRow=document.createElement("label");marineRow.className="mm-control-layers-overlays rm-marine-row";marineRow.innerHTML='<input type="checkbox" class="mm-control-layers-selector rm-marine-cb" data-id="63"> <span class="rm-lbl">'+(/^cs(?:-|$)/i.test(document.documentElement.lang)?"Oceány a moře":"Oceans &amp; Seas")+'</span>';timeRow.parentNode.insertBefore(marineRow,timeRow.nextSibling);}
+    marineRow.querySelector("input").checked=idsFromUrl().indexOf("63")!==-1;
     var row = document.querySelector(".rm-countries-base-row");
     if (!row) {
       row = document.createElement("label");
@@ -6904,7 +6907,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
 
     replacementInputs().forEach(function (input) {
       input.addEventListener("change", function (event) {
-        if (input.matches && input.matches(".rm-countries-eez-cb,.rm-timezones-cb") && (!event || event.isTrusted !== false))
+        if (input.matches && input.matches(".rm-countries-eez-cb,.rm-timezones-cb, .rm-marine-cb") && (!event || event.isTrusted !== false))
           clearCountriesEezPopupState();
         if (input.checked) {
           countriesCheckbox.checked = false;
@@ -7405,7 +7408,7 @@ window.rmPersistSpaceYears=function(min,max,from,to){
      if(!choices){choices=document.createElement('div');choices.className='rm-earth-layer-choices';lightList.insertBefore(choices,lightingInList||lightList.firstChild);}
      else if(choices.parentElement!==lightList)lightList.insertBefore(choices,lightingInList||lightList.firstChild);
      else if(lightingInList&&choices.nextElementSibling!==lightingInList)lightList.insertBefore(choices,lightingInList);
-     ['.rm-countries-base-row','.rm-eez-options','.rm-countries-capitals-row','.rm-countries-flags-row','.rm-countries-coats-row','.rm-timezones-row'].forEach(function(sel){
+     ['.rm-countries-base-row','.rm-eez-options','.rm-countries-capitals-row','.rm-countries-flags-row','.rm-countries-coats-row','.rm-timezones-row','.rm-marine-row'].forEach(function(sel){
       var row=earth.querySelector(sel);
       if(row){var node=row.closest('.rm-flag-fill-row')||row;if(node.parentElement!==choices)choices.appendChild(node);}
      });
@@ -7516,8 +7519,8 @@ window.rmPersistSpaceYears=function(min,max,from,to){
 /* Keep the six Earth content choices mutually exclusive while allowing none. */
 (function () {
   "use strict";
-  var choiceIds = ["37", "3", "4", "5", "6", "61"];
-  var choiceSelector = ".rm-countries-base-cb, .rm-countries-eez-cb, .rm-countries-capitals-cb, .rm-countries-flags-cb, .rm-countries-coats-cb, .rm-timezones-cb";
+  var choiceIds = ["37", "3", "4", "5", "6", "61", "63"];
+  var choiceSelector = ".rm-countries-base-cb, .rm-countries-eez-cb, .rm-countries-capitals-cb, .rm-countries-flags-cb, .rm-countries-coats-cb, .rm-timezones-cb, .rm-marine-cb";
   var lastSelected = "";
   var trackedChoices = [];
 
@@ -7537,6 +7540,7 @@ window.rmPersistSpaceYears=function(min,max,from,to){
       next = next.filter(function (id, index) { return id && next.indexOf(id) === index; });
       if (next.length) params.set("v", next.join("-")); else params.delete("v");
       if (winner !== "61") params.delete("tz");
+      if (winner !== "63") params.delete("sea");
       var query = params.toString();
       history.replaceState(history.state, "", location.pathname + (query ? "?" + query : "") + (location.hash || ""));
     } catch (_eRoute) {}
@@ -7557,7 +7561,7 @@ window.rmPersistSpaceYears=function(min,max,from,to){
 
   function normalize(preferred, dispatchChange) {
     var inputs = choices();
-    if (inputs.length < 6) return;
+    if (inputs.length < 7) return;
     var selected = inputs.filter(function (input) { return input.checked; });
     var winner = String(preferred || "");
     if (choiceIds.indexOf(winner) === -1 || !inputs.some(function (input) { return idOf(input) === winner; })) {
@@ -7586,7 +7590,7 @@ window.rmPersistSpaceYears=function(min,max,from,to){
   function reconcile() {
     if (!/^\/(earth|countries|eez)(\/|$)/i.test(location.pathname || "")) return;
     var inputs = choices();
-    if (inputs.length < 6) return;
+    if (inputs.length < 7) return;
     var selected = inputs.filter(function (input) { return input.checked; });
     if (selected.length === 1) {
       lastSelected = idOf(selected[0]);
@@ -7608,7 +7612,7 @@ window.rmPersistSpaceYears=function(min,max,from,to){
     var input = event.target;
     if (!input || !input.matches || !input.matches(choiceSelector)) return;
     // A real user choice must supersede a projection transition that is still settling.
-    if (event.isTrusted && (idOf(input) === "61" || lastSelected === "61" || routeChoice() === "61")) window.rmMapViewStateIsolation?.cancelPendingProjection("earth");
+    if (event.isTrusted && (["61","63"].includes(idOf(input)) || ["61","63"].includes(lastSelected) || ["61","63"].includes(routeChoice()))) window.rmMapViewStateIsolation?.cancelPendingProjection("earth");
     if (input.checked) {
       lastSelected = idOf(input);
       normalize(lastSelected, true);
