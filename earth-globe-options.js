@@ -1399,7 +1399,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  }
  function ensure(){
   if(data||load||Date.now()<retry)return;
-  load=(async()=>{if(DATA&&typeof DATA==='object')return DATA;for(const url of [DATA,FALLBACK].filter(Boolean))try{const r=await fetch(url,config.validateData?{cache:'no-store'}:undefined);if(r.ok){const d=await r.json();if(d.features?.length>=(config.minFeatures||1)&&(!config.validateData||config.validateData(d)))return d;}}catch(e){}throw Error('Vector data unavailable: '+KEY);})().then(prepare).catch(e=>{data=null;features=[];byId.clear();error=String(e);retry=Date.now()+15000;console.warn(config.name,e);}).finally(()=>load=null);
+  load=(async()=>{if(DATA&&typeof DATA==='object')return DATA;for(const url of [DATA,FALLBACK].filter(Boolean))try{const r=await fetch(url,config.validateData?{cache:'no-store'}:undefined);if(r.ok){const d=await r.json();if(d.features?.length>=(config.minFeatures||1)&&(!config.validateData||config.validateData(d))){if(config.metadata){try{const mr=await fetch(config.metadata,{cache:'no-cache'});if(mr.ok){const md=await mr.json();for(const f of d.features){const extra=md.features?.[f.properties.id];if(extra)Object.assign(f.properties,extra);}}}catch(e){console.warn('Optional layer metadata unavailable',e);}}return d;}}}catch(e){}throw Error('Vector data unavailable: '+KEY);})().then(prepare).catch(e=>{data=null;features=[];byId.clear();error=String(e);retry=Date.now()+15000;console.warn(config.name,e);}).finally(()=>load=null);
  }
  function write(id){window.rmEarthWriteThematicSelection(PARAM,id,active());}
  function hidePanel(){
@@ -1608,7 +1608,8 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   credit:'<a href="https://doi.org/10.6084/m9.figshare.c.3739145">Tedesco et al. (2017)</a>; based on <a href="https://www.hydrosheds.org/">HydroSHEDS / WWF</a>',
   background:false,outline:'#700d0a',outlineWidth:1.6,globeMode:'texture',
   color:f=>f.properties.color,labelFilter:f=>Number(f.properties.area)>30000,
-  fields:[{key:'country',name:'Main country',nameCs:'Hlavní stát'},{key:'drainage',name:'Drainage',nameCs:'Odtok'}],
+  metadata:'/data/river-basins-drainage.json',
+  fields:[{key:'country',name:'Main country',nameCs:'Hlavní stát'},{key:'drainage',name:'Drainage',nameCs:'Odtok'},{key:'ocean',name:'Ocean',nameCs:'Oceán'},{key:'sea',name:'Sea',nameCs:'Moře'},{key:'secondarySea',name:'Secondary sea',nameCs:'Dílčí moře'}],
   legend:'note',legendNote:'Explore 3,119 river basins. Each colored area shows land where water drains into the same river or inland basin.',
   legendNoteCs:'Mapa 3 119 povodí. Každá barevná plocha znázorňuje území, ze kterého voda odtéká do stejné řeky nebo bezodtoké oblasti.'
  });
