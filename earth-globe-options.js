@@ -501,7 +501,7 @@
    Current civil offsets are computed from the browser's IANA timezone rules. */
 (function(){
  'use strict';
- const ID='61', DEG=Math.PI/180, LABEL_LAT=30, OCEAN_OPACITY=1, LAND_OPACITY=1, DATA='/data/timezones.geojson', LAND_DATA='/data/timezones-land.geojson', CREDIT='Time zone boundaries © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL) · <a href="https://www.naturalearthdata.com/">Natural Earth</a>';
+ const ID='61', DEG=Math.PI/180, LABEL_LAT=30, ACTIVE_WIDTH=5, ACTIVE_COLOR='#ffff00', OCEAN_OPACITY=1, LAND_OPACITY=1, DATA='/data/timezones.geojson', LAND_DATA='/data/timezones-land.geojson', CREDIT='Time zone boundaries © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL) · <a href="https://www.naturalearthdata.com/">Natural Earth</a>';
  // Reference atlas: sampled solid RGB colors, indexed by UTC hour modulo 4.
  const LAND_COLORS=['#c9d089','#e6c98c','#e1a880','#a3b7b9'];
  const OCEAN_COLORS=['#dbe0c3','#f3e3c6','#f1d2bc','#cfdbdb'];
@@ -651,7 +651,7 @@
  function drawBoundaries(c,scale,spherical,selectionScale=1/scale){
   const b=boundaryPaths();c.save();c.globalAlpha=1;c.lineCap='round';c.lineJoin='round';
   c.strokeStyle='#805b49';c.lineWidth=(spherical?3.5:2.1)/scale;c.stroke(spherical?b.sphere:b.flat);
-  if(selected&&window.rmEarthStrokeActiveArea){c.save();c.clip(spherical?b.clipSphere:b.clipFlat,'evenodd');window.rmEarthStrokeActiveArea(c,()=>c.stroke(spherical?b.selectedSphere:b.selectedFlat),selectionScale);c.restore();}
+
   c.restore();
  }
  function prepare(d){
@@ -778,6 +778,7 @@
   fadeFills(ctx,false);
   drawBoundaries(ctx,p,false);
   g._drawCountryOutlines?.(ctx,p,r,w,h);
+  if(selected){ctx.save();ctx.globalAlpha=1;ctx.strokeStyle=ACTIVE_COLOR;ctx.lineWidth=ACTIVE_WIDTH/p;ctx.lineJoin='round';ctx.lineCap='round';ctx.stroke(boundaryPaths().selectedFlat);ctx.restore();}
   ctx.restore();ctx.setTransform(r,0,0,r,0,0);
   parallelLabels(g,s,(x,y)=>{const lng=cx+(x-w/2)/p,lat=Math.atan(Math.sinh(-(cy+(y-h/2)/p)*DEG))/DEG;return lng>=-180&&lng<=180&&Math.abs(cy+(y-h/2)/p)<=180?{lng,lat}:null;},a=>({x:w/2+(wrap(a.lon)-cx)*p,y:h/2+(-merc(a.lat)-cy)*p,span:a.span*p}));
  }
@@ -832,12 +833,7 @@
    if(v.refs.has(m)){
     const group=new THREE.Group(),geo=api.segmentGeometry(v.edges.filter(e=>[...e.ids].some(id=>offsets.get(id)===m)));
     group.name='rmTimeZonesVectorSelection';
-    const style=window.rmEarthActiveAreaStyle;
-    [[style.band+2*style.edge,style.dark],[style.band+style.edge,style.yellow],[style.edge,style.dark]].forEach(([radius,color],i)=>{
-     const o=api.stroke(geo,radius,true,1,3.61+i*.01,color),mat=o.material;
-     mat.stencilWrite=true;mat.stencilRef=v.refs.get(m);mat.stencilFunc=THREE.EqualStencilFunc;mat.stencilFuncMask=63;mat.stencilWriteMask=0;mat.stencilFail=mat.stencilZFail=mat.stencilZPass=THREE.KeepStencilOp;
-     group.add(o);
-    });
+    group.add(api.stroke(geo,ACTIVE_WIDTH/2,true,1,5.2,ACTIVE_COLOR));
     g._group.add(group);v.selection=group;
    }
    g.__rmGlobeTilesDirty=true;
