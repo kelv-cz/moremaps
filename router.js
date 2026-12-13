@@ -1159,7 +1159,7 @@
           partsV.indexOf("33") !== -1 ||
           partsV.indexOf("34") !== -1 ||
           partsV.indexOf("35") !== -1 ||
-          partsV.indexOf("36") !== -1;
+          partsV.indexOf("36") !== -1 || partsV.indexOf("62") !== -1;
         var baseKey = "blank";
         baseKey =
           partsV.indexOf("31") !== -1
@@ -1171,7 +1171,7 @@
                 : partsV.indexOf("34") !== -1
                   ? "night"
                   : partsV.indexOf("35") !== -1
-                    ? "dark"
+                    ? "dark" : partsV.indexOf("62") !== -1 ? "light"
                     : partsV.indexOf("36") !== -1
                       ? "blank"
                       : "";
@@ -1186,7 +1186,7 @@
             baseKey !== "photo" &&
             baseKey !== "osm" &&
             baseKey !== "night" &&
-            baseKey !== "dark" &&
+            baseKey !== "dark" && baseKey !== "light" &&
             baseKey !== "blank"
           )
             baseKey = "blank";
@@ -1204,7 +1204,7 @@
                   : baseKey === "night"
                     ? "34"
                     : baseKey === "dark"
-                      ? "35"
+                      ? "35" : baseKey === "light" ? "62"
                       : baseKey === "blank"
                         ? "36"
                         : "31";
