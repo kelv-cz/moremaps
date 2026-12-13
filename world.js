@@ -4847,6 +4847,7 @@ function rmInit_countries_globe() {
                       ev.preventDefault();
                       ev.stopPropagation();
                     } catch (_e2) {}
+                    if(window.rmEarthTimeZones?.active())return;
                     try {
                       var rect = self._container ? self._container.getBoundingClientRect() : null;
                       var x =
@@ -5560,7 +5561,8 @@ function rmInit_countries_globe() {
           var h = Math.max(1, rect.height);
           var z = cameraToUrlZoom(this._zoom);
           if (window.rmUpdateEarthCountryDetail) window.rmUpdateEarthCountryDetail(this, z);
-          if(this._emptyBaseVisible||this._iconMode||this._capitalsVisible){
+          var passive=!!window.rmEarthTimeZones?.active();
+          if((this._emptyBaseVisible&&!passive)||this._iconMode||this._capitalsVisible){
             if(this.__rmHiddenCountryLabels!==this._labels){
               this._labels.forEach(function(item){item.el.style.display="none";});
               this.__rmHiddenCountryLabels=this._labels;
@@ -5574,7 +5576,8 @@ function rmInit_countries_globe() {
           this._group.updateMatrixWorld(true);
           for (var i = 0; i < this._labels.length; i++) {
             var item = this._labels[i];
-            var nameSelected = !!this._selectedFeature && (!!item.feature && (item._rmFeatureKey||(item._rmFeatureKey=rmCountryFeatureKey(item.feature))) === selectedKey || this._isEez && String(item.name || "") === selectedName);
+            item.el.classList.toggle('rm-timezones-country-label',passive);
+            var nameSelected = !passive && !!this._selectedFeature && (!!item.feature && (item._rmFeatureKey||(item._rmFeatureKey=rmCountryFeatureKey(item.feature))) === selectedKey || this._isEez && String(item.name || "") === selectedName);
             if(item._rmNameSelected!==nameSelected){
             item._rmNameSelected=nameSelected;
             item.el.classList.toggle("rm-earth-selected-label", nameSelected);
@@ -5588,7 +5591,7 @@ function rmInit_countries_globe() {
             item.el.style.borderRadius = nameSelected ? "2px" : "";
             item.el.style.textShadow = nameSelected ? "none" : "";
             }
-            if (this._emptyBaseVisible || this._iconMode || this._capitalsVisible || (!nameSelected && !this._wantLabel(item.pri, z, item.feature))) {
+            if ((this._emptyBaseVisible&&!passive) || this._iconMode || this._capitalsVisible || (!nameSelected && !(passive?(z<=2?item.pri==='a1':z<=3?['a1','a'].includes(item.pri):z<=4?['a1','a','b'].includes(item.pri):z<=5?item.pri!=='d':true):this._wantLabel(item.pri,z,item.feature)))) {
               item.el.style.display = "none";
               continue;
             }
@@ -5851,7 +5854,7 @@ function rmInit_countries_globe() {
         window.rmEarthGraticule?.afterGlobeRender(this);
         // A lighting/texture-only frame must not reproject every DOM marker.
         var labelState=[this._rotX,this._rotY,this._camera.position.z,this._camera.fov,this._camera.aspect,
-          this._container.clientWidth,this._container.clientHeight,this._baseKey,this._emptyBaseVisible,this._capitalsVisible,this._iconMode,
+          this._container.clientWidth,this._container.clientHeight,this._baseKey,this._emptyBaseVisible,this._capitalsVisible,this._iconMode,!!window.rmEarthTimeZones?.active(),
           this._selectedFeature,this._activeCapitalItem,!!(window.rmEarthFlagFill?.active()&&window.rmEarthFlagFill?.ready()),this._labels,this._labels?.length,this._capitalLabels?.length,this._iconLabels,this._iconLabels?.length];
         var previousLabels=this.__rmLabelFrameState;
         if(!previousLabels||labelState.some(function(value,i){return value!==previousLabels[i];})){
