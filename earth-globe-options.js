@@ -1211,7 +1211,7 @@
 (function(){
  'use strict';
  const ID='63',D=Math.PI/180,DATA='/data/oceans-seas.geojson',FALLBACK='https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/oceans-seas.geojson',CREDIT='Marine areas: <a href="https://www.naturalearthdata.com/">Natural Earth</a> (public domain)';
- const LAND='#f6f1e7',palette=['#64cce5','#a5d968','#63d7b6','#c7a6ed','#ffc56f','#85b6fa','#f6df68','#81dfc9','#adadf4','#f39ba8','#a8e18c','#f5b2d8'];
+ const LAND='#f6f1e7',palette=['#9a8fc5','#89c664','#dec087','#c76854','#f4cb69','#f9b394'];
  const root=document.getElementById('map');if(!root)return;
  const ids=()=>String(new URLSearchParams(location.search).get('v')||'').split('-');
  const earth=()=>window.RMRouteIdentity?.resolve(location.href)?.key==='earth'||/^\/(?:cz\/)?(?:earth|countries|eez|flags|coats)(?:\/|$)/.test(location.pathname)||location.pathname==='/';
@@ -1241,7 +1241,7 @@
     flat.addPath(p);geo.addPath(q);const part={p,q,edge,left,right,top:-merc(north),bottom:-merc(south)};parts.push(part);min=Math.min(min,left);max=Math.max(max,right);top=Math.min(top,part.top);bottom=Math.max(bottom,part.bottom);
     const score=(right-left)*(north-south);if(!best||score>best.score)best={score,lon:(left+right)/2,lat:(north+south)/2};
    }
-   const z={f,id:f.properties.id,color:palette[(i*7+Math.floor(i/12)*3)%palette.length],flat,geo,parts,min,max,top,bottom,best};features.push(z);byId.set(z.id,z);
+   const z={f,id:f.properties.id,color:palette[(i+Math.floor(i/6)*3)%palette.length],flat,geo,parts,min,max,top,bottom,best};features.push(z);byId.set(z.id,z);
   });
   for(const z of features){const a=z.best;if(!a)continue;if(pick(a.lon,a.lat)===z)continue;let anchor=null;for(const p of z.parts){const ys=[.5,.3,.7,.15,.85],xs=[.5,.3,.7,.15,.85];for(const y of ys){for(const x of xs){const lon=p.left+(p.right-p.left)*x,lat=Math.atan(Math.sinh(-(p.top+(p.bottom-p.top)*y)*D))/D;if(pick(lon,lat)===z){anchor={lon,lat,score:a.score};break;}}if(anchor)break;}if(anchor)break;}z.best=anchor;}
   frame='';
