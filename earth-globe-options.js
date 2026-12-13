@@ -1622,7 +1622,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
     if(sea==='caspian sea')return '#e9b64e';
     if(sea==='aral sea')return '#d78bb6';
     if(sea==='lake chad'||/^(tchad|chad|lake chad)$/.test(name))return '#ce9365';
-    return '#b2afb8';
+    return '#ead9a5';
    }
    const palettes={
     'atlantic ocean':['#a0d4f7','#68afe6','#398acb'],
@@ -1647,7 +1647,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    {color:'#e9b64e',name:'Caspian Sea',nameCs:'Kaspické moře',symbol:'area'},
    {color:'#d78bb6',name:'Aral Sea',nameCs:'Aralské jezero',symbol:'area'},
    {color:'#ce9365',name:'Lake Chad',nameCs:'Čadské jezero',symbol:'area'},
-   {color:'#b2afb8',name:'Other endorheic basins',nameCs:'Ostatní bezodtoké oblasti',symbol:'area'}
+   {color:'#ead9a5',name:'Other endorheic basins',nameCs:'Ostatní bezodtoké oblasti',symbol:'area'}
   ],legendNote:'Light to dark: ocean → sea → secondary sea.',
   legendNoteCs:'Od světlé po tmavou: oceán → moře → dílčí moře.'
  });
