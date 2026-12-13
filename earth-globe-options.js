@@ -502,7 +502,7 @@
 (function(){
  'use strict';
  const ID='61', DEG=Math.PI/180, OCEAN_OPACITY=.48, LAND_OPACITY=.85, DATA='/data/timezones.geojson', LAND_DATA='/data/timezones-land.geojson', CREDIT='Time zone boundaries © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL) · <a href="https://www.naturalearthdata.com/">Natural Earth</a>';
- const COLORS=['#77bfd6','#ffc476','#9acb85','#d7a4d5','#f5d875','#7ecbbf','#f3a5a2','#9daee9','#e9b181','#c2d97e','#b9a1e2'];
+ const COLORS=['#d7c58c','#a9bdc7','#c7d39b','#e6b29a','#e4c27e','#a6c6bd','#e0a78e'];
  const root=document.getElementById('map');if(!root)return;
  const cs=()=>/^cs(?:-|$)/i.test(document.documentElement.lang)||/^\/cz(?:\/|$)/.test(location.pathname);
  const tr=(en,cz)=>cs()?cz:en;
@@ -635,7 +635,7 @@
  }
  function drawBoundaries(c,scale,spherical){
   const b=boundaryPaths();c.save();c.globalAlpha=1;c.lineCap='round';c.lineJoin='round';
-  c.strokeStyle='rgba(92,65,48,.85)';c.lineWidth=(spherical?2.5:1.55)/scale;c.stroke(spherical?b.sphere:b.flat);
+  c.strokeStyle='#805b49';c.lineWidth=(spherical?3.5:2.1)/scale;c.stroke(spherical?b.sphere:b.flat);
   if(selected){c.strokeStyle='#75681f';c.lineWidth=3.3/scale;c.stroke(spherical?b.selectedSphere:b.selectedFlat);
    c.strokeStyle='#ffeb00';c.lineWidth=2.1/scale;c.stroke(spherical?b.selectedSphere:b.selectedFlat);}
   c.restore();
@@ -739,7 +739,7 @@
   const w=c.canvas.width,h=c.canvas.height,p=land&&(spherical?land.sphere:land.flat);
   c.save();
   if(p){
-   c.globalCompositeOperation='source-atop';c.globalAlpha=.20;c.fillStyle='#594b44';c.fill(p,'evenodd');
+   c.globalCompositeOperation='source-atop';c.globalAlpha=.13;c.fillStyle='#594b44';c.fill(p,'evenodd');
   }
   if(!landMask)landMask=document.createElement('canvas');
   if(landMask.width!==w)landMask.width=w;if(landMask.height!==h)landMask.height=h;
@@ -763,7 +763,7 @@
   fadeFills(ctx,false);
   drawBoundaries(ctx,p,false);
   ctx.restore();ctx.setTransform(r,0,0,r,0,0);
-  bottomLabels(g,s,(x,y)=>{const lng=cx+(x-w/2)/p,lat=Math.atan(Math.sinh(-(cy+(y-h/2)/p)*DEG))/DEG;return lng>=-180&&lng<=180&&Math.abs(cy+(y-h/2)/p)<=180?{lng,lat}:null;});
+  bottomLabels(g,s,(x,y)=>{const lng=cx+(x-w/2)/p,lat=Math.atan(Math.sinh(-(cy+(y-h/2)/p)*DEG))/DEG;return lng>=-180&&lng<=180&&Math.abs(cy+(y-h/2)/p)<=180?{lng,lat}:null;},a=>({x:w/2+(wrap(a.lon)-cx)*p,y:h/2+(-merc(a.lat)-cy)*p,span:a.span*p}));
  }
  function makeAtlas(width){
   const c=document.createElement('canvas');c.width=width;c.height=width/2;const x=c.getContext('2d');
@@ -798,9 +798,19 @@
  function drawGlobe(g,s){
   if(!window.THREE)return;
   const rect=g._container.getBoundingClientRect();
-  bottomLabels(g,s,(x,y)=>point({clientX:rect.left+x,clientY:rect.top+y}));
+  const cam=g._group.worldToLocal(g._camera.getWorldPosition(new THREE.Vector3()));
+  function project(lon,lat){
+   const v=vector(lon,lat);if(v.dot(cam)<=1.00001)return null;
+   const q=g._group.localToWorld(v.clone()).project(g._camera);
+   return {x:(q.x+1)*s.w/2,y:(1-q.y)*s.h/2};
+  }
+  bottomLabels(g,s,(x,y)=>point({clientX:rect.left+x,clientY:rect.top+y}),a=>{
+   const p=project(a.lon,a.lat);if(!p)return null;
+   const e=project(a.lon+Math.min(15,a.span/2),a.lat);
+   return {...p,span:e?Math.hypot(e.x-p.x,e.y-p.y)*2:0};
+  });
  }
- function bottomLabels(g,s,geo){
+ function bottomLabels(g,s,geo,project){
   const {w,h}=s,rect=g._container.getBoundingClientRect();
   let left=8,right=w-8,y=h-(w<800?85:55);
   // Respect the actual visible map when the shared detail panel is open.
@@ -838,16 +848,47 @@
   // Keep only the widest visible interval for each offset.
   const best=new Map();
   for(const r of runs)if(!best.has(r.m)||r.b-r.a>best.get(r.m).b-best.get(r.m).a)best.set(r.m,r);
-  ctx.save();ctx.font='600 13px Arial,Helvetica,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
+  ctx.save();ctx.font='600 14px Arial,Helvetica,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
   labelLayout=[];
-  const selectedOffset=offsets.get(selected);
+  const selectedOffset=offsets.get(selected),seen=new Set();
+  function place(m,x,yy,kind){
+   const label=shortOffset(m),tw=ctx.measureText(label).width;
+   if(!label||seen.has(m)||x-tw/2<left||x+tw/2>right||yy<38||yy>h-15)return false;
+   if(labelLayout.some(q=>Math.abs(q.x-x)<(q.width+tw)/2+7&&Math.abs(q.y-yy)<18))return false;
+   ctx.lineWidth=2;ctx.strokeStyle=m===selectedOffset?'#ffeb00':'rgba(255,249,230,.86)';
+   ctx.strokeText(label,x,yy);ctx.fillStyle='#533c32';ctx.fillText(label,x,yy);
+   labelLayout.push({offset:m,text:label,x,y:yy,width:tw,kind});seen.add(m);return true;
+  }
   for(const r of [...best.values()].sort((a,b)=>a.a-b.a)){
    const label=shortOffset(r.m),tw=ctx.measureText(label).width,x=(r.a+r.b)/2;
    if(!label||r.b-r.a+step<tw+7||x-tw/2<left||x+tw/2>right)continue;
-   if(labelLayout.some(q=>Math.abs(q.x-x)<(q.width+tw)/2+7))continue;
-   ctx.lineWidth=3;ctx.strokeStyle=r.m===selectedOffset?'#ffeb00':'rgba(255,255,255,.92)';
-   ctx.strokeText(label,x,y);ctx.fillStyle='#252525';ctx.fillText(label,x,y);
-   labelLayout.push({offset:r.m,text:label,x,y,width:tw});
+   place(r.m,x,y,'bottom');
+  }
+  // An offset without a readable bottom interval still needs its own
+  // label, e.g. India, Nepal, Iran and Newfoundland. Use interior anchors
+  // from real polygons; never place a label in a neighbouring offset.
+  const candidates=[];
+  for(const z of polygons){
+   const m=offsets.get(z.id);if(!Number.isFinite(m)||seen.has(m)||!z.label)continue;
+   const p=project(z.label);if(!p||p.x<left+8||p.x>right-8||p.y<45||p.y>y-15)continue;
+   if(p.span<8)continue;
+   candidates.push({m,p,area:z.area});
+  }
+  candidates.sort((a,b)=>b.p.span-a.p.span||b.area-a.area);
+  for(const {m,p} of candidates){
+   if(seen.has(m))continue;
+   const ll=geo(p.x,p.y),z=ll&&pick(ll.lng,ll.lat);
+   if(z&&offsets.get(z.id)===m)place(m,p.x,p.y,'interior');
+  }
+  // A zoomed viewport can show only part of a polygon, with its stored
+  // anchor off-screen. Sample visible space for those still missing.
+  const stepX=Math.max(32,(right-left)/16),stepY=Math.max(38,(y-45)/8);
+  for(let yy=y-stepY;yy>=45;yy-=stepY)for(let x=left+stepX/2;x<=right-stepX/2;x+=stepX){
+   const ll=geo(x,yy),z=ll&&pick(ll.lng,ll.lat),m=z?offsets.get(z.id):null;
+   if(!Number.isFinite(m)||seen.has(m))continue;
+   const half=ctx.measureText(shortOffset(m)).width/2+2;
+   const a=geo(x-half,yy),b=geo(x+half,yy);
+   if(a&&b&&offsets.get(pick(a.lng,a.lat)?.id)===m&&offsets.get(pick(b.lng,b.lat)?.id)===m)place(m,x,yy,'interior');
   }
   ctx.restore();
  }
@@ -1112,7 +1153,7 @@
  const style=document.createElement('style');style.textContent=String.raw`
 .rm-tz-hover{position:absolute;z-index:5;pointer-events:none;padding:5px 8px;border-radius:4px;background:rgba(255,255,253,.97);border:1px solid rgba(58,70,62,.3);box-shadow:0 1px 5px rgba(18,30,35,.18);color:#24342f;font:12px/1.2 Arial,sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}.rm-tz-hover[hidden],body.rm-ui-hidden .rm-tz-hover{display:none!important}
 `;document.head.appendChild(style);
- window.rmEarthTimeZones={active,available:earth,close:closeDetail,navigate:navigateDetail,focus:focusDetail,fitFeature:()=>selectedFitFeature(scene()),fitFeatureForOffset,detailFacts,stats:()=>({labels:labelLayout.map(({offset,text,x,y})=>({offset,text,x,y})),ready:!!data,features:data?.features.length||0,polygons:polygons.length,zones:zones.size,source,offsets:colors.size,landReady:!!land,landError,landVertices:land?.count||0,landOpacity:LAND_OPACITY,oceanOpacity:OCEAN_OPACITY,boundaries:sharedCount,hiddenInternalEdges:hiddenCount,selected,projection:owner?(globe(owner)?'3d':'2d'):null,error:loadError}),offset:(id)=>readOffset(id,new Date()),pick:(lat,lng)=>pick(lng,lat)?.id||null,sync};
+ window.rmEarthTimeZones={active,available:earth,close:closeDetail,navigate:navigateDetail,focus:focusDetail,fitFeature:()=>selectedFitFeature(scene()),fitFeatureForOffset,detailFacts,stats:()=>({labels:labelLayout.map(({offset,text,x,y,kind})=>({offset,text,x,y,kind})),ready:!!data,features:data?.features.length||0,polygons:polygons.length,zones:zones.size,source,offsets:colors.size,landReady:!!land,landError,landVertices:land?.count||0,landOpacity:LAND_OPACITY,oceanOpacity:OCEAN_OPACITY,boundaries:sharedCount,hiddenInternalEdges:hiddenCount,selected,projection:owner?(globe(owner)?'3d':'2d'):null,error:loadError}),offset:(id)=>readOffset(id,new Date()),pick:(lat,lng)=>pick(lng,lat)?.id||null,sync};
  window.map?.on('layeradd layerremove baselayerchange rmroute',sync);
  window.addEventListener('rmroute',sync);window.addEventListener('popstate',sync);window.addEventListener('rm-earth-globe-options',sync);
  document.addEventListener('change',()=>queueMicrotask(sync));document.addEventListener('visibilitychange',sync);
