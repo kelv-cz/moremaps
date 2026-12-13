@@ -1227,7 +1227,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  const lineWidth=Math.max(1,Math.min(12,Number(config.lineWidth)||2));
  const radius=Math.max(2,Math.min(16,Number(config.radius)||4));
  const ID=config.id,D=Math.PI/180,DATA=config.data,FALLBACK=config.fallback,CREDIT=config.credit||'',KEY=config.key,PARAM=config.selectionParam,TYPE=config.type,NAV=config.nav;
- const LAND=config.background||'#f6f1e7',palette=config.palette||['#9a8fc5','#89c664','#deb887','#c76854','#f4cb69','#f9b394'],outline=config.outline||'#667b85';
+ const LAND=config.background===false?null:(config.background||'#f6f1e7'),palette=config.palette||['#9a8fc5','#89c664','#deb887','#c76854','#f4cb69','#f9b394'],outline=config.outline||'#667b85';
  const colorIds=new Map(),symbol=isPoint?'point':isLine?'line':'area';
  const categories=Array.isArray(config.categories)?config.categories:[];
  if(categories.length&&(!config.categoryField||config.color))throw Error('Use categoryField and categories instead of a separate color callback: '+KEY);
@@ -1251,7 +1251,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    const colors=[...new Set(features.map(z=>z.color))];
    rows.push({colors:colors.slice(0,8),name:'Map features',nameCs:'Mapové objekty',symbol});
   }else rows.push({colors:palette,name:config.name,nameCs:config.nameCs||config.name,symbol});
-  if(!isPoint&&!isLine)rows.push({color:LAND,name:'Outside mapped areas',nameCs:'Mimo mapované plochy',symbol:'area'});
+  if(!isPoint&&!isLine&&LAND)rows.push({color:LAND,name:'Outside mapped areas',nameCs:'Mimo mapované plochy',symbol:'area'});
   rows.push({color:'#ffff00',name:'Selected feature',nameCs:'Vybraný objekt',symbol:isLine?'line':isPoint?'selection':'outline'});
   return {title:config.name,titleCs:config.nameCs||config.name,rows,note:config.legendNote||(!categories.length?'Colors distinguish map features; they do not represent values.':''),noteCs:config.legendNoteCs||(!categories.length?'Barvy odlišují mapové objekty, nevyjadřují hodnoty.':'')};
  }
@@ -1381,7 +1381,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    template.vertexShader='attribute vec3 marineColor;varying vec3 vColor;'+template.vertexShader.replace('void main(){','void main(){vColor=marineColor;');
    template.fragmentShader='varying vec3 vColor;'+template.fragmentShader.replace('vec4(fillColor,1.)','vec4(vColor,1.)');
    template.stencilWrite=false;template.needsUpdate=true;
-   const land=new THREE.Mesh(new THREE.SphereGeometry(1,96,64),new THREE.MeshBasicMaterial({color:LAND,transparent:true,opacity:1,depthTest:false,depthWrite:false,side:THREE.FrontSide}));land.renderOrder=3.54;land.frustumCulled=false;land.raycast=function(){};mesh.add(land);
+   if(LAND){const land=new THREE.Mesh(new THREE.SphereGeometry(1,96,64),new THREE.MeshBasicMaterial({color:LAND,transparent:true,opacity:1,depthTest:false,depthWrite:false,side:THREE.FrontSide}));land.renderOrder=3.54;land.frustumCulled=false;land.raycast=function(){};mesh.add(land);}
    const fill=new THREE.Mesh(geo,template);fill.renderOrder=3.55;fill.frustumCulled=false;fill.raycast=function(){};mesh.add(fill);
    const outlines=api.countryOutlines(features.map(z=>z.f));outlines.renderOrder=3.56;outlines.material.uniforms.centerColor.value.set(outline);mesh.add(outlines);
    g._group.add(mesh);g.__rmGlobeTilesDirty=true;
@@ -1455,7 +1455,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   if(isPoint||isLine){if(isLine)drawLines(g,w,h,r);else drawPoints(g,w,h,r);for(const item of labelNodes.values())item.el.style.display=item.visible?'':'none';return;}
   if(g._flatCenter){
    const p=g._ppu(),cx=g._flatCenter.x,cy=g._flatCenter.z,west=cx-w/(2*p),east=cx+w/(2*p),top=cy-h/(2*p),bottom=cy+h/(2*p);
-   ctx.save();ctx.setTransform(p*r,0,0,p*r,(w/2-cx*p)*r,(h/2-cy*p)*r);ctx.beginPath();ctx.rect(-180,-180,360,360);ctx.clip();ctx.fillStyle=LAND;ctx.fillRect(-180,-180,360,360);
+   ctx.save();ctx.setTransform(p*r,0,0,p*r,(w/2-cx*p)*r,(h/2-cy*p)*r);ctx.beginPath();ctx.rect(-180,-180,360,360);ctx.clip();if(LAND){ctx.fillStyle=LAND;ctx.fillRect(-180,-180,360,360);}
    const visible=features.filter(z=>z.min<=east&&z.max>=west&&z.top<=bottom&&z.bottom>=top);
    for(const z of visible){ctx.fillStyle=z.color;ctx.fill(z.flat,'evenodd');ctx.strokeStyle=outline;ctx.lineWidth=.85/p;for(const part of z.parts)ctx.stroke(part.edge);}
    const z=byId.get(selected());if(z){ctx.strokeStyle='#ffff00';ctx.lineWidth=5/p;ctx.lineJoin='round';for(const part of z.parts)ctx.stroke(part.edge);}
@@ -1490,11 +1490,11 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   fallback:'https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/river-basins.geojson',
   credit:'<a href="https://github.com/kelv-cz/moremaps/blob/main/data/river-basins.README.md">GRDC Major River Basins (2020) / HydroSHEDS</a>',
   featureName:f=>String(f.properties.name).replace(/\p{Lu}[\p{Lu}\p{M}]+/gu,w=>w[0]+w.slice(1).toLowerCase()),
-  background:'#dce7e7',outline:'#6f7d74',
+  background:false,outline:'#6f7d74',
   color:f=>f.properties.color,
   fields:[{key:'sea',name:'Sea',nameCs:'Moře'},{key:'ocean',name:'Ocean',nameCs:'Oceán'}],
-  legendNote:'Major river and lake basins; uncolored areas are not covered by this dataset.',
-  legendNoteCs:'Hlavní povodí řek a jezer; nevybarvené oblasti nejsou pokryty daty.'
+  legendNote:'Major river and lake basins; the basemap remains visible outside mapped basins.',
+  legendNoteCs:'Hlavní povodí řek a jezer; mimo mapované oblasti je vidět podkladová mapa.'
  });
 })();
 
