@@ -5363,7 +5363,8 @@ window.rmOpenAstroDetail=function(space,id,centerForNavigation){
     return geometry && geometry.type === "Point" && Array.isArray(geometry.coordinates) && geometry.coordinates.length >= 2 ? geometry : null;
   }
   function supportedFeature(feature, type) {
-    return type === "country" || type === "eez" || !!window.RMLayers.get(type) ? !!geometryOf(feature) : !!pointOf(feature);
+    var registered=window.RMLayers.get(type);
+    return type === "country" || type === "eez" || (registered&&registered.geometry!=="point") ? !!geometryOf(feature) : !!pointOf(feature);
   }
   function featureForPopup(root, popup, type) {
     var thematic=window.RMLayers.get(type);if(thematic)return thematic.api?.fitFeature();
@@ -5481,12 +5482,12 @@ window.rmOpenAstroDetail=function(space,id,centerForNavigation){
     scene._dirty=true;scene._syncUrl();
     return true;
   };
-  function fitLeaflet(feature, root, scene, popup, type, maxNavigationZoom) {
+  function fitLeaflet(feature, root, scene, popup, type, maxNavigationZoom, requestedPointZoom) {
     var geometry = geometryOf(feature), point = pointOf(feature), points = geometry && pointsFor(geometry), map = window.map || popup && popup._source && popup._source._map;
     if (point) {
       var lon = Number(point.coordinates[0]), lat = Number(point.coordinates[1]);
       if (!isFinite(lon) || !isFinite(lat)) return false;
-      var pointZoom = type === "capital" ? 10 : 6;
+      var pointZoom = Number.isFinite(requestedPointZoom)?requestedPointZoom:type === "capital" ? 10 : 6;
       if (scene && scene._flatCenter && scene._container && typeof scene._ppu === "function") {
         try {
           var crPoint = scene._container.getBoundingClientRect(), prPoint = root.getBoundingClientRect();
@@ -5569,6 +5570,14 @@ window.rmOpenAstroDetail=function(space,id,centerForNavigation){
     } catch (_eFit) { return false; }
   }
   // Earth polygon arrows and magnifier share the same final fit.
+  window.rmFitEarthRegisteredPoint=function(scene,feature,zoom){
+    if(!scene||!pointOf(feature)||!scene._popup||!scene._popup.isConnected||!map.hasLayer(scene))return false;
+    if(!window.rmObjectNavigation.prepare(scene,scene._popup))return false;
+    window.rmMapViewStateIsolation?.cancelPendingProjection("earth");
+    var c=pointOf(feature).coordinates,z=Number.isFinite(zoom)?zoom:6;
+    if(!scene._flatCenter&&scene.zoomPointToFit)return scene.zoomPointToFit(c[1],c[0],z);
+    return fitLeaflet(feature,scene._popup,scene,null,"point",undefined,z);
+  };
   window.rmFitEarthArrowPolygon = function(scene, feature) {
     if(!scene||!geometryOf(feature)||!scene._popup)return;
     var root=scene._popup;
@@ -5640,7 +5649,8 @@ window.rmOpenAstroDetail=function(space,id,centerForNavigation){
       var type = isSpace ? "space" : String(wrap.getAttribute("data-rm-type") || "").toLowerCase();
       var arrows = wrap.querySelector(".rm-pop-arrows");
       if (!arrows) return;
-      var isPolygon = type === "country" || type === "eez" || !!window.RMLayers.get(type);
+      var registered=window.RMLayers.get(type);
+      var isPolygon = type === "country" || type === "eez" || !!(registered&&registered.geometry!=="point");
       var label=(isSpace||type==="satellite")?"Zoom to object":isPolygon?"Zoom to polygon":"Zoom to feature";
       window.rmObjectNavigation.bindZoom(root,arrows,label,function(){
         if(type==="satellite"){window.rmEarthSatellites?.focus();return;}
@@ -5650,6 +5660,7 @@ window.rmOpenAstroDetail=function(space,id,centerForNavigation){
         }
         var feature = featureForPopup(root, popup, type);
         if (!supportedFeature(feature, type)) return;
+        if(registered?.geometry==="point"){window.rmFitEarthRegisteredPoint(scene,feature,registered.pointZoom);return;}
         var globeLayer = type === "eez" ? window.layer_eez_globe : window.layer_countries_globe;
         if(isPolygon){var polygonScene=scene&&scene._popup===root?scene:globeLayer&&globeLayer._popup===root?globeLayer:window.layer_earth_2d&&window.layer_earth_2d._popup===root?window.layer_earth_2d:null;if(window.RMLayers.get(type))window.rmMapViewStateIsolation?.cancelPendingProjection("earth");if(polygonScene&&window.rmFitEarthArrowPolygon(polygonScene,feature))return;}
         if (!isPolygon && globeLayer && globeLayer._popup === root && typeof globeLayer.zoomPointToFit === "function" && pointOf(feature)) {
