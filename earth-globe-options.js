@@ -1210,7 +1210,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  const style=document.createElement('style');style.textContent=String.raw`
 .rm-timezones-country-labels>.rm-countries-globe-label-layer,.rm-timezones-country-labels>.rm-stars3d-markers{z-index:4!important}.rm-timezones-country-labels .rm-timezones-country-label{pointer-events:none!important;cursor:inherit!important}
 `;document.head.appendChild(style);
- window.rmEarthTimeZones={active,available:earth,mapClick,hit:(g,e)=>{if(!data||g!==owner)return false;const ll=point(e);return !!(ll&&pick(ll.lng,ll.lat));},close:closeDetail,navigate:navigateDetail,focus:focusDetail,fitFeature:()=>selectedFitFeature(scene()),fitFeatureForOffset,detailFacts,palette:(m)=>({land:atlasColor(m,LAND_COLORS),ocean:atlasColor(m,OCEAN_COLORS)}),stats:()=>({countryOutlines:globe(owner)?!!vectorState?.countryLines:!!(owner?._drawCountryOutlines&&window.json_countries?.features?.length),vector:!!vectorState,vectorMeshes:vectorState?.group.children.length||0,vectorSelection:!!vectorState?.selection,labels:labelLayout.map(({offset,text,x,y,kind})=>({offset,text,x,y,kind})),ready:!!data,features:data?.features.length||0,polygons:polygons.length,zones:zones.size,source,offsets:colors.size,landReady:!!land,landError,landVertices:land?.count||0,landOpacity:LAND_OPACITY,oceanOpacity:OCEAN_OPACITY,boundaries:sharedCount,hiddenInternalEdges:hiddenCount,selected,projection:owner?(globe(owner)?'3d':'2d'):null,error:loadError}),offset:(id)=>readOffset(id,new Date()),pick:(lat,lng)=>pick(lng,lat)?.id||null,sync};
+ window.rmEarthTimeZones={active,available:earth,legend:()=>({title:'Time Zones',titleCs:'Časová pásma',rows:[{colors:LAND_COLORS,name:'Land time zones',nameCs:'Časová pásma na pevnině',symbol:'area'},{colors:OCEAN_COLORS,name:'Ocean time zones',nameCs:'Časová pásma na oceánu',symbol:'area'},{color:'#ffff00',name:'Selected zone',nameCs:'Vybrané pásmo',symbol:'outline'}],note:'Colors repeat across UTC offsets. Select a zone for its exact offset.',noteCs:'Barvy se mezi časovými posuny opakují. Přesný posun zobrazíte výběrem pásma.'}),mapClick,hit:(g,e)=>{if(!data||g!==owner)return false;const ll=point(e);return !!(ll&&pick(ll.lng,ll.lat));},close:closeDetail,navigate:navigateDetail,focus:focusDetail,fitFeature:()=>selectedFitFeature(scene()),fitFeatureForOffset,detailFacts,palette:(m)=>({land:atlasColor(m,LAND_COLORS),ocean:atlasColor(m,OCEAN_COLORS)}),stats:()=>({countryOutlines:globe(owner)?!!vectorState?.countryLines:!!(owner?._drawCountryOutlines&&window.json_countries?.features?.length),vector:!!vectorState,vectorMeshes:vectorState?.group.children.length||0,vectorSelection:!!vectorState?.selection,labels:labelLayout.map(({offset,text,x,y,kind})=>({offset,text,x,y,kind})),ready:!!data,features:data?.features.length||0,polygons:polygons.length,zones:zones.size,source,offsets:colors.size,landReady:!!land,landError,landVertices:land?.count||0,landOpacity:LAND_OPACITY,oceanOpacity:OCEAN_OPACITY,boundaries:sharedCount,hiddenInternalEdges:hiddenCount,selected,projection:owner?(globe(owner)?'3d':'2d'):null,error:loadError}),offset:(id)=>readOffset(id,new Date()),pick:(lat,lng)=>pick(lng,lat)?.id||null,sync};
  window.rmRegisterLayer({id:ID,key:'timezones',selectionParam:'tz',adapter:window.rmEarthTimeZones});
  window.map?.on('layeradd layerremove baselayerchange rmroute',sync);
  window.addEventListener('rmroute',sync);window.addEventListener('popstate',sync);window.addEventListener('rm-earth-globe-options',sync);
@@ -1228,7 +1228,33 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  const radius=Math.max(2,Math.min(16,Number(config.radius)||4));
  const ID=config.id,D=Math.PI/180,DATA=config.data,FALLBACK=config.fallback,CREDIT=config.credit||'',KEY=config.key,PARAM=config.selectionParam,TYPE=config.type,NAV=config.nav;
  const LAND=config.background||'#f6f1e7',palette=config.palette||['#9a8fc5','#89c664','#deb887','#c76854','#f4cb69','#f9b394'],outline=config.outline||'#667b85';
- const colorIds=new Map();
+ const colorIds=new Map(),symbol=isPoint?'point':isLine?'line':'area';
+ const categories=Array.isArray(config.categories)?config.categories:[];
+ if(categories.length&&(!config.categoryField||config.color))throw Error('Use categoryField and categories instead of a separate color callback: '+KEY);
+ const categoryMap=new Map();
+ for(const c of categories){const key=String(c.value);if(categoryMap.has(key)||!/^#[0-9a-f]{6}$/i.test(c.color||'')||!c.name)throw Error('Invalid legend category: '+key);categoryMap.set(key,c);}
+ const fallbackColor=config.otherColor||'#88949b';
+ function featureColor(f,i){
+  if(categories.length)return categoryMap.get(String(f.properties?.[config.categoryField]))?.color||fallbackColor;
+  if(config.color)return config.color(f,i);
+  return palette[colorIds.get(String(f.properties.id))??(i%palette.length)];
+ }
+ function legend(){
+  if(config.legend===false)return null;
+  let rows=[];
+  if(categories.length){
+   rows=categories.map(c=>({color:c.color,name:c.name,nameCs:c.nameCs||c.name,symbol}));
+   rows.push({color:fallbackColor,name:'Other / unclassified',nameCs:'Ostatní / nezařazené',symbol});
+  }else if(config.color){
+   // A custom callback has no predictable category semantics.
+   if(!data)return null;
+   const colors=[...new Set(features.map(z=>z.color))];
+   rows.push({colors:colors.slice(0,8),name:'Map features',nameCs:'Mapové objekty',symbol});
+  }else rows.push({colors:palette,name:config.name,nameCs:config.nameCs||config.name,symbol});
+  if(!isPoint&&!isLine)rows.push({color:LAND,name:'Outside mapped areas',nameCs:'Mimo mapované plochy',symbol:'area'});
+  rows.push({color:'#ffff00',name:'Selected feature',nameCs:'Vybraný objekt',symbol:isLine?'line':isPoint?'selection':'outline'});
+  return {title:config.name,titleCs:config.nameCs||config.name,rows,note:config.legendNote||(!categories.length?'Colors distinguish map features; they do not represent values.':''),noteCs:config.legendNoteCs||(!categories.length?'Barvy odlišují mapové objekty, nevyjadřují hodnoty.':'')};
+ }
  (config.colorGroups||[]).forEach((group,color)=>String(group).split(/\s+/).forEach(id=>colorIds.set(id,color)));
  const root=document.getElementById('map');if(!root)return;
  const ids=()=>String(new URLSearchParams(location.search).get('v')||'').split('-');
@@ -1282,9 +1308,9 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    if(isPoint){
     const [lon,lat]=source.geometry.coordinates||[];
     if(!Number.isFinite(lon)||!Number.isFinite(lat)||Math.abs(lon)>180||Math.abs(lat)>90)throw Error('Invalid point coordinates: '+fid);
-    const z={f,id:fid,color:config.color?config.color(f,i):palette[i%palette.length],lon,lat};features.push(z);byId.set(fid,z);return;
+    const z={f,id:fid,color:featureColor(f,i),lon,lat};features.push(z);byId.set(fid,z);return;
    }
-   if(isLine){const parts=lineParts(source.geometry);if(!parts.length)throw Error('Empty line: '+fid);const z={f:{...f,geometry:{type:'MultiLineString',coordinates:parts}},id:fid,color:config.color?config.color(f,i):palette[i%palette.length],lines:parts};features.push(z);byId.set(fid,z);return;}
+   if(isLine){const parts=lineParts(source.geometry);if(!parts.length)throw Error('Empty line: '+fid);const z={f:{...f,geometry:{type:'MultiLineString',coordinates:parts}},id:fid,color:featureColor(f,i),lines:parts};features.push(z);byId.set(fid,z);return;}
    const flat=new Path2D(),geo=new Path2D(),parts=[];let min=180,max=-180,top=180,bottom=-180,best=null;
    for(const poly of polygons(f)){
     const p=new Path2D(),q=new Path2D(),edge=new Path2D();let left=180,right=-180,north=-90,south=90;
@@ -1295,7 +1321,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
     flat.addPath(p);geo.addPath(q);const part={p,q,edge,left,right,top:-merc(north),bottom:-merc(south)};parts.push(part);min=Math.min(min,left);max=Math.max(max,right);top=Math.min(top,part.top);bottom=Math.max(bottom,part.bottom);
     const score=(right-left)*(north-south);if(!best||score>best.score)best={score,lon:(left+right)/2,lat:(north+south)/2};
    }
-   const z={f,id:f.properties.id,color:config.color?config.color(f,i):palette[colorIds.get(String(f.properties.id))??(i%palette.length)],flat,geo,parts,min,max,top,bottom,best};features.push(z);byId.set(z.id,z);
+   const z={f,id:f.properties.id,color:featureColor(f,i),flat,geo,parts,min,max,top,bottom,best};features.push(z);byId.set(z.id,z);
   });
   if(features.length<(config.minFeatures||1))throw Error('Insufficient supported features: '+KEY);
   if(!isPoint&&!isLine)for(const z of features){const a=z.best;if(!a)continue;if(pick(a.lon,a.lat)===z)continue;let anchor=null;for(const p of z.parts){const ys=[.5,.3,.7,.15,.85],xs=[.5,.3,.7,.15,.85];for(const y of ys){for(const x of xs){const lon=p.left+(p.right-p.left)*x,lat=Math.atan(Math.sinh(-(p.top+(p.bottom-p.top)*y)*D))/D;if(pick(lon,lat)===z){anchor={lon,lat,score:a.score};break;}}if(anchor)break;}if(anchor)break;}z.best=anchor;}
@@ -1449,7 +1475,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   const next=key.join('|');if(next===frame)return;frame=next;draw(g,w,h,r);
  }
  function sync(){if(active()&&!document.hidden){ensure();if(!raf)raf=requestAnimationFrame(tick);}else{if(owner||raf)stop();if(earth()&&!active()&&selected())write('');}}
- const api={active,mapClick,hit:(g,e)=>{if(!data||g!==owner)return false;return !!pickEvent(g,e);},close,navigate,fitFeature,stats:()=>({ready:!!data,features:features.length,projection:owner?(owner._flatCenter?'2d':'3d'):null,selected:selected(),vector:!!mesh,error}),pick:(lat,lon)=>isPoint?(features.find(z=>z.lat===lat&&z.lon===lon)?.id||null):isLine?null:(pick(lon,lat)?.id||null),sync};
+ const api={active,legend,mapClick,hit:(g,e)=>{if(!data||g!==owner)return false;return !!pickEvent(g,e);},close,navigate,fitFeature,stats:()=>({ready:!!data,features:features.length,projection:owner?(owner._flatCenter?'2d':'3d'):null,selected:selected(),vector:!!mesh,error}),pick:(lat,lon)=>isPoint?(features.find(z=>z.lat===lat&&z.lon===lon)?.id||null):isLine?null:(pick(lon,lat)?.id||null),sync};
  const style=document.createElement('style');style.textContent='.rm-marine-country-labels>.rm-countries-globe-label-layer:not(.rm-marine-label-layer),.rm-marine-country-labels .rm-timezones-country-label,.rm-marine-country-labels .rm-eez-base-label,.rm-marine-country-labels .rm-countries-base-label{display:none!important;pointer-events:none!important}.rm-marine-label-layer{z-index:4;pointer-events:none}';document.head.appendChild(style);
  window.map?.on('layeradd layerremove baselayerchange rmroute',sync);['rmroute','popstate','rm-earth-globe-options','pageshow','focus'].forEach(t=>window.addEventListener(t,sync));document.addEventListener('change',()=>queueMicrotask(sync));document.addEventListener('visibilitychange',sync);document.addEventListener('keydown',e=>{if(e.key==='Escape'&&panel&&!document.querySelector('.rm-lightbox'))close();});sync();return api;
  }
