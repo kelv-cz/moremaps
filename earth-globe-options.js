@@ -521,7 +521,7 @@
  let sharedEdges=[],boundaryCache=null,sharedCount=0,hiddenCount=0;
  let land=null,landLoad=null,landError='',landRetry=0,landMask=null;
  let owner=null,canvas=null,ctx=null,mesh=null,texture=null,atlas=null,atlasKey='',frameKey='',raf=0,card=null,cardKey='',selected='',down=null,creditOn=false,hover=null,hoverStamp=0;
- let panel=null,panelScene=null,panelBody=null,panelKey='';
+ let panel=null,panelScene=null,panelBody=null,panelKey='',panelLiveKey='';
  const hit=document.createElement('canvas').getContext('2d');
  function readOffset(id,date){
   const n=oceanOffset(id);if(n!==null)return n;
@@ -855,7 +855,7 @@
   return p?{lat:Math.asin(clamp(p.y,-1,1))/DEG,lng:wrap(Math.atan2(p.z,-p.x)/DEG-180)}:null;
  }
  function mapGesture(e){
-  return !active()||!data||e.button>0||window.rmMeasureTopIsOn?.()||window.rmCoordsTopIsOn?.()||e.target.closest?.('button,a,input,label,.mm-control,.rm-popup-docked,.rm-mobile-detail-sheet,.rm-timezones-card,.rm-lightbox,.rm-earth-satellite-popup');
+  return !active()||!data||e.button>0||window.rmMeasureTopIsOn?.()||window.rmCoordsTopIsOn?.()||e.target.closest?.('button,a,input,label,.mm-control,.rm-popup-docked,.rm-mobile-detail-sheet,.rm-timezones-card,.rm-timezones-popup,.rm-lightbox,.rm-earth-satellite-popup');
  }
  function hideHover(){if(hover)hover.hidden=true;}
  function onDown(e){hideHover();down=mapGesture(e)?null:{id:e.pointerId,x:e.clientX,y:e.clientY};}
@@ -952,7 +952,7 @@
   }
   return [...(capitalByOffset.get(m)||[])].sort((a,b)=>a.localeCompare(b,cs()?'cs':'en'));
  }
- function wikiOffset(m){const sign=m<0?'−':'+';return 'https://en.wikipedia.org/wiki/UTC'+encodeURIComponent(sign+String(Math.floor(Math.abs(m)/60)).padStart(2,'0')+':'+String(Math.abs(m)%60).padStart(2,'0'));}
+ function wikiOffset(m){if(m===0)return 'https://en.wikipedia.org/wiki/UTC%2B00%3A00';const sign=m<0?'−':'+';return 'https://en.wikipedia.org/wiki/UTC'+encodeURIComponent(sign+String(Math.floor(Math.abs(m)/60)).padStart(2,'0')+':'+String(Math.abs(m)%60).padStart(2,'0'));}
  function meridian(m){const lon=m/4,wrapped=lon>180?lon-360:lon;return Math.abs(wrapped).toLocaleString(cs()?'cs-CZ':'en-US',{maximumFractionDigits:2})+'°'+(Math.abs(wrapped)===180||wrapped===0?'':wrapped<0?(cs()?' z. d.':' W'):(cs()?' v. d.':' E'));}
  function detailFacts(m){
   const note=NOTES[String(m)]||[ 'This offset differs from UTC by '+Math.abs(m)+' minutes. Local civil time can change seasonally.','Tento posun se od UTC liší o '+Math.abs(m)+' minut. Místní čas se může sezónně měnit.'];
@@ -962,7 +962,7 @@
  function hideDetail(){
   const had=!!panel;
   if(panelScene?._popup===panel){panelScene._popup=null;panelScene._popupGlobeAnchor=null;panelScene._camera?.clearViewOffset?.();}
-  panel?.__rmEarthCompactObserver?.disconnect();panel?.remove();panel=panelScene=panelBody=null;panelKey='';
+  panel?.__rmEarthCompactObserver?.disconnect();panel?.remove();panel=panelScene=panelBody=null;panelKey='';panelLiveKey='';
   if(had){window.rmSyncWideDetailNow?.();window.rmSyncMobileDetailNow?.();}
  }
  function closeDetail(){selected='';writeSelection('');frameKey='';cardKey='';hideDetail();}
@@ -985,7 +985,9 @@
  function showDetail(g){
   if(!g||!selected||!zones.has(selected)||!Number.isFinite(offsets.get(selected))||typeof window.rmUniversalPopupHtml!=='function'){hideDetail();return;}
   if(panel&&(!panel.isConnected||panelScene!==g))hideDetail();
-  const m=offsets.get(selected),d=detailFacts(m),key=[m,cs()].join('|');
+  const m=offsets.get(selected),key=[m,cs()].join('|'),liveKey=key+'|'+minute;
+  if(panel&&panelKey===key&&panelLiveKey===liveKey)return;
+  const d=detailFacts(m);
   if(!panel){
    window.rmEarthSatellites?.close();
    if(g._popup&&g._popup!==panel)g._closePopup?.();
@@ -1000,15 +1002,16 @@
    const facts='<div class="pop-row rm-tz-selected"><span>'+tr('Current time','Aktuální čas')+': <strong data-tz-clock></strong></span></div>'+
     '<div class="pop-row"><span>'+tr('Local date','Místní datum')+': <strong data-tz-date></strong></span></div>'+
     '<div class="pop-row"><span>'+tr('Central meridian (nominal)','Střední poledník (teoretický)')+': '+escapeHtml(d.meridian)+'</span></div>'+
-    '<div class="pop-row"><span>'+tr('Capitals at this offset','Hlavní města v tomto pásmu')+': <span data-tz-capitals></span></span></div>'+
+    '<div class="pop-row"><span>'+tr('Capitals and regional seats','Hlavní města a regionální sídla')+': <span data-tz-capitals></span></span></div>'+
     '<div class="pop-wiki-links"><a href="'+escapeHtml(d.wiki)+'" target="_blank" rel="noopener noreferrer">'+tr('Wikipedia','Wikipedie')+'</a></div>';
    panelBody.innerHTML=window.rmUniversalPopupHtml({type:'timezone',id:String(m),name:d.name,desc:escapeHtml(d.desc),__rm_nav:'timezones',__rm_facts_html:facts});
    g._positionPopup?.(panel,g._container.clientWidth/2,g._container.clientHeight/2);
    window.rmUiOnPopupOpen?.(panel,null,g);window.rmSyncWideDetailNow?.();window.rmSyncMobileDetailNow?.();
   }
+  panelLiveKey=liveKey;
   const put=(q,v)=>{const el=panel.querySelector(q);if(el&&el.textContent!==v)el.textContent=v;};
   put('[data-tz-clock]',d.time);put('[data-tz-date]',d.date);
-  put('[data-tz-capitals]',d.capitals.length?d.capitals.join(', '):tr('No capital city in the list at this offset.','V seznamu není žádné hlavní město s tímto posunem.'));
+  put('[data-tz-capitals]',d.capitals.length?d.capitals.join(', '):tr('No listed capital or regional seat at this offset.','V seznamu není žádné hlavní město ani regionální sídlo s tímto posunem.'));
  }
 
  function writeSelection(id){
