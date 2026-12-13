@@ -29,3 +29,9 @@ Key rules:
 - Check narrow and wide layouts as applicable; measure actual rendered geometry, clipping and interactions. Test representative affected map types, including both projections when sharing code. For performance, distinguish measured browser results from estimates; GitHub's software GPU is not a mobile hardware benchmark.
 - Do not report a visual fix as verified based on syntax checks, simulated DOM, isolated layouts, successful deployment or an uncompleted test. If testing is blocked, report the exact blocker and the available test/run link. Never invent test counts or results.
 - Keep this verification part of the task; do not make the user repeatedly request it.
+
+## Mandatory shared popup behavior
+
+- Every new map layer and selectable object must use the existing shared popup layout, navigation controls, map input and close lifecycle. Do not copy or invent a parallel popup gesture handler.
+- A plain click/tap on empty map space closes the object detail, clears its selected highlight and selection URL, and never reopens it after reload. Clicking another object changes selection; panning, pinching, measuring and interacting with the popup or controls must not dismiss it accidentally.
+- Add actual browser regression coverage for opening, empty-map dismissal, reopening, both projections, wide/narrow screens, F5/Ctrl+F5, arrows and zoom before reporting a new layer complete. Treat an untested behavioral difference as a defect, not as a layer-specific rule.
