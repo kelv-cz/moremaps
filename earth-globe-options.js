@@ -1606,13 +1606,26 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   fallback:'https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/river-basins-more.geojson?v=tedesco-2017-1',
   minFeatures:3119,validateData:d=>d.features.length===3119&&d.features.every(f=>f.properties?.name&&String(f.properties.id).startsWith('td-')),
   credit:'<a href="https://doi.org/10.6084/m9.figshare.c.3739145">Tedesco et al. (2017)</a>; based on <a href="https://www.hydrosheds.org/">HydroSHEDS / WWF</a>',
-  background:false,outline:'#700d0a',outlineWidth:1.6,globeMode:'texture',
-  color:f=>f.properties.color,labelFilter:f=>Number(f.properties.area)>30000,
-  metadata:'/data/river-basins-drainage.json?v=20261213-drainage-2',
-  metadataFallback:'https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/river-basins-drainage.json?v=20261213-drainage-2',
+  background:false,outline:'#748e91',outlineWidth:.65,globeMode:'texture',
+  color:f=>{
+   const p=f.properties||{}, ocean=String(p.ocean||'').trim().toLowerCase();
+   if(ocean.includes('endorheic')||String(p.drainage||'').toLowerCase()==='endorheic')return '#85818b';
+   const palettes={
+    'atlantic ocean':['#a0d4f7','#68afe6','#398acb'],
+    'indian ocean':['#ffa5a1','#ed777d','#ce505f'],
+    'pacific ocean':['#b2e49a','#79ca79','#46a764'],
+    'arctic ocean':['#c8b9ef','#a591d9','#846bc0'],
+    'southern ocean':['#f9dfa0','#e9c16b','#c99a45']
+   };
+   const present=v=>!!String(v??'').trim()&&!/^(?:none|null|unknown|—|-)$/i.test(String(v).trim());
+   const depth=present(p.secondarySea)?2:present(p.sea)?1:0;
+   return palettes[ocean]?.[depth]||'#e4e0dc';
+  },labelFilter:f=>Number(f.properties.area)>30000,
+  metadata:'/data/river-basins-drainage.json?v=20261213-drainage-colors-3',
+  metadataFallback:'https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/river-basins-drainage.json?v=20261213-drainage-colors-3',
   fields:[{key:'country',name:'Main country',nameCs:'Hlavní stát'},{key:'drainage',name:'Drainage',nameCs:'Odtok'},{key:'ocean',name:'Ocean',nameCs:'Oceán',showEmpty:true},{key:'sea',name:'Sea',nameCs:'Moře',showEmpty:true},{key:'secondarySea',name:'Secondary sea',nameCs:'Dílčí moře',showEmpty:true}],
-  legend:'note',legendNote:'Explore 3,119 river basins. Each colored area shows land where water drains into the same river or inland basin.',
-  legendNoteCs:'Mapa 3 119 povodí. Každá barevná plocha znázorňuje území, ze kterého voda odtéká do stejné řeky nebo bezodtoké oblasti.'
+  legend:'note',legendNote:'Colors show ocean drainage: blue Atlantic, red Indian, green Pacific, violet Arctic, gold Southern, gray inland. Darker shades indicate seas and secondary seas.',
+  legendNoteCs:'Barvy podle úmoří: modrá Atlantik, červená Indický, zelená Tichý, fialová Severní ledový, zlatá Jižní, šedá bezodtoké oblasti. Tmavší odstíny označují moře a dílčí moře.'
  });
 })();
 
