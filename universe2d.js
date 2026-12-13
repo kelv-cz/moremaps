@@ -344,6 +344,7 @@
           var v=self._pickPlane(e);
           if(window.rmMeasureTopIsOn&&rmMeasureTopIsOn())self._measureAdd(v);
           else if(window.rmCoordsTopIsOn&&rmCoordsTopIsOn())self._coordsShow(v);
+          else if(key==='earth'&&window.rmEarthThematicPopupClick?.(self,e)){}
           else if(!(cfg.pickFeature&&cfg.pickFeature.call(self,v,e)))self._closePopupToBase();
         }
         if(cfg.pointerUp)cfg.pointerUp.call(self,e);
