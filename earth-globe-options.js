@@ -1606,7 +1606,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   fallback:'https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/river-basins-more.geojson?v=tedesco-2017-1',
   minFeatures:3119,validateData:d=>d.features.length===3119&&d.features.every(f=>f.properties?.name&&String(f.properties.id).startsWith('td-')),
   credit:'<a href="https://doi.org/10.6084/m9.figshare.c.3739145">Tedesco et al. (2017)</a>; based on <a href="https://www.hydrosheds.org/">HydroSHEDS / WWF</a>',
-  background:false,outline:'#233e60',outlineWidth:1.6,globeMode:'texture',
+  background:false,outline:'#0000ff',outlineWidth:1.6,globeMode:'texture',
   color:f=>f.properties.color,labelFilter:f=>Number(f.properties.area)>30000,
   fields:[{key:'country',name:'Main country',nameCs:'Hlavní stát'},{key:'drainage',name:'Drainage',nameCs:'Odtok'}],
   legend:'note',legendNote:'Explore 3,119 river basins. Each colored area shows land where water drains into the same river or inland basin.',
