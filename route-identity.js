@@ -63,6 +63,16 @@
     }else q.set(key,String(value));
     return writeDetail(route.key,"",q,{keepPath:true,replace:true,close:value==null||value===""});
   }
+  // Preserve shared links to the former detailed basin layer.
+  if(window.location&&window.history?.replaceState&&resolve(window.location.href)?.key==="earth"){
+    var legacyBasinUrl=new URL(window.location.href),legacyBasinParams=legacyBasinUrl.searchParams;
+    if(hasLayer(legacyBasinParams.get("v"),"65")){
+      setLayer(legacyBasinParams,"65",false);setLayer(legacyBasinParams,"64",true);
+      if(legacyBasinParams.has("basinmore"))legacyBasinParams.set("basin",legacyBasinParams.get("basinmore"));
+      legacyBasinParams.delete("basinmore");
+      window.history.replaceState(window.history.state,"",legacyBasinUrl.pathname+legacyBasinUrl.search+legacyBasinUrl.hash);
+    }
+  }
   window.RMRouteIdentity=Object.freeze({ resolve:resolve, parsePath:parsePath, detailSlug:detailSlug, writeDetail:writeDetail, writeDetailParam:writeDetailParam, ids:ids, hasLayer:hasLayer, setLayer:setLayer, activeLayer:activeLayer, writeLayer:writeLayer, pathKeys:Object.freeze(Object.keys(PATHS)) });
 })(window);
 
@@ -280,7 +290,6 @@
  define({id:'61',key:'timezones',selectionParam:'tz',type:'timezone',name:'Time Zones',nameCs:'Časová pásma',priority:10});
  define({id:'63',key:'marine',selectionParam:'sea',type:'marine',name:'Oceans & Seas',nameCs:'Oceány a moře',priority:20});
  define({id:'64',key:'river-basins',selectionParam:'basin',type:'river-basins',name:'River Basins',nameCs:'Povodí světa',priority:30});
- define({id:'65',key:'river-basins-more',selectionParam:'basinmore',name:'River Basins — Detailed',nameCs:'Podrobná povodí',buttonName:'More',buttonNameCs:'Více',priority:31});
  function all(){return Array.from(entries.values());}
  function get(key){return entries.get(String(key))||all().find(e=>e.id===String(key)||e.type===key||e.nav===key)||null;}
  function activeEntry(){if(w.RMRouteIdentity.resolve(w.location.href)?.key!=='earth')return null;var ids=w.RMRouteIdentity.ids(w.RMMapState.params().get('v'));return all().filter(e=>ids.includes(e.id)).sort((a,b)=>(b.priority||0)-(a.priority||0))[0]||null;}
@@ -296,15 +305,11 @@
    var row=document.querySelector('.'+e.rowClass);
    if(!row){row=document.createElement('label');row.className='mm-control-layers-overlays rm-registered-theme-row '+e.rowClass;
     var input=document.createElement('input');input.type='checkbox';input.className='mm-control-layers-selector rm-registered-theme-cb '+e.inputClass;input.setAttribute('data-id',e.id);
-    var label=document.createElement('span');label.className='rm-lbl';label.textContent=/^cs(?:-|$)/i.test(document.documentElement.lang)?e.buttonNameCs||e.nameCs||e.name:e.buttonName||e.name;row.title=/^cs(?:-|$)/i.test(document.documentElement.lang)?e.nameCs||e.name:e.name;
+    var label=document.createElement('span');label.className='rm-lbl';label.textContent=/^cs(?:-|$)/i.test(document.documentElement.lang)?e.nameCs||e.name:e.name;
     row.append(input,' ',label);after.parentNode.insertBefore(row,after.nextSibling);
    }
-   row.querySelector('input').checked=ids.includes(e.id);after=row.closest('.rm-registered-theme-pair')||row;
+   row.querySelector('input').checked=ids.includes(e.id);after=row;
   });
-  var first=document.querySelector('.rm-river-basins-row'),second=document.querySelector('.rm-river-basins-more-row');
-  if(first&&second&&first.parentNode===second.parentNode&&!first.parentNode.classList.contains('rm-registered-theme-pair')){
-   var pair=document.createElement('div');pair.className='rm-registered-theme-pair';first.parentNode.insertBefore(pair,first);pair.append(first,second);
-  }
  }
  function register(config){
   var e=entries.get(String(config.key)),created=!e;
