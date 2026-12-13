@@ -5373,9 +5373,10 @@ window.rmOpenAstroDetail=function(space,id,centerForNavigation){
     return geometry && geometry.type === "Point" && Array.isArray(geometry.coordinates) && geometry.coordinates.length >= 2 ? geometry : null;
   }
   function supportedFeature(feature, type) {
-    return type === "country" || type === "eez" ? !!geometryOf(feature) : !!pointOf(feature);
+    return type === "country" || type === "eez" || type === "timezone" ? !!geometryOf(feature) : !!pointOf(feature);
   }
   function featureForPopup(root, popup, type) {
+    if(type==="timezone")return window.rmEarthTimeZones?.fitFeature();
     var source = popup && popup._source;
     if (source && supportedFeature(source.feature, type)) return source.feature;
     var globe = type === "eez" ? window.layer_eez_globe : window.layer_countries_globe;
@@ -5614,7 +5615,7 @@ window.rmOpenAstroDetail=function(space,id,centerForNavigation){
     var fit=function(f){if(scene._flatCenter)return window.rmFitEarthFlatPolygon(scene,f,root);if(scene.zoomPolygonToFit)return scene.zoomPolygonToFit(f);};
     var lod=window.rmCountryDetailLOD;
     var country=scene._flatCenter?scene._earthKind==='countries':!scene._isEez&&scene.layerName==='layer_countries_globe'&&!scene._iconMode&&!scene._capitalsVisible;
-    if(!country||!lod)return fit(feature);
+    if(feature.properties?.type==="timezone"||!country||!lod)return fit(feature);
     var request=scene.__rmCountryFitRequest=(scene.__rmCountryFitRequest||0)+1;
     var selected=lod.original(scene._activeFeature||scene._selectedFeature||feature);
     lod.fitFeature(scene,selected).then(function(detail){
@@ -5675,7 +5676,7 @@ window.rmOpenAstroDetail=function(space,id,centerForNavigation){
       var type = isSpace ? "space" : String(wrap.getAttribute("data-rm-type") || "").toLowerCase();
       var arrows = wrap.querySelector(".rm-pop-arrows");
       if (!arrows) return;
-      var isPolygon = type === "country" || type === "eez";
+      var isPolygon = type === "country" || type === "eez" || type === "timezone";
       var button = arrows.querySelector(".rm-pop-zoom-fit");
       if (!button) {
         button = document.createElement("button");
@@ -5691,7 +5692,6 @@ window.rmOpenAstroDetail=function(space,id,centerForNavigation){
       button.addEventListener("click", function (event) {
         event.preventDefault(); event.stopPropagation();
         if(type==="satellite"){window.rmEarthSatellites?.focus();return;}
-        if(type==="timezone"){window.rmEarthTimeZones?.focus();return;}
         if (isSpace) {
           if (scene && scene._popup === root) fitFlatSpaceFeature(scene._activeFeature, root, scene);
           return;
@@ -5701,7 +5701,7 @@ window.rmOpenAstroDetail=function(space,id,centerForNavigation){
         var expandedToggle=root.classList.contains('rm-mobile-detail-sheet-expanded')&&root.querySelector('.rm-mobile-sheet-toggle');
         if(expandedToggle){expandedToggle.click();requestAnimationFrame(function(){if(root.isConnected)button.click();});return;}
         var globeLayer = type === "eez" ? window.layer_eez_globe : window.layer_countries_globe;
-        if(isPolygon){var polygonScene=globeLayer&&globeLayer._popup===root?globeLayer:scene&&scene._flatCenter?scene:window.layer_earth_2d&&window.layer_earth_2d._popup===root?window.layer_earth_2d:null;if(polygonScene&&window.rmFitEarthArrowPolygon(polygonScene,feature))return;}
+        if(isPolygon){var polygonScene=scene&&scene._popup===root?scene:globeLayer&&globeLayer._popup===root?globeLayer:window.layer_earth_2d&&window.layer_earth_2d._popup===root?window.layer_earth_2d:null;if(type==="timezone")window.rmMapViewStateIsolation?.cancelPendingProjection("earth");if(polygonScene&&window.rmFitEarthArrowPolygon(polygonScene,feature))return;}
         if (!isPolygon && globeLayer && globeLayer._popup === root && typeof globeLayer.zoomPointToFit === "function" && pointOf(feature)) {
           var coords = pointOf(feature).coordinates;
           if (globeLayer.zoomPointToFit(Number(coords[1]), Number(coords[0]), type === "capital" ? 10 : 6)) return;
