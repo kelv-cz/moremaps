@@ -4731,7 +4731,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
               if (changedInputs.length) changedInputs.forEach(function (input) { input.dispatchEvent(new Event("change", { bubbles: true })); });
               // Unchanged thematic selection is already applied by the projection controller.
             }
-            var urlKeyById = {"31":"physical","32":"photo","33":"osm","34":"night","35":"dark","36":"blank","39":"rail","41":"hot","42":"weather","45":"openfreemap","46":"macrostrat","47":"openinframap","48":"soilgrids","49":"koppen","50":"worldcover"};
+            var urlKeyById = {"31":"physical","32":"photo","33":"osm","34":"night","35":"dark","62":"light","36":"blank","39":"rail","41":"hot","42":"weather","45":"openfreemap","46":"macrostrat","47":"openinframap","48":"soilgrids","49":"koppen","50":"worldcover"};
             var key = "";
             for (var i = 0; i < oldIds.length; i++) if (urlKeyById[oldIds[i]]) { key = urlKeyById[oldIds[i]]; break; }
             if (!key) {
@@ -4740,7 +4740,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
             }
             if (!key) key = "physical";
             if (key === "worldcover") key = "physical";
-            var baseIdByKey = {physical:"31",osm:"33",photo:"32",night:"34",dark:"35",blank:"36",rail:"39",hot:"41",weather:"42",openfreemap:"45",macrostrat:"46",openinframap:"47",soilgrids:"48",koppen:"49"};
+            var baseIdByKey = {physical:"31",osm:"33",photo:"32",night:"34",dark:"35",light:"62",blank:"36",rail:"39",hot:"41",weather:"42",openfreemap:"45",macrostrat:"46",openinframap:"47",soilgrids:"48",koppen:"49"};
             var baseId = baseIdByKey[key] || "31";
             var wasGlobe = oldIds.indexOf("1") !== -1 || oldIds.indexOf("8") !== -1;
             var globe = !wasGlobe;
@@ -4751,7 +4751,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
                 var identity = window.RMRouteIdentity && window.RMRouteIdentity.resolve(location.href);
                 if (token !== rmProjectionBaseSyncToken || identity && identity.key !== "earth") return;
                 var params = new URLSearchParams(location.search || "");
-                var keep = String(params.get("v") || "").split("-").filter(function (id) { return id && id !== "1" && id !== "2" && id !== "8" && choiceIds.indexOf(id) === -1 && !/^(31|32|33|34|35|36|39|41|42|43|44|45|46|47|48|49|50|51)$/.test(id); });
+                var keep = String(params.get("v") || "").split("-").filter(function (id) { return id && id !== "1" && id !== "2" && id !== "8" && choiceIds.indexOf(id) === -1 && !/^(31|32|33|34|35|36|39|41|42|43|44|45|46|47|48|49|50|51|62)$/.test(id); });
                 var next = (globe ? ["1"] : []).concat([baseId], selectedChoice ? [selectedChoice] : [], keep);
                 var seen = {};
                 next = next.filter(function (id) { if (seen[id]) return false; seen[id] = true; return true; });
@@ -4878,7 +4878,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
                       "45" === n[i]
                       || "47" === n[i] ||
                       "48" === n[i] ||
-                      "49" === n[i] || "50" === n[i] || "51" === n[i]
+                      "49" === n[i] || "50" === n[i] || "51" === n[i] || "62" === n[i]
                     ) {
                       o = n[i];
                       break;
@@ -4903,7 +4903,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
                       "47" !== e &&
                       "48" !== e &&
                       "49" !== e &&
-                      "50" !== e && "51" !== e &&
+                      "50" !== e && "51" !== e && "62" !== e &&
                       n.indexOf(e) === t
                     );
                   });
@@ -4913,7 +4913,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
                     if (!globeBaseId) {
                       var globeBaseKey = "physical";
                       try { if (typeof window.rmGetEarthBaseKey === "function") globeBaseKey = String(window.rmGetEarthBaseKey() || "physical").toLowerCase(); } catch (_eBaseKey) {}
-                      var globeBaseIds = {physical:"31",osm:"33",photo:"32",night:"34",dark:"35",blank:"36",rail:"39",hot:"41",weather:"42",openfreemap:"45",macrostrat:"46",openinframap:"47",soilgrids:"48",koppen:"49",worldcover:"31"};
+                      var globeBaseIds = {physical:"31",osm:"33",photo:"32",night:"34",dark:"35",light:"62",blank:"36",rail:"39",hot:"41",weather:"42",openfreemap:"45",macrostrat:"46",openinframap:"47",soilgrids:"48",koppen:"49",worldcover:"31"};
                       globeBaseId = globeBaseIds[globeBaseKey] || "31";
                     }
                     n.unshift(globeBaseId);
@@ -4934,7 +4934,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
                             : "night" === c
                               ? "34"
                               : "dark" === c
-                                ? "35"
+                                ? "35" : "light" === c ? "62"
                                 : "blank" === c
                                   ? "36"
                                   : "rail" === c
@@ -5151,7 +5151,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
                             : -1 !== f.indexOf("34")
                               ? "night"
                               : -1 !== f.indexOf("35")
-                                ? "dark"
+                                ? "dark" : -1 !== f.indexOf("62") ? "light"
                                 : -1 !== f.indexOf("36")
                                   ? "blank"
                                   : "physical";
@@ -5293,7 +5293,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
                       : window.__rmEarthBaseKey && (U = String(window.__rmEarthBaseKey)),
                       (U = String(U || "physical").toLowerCase()),
                       (P = P.filter(function (e) {
-                        return "31" !== e && "32" !== e && "33" !== e && "34" !== e && "35" !== e && "36" !== e && "39" !== e && "41" !== e && "42" !== e && "43" !== e && "44" !== e && "45" !== e && "46" !== e && "47" !== e && "48" !== e && "49" !== e && "50" !== e && "51" !== e;
+                        return "31" !== e && "32" !== e && "33" !== e && "34" !== e && "35" !== e && "36" !== e && "39" !== e && "41" !== e && "42" !== e && "43" !== e && "44" !== e && "45" !== e && "46" !== e && "47" !== e && "48" !== e && "49" !== e && "50" !== e && "51" !== e && "62" !== e;
                       })),
                       "photo" === U
                         ? P.push("32")
@@ -5302,7 +5302,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
                           : "night" === U
                             ? P.push("34")
                             : "dark" === U
-                              ? P.push("35")
+                              ? P.push("35") : "light" === U ? P.push("62")
                               : "blank" === U
                                 ? P.push("36")
                                 : P.push("31"));
@@ -5324,7 +5324,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
                           .filter(Boolean);
                         o = rmMergeEarthLayerIds(a.get("v"),
                           ownedEarthIds
-                            .concat(["31", "32", "33", "34", "35", "36", "39", "41", "42", "43", "44", "45"]), s);
+                            .concat(["31", "32", "33", "34", "35", "36", "39", "41", "42", "43", "44", "45", "62"]), s);
                         for (var y = {}, d = [], u = 0; u < o.length; u++) {
                           var h = String(o[u] || "").trim();
                           h && (y[h] || ((y[h] = 1), d.push(h)));
@@ -5627,7 +5627,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
               "soilgrids" !== e &&
               "koppen" !== e &&
               "worldcover" !== e &&
-              "dark" !== e &&
+              "dark" !== e && "light" !== e &&
               "topo" !== e &&
               "blank" !== e &&
               (e = "physical"),
@@ -5671,6 +5671,8 @@ function rmMergeEarthLayerIds(current, owned, selected) {
                     (function () {
                       try {
                         var at = document.querySelector(".mm-control-attribution"), el = at && at.querySelector(".rm-rail-attribution");
+                        var carto = at && at.querySelector(".rm-light-attribution");
+                        if(n==="light" && at && !carto){carto=document.createElement("span");carto.className="rm-light-attribution";carto.innerHTML=" | &copy; <a href='https://www.openstreetmap.org/copyright' target='_blank' rel='noopener'>OpenStreetMap</a> contributors, &copy; <a href='https://carto.com/attributions' target='_blank' rel='noopener'>CARTO</a>";at.appendChild(carto);}else if(n!=="light"&&carto)carto.remove();
                         if (n === "rail" && at && !el) {
                           el = document.createElement("span"); el.className = "rm-rail-attribution";
                           el.innerHTML = " | Map data: &copy; <a href='https://www.openstreetmap.org/copyright' target='_blank' rel='noopener'>OpenStreetMap</a> contributors | Map style: &copy; <a href='https://www.openrailwaymap.org' target='_blank' rel='noopener'>OpenRailwayMap</a> (<a href='https://creativecommons.org/licenses/by-sa/3.0/' target='_blank' rel='noopener'>CC-BY-SA</a>)";
@@ -5734,7 +5736,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
                                   : "night" === a
                                     ? "34"
                                     : "dark" === a
-                                      ? "35"
+                                      ? "35" : "light" === a ? "62"
                                       : "blank" === a
                                         ? "36"
                                         : "rail" === a
@@ -5767,7 +5769,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
                               : [];
                           /* Save the selected background in both projections. */
                           (c = c.filter(function (e) {
-                            return "31" !== e && "32" !== e && "33" !== e && "34" !== e && "35" !== e && "36" !== e && "39" !== e && "41" !== e && "42" !== e && "43" !== e && "44" !== e && "45" !== e && "46" !== e && "47" !== e && "48" !== e && "49" !== e && "50" !== e && "51" !== e;
+                            return "31" !== e && "32" !== e && "33" !== e && "34" !== e && "35" !== e && "36" !== e && "39" !== e && "41" !== e && "42" !== e && "43" !== e && "44" !== e && "45" !== e && "46" !== e && "47" !== e && "48" !== e && "49" !== e && "50" !== e && "51" !== e && "62" !== e;
                           })).unshift(n);
                           for (var l = {}, s = [], y = 0; y < c.length; y++) {
                             var d = String(c[y] || "").trim();
@@ -5820,7 +5822,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
                           : -1 !== r.indexOf("34")
                             ? "night"
                             : -1 !== r.indexOf("35")
-                              ? "dark"
+                              ? "dark" : -1 !== r.indexOf("62") ? "light"
                               : -1 !== r.indexOf("36")
                                 ? "blank"
                                 : -1 !== r.indexOf("48")
@@ -5887,6 +5889,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
                       e("photo", "Photo", "Satellite"),
                       e("night", "World at Night", "Night Lights"),
                       e("dark", "Dark Matter", "Dark Map"),
+                      e("light", "CARTO Positron", "Light Map"),
                       e("rail", "OpenRailwayMap", "Railways"),
                       e("weather", "WeatherAPI 2m Temperature", "Temp Map"),
 
@@ -6171,7 +6174,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
 /* Keep Earth projection URL-driven like the Moon globe switch. */
 (function () {
   try {
-    var NEW_BASE = /^(31|32|33|34|35|36|39|41|42|43|44|45|46|47|48|49|50|51)$/;
+    var NEW_BASE = /^(31|32|33|34|35|36|39|41|42|43|44|45|46|47|48|49|50|51|62)$/;
     function isEarthPath() {
       try {
         return (
@@ -6364,7 +6367,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
       if (pathKey !== "earth") return;
       var ids = String(new URLSearchParams(location.search || "").get("v") || "").split("-");
       if (ids.indexOf("43") !== -1 || ids.indexOf("51") !== -1) {
-        ids = ids.filter(function (id) { return id !== "43" && id !== "51"; });
+        ids = ids.filter(function (id) { return id !== "43" && id !== "51" && id !== "62"; });
         ids.unshift("33");
         var legacyParams = new URLSearchParams(location.search || "");
         legacyParams.set("v", ids.join("-"));
@@ -6381,7 +6384,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
               : ids.indexOf("34") !== -1
                 ? "night"
                 : ids.indexOf("35") !== -1
-                  ? "dark"
+                  ? "dark" : ids.indexOf("62") !== -1 ? "light"
                   : ids.indexOf("36") !== -1
                     ? "blank"
                     : ids.indexOf("51") !== -1
@@ -6441,7 +6444,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
                 : key === "night"
                   ? "34"
                   : key === "dark"
-                    ? "35"
+                    ? "35" : key === "light" ? "62"
                     : key === "blank"
                       ? "36"
                       : key === "rail"
@@ -6466,7 +6469,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
           var keep = String(params.get("v") || "")
             .split("-")
             .filter(function (id) {
-              return id && id !== "31" && id !== "32" && id !== "33" && id !== "34" && id !== "35" && id !== "36" && id !== "39" && id !== "41" && id !== "42" && id !== "43" && id !== "44" && id !== "45" && id !== "46" && id !== "47" && id !== "48" && id !== "49" && id !== "50" && id !== "51";
+              return id && id !== "31" && id !== "32" && id !== "33" && id !== "34" && id !== "35" && id !== "36" && id !== "39" && id !== "41" && id !== "42" && id !== "43" && id !== "44" && id !== "45" && id !== "46" && id !== "47" && id !== "48" && id !== "49" && id !== "50" && id !== "51" && id !== "62";
             });
           if (
             keep.indexOf("37") === -1 &&
@@ -7472,7 +7475,7 @@ window.rmPersistSpaceYears=function(min,max,from,to){
   "use strict";
   var idToKey = {
     "31": "physical", "32": "photo", "33": "osm", "34": "night",
-    "35": "dark", "36": "blank", "39": "rail", "41": "hot",
+    "35": "dark","62":"light", "36": "blank", "39": "rail", "41": "hot",
     "42": "weather", "45": "openfreemap",
     "46": "macrostrat", "48": "soilgrids", "49": "koppen", "50": "worldcover"
   };
