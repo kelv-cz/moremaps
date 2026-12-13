@@ -3941,16 +3941,8 @@ function rmInit_countries_globe() {
             else if (countriesWasVisible) detailIds.push("37");
             detailIds.push("1");
             sp.set('v',detailIds.join('-'));
-            var qs = typeof rmQsWithLb === "function" ? rmQsWithLb(sp) : sp.toString();
-            if (routeRestore) {
-              sp.set("z", String(rmEarthGlobeSavedZoom(this._zoom)));
-              qs = typeof rmQsWithLb === "function" ? rmQsWithLb(sp) : sp.toString();
-              history.replaceState(history.state, "", location.pathname + (qs ? "?" + qs : "") + (location.hash || ""));
-            } else history.pushState(
-              null,
-              "",
-              "/earth/" + encodeURIComponent(slug) + (qs ? "?" + qs : "") + (location.hash || ""),
-            );
+            if(routeRestore)sp.set("z",String(rmEarthGlobeSavedZoom(this._zoom)));
+            window.RMRouteIdentity.writeDetail("earth",slug,sp,{replace:!!routeRestore,keepPath:!!routeRestore});
           }
         } catch (_e) {}
       },
@@ -4353,12 +4345,7 @@ function rmInit_countries_globe() {
               });
               ids.push(mode === "coats" ? "6" : "5");
               sp.set("v", ids.join("-"));
-              var qs = typeof rmQsWithLb === "function" ? rmQsWithLb(sp) : sp.toString();
-              history.pushState(
-                null,
-                "",
-                "/earth/" + encodeURIComponent(slug) + (qs ? "?" + qs : "") + (location.hash || ""),
-              );
+              window.RMRouteIdentity.writeDetail("earth",slug,sp);
             } catch (_eUrl) {}
           }
         } catch (_e) {}
@@ -4526,12 +4513,7 @@ function rmInit_countries_globe() {
               });
               ids.push("4");
               sp.set("v", ids.join("-"));
-              var qs = typeof rmQsWithLb === "function" ? rmQsWithLb(sp) : sp.toString();
-              history.pushState(
-                null,
-                "",
-                "/earth/" + encodeURIComponent(slug) + (qs ? "?" + qs : "") + (location.hash || ""),
-              );
+              window.RMRouteIdentity.writeDetail("earth",slug,sp);
             } catch (_eUrl) {}
           }
         } catch (_e) {}
@@ -4712,9 +4694,7 @@ function rmInit_countries_globe() {
           this._closePopup();
         } catch (_eClose) {}
         try {
-          var sp = new URLSearchParams(location.search || "");
-          var qs = typeof rmQsWithLb === "function" ? rmQsWithLb(sp) : sp.toString();
-          history.pushState(null, "", "/earth" + (qs ? "?" + qs : "") + (location.hash || ""));
+          window.RMRouteIdentity.writeDetail("earth","",null,{close:true});
           try {
             if (typeof rmSetTitleLayer === "function") rmSetTitleLayer(this._isEez ? "Territories" : "Countries");
           } catch (_eTitle) {}

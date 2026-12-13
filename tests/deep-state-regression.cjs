@@ -7,6 +7,27 @@ const location=new URL(base+'/earth?v=33-37'),window={location,addEventListener(
 window.history=history;window.map=map;class Storage{constructor(){this.data=new Map()}getItem(k){return this.data.get(String(k))??null}setItem(k,v){this.data.set(String(k),String(v))}removeItem(k){this.data.delete(String(k))}key(i){return [...this.data.keys()][i]??null}clear(){this.data.clear()}get length(){return this.data.size}}
 const localStorage=new Storage();function exec(code,ret=''){return new Function('window','location','document','history','Storage','localStorage','map','setTimeout','clearTimeout',code+'\n'+ret)(window,location,document,history,Storage,localStorage,map,()=>1,()=>{})}
 exec(src['route-identity.js']);const api=window.RMRouteIdentity;
+// Exercise the actual shared selection writer, including locale and lightbox cleanup.
+for(const key of maps)for(const locale of ["","/cz"])for(const projection of ["2d","3d"]){
+ const v=key==="earth"?(projection==="3d"?"1-33-37":"33-37"):(projection==="3d"?"2-53":"53");
+ const g=["moon","mars"].includes(key)?(projection==="3d"?"&g=1":"&g=0"):"";
+ location.href=base+locale+"/"+key+"?v="+v+g+"&lat=12&lng=34&z=5#test";
+ api.writeDetail(key,"object with space");
+ check("shared-detail",key+locale+projection+" open",api.detailSlug(key)==="object with space"&&location.pathname===locale+"/"+key+"/object%20with%20space"&&location.searchParams.get("v")===v&&location.searchParams.get("lat")==="12"&&location.hash==="#test");
+ check("shared-detail",key+locale+projection+" no duplicate",api.writeDetail(key,"object with space")===false);
+ location.searchParams.set("lb","");location.searchParams.set("lbf","");location.searchParams.set("lbc","");
+ api.writeDetail(key,"",null,{close:true});
+ check("shared-detail",key+locale+projection+" close",location.pathname===locale+"/"+key&&!api.detailSlug(key)&&!["lb","lbf","lbc"].some(k=>location.searchParams.has(k))&&location.searchParams.get("v")===v&&location.hash==="#test");
+}
+for(const [key,param] of [["earth","sat"],["moon","lsat"],["mars","msat"]]){
+ location.href=base+"/cz/"+key+"?v=33&z=3#test";api.writeDetailParam(param,"mission");
+ check("shared-detail",param+" open",location.searchParams.get(param)==="mission"&&location.pathname==="/cz/"+key);
+ location.searchParams.set("lb","");api.writeDetailParam(param,null);
+ check("shared-detail",param+" close",!location.searchParams.has(param)&&!location.searchParams.has("lb")&&location.searchParams.get("v")==="33");
+}
+location.href=base+"/cz/milky-way/orion";check("shared-detail","legacy alias",api.detailSlug("milkyway")==="orion");
+location.href=base+"/stars/%E0%A4%A";check("shared-detail","malformed slug",api.detailSlug("stars")==="");
+location.href=base+"/earth?v=33-37";
 const link=(key,mode)=>'/'+key+(mode===2?'':key==='earth'?'?v=1':key==='moon'||key==='mars'?'?g=1':'?v=2');
 for(const k of maps)for(const mode of [2,3])for(const locale of ['','/cz']){const u=locale+link(k,mode);check('route',u,api.resolve(u)?.id===k+':'+mode+'d')}
 for(const alias of ['countries','eez','flags','coats'])for(const v of ['1','8'])check('route',alias+v,api.resolve('/'+alias+'?v='+v)?.id==='earth:3d');

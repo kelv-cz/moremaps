@@ -269,25 +269,8 @@
       }, 3200);
     },
     _restorePopupSoon: function () {
-      var self = this;
-      setTimeout(function () {
-        try {
-          if (self._popup || !self._container) return;
-          var parts = String(location.pathname || "/")
-            .split("/")
-            .filter(Boolean);
-          if (("milkyway" !== parts[0] && "milky-way" !== parts[0]) || !parts[1]) return;
-          var slug = decodeURIComponent(String(parts[1]));
-          var feats = self._features();
-          for (var i = 0; i < feats.length; i++) {
-            var pr = feats[i].properties || {};
-            if ("function" == typeof rmSpaceFeatureSlug && rmSpaceFeatureSlug("milkyway", pr) === slug) {
-              self._showFeaturePopup(feats[i], 0, 0);
-              break;
-            }
-          }
-        } catch (e) {}
-      }, 120);
+      var self=this,key="milkyway";
+      window.rmScheduleDetailRestore(this,key,function(){return self._features();},function(item){return typeof rmSpaceFeatureSlug==="function"?rmSpaceFeatureSlug(key,item.properties||{}):"";},function(item){self._showFeaturePopup(item,0,0);},120);
     },
     onRemove: function (map) {
       try {
@@ -1024,20 +1007,7 @@
         return 0.05;
       }
     },
-    _setActiveFeature: function (f) {
-      try {
-        this._activeFeature = f || null;
-        var fp = f && f.feature && f.feature.properties ? f.feature.properties : f && f.properties ? f.properties : null;
-        for (var i = 0; i < (this._markers || []).length; i++) {
-          var marker = this._markers[i], item = marker.__rmFeature || marker.__rmBody || null,
-            ip = item && item.feature && item.feature.properties ? item.feature.properties : item && item.properties ? item.properties : null,
-            active = !!(f && item && (f === item || (fp && ip && fp.id != null && String(fp.id) === String(ip.id)) || (fp && ip && fp.name && String(fp.name) === String(ip.name))));
-          marker.classList && marker.classList.toggle("rm-space3d-selected", active);
-          syncSpaceActiveTip(marker,active);
-          marker.style.zIndex = active ? "3000" : "";
-        }
-      } catch (e) {}
-    },
+    _setActiveFeature: function (f) {window.rmApplySpaceMarkerSelection(this,f,{body:true,name:true,tip:syncSpaceActiveTip});},
     _closePopup: function () {
       window.rmRemoveDetailPopup(this);
       this._setActiveFeature(null);
@@ -1148,13 +1118,9 @@
         try {
           var slug = "function" == typeof rmSpaceFeatureSlug ? rmSpaceFeatureSlug("milkyway", props) : "";
           if (slug) {
-            var path2 = "/milkyway/" + encodeURIComponent(slug);
-            var sp2 = new URLSearchParams(location.search || "");
+            var sp2=new URLSearchParams(location.search||"");
             window.RMRouteIdentity.setLayer(sp2,"2",true);
-            var qs2 = "function" == typeof rmQsWithLb ? rmQsWithLb(sp2) : sp2.toString();
-            var url2 = path2 + (qs2 ? "?" + qs2 : "") + (location.hash || "");
-            if (location.pathname === path2) history.replaceState(null, "", url2);
-            else history.pushState(null, "", url2);
+            window.RMRouteIdentity.writeDetail("milkyway",slug,sp2);
           }
         } catch (e) {}
       } catch (e) {}

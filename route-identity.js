@@ -27,7 +27,43 @@
     var key=hasOwn(EARTH_ALIASES, segment) ? "earth" : hasOwn(PATHS, segment) ? segment : "earth";
     return { key:key, slug:parts[1] || "" };
   }
-  window.RMRouteIdentity=Object.freeze({ resolve:resolve, parsePath:parsePath, ids:ids, hasLayer:hasLayer, setLayer:setLayer, activeLayer:activeLayer, writeLayer:writeLayer, pathKeys:Object.freeze(Object.keys(PATHS)) });
+  // Object selection is a route, not a camera or a layer toggle.
+  function detailSlug(key) {
+    var route=resolve(window.location.href);
+    if(!route&&key==="milkyway"){
+      route=resolve(window.location.href.replace("/milky-way/","/milkyway/"));
+    }
+    if(!route||route.key!==key||!route.slug)return "";
+    try{return decodeURIComponent(route.slug);}catch(_){return "";}
+  }
+  function writeDetail(key,slug,params,options){
+    options=options||{};
+    if(!hasOwn(PATHS,key))return false;
+    var current=window.location, q=new URLSearchParams(params==null?current.search:params);
+    if(options.close){
+      ["lb","lbf","lbc"].forEach(function(k){q.delete(k);});
+    }
+    var prefix=/^\/cz(?:\/|$)/.test(current.pathname)?"/cz":"";
+    var path=options.keepPath?current.pathname:prefix+"/"+key+(slug?"/"+encodeURIComponent(slug):"");
+    var qs=typeof window.rmQsWithLb==="function"?window.rmQsWithLb(q):q.toString();
+    var next=path+(qs?"?"+qs:"")+(current.hash||"");
+    if(next===current.pathname+current.search+(current.hash||""))return false;
+    if(options.replace||current.pathname===path)window.history.replaceState(window.history.state,"",next);
+    else window.history.pushState(null,"",next);
+    return true;
+  }
+  function writeDetailParam(key,value,options){
+    options=options||{};
+    var route=resolve(window.location.href);
+    if(!route)return false;
+    var q=new URLSearchParams(window.location.search);
+    if(value==null||value===""){
+      if(!q.has(key))return false;
+      q.delete(key);
+    }else q.set(key,String(value));
+    return writeDetail(route.key,"",q,{keepPath:true,replace:true,close:value==null||value===""});
+  }
+  window.RMRouteIdentity=Object.freeze({ resolve:resolve, parsePath:parsePath, detailSlug:detailSlug, writeDetail:writeDetail, writeDetailParam:writeDetailParam, ids:ids, hasLayer:hasLayer, setLayer:setLayer, activeLayer:activeLayer, writeLayer:writeLayer, pathKeys:Object.freeze(Object.keys(PATHS)) });
 })(window);
 
 

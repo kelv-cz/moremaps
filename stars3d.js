@@ -238,23 +238,8 @@
       this._restoreCoordsSoon();
     },
     _restorePopupSoon: function () {
-      var self = this;
-      setTimeout(function () {
-        try {
-          if (self._popup || !self._container) return;
-          var parts = String(location.pathname || "/").split("/").filter(Boolean);
-          if ("stars" !== parts[0] || !parts[1]) return;
-          var slug = decodeURIComponent(String(parts[1]));
-          var feats = self._features();
-          for (var i = 0; i < feats.length; i++) {
-            var pr = feats[i].properties || {};
-            if ("function" == typeof rmSpaceFeatureSlug && rmSpaceFeatureSlug("stars", pr) === slug) {
-              self._showFeaturePopup(feats[i], 0, 0);
-              break;
-            }
-          }
-        } catch (e) {}
-      }, 120);
+      var self=this,key="stars";
+      window.rmScheduleDetailRestore(this,key,function(){return self._features();},function(item){return typeof rmSpaceFeatureSlug==="function"?rmSpaceFeatureSlug(key,item.properties||{}):"";},function(item){self._showFeaturePopup(item,0,0);},120);
     },
     onRemove: function (map) {
       try {
@@ -836,25 +821,7 @@
         return 0.05;
       }
     },
-    _setActiveFeature: function (f) {
-      try {
-        this._activeFeature = f || null;
-        var activeProps = f && f.properties ? f.properties : null;
-        for (var i = 0; i < (this._markers || []).length; i++) {
-          var marker = this._markers[i],
-            markerProps = marker.__rmFeature && marker.__rmFeature.properties ? marker.__rmFeature.properties : null,
-            active = !!(activeProps && markerProps && (
-              marker.__rmFeature === f ||
-              (activeProps.id != null && String(markerProps.id) === String(activeProps.id))
-            )),
-            tip = marker.querySelector ? marker.querySelector(".rm-stars3d-tip") : null;
-          marker.classList && marker.classList.toggle("rm-space3d-selected", active);
-          syncSpaceActiveTip(marker,active);
-          marker.style.zIndex = active ? "3000" : "";
-
-        }
-      } catch (e) {}
-    },
+    _setActiveFeature: function (f) {window.rmApplySpaceMarkerSelection(this,f,{tip:syncSpaceActiveTip});},
     _closePopup: function () {
       window.rmRemoveDetailPopup(this);
       this._setActiveFeature(null);
@@ -970,13 +937,9 @@
         try {
           var slug = "function" == typeof rmSpaceFeatureSlug ? rmSpaceFeatureSlug("stars", props) : "";
           if (slug) {
-            var path2 = "/stars/" + encodeURIComponent(slug);
-            var sp2 = new URLSearchParams(location.search || "");
+            var sp2=new URLSearchParams(location.search||"");
             window.RMRouteIdentity.setLayer(sp2,"2",true);
-            var qs2 = "function" == typeof rmQsWithLb ? rmQsWithLb(sp2) : sp2.toString();
-            var url2 = path2 + (qs2 ? "?" + qs2 : "") + (location.hash || "");
-            if (location.pathname === path2) history.replaceState(null, "", url2);
-            else history.pushState(null, "", url2);
+            window.RMRouteIdentity.writeDetail("stars",slug,sp2);
           }
         } catch (e) {}
       } catch (e) {}

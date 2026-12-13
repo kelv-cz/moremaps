@@ -19,7 +19,7 @@ for (const [map, slug] of Object.entries(maps)) for (const globe of [false,true]
   const hard=async()=>{const c=await page.context().newCDPSession(page);await c.send('Network.enable');await c.send('Network.setCacheDisabled',{cacheDisabled:true});try{await page.reload({waitUntil:'domcontentloaded'});}finally{await c.send('Network.setCacheDisabled',{cacheDisabled:false});await c.detach();}};
   const restore=async(reload,withLight)=>{const before=await id();await reload();await check();await expect.poll(id,{timeout:25000}).toBe(before);if(withLight)await expect(light).toBeVisible({timeout:25000});};
   try {
-   await expect.poll(async()=>{try{return (await (await page.request.get(base+'/earth',{headers:{'Cache-Control':'no-cache'}})).text()).includes('earth-globe-options.js?v=20261213-popup-lifecycle-1-shared-labels-audit-unified')}catch{return false}},{timeout:120000,intervals:[3000]}).toBe(true);
+   await expect.poll(async()=>{try{return (await (await page.request.get(base+'/earth',{headers:{'Cache-Control':'no-cache'}})).text()).includes('earth-globe-options.js?v=20261213-popup-lifecycle-1-shared-labels-audit-unified-routes')}catch{return false}},{timeout:120000,intervals:[3000]}).toBe(true);
    await page.goto(base+'/'+map+'/'+slug+'?'+q,{waitUntil:'domcontentloaded'});
    await check();
    // Empty map clicks must dismiss the standard detail in every map and projection.

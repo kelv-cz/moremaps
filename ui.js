@@ -5797,9 +5797,38 @@ window.rmRemoveDetailPopup=function(scene,root=scene?._popup){
  if(root.parentNode)root.parentNode.removeChild(root);
  return true;
 };
-window.rmCloseSpaceDetailRoute=function(scene,key){
+// Shared feature routing and restoration. Renderers retain their own camera and highlight adapters.
+window.rmCloseSpaceDetailRoute=function(scene,key,afterClose){
  if(!scene._popup)return;
- scene._closePopup();window.rmSetSpaceLayerTitle?.(key);
- const q=new URLSearchParams(location.search||''),qs=typeof rmQsWithLb==='function'?rmQsWithLb(q):q.toString();
- const path='/'+key;if(location.pathname!==path)history.pushState(null,'',path+(qs?'?'+qs:'')+(location.hash||''));
+ scene._closePopup();
+ if(afterClose)afterClose();
+ window.rmSetSpaceLayerTitle?.(key);
+ window.RMRouteIdentity.writeDetail(key,'',null,{close:true});
+};
+window.rmScheduleDetailRestore=function(scene,key,items,slugFor,open,delay){
+ clearTimeout(scene.__rmDetailRestoreTimer);
+ scene.__rmDetailRestoreTimer=setTimeout(function(){
+  scene.__rmDetailRestoreTimer=null;
+  try{
+   if(scene._popup||!scene._container||scene._container.isConnected===false)return;
+   if(scene._map?.hasLayer&&!scene._map.hasLayer(scene))return;
+   var slug=window.RMRouteIdentity.detailSlug(key);
+   if(!slug)return;
+   var item=(items()||[]).find(function(f){return slugFor(f)===slug;});
+   if(item)open(item);
+  }catch(e){}
+ },delay||120);
+};
+window.rmApplySpaceMarkerSelection=function(scene,feature,options){
+ options=options||{};
+ scene._activeFeature=feature||null;
+ var props=function(item){return item?.feature?.properties||item?.properties||null;},fp=props(feature);
+ for(var marker of scene._markers||[]){
+  var item=marker.__rmFeature||(options.body?marker.__rmBody:null),ip=props(item);
+  var active=!!(feature&&item&&(feature===item||(fp&&ip&&fp.id!=null&&String(fp.id)===String(ip.id))||(options.name&&fp&&ip&&fp.name&&String(fp.name)===String(ip.name))));
+  marker.classList?.toggle("rm-space3d-selected",active);
+  if(options.tip)options.tip(marker,active);
+  if(options.globeClass)marker.classList?.toggle("rm-globe-selected",active);
+  marker.style.zIndex=active?"3000":"";
+ }
 };

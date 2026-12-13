@@ -865,9 +865,7 @@ function rmInit_moon_globe() {
           sessionStorage.removeItem("rm_space_globe_active:moon");
         } catch (_eClearActiveMoon) {}
         try {
-          var r = new URLSearchParams(location.search || ""),
-            t = "function" == typeof rmQsWithLb ? rmQsWithLb(r) : r.toString();
-          history.pushState(null, "", "/moon" + (t ? "?" + t : "") + (location.hash || ""));
+          window.RMRouteIdentity.writeDetail("moon","",null,{close:true});
         } catch (r) {}
       },
       _positionPopup: function (r, t, e) {
@@ -1031,12 +1029,7 @@ function rmInit_moon_globe() {
                 d.set("lng", String(Math.round(1e5 * l.lng) / 1e5));
                 d.set("lat", String(Math.round(1e5 * l.lat) / 1e5));
               }
-              var _ = "function" == typeof rmQsWithLb ? rmQsWithLb(d) : d.toString();
-              history.pushState(
-                null,
-                "",
-                "/moon/" + encodeURIComponent(p) + (_ ? "?" + _ : "") + (location.hash || ""),
-              );
+              window.RMRouteIdentity.writeDetail("moon",p,d);
             }
           } catch (r) {}
           return !0;
@@ -1782,9 +1775,7 @@ function rmInit_mars_globe() {
           sessionStorage.removeItem("rm_space_globe_active:mars");
         } catch (_eClearActiveMars) {}
         try {
-          var r = new URLSearchParams(location.search || ""),
-            t = "function" == typeof rmQsWithLb ? rmQsWithLb(r) : r.toString();
-          history.pushState(null, "", "/mars" + (t ? "?" + t : "") + (location.hash || ""));
+          window.RMRouteIdentity.writeDetail("mars","",null,{close:true});
         } catch (r) {}
       },
       _positionPopup: function (r, t, e) {
@@ -1948,12 +1939,7 @@ function rmInit_mars_globe() {
                 d.set("lng", String(Math.round(1e5 * l.lng) / 1e5));
                 d.set("lat", String(Math.round(1e5 * l.lat) / 1e5));
               }
-              var _ = "function" == typeof rmQsWithLb ? rmQsWithLb(d) : d.toString();
-              history.pushState(
-                null,
-                "",
-                "/mars/" + encodeURIComponent(p) + (_ ? "?" + _ : "") + (location.hash || ""),
-              );
+              window.RMRouteIdentity.writeDetail("mars",p,d);
             }
           } catch (r) {}
           return !0;

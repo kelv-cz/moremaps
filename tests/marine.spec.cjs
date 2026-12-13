@@ -4,7 +4,7 @@ const info=page=>page.evaluate(()=>window.rmEarthMarine?.stats());
 for(const narrow of [false,true])for(const initial of ['2d','3d'])test('Oceans & Seas '+initial+' '+(narrow?'narrow':'wide'),async({page},testInfo)=>{
  test.setTimeout(180000);await page.setViewportSize(narrow?{width:390,height:844}:{width:1440,height:900});
  const errors=[];page.on('pageerror',e=>{errors.push(e.message);console.log('PAGE ERROR',e.message)});
- await expect.poll(async()=>{try{return (await (await page.request.get(base+'/earth',{headers:{'Cache-Control':'no-cache'}})).text()).includes('earth-globe-options.js?v=20261213-popup-lifecycle-1-shared-labels-audit-unified')}catch{return false}},{timeout:120000}).toBe(true);
+ await expect.poll(async()=>{try{return (await (await page.request.get(base+'/earth',{headers:{'Cache-Control':'no-cache'}})).text()).includes('earth-globe-options.js?v=20261213-popup-lifecycle-1-shared-labels-audit-unified-routes')}catch{return false}},{timeout:120000}).toBe(true);
  const v=(initial==='3d'?'1-':'')+'33-63';await page.goto(base+'/earth?v='+v+'&lat=25&lng=-90&z=4',{waitUntil:'domcontentloaded'});
  await expect.poll(async()=>{const s=await info(page);return s?.ready&&s.features===294&&s.projection===initial&&(initial==='2d'||s.vector);},{timeout:90000}).toBe(true);
  const picks=await page.evaluate(()=>[[25,-90],[43,35],[26,51],[20,-150],[50,15]].map(([lat,lon])=>window.rmEarthMarine.pick(lat,lon)));

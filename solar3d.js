@@ -982,34 +982,17 @@
         return 0.05;
       }
     },
-    _setActiveFeature: function (f) {
-      try {
-        this._activeFeature = f || null;
-        var fp = f && f.feature && f.feature.properties ? f.feature.properties : f && f.properties ? f.properties : null;
-        for (var i = 0; i < (this._markers || []).length; i++) {
-          var marker = this._markers[i], item = marker.__rmFeature || marker.__rmBody || null,
-            ip = item && item.feature && item.feature.properties ? item.feature.properties : item && item.properties ? item.properties : null,
-            active = !!(f && item && (f === item || (fp && ip && fp.id != null && String(fp.id) === String(ip.id)) || (fp && ip && fp.name && String(fp.name) === String(ip.name))));
-          marker.classList && marker.classList.toggle("rm-space3d-selected", active);
-          marker.style.zIndex = active ? "3000" : "";
-        }
-      } catch (e) {}
-    },
+    _setActiveFeature: function (f) {window.rmApplySpaceMarkerSelection(this,f,{body:true,name:true});},
     _closePopup: function () {
       window.rmRemoveDetailPopup(this);
       this._setActiveFeature(null);
     },
     _closePopupToBase: function () {
-      if (!this._popup) return;
-      this._closePopup();
-      this._focusBody=null;
-      if(this._solarFollow){this._solarFollow=false;this._dist=Math.max(this._dist,this._solarOverviewDist||zToDist(HOME_Z));}
-        if (window.rmSetSpaceLayerTitle) window.rmSetSpaceLayerTitle("solar");
-      try {
-        var sp = new URLSearchParams(location.search || ""),
-          qs = typeof rmQsWithLb === "function" ? rmQsWithLb(sp) : sp.toString();
-        if (location.pathname !== "/solar") history.pushState(null, "", "/solar" + (qs ? "?" + qs : "") + (location.hash || ""));
-      } catch (e) {}
+      var self=this;
+      window.rmCloseSpaceDetailRoute(this,"solar",function(){
+        self._focusBody=null;
+        if(self._solarFollow){self._solarFollow=false;self._dist=Math.max(self._dist,self._solarOverviewDist||zToDist(HOME_Z));}
+      });
     },
     _positionPopup: function (el, x, y) {
       try {
@@ -1073,35 +1056,16 @@
         try {
           var s = typeof rmSpaceFeatureSlug === "function" ? rmSpaceFeatureSlug("solar", props) : slug(props.name || body.name);
           if (s) {
-            var path2 = "/solar/" + encodeURIComponent(s),
-              sp2 = new URLSearchParams(location.search || "");
+            var sp2=new URLSearchParams(location.search||"");
             window.RMRouteIdentity.setLayer(sp2,"2",true);
-            var qs2 = typeof rmQsWithLb === "function" ? rmQsWithLb(sp2) : sp2.toString(),
-              url2 = path2 + (qs2 ? "?" + qs2 : "") + (location.hash || "");
-            if (location.pathname === path2) history.replaceState(null, "", url2);
-            else history.pushState(null, "", url2);
+            window.RMRouteIdentity.writeDetail("solar",s,sp2);
           }
         } catch (e) {}
       } catch (e) {}
     },
     _restorePopupSoon: function () {
-      var self = this;
-      setTimeout(function () {
-        try {
-          if (self._popup || !self._container) return;
-          var parts = String(location.pathname || "/").split("/").filter(Boolean);
-          if (parts[0] !== "solar" || !parts[1]) return;
-          var want = decodeURIComponent(String(parts[1]));
-          for (var i = 0; i < self._bodies.length; i++) {
-            var props = (self._bodies[i].feature && self._bodies[i].feature.properties) || {};
-            var s = typeof rmSpaceFeatureSlug === "function" ? rmSpaceFeatureSlug("solar", props) : slug(props.name || self._bodies[i].name);
-            if (s === want) {
-              self._setFocusBody(self._bodies[i], false);
-              return void self._showFeaturePopup(self._bodies[i], 0, 0);
-            }
-          }
-        } catch (e) {}
-      }, 180);
+      var self=this,key="solar";
+      window.rmScheduleDetailRestore(this,key,function(){return self._bodies;},function(item){var p=item.feature?.properties||{};return typeof rmSpaceFeatureSlug==="function"?rmSpaceFeatureSlug("solar",p):slug(p.name||item.name);},function(item){self._setFocusBody(item,false);self._showFeaturePopup(item,0,0);},180);
     },
     resetHome: function () {
       this._closePopupToBase();
