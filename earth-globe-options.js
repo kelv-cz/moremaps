@@ -501,7 +501,7 @@
    Current civil offsets are computed from the browser's IANA timezone rules. */
 (function(){
  'use strict';
- const ID='61', DEG=Math.PI/180, OCEAN_OPACITY=.48, LAND_OPACITY=.85, DATA='/data/timezones.geojson', LAND_DATA='/data/timezones-land.geojson', CREDIT='Time zone boundaries © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL)';
+ const ID='61', DEG=Math.PI/180, OCEAN_OPACITY=.48, LAND_OPACITY=.85, DATA='/data/timezones.geojson', LAND_DATA='/data/timezones-land.geojson', CREDIT='Time zone boundaries © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL) · <a href="https://www.naturalearthdata.com/">Natural Earth</a>';
  const COLORS=['#77bfd6','#ffc476','#9acb85','#d7a4d5','#f5d875','#7ecbbf','#f3a5a2','#9daee9','#e9b181','#c2d97e','#b9a1e2'];
  const root=document.getElementById('map');if(!root)return;
  const cs=()=>/^cs(?:-|$)/i.test(document.documentElement.lang)||/^\/cz(?:\/|$)/.test(location.pathname);
@@ -520,7 +520,7 @@
  let data=null,source=null,load=null,loadError='',retryAt=0,polygons=[],zones=new Map(),formats=new Map(),offsets=new Map(),colors=new Map(),minute=-1,revision=0;
  let sharedEdges=[],boundaryCache=null,sharedCount=0,hiddenCount=0;
  let land=null,landLoad=null,landError='',landRetry=0,landMask=null;
- let owner=null,canvas=null,ctx=null,mesh=null,texture=null,atlas=null,atlasKey='',frameKey='',raf=0,card=null,cardKey='',selected='',down=null,creditOn=false,hover=null,hoverStamp=0;
+ let owner=null,canvas=null,ctx=null,mesh=null,texture=null,atlas=null,atlasKey='',frameKey='',raf=0,selected='',down=null,creditOn=false,hover=null,hoverStamp=0;
  let panel=null,panelScene=null,panelBody=null,panelKey='',panelLiveKey='';
  const hit=document.createElement('canvas').getContext('2d');
  function readOffset(id,date){
@@ -681,7 +681,7 @@
    }
   }
   if(count<10000)throw Error('Incomplete land mask');
-  land={flat,sphere,count};landError='';revision++;frameKey='';cardKey='';
+  land={flat,sphere,count};landError='';revision++;frameKey='';
  }
  function ensureLand(){
   if(land||landLoad||Date.now()<landRetry)return;
@@ -689,11 +689,11 @@
    try{const r=await fetch(LAND_DATA,{cache:'default'});if(r.ok){const d=await r.json();prepareLand(d);return;}}catch(e){}
    const r=await fetch('https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/timezones-land.geojson',{cache:'default'});
    if(!r.ok)throw Error('Land mask HTTP '+r.status);prepareLand(await r.json());
-  })().catch(e=>{landError=String(e.message||e);landRetry=Date.now()+30000;console.warn('Moremaps timezone land:',e);}).finally(()=>{landLoad=null;cardKey='';});
+  })().catch(e=>{landError=String(e.message||e);landRetry=Date.now()+30000;console.warn('Moremaps timezone land:',e);}).finally(()=>{landLoad=null;});
  }
  function ensure(){
   if(data||load||Date.now()<retryAt)return;
-  loadError='';load=(async()=>{let local;try{const r=await fetch(DATA,{cache:'no-cache'});if(r.ok)local=await r.json();if(local?.source?.oceans&&/^20\d{2}[a-z]$/.test(local.source.version))return local;}catch(e){}const r=await fetch('https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/timezones.geojson',{cache:'no-cache'});if(!r.ok)throw Error('HTTP '+r.status);return r.json();})().then(prepare).catch(e=>{loadError=String(e.message||e);retryAt=Date.now()+15000;console.warn('Moremaps time zones:',e);}).finally(()=>{load=null;cardKey='';if(active())start();});
+  loadError='';load=(async()=>{let local;try{const r=await fetch(DATA,{cache:'no-cache'});if(r.ok)local=await r.json();if(local?.source?.oceans&&/^20\d{2}[a-z]$/.test(local.source.version))return local;}catch(e){}const r=await fetch('https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/timezones.geojson',{cache:'no-cache'});if(!r.ok)throw Error('HTTP '+r.status);return r.json();})().then(prepare).catch(e=>{loadError=String(e.message||e);retryAt=Date.now()+15000;console.warn('Moremaps time zones:',e);}).finally(()=>{load=null;if(active())start();});
  }
  function scene(){
   const m=window.map;if(!m)return null;
@@ -711,7 +711,7 @@
  function detach(){
   hideDetail();clearMesh();
   if(owner){owner._container?.removeEventListener('pointerdown',onDown,true);owner._container?.removeEventListener('pointerup',onUp,true);owner._container?.removeEventListener('pointercancel',onCancel,true);owner._container?.removeEventListener('pointermove',onMove,true);owner._container?.removeEventListener('pointerleave',hideHover,true);}
-  canvas?.remove();hover?.remove();hover=null;canvas=null;ctx=null;owner=null;down=null;frameKey='';
+  canvas?.remove();hover?.remove();hover=null;canvas=null;ctx=null;owner=null;down=null;frameKey='';labelLayout=[];
  }
  function attach(g){
   if(owner===g&&canvas?.parentNode===g._container)return;
@@ -763,10 +763,7 @@
   fadeFills(ctx,false);
   drawBoundaries(ctx,p,false);
   ctx.restore();ctx.setTransform(r,0,0,r,0,0);
-  labels(s,z=>{
-   const a=z.label;if(!a)return null;const lon=wrap(a.lon);
-   return {x:w/2+(lon-cx)*p,y:h/2+(-merc(a.lat)-cy)*p,span:a.span*p,priority:z.area};
-  });
+  bottomLabels(g,s,(x,y)=>{const lng=cx+(x-w/2)/p,lat=Math.atan(Math.sinh(-(cy+(y-h/2)/p)*DEG))/DEG;return lng>=-180&&lng<=180&&Math.abs(cy+(y-h/2)/p)<=180?{lng,lat}:null;});
  }
  function makeAtlas(width){
   const c=document.createElement('canvas');c.width=width;c.height=width/2;const x=c.getContext('2d');
@@ -792,45 +789,67 @@
  function vector(lon,lat){
   const a=(lon+180)*DEG,b=lat*DEG;return new THREE.Vector3(-Math.cos(a)*Math.cos(b),Math.sin(b),Math.sin(a)*Math.cos(b));
  }
+ function shortOffset(m){
+  if(!Number.isFinite(m))return '';
+  const h=Math.floor(Math.abs(m)/60),min=Math.abs(m)%60;
+  return (m<0?'−':m>0?'+':'')+h+(min?':'+String(min).padStart(2,'0'):'');
+ }
+ let labelLayout=[];
  function drawGlobe(g,s){
   if(!window.THREE)return;
-  const cam=g._group.worldToLocal(g._camera.getWorldPosition(new THREE.Vector3())),{w,h}=s;
-  function project(v){
-   if(v.dot(cam)<=1.00001)return null;
-   const q=g._group.localToWorld(v.clone()).project(g._camera);
-   return {x:(q.x+1)*w/2,y:(1-q.y)*h/2};
-  }
-  labels(s,z=>{
-   const a=z.label;if(!a)return null;const p=project(vector(a.lon,a.lat));if(!p)return null;
-   const end=project(vector(a.lon+Math.min(15,a.span/2),a.lat));
-   return {...p,span:end?Math.hypot(end.x-p.x,end.y-p.y)*2:0,priority:z.area};
-  });
+  const rect=g._container.getBoundingClientRect();
+  bottomLabels(g,s,(x,y)=>point({clientX:rect.left+x,clientY:rect.top+y}));
  }
- function labels(s,project){
-  const {w,h}=s,placed=[],seen=new Set(),candidates=[];
-  for(const z of polygons){
-   if(!z.label||z.area<.04&&z.id!==selected)continue;
-   const p=project(z);if(!p||p.x<35||p.y<45||p.x>w-35||p.y>h-35)continue;
-   if(p.span<38&&z.id!==selected)continue;
-   // Ocean fallback labels are not placed over a civil zone.
-   if(z.nautical&&pick(z.label.lon,z.label.lat,false)?.id!==z.id)continue;
-   candidates.push({z,p});
+ function bottomLabels(g,s,geo){
+  const {w,h}=s,rect=g._container.getBoundingClientRect();
+  let left=8,right=w-8,y=h-(w<800?85:55);
+  // Respect the actual visible map when the shared detail panel is open.
+  if(panel?.isConnected){
+   const b=panel.getBoundingClientRect();
+   if(b.width>0&&b.height>0){
+    if(b.width>=w*.65&&b.top>rect.top+h*.25)y=Math.min(y,b.top-rect.top-17);
+    else if(b.left>rect.left+w*.35)right=Math.min(right,b.left-rect.left-8);
+   }
   }
-  candidates.sort((a,b)=>Number(b.z.id===selected)-Number(a.z.id===selected)||b.p.span-a.p.span||b.z.area-a.z.area);
-  for(const {z,p} of candidates){
-   if(placed.length>=Math.min(46,Math.max(8,Math.floor(w*h/15000))))break;
-   if(seen.has(z.id))continue;
-   const m=offsets.get(z.id),label=offsetText(m),local=timeText(m),sel=z.id===selected,small=p.span<75&&!sel;
-   ctx.font='600 11px Arial,Helvetica,sans-serif';const width=Math.max(54,ctx.measureText(label).width+14),height=small?19:33;
-   const x=p.x-width/2,y=p.y-height/2;
-   if(placed.some(b=>x<b.x+b.w+5&&x+width+5>b.x&&y<b.y+b.h+4&&y+height+4>b.y))continue;
-   seen.add(z.id);placed.push({x,y,w:width,h:height});ctx.save();
-   ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,y,width,height,4);else ctx.rect(x,y,width,height);
-   ctx.fillStyle=sel?'#fff000':'rgba(255,255,255,.92)';ctx.fill();ctx.strokeStyle=sel?'#655b23':'rgba(49,72,72,.25)';ctx.lineWidth=sel?1.5:.65;ctx.stroke();
-   ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#24342f';ctx.fillText(label,p.x,small?p.y:y+10);
-   if(!small){ctx.font='11px Arial,Helvetica,sans-serif';ctx.fillStyle='#4b5957';ctx.fillText(local,p.x,y+24);}
-   ctx.restore();
+  if(right-left<20||y<35){labelLayout=[];return;}
+  // Use one lower horizontal transect, also on the globe. When the sphere
+  // does not reach the bottom of the viewport, move the row just inside it.
+  if(globe(g)){
+   const mid=(left+right)/2;
+   let found=false;
+   for(let yy=y;yy>=35;yy-=16){
+    if(geo(mid,yy)){y=Math.max(35,yy- Math.min(42,h*.07));found=true;break;}
+   }
+   if(!found){labelLayout=[];return;}
+  }else{
+   const p=g._ppu(),bottom=h/2+(180-g._flatCenter.z)*p;
+   y=Math.min(y,bottom-14);
+   if(y<35){labelLayout=[];return;}
   }
+  const step=Math.max(5,Math.min(12,(right-left)/110)),runs=[];
+  let run=null;
+  for(let x=left;x<=right+step*.5;x+=step){
+   const px=Math.min(x,right),ll=geo(px,y),z=ll&&pick(ll.lng,ll.lat),m=z?offsets.get(z.id):null;
+   if(!Number.isFinite(m)){run=null;continue;}
+   if(run&&run.m===m)run.b=px;
+   else{run={m,a:px,b:px};runs.push(run);}
+  }
+  // The same UTC offset can occur in many separate IANA polygons.
+  // Keep only the widest visible interval for each offset.
+  const best=new Map();
+  for(const r of runs)if(!best.has(r.m)||r.b-r.a>best.get(r.m).b-best.get(r.m).a)best.set(r.m,r);
+  ctx.save();ctx.font='600 13px Arial,Helvetica,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
+  labelLayout=[];
+  const selectedOffset=offsets.get(selected);
+  for(const r of [...best.values()].sort((a,b)=>a.a-b.a)){
+   const label=shortOffset(r.m),tw=ctx.measureText(label).width,x=(r.a+r.b)/2;
+   if(!label||r.b-r.a+step<tw+7||x-tw/2<left||x+tw/2>right)continue;
+   if(labelLayout.some(q=>Math.abs(q.x-x)<(q.width+tw)/2+7))continue;
+   ctx.lineWidth=3;ctx.strokeStyle=r.m===selectedOffset?'#ffeb00':'rgba(255,255,255,.92)';
+   ctx.strokeText(label,x,y);ctx.fillStyle='#252525';ctx.fillText(label,x,y);
+   labelLayout.push({offset:r.m,text:label,x,y,width:tw});
+  }
+  ctx.restore();
  }
  function pick(lon,lat,civilOnly=false){
   lon=wrap(lon);if(!hit)return null;
@@ -866,7 +885,7 @@
   const ll=point(e),z=ll&&pick(ll.lng,ll.lat);if(!z){hideHover();return;}
   if(!hover){hover=document.createElement('span');hover.className='rm-tz-hover';owner._container.appendChild(hover);}
   const rect=owner._container.getBoundingClientRect(),m=offsets.get(z.id);
-  hover.textContent=offsetText(m)+' · '+timeText(m);hover.hidden=false;
+  hover.textContent=shortOffset(m);hover.hidden=false;
   hover.style.left=clamp(e.clientX-rect.left+13,4,Math.max(4,rect.width-hover.offsetWidth-4))+'px';
   hover.style.top=clamp(e.clientY-rect.top+16,4,Math.max(4,rect.height-hover.offsetHeight-4))+'px';
  }
@@ -965,8 +984,8 @@
   panel?.__rmEarthCompactObserver?.disconnect();panel?.remove();panel=panelScene=panelBody=null;panelKey='';panelLiveKey='';
   if(had){window.rmSyncWideDetailNow?.();window.rmSyncMobileDetailNow?.();}
  }
- function closeDetail(){selected='';writeSelection('');frameKey='';cardKey='';hideDetail();}
- function choose(id){if(!zones.has(id))return false;selected=id;writeSelection(id);frameKey='';cardKey='';panelKey='';return true;}
+ function closeDetail(){selected='';writeSelection('');frameKey='';hideDetail();}
+ function choose(id){if(!zones.has(id))return false;selected=id;writeSelection(id);frameKey='';panelKey='';return true;}
  // Real UTC polygons, not a city centroid or a fixed zoom. Prefer the
  // principal contiguous longitude column; keep the visible half at the
  // date line in Mercator, and the visible middle section on a sphere.
@@ -1067,48 +1086,19 @@
   const ll=point(e),z=ll&&pick(ll.lng,ll.lat);if(!z)return;
   choose(z.id);
  }
- function ensureCard(){
-  if(card?.isConnected)return;
-  card=document.createElement('section');card.className='rm-timezones-card';card.setAttribute('aria-label',tr('Time zones','Časová pásma'));root.appendChild(card);
-  card.addEventListener('pointerdown',e=>e.stopPropagation());card.addEventListener('click',e=>e.stopPropagation());card.addEventListener('wheel',e=>e.stopPropagation(),{passive:true});
- }
- function renderCard(){
-  if(selected&&zones.has(selected)){card?.remove();card=null;cardKey='';return;}
-  ensureCard();const key=[selected,minute,revision,loadError,!!data,cs()].join('|');if(cardKey===key)return;cardKey=key;
-  card.replaceChildren();
-  const make=(tag,cls,value)=>{const e=document.createElement(tag);e.className=cls;if(value!==undefined)e.textContent=value;return e;};
-  const header=make('div','rm-tz-head');header.append(make('strong','',tr('Time Zones','Časová pásma')));
-  header.append(make('span','rm-tz-utc',timeText(0)+' UTC'));card.append(header);
-  if(!data){card.append(make('p','',loadError?tr('Data unavailable · retrying','Data nedostupná · opakuji načtení'):tr('Loading boundaries…','Načítání hranic…')));return;}
-  if(selected&&zones.has(selected)){
-   const z=zones.get(selected),m=offsets.get(selected),row=make('div','rm-tz-selected');
-   const dot=make('span','rm-tz-dot');dot.style.background=color(selected);row.append(dot,make('span','',offsetText(m)),make('strong','',timeText(m)));
-   const close=make('button','rm-tz-close','×');close.type='button';close.title=tr('Clear selection','Zrušit výběr');close.setAttribute('aria-label',close.title);close.onclick=()=>{selected='';writeSelection('');frameKey='';cardKey='';};row.append(close);card.append(row);
-   card.append(make('div','rm-tz-name',z.nautical?tr('Nominal ocean time zone','Orientační námořní pásmo'):tr('Representative IANA group: ','Reprezentativní skupina IANA: ')+selected));
-  }else{
-   const row=make('div','rm-tz-palette');
-   const values=[...colors.keys()].sort((a,b)=>a-b);
-   values.forEach(m=>{const e=make('span','');e.style.background=colors.get(m);e.title=offsetText(m);row.append(e);});card.append(row);
-   card.append(make('div','rm-tz-range',offsetText(values[0])+'  —  '+offsetText(values.at(-1))));
-   card.append(make('p','',tr('Current UTC offsets · includes daylight saving','Aktuální posuny UTC · včetně letního času')));
-   if(!source?.oceans)card.append(make('p','rm-tz-note',tr('Ocean bands are schematic.','Pásma na oceánech jsou orientační.')));
-  }
-  const link=make('a','rm-tz-credit',tr('OSM boundaries','Hranice OSM')+' · '+String(source?.version||''));link.href=source?.url?.startsWith('https://github.com/evansiroky/timezone-boundary-builder')?source.url:'https://github.com/evansiroky/timezone-boundary-builder';link.target='_blank';link.rel='noopener';card.append(link);
-  const landLink=make('a','rm-tz-credit',' · Natural Earth');landLink.href='https://www.naturalearthdata.com/';landLink.target='_blank';landLink.rel='noopener';card.append(landLink);
- }
  function attribute(on){
   if(creditOn===on)return;creditOn=on;
   if(on)window.map?.attributionControl?.addAttribution(CREDIT);else window.map?.attributionControl?.removeAttribution(CREDIT);
  }
  function stop(){
-  if(raf)cancelAnimationFrame(raf);raf=0;detach();card?.remove();card=null;cardKey='';atlas=null;atlasKey='';landMask=null;attribute(false);
+  if(raf)cancelAnimationFrame(raf);raf=0;detach();atlas=null;atlasKey='';landMask=null;attribute(false);
  }
  function tick(){
   raf=0;if(!active()||document.hidden){stop();return;}
   raf=requestAnimationFrame(tick);
   ensure();ensureLand();refreshOffsets();const sel=new URLSearchParams(location.search).get('tz')||'';
-  if(sel!==selected){selected=sel;frameKey='';cardKey='';}
-  renderCard();const g=scene();if(!g||!data){if(owner)detach();return;}
+  if(sel!==selected){selected=sel;frameKey='';}
+  const g=scene();if(!g||!data){if(owner)detach();return;}
   attach(g);attribute(true);if(globe(g))globeMesh(g);showDetail(g);
   const key=globe(g)?[canvas.clientWidth,canvas.clientHeight,devicePixelRatio,revision,minute,selected,...g._group.matrixWorld.elements,...g._camera.matrixWorld.elements,...g._camera.projectionMatrix.elements].join('|'):[canvas.clientWidth,canvas.clientHeight,devicePixelRatio,revision,minute,selected,g._flatCenter.x,g._flatCenter.z,g._ppu()].join('|');
   if(key===frameKey)return;frameKey=key;const s=canvasSize();if(!s)return;
@@ -1117,30 +1107,12 @@
  function start(){if(!active()||document.hidden){stop();return;}if(!raf)raf=requestAnimationFrame(tick);}
  function sync(){
   if(active()){ensure();start();}
-  else{if(owner||card||raf)stop();if(earth()&&new URLSearchParams(location.search).has('tz'))writeSelection('');selected='';}
+  else{if(owner||raf)stop();if(earth()&&new URLSearchParams(location.search).has('tz'))writeSelection('');selected='';}
  }
  const style=document.createElement('style');style.textContent=String.raw`
 .rm-tz-hover{position:absolute;z-index:5;pointer-events:none;padding:5px 8px;border-radius:4px;background:rgba(255,255,253,.97);border:1px solid rgba(58,70,62,.3);box-shadow:0 1px 5px rgba(18,30,35,.18);color:#24342f;font:12px/1.2 Arial,sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}.rm-tz-hover[hidden],body.rm-ui-hidden .rm-tz-hover{display:none!important}
-#map>.rm-timezones-card{position:absolute;right:10px;bottom:67px;z-index:840;box-sizing:border-box;width:235px;max-width:calc(100vw - 20px);padding:10px 12px;border:1px solid rgba(58,70,62,.24);border-radius:8px;background:rgba(255,255,253,.97);box-shadow:0 2px 9px rgba(18,30,35,.18);color:#24342f;font:12px/1.35 Arial,Helvetica,sans-serif;pointer-events:auto}
-#map>.rm-timezones-card .rm-tz-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
-#map>.rm-timezones-card .rm-tz-head strong{font-size:13px;font-weight:600}
-#map>.rm-timezones-card .rm-tz-utc{font-size:11px;font-variant-numeric:tabular-nums;color:#586762}
-#map>.rm-timezones-card .rm-tz-palette{display:flex;overflow:hidden;border-radius:4px;height:12px;border:1px solid #adbcb5}
-#map>.rm-timezones-card .rm-tz-palette span{flex:1}
-#map>.rm-timezones-card .rm-tz-range{font-size:10px;color:#586762;margin-top:4px}
-#map>.rm-timezones-card p{margin:5px 0 0;font-size:11px}
-#map>.rm-timezones-card .rm-tz-note{color:#65736e;font-size:10px}
-#map>.rm-timezones-card .rm-tz-credit{display:inline-block;margin-top:7px;color:#38645f;font-size:10px;text-decoration:none}
-#map>.rm-timezones-card .rm-tz-selected{display:flex;align-items:center;gap:6px;min-height:26px;font-variant-numeric:tabular-nums}
-#map>.rm-timezones-card .rm-tz-selected strong{font-size:19px;font-weight:600;margin-left:auto}
-#map>.rm-timezones-card .rm-tz-dot{width:12px;height:12px;border-radius:3px;border:1px solid #83928b;flex:none}
-#map>.rm-timezones-card .rm-tz-close{width:24px;height:24px;border:0;border-radius:4px;background:transparent;color:#43534c;font:20px/24px Arial;cursor:pointer;padding:0}
-#map>.rm-timezones-card .rm-tz-close:hover{background:#e7eae4}
-#map>.rm-timezones-card .rm-tz-name{margin-top:5px;overflow-wrap:anywhere;color:#53625b}
-body.rm-ui-hidden #map>.rm-timezones-card,#map:has(>.rm-popup-docked)>.rm-timezones-card,#map.rm-mobile-detail-sheet-open>.rm-timezones-card{display:none!important}
-@media(max-width:790px){#map>.rm-timezones-card{bottom:54px;right:8px;width:190px;padding:8px 9px;font-size:11px}}
 `;document.head.appendChild(style);
- window.rmEarthTimeZones={active,available:earth,close:closeDetail,navigate:navigateDetail,focus:focusDetail,fitFeature:()=>selectedFitFeature(scene()),fitFeatureForOffset,detailFacts,stats:()=>({ready:!!data,features:data?.features.length||0,polygons:polygons.length,zones:zones.size,source,offsets:colors.size,landReady:!!land,landError,landVertices:land?.count||0,landOpacity:LAND_OPACITY,oceanOpacity:OCEAN_OPACITY,boundaries:sharedCount,hiddenInternalEdges:hiddenCount,selected,projection:owner?(globe(owner)?'3d':'2d'):null,error:loadError}),offset:(id)=>readOffset(id,new Date()),pick:(lat,lng)=>pick(lng,lat)?.id||null,sync};
+ window.rmEarthTimeZones={active,available:earth,close:closeDetail,navigate:navigateDetail,focus:focusDetail,fitFeature:()=>selectedFitFeature(scene()),fitFeatureForOffset,detailFacts,stats:()=>({labels:labelLayout.map(({offset,text,x,y})=>({offset,text,x,y})),ready:!!data,features:data?.features.length||0,polygons:polygons.length,zones:zones.size,source,offsets:colors.size,landReady:!!land,landError,landVertices:land?.count||0,landOpacity:LAND_OPACITY,oceanOpacity:OCEAN_OPACITY,boundaries:sharedCount,hiddenInternalEdges:hiddenCount,selected,projection:owner?(globe(owner)?'3d':'2d'):null,error:loadError}),offset:(id)=>readOffset(id,new Date()),pick:(lat,lng)=>pick(lng,lat)?.id||null,sync};
  window.map?.on('layeradd layerremove baselayerchange rmroute',sync);
  window.addEventListener('rmroute',sync);window.addEventListener('popstate',sync);window.addEventListener('rm-earth-globe-options',sync);
  document.addEventListener('change',()=>queueMicrotask(sync));document.addEventListener('visibilitychange',sync);
