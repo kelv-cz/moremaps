@@ -3163,6 +3163,8 @@ body.earth #map{
   &:focus-visible{outline:2px solid #527f50;outline-offset:2px}
  }
  & .rm-basin-countries-row{flex-wrap:nowrap!important}
+ & .rm-basin-countries-row .rm-basin-countries-toggle{width:30px!important;min-width:30px!important;padding:0!important;justify-content:center!important;align-items:center!important}
+ & .rm-basin-countries-toggle svg{display:block;width:17px;height:17px;pointer-events:none}
  & .rm-basin-opacity-slider{flex:0 0 64px!important;width:64px!important;min-width:0!important;height:20px!important;margin:0 0 0 2px!important;padding:0!important;align-self:center;accent-color:#68836b;cursor:pointer;touch-action:none}
  & .rm-basin-opacity-slider[hidden]{display:none!important}
  & .rm-mobile-earth-drawer .rm-basin-opacity-slider{flex-basis:52px!important;width:52px!important}
