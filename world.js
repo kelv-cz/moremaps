@@ -3252,8 +3252,9 @@ function rmInit_countries_globe() {
               window.rmMeasureTopIsOn?.() || window.rmCoordsTopIsOn?.()) {
             resetCountryCursor(); return;
           }
-          var hit = self._hitTest(ev);
-          var cursor = hit && hit.feature ? "pointer" : "";
+          var thematic=window.rmEarthThematicPopupHit?.(self,ev);
+          var hit=thematic==null?self._hitTest(ev):null;
+          var cursor=thematic===true||hit&&hit.feature?"pointer":"";
           if(self._container.style.cursor!==cursor)self._container.style.cursor=cursor;
           if(self._renderer.domElement.style.cursor!==cursor)self._renderer.domElement.style.cursor=cursor;
         };
@@ -3891,43 +3892,10 @@ function rmInit_countries_globe() {
             html = "<b>" + String(p.name || "") + "</b>";
           }
           var rect = this._container.getBoundingClientRect();
-          var pop = RMCore.DomUtil.create("div", "rm-countries-globe-popup rm-no-click-ring", this._container);
-          var close = RMCore.DomUtil.create("button", "rm-countries-globe-popup-close", pop);
-          close.type = "button";
-          close.innerHTML = "&times;";
-          var body = RMCore.DomUtil.create("div", "", pop);
-          body.innerHTML = html;
-          this._popup = pop;
-          this._positionPopup(pop, clientX - rect.left, clientY - rect.top);
-          try {
-            if (window.rmUiOnPopupOpen) window.rmUiOnPopupOpen(pop);
-          } catch (_eUi) {}
-          var self = this;
-          var closePopup = function (ev) {
-            try {
-              if (ev) {
-                ev.preventDefault();
-                ev.stopPropagation();
-                if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
-              }
-            } catch (_eClose) {}
-            self._closePopupAndUrl();
-          };
-          close.addEventListener("pointerdown", closePopup, true);
-          close.addEventListener("mousedown", closePopup, true);
-          close.addEventListener("touchstart", closePopup, true);
-          close.addEventListener("click", closePopup, true);
-          pop.addEventListener(
-            "click",
-            function (ev) {
-              try {
-                var t =
-                  ev && ev.target && ev.target.closest ? ev.target.closest(".rm-countries-globe-popup-close") : null;
-                if (t) closePopup(ev);
-              } catch (_ePopClose) {}
-            },
-            true,
-          );
+          var self=this;
+          var pop=window.rmCreateEarthDetailPopup(this,html,function(){self._closePopupAndUrl();}).root;
+          this._positionPopup(pop,clientX-rect.left,clientY-rect.top);
+          try{window.rmUiOnPopupOpen?.(pop,null,this);}catch(_eUi){}
           var slug = "";
           var routeKey = this._isEez ? "eez" : "countries";
           try {

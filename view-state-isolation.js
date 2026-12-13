@@ -55,6 +55,8 @@
           q.set("z", String(captured.view.zoom));
         }
       }
+      // A detail is a route selection, not part of a remembered camera.
+      if(view.key==="earth"){q.delete("tz");q.delete("sea");}
       raw.set.call(localStorage, rawKey(view.key, view.mode), q.toString());
       raw.set.call(localStorage, "__rm_last_map_mode_v1__:" + view.key, view.mode);
     } catch (_) {}
@@ -106,8 +108,7 @@
       if (!v.some(function (id) { return /^(31|32|33|34|35|36|39|41|42|43|44|45|46|47|48|49|50|51|62)$/.test(id); })) v.push("33");
       if (mode === "2d" && !explicitEarthLayers) v.push("37");
       q.delete("sat");
-      if(!v.includes("61"))q.delete("tz");
-      if(!v.includes("63"))q.delete("sea");
+      q.delete("tz");q.delete("sea"); // same-map projection switches restore the live source in mergeEarthProjectionLayers
       q.set("v", Array.from(new Set(v)).join("-"));
     } else if (key === "moon" || key === "mars") {
       if (mode === "3d") q.set("g", "1"); else q.delete("g");

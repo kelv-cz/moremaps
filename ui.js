@@ -2853,11 +2853,11 @@ function rmNavigationPolygonAnchor(layer){
                     }
                   } catch (e) {}
                   if (!l) return;
+                  if(window.rmFlashPopupArrow)window.rmFlashPopupArrow(a);
                   if(o==="satellites"){window.rmEarthSatellites?.navigate(a);return;}
                   if(o==="timezones"){window.rmEarthTimeZones?.navigate(a);return;}
                   if(o==="marine"){window.rmEarthMarine?.navigate(a);return;}
                   if (("milkyway" === String(i).toLowerCase() && (i = "milkyway"), !i && "countries" !== o)) return;
-                  if (window.rmFlashPopupArrow) window.rmFlashPopupArrow(a);
                   i
                     ? window.rmSpacePopupNav && window.rmSpacePopupNav(i, l, a)
                     : window.rmCountriesPopupNav && window.rmCountriesPopupNav(l, a);
@@ -5003,13 +5003,13 @@ function rmUiMutationAffects(records, selector) {
     try { if (window.map && map.closePopup) map.closePopup(); } catch (_e) {}
     try {
       if (window.map && map.eachLayer) map.eachLayer(function (layer) {
-        if (layer && typeof layer._closePopup === "function") layer._closePopup(true);
+        if (layer && typeof layer._closePopup === "function" && (destinationKey || !layer._popup?.matches(".rm-marine-popup,.rm-timezones-popup"))) layer._closePopup(true);
       });
     } catch (_eActivePopup) {}
     ["layer_countries_globe", "layer_eez_globe", "layer_earth_globe", "layer_moon_globe", "layer_mars_globe", "layer_stars_globe", "layer_localgroup_globe"].forEach(function (key) {
       try {
         var layer = window[key];
-        if (layer && layer._closePopup) layer._closePopup(true);
+        if (layer && layer._closePopup && (destinationKey || !layer._popup?.matches(".rm-marine-popup,.rm-timezones-popup"))) layer._closePopup(true);
       } catch (_e) {}
     });
     try { if (window.rmClearSelected) window.rmClearSelected(); } catch (_e) {}
@@ -5777,3 +5777,13 @@ document.addEventListener('load',function(event){
   row.style.setProperty('--rm-ident-max-aspect',String(Math.max(a,b)));
   row.classList.add('rm-ident-ratio-ready');
 },true);
+
+// Standard Earth object detail shell, shared by Countries, EEZ and thematic polygons.
+window.rmCreateEarthDetailPopup=function(scene,html,onClose,extraClass){
+ var pop=document.createElement('div');pop.className='rm-countries-globe-popup rm-no-click-ring'+(scene._flatCenter?' rm-earth-flat-popup':'')+(extraClass?' '+extraClass:'');
+ var close=document.createElement('button');close.type='button';close.className='rm-countries-globe-popup-close';close.setAttribute('aria-label',/^cs(?:-|$)/i.test(document.documentElement.lang)?'Zavřít detail':'Close detail');close.textContent='×';
+ var body=document.createElement('div');body.innerHTML=html||'';pop.append(close,body);scene._container.appendChild(pop);scene._popup=pop;
+ var dismiss=function(e){e.preventDefault();e.stopImmediatePropagation();onClose();};['pointerdown','mousedown','touchstart','click'].forEach(function(t){close.addEventListener(t,dismiss,true);});
+ ['pointerdown','dblclick','wheel'].forEach(function(t){pop.addEventListener(t,function(e){e.stopPropagation();});});
+ return {root:pop,body:body};
+};

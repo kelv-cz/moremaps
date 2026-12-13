@@ -23,7 +23,7 @@ for(const narrow of [false,true])for(const initial of ['2d','3d']){
   await page.setViewportSize(narrow?{width:390,height:844}:{width:1440,height:900});
   const errors=[];page.on('pageerror',e=>{errors.push(e.message);console.log('PAGE ERROR',e.message)});page.on('response',r=>{if(/earth-globe-options\.js|timezones\.geojson/.test(r.url()))console.log('ASSET',r.status(),r.url())});
   try{
-   await expect.poll(async()=>{try{return (await (await page.request.get(base+'/earth',{headers:{'Cache-Control':'no-cache'}})).text()).includes('earth-globe-options.js?v=20261213-popup-lifecycle-1')}catch{return false}},{timeout:120000,intervals:[3000]}).toBe(true);
+   await expect.poll(async()=>{try{return (await (await page.request.get(base+'/earth',{headers:{'Cache-Control':'no-cache'}})).text()).includes('earth-globe-options.js?v=20261213-popup-lifecycle-1-shared-labels-audit')}catch{return false}},{timeout:120000,intervals:[3000]}).toBe(true);
    const v=(initial==='3d'?'1-':'')+'33-37';
    await page.goto(base+'/earth?v='+v+'&lat=26&lng=11&z=3',{waitUntil:'domcontentloaded'});
    await expect.poll(()=>page.evaluate(()=>!!window.rmEarthTimeZones),{timeout:30000}).toBe(true);
@@ -131,7 +131,7 @@ for(const narrow of [false,true])for(const initial of ['2d','3d']){
 
  test('Isolated fractional offsets have interior labels in Asia',async({page})=>{
   test.setTimeout(180000);await page.setViewportSize({width:1440,height:900});
-  await expect.poll(async()=>{try{return (await (await page.request.get(base+'/earth',{headers:{'Cache-Control':'no-cache'}})).text()).includes('earth-globe-options.js?v=20261213-popup-lifecycle-1')}catch{return false}},{timeout:120000}).toBe(true);
+  await expect.poll(async()=>{try{return (await (await page.request.get(base+'/earth',{headers:{'Cache-Control':'no-cache'}})).text()).includes('earth-globe-options.js?v=20261213-popup-lifecycle-1-shared-labels-audit')}catch{return false}},{timeout:120000}).toBe(true);
   await page.goto(base+'/earth?v=33-61&lat=28&lng=77&z=4',{waitUntil:'domcontentloaded'});
   await projection(page,'2d');
   await expect.poll(async()=>{const l=(await info(page))?.labels||[];return l.some(x=>x.offset===330);},{timeout:30000}).toBe(true);
@@ -163,4 +163,6 @@ async function assertEmptyClickCloses(page, mode, kind, param){
  await expect(popup).toHaveCount(0,{timeout:15000});
  await expect.poll(()=>page.evaluate(p=>new URLSearchParams(location.search).get(p),param)).toBeNull();
  await page.reload({waitUntil:'domcontentloaded'});await expect(canvas).toHaveCount(1,{timeout:90000});await expect(popup).toHaveCount(0);
+ const stale=new URL(page.url());stale.searchParams.set(param,'not-a-real-feature');await page.goto(stale.href,{waitUntil:'domcontentloaded'});
+ await expect(canvas).toHaveCount(1,{timeout:90000});await expect.poll(()=>page.evaluate(p=>new URLSearchParams(location.search).get(p),param),{timeout:15000}).toBeNull();await expect(popup).toHaveCount(0);
 }

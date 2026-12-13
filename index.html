@@ -6,7 +6,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <link rel="preload" as="script" href="route-identity.js?v=20261212-deep-state-1">
-<link rel="preload" as="script" href="view-state-isolation.js?v=20261213-oceans-seas-2">
+<link rel="preload" as="script" href="view-state-isolation.js?v=20261213-theme-audit-1">
 <link rel="preload" as="style" href="app-core.css?v=20261209-planet-dock-1">
 <script>
 (function(){
@@ -26,7 +26,7 @@
     var globe=ids.includes('1')||ids.includes('8');
     var urls=['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js','data/countries.js?v=20261208-countries-en-1'];
     if(ids.includes('3'))urls.push('data/zones.js?v=20261130-eez-wiki-link-1');
-    if(!globe)urls=urls.concat(['space3d-measure.js?v=20261018-native-host-1','universe3d.js?v=20261212-shared-layer-state-1','universe2d.js?v=20261213-popup-lifecycle-1','native-tiles.js?v=20261209-switch-cache-2','earth-flat2d.js?v=20261213-popup-lifecycle-1']);
+    if(!globe)urls=urls.concat(['space3d-measure.js?v=20261018-native-host-1','universe3d.js?v=20261212-shared-layer-state-1','universe2d.js?v=20261213-popup-lifecycle-1','native-tiles.js?v=20261209-switch-cache-2','earth-flat2d.js?v=20261213-theme-audit-1']);
     window.rmPreloadPlanetScripts(urls);
     // Start the first local Earth tiles in parallel with the renderer, not
     // after its script chain executes. Only use a known OSM camera/provider.
@@ -113,7 +113,7 @@
 <script>window.__rmPerseusPiscesDetailDeepLink=location.hash==='#perseus-pisces-detail';</script>
 <script>window.__rmUniverseCatalogDeepLink=(location.hash.match(/^#universe-catalog-([a-z0-9-]+)$/)||[])[1]||'';</script>
 <script src="route-identity.js?v=20261212-deep-state-1"></script>
-<script src="view-state-isolation.js?v=20261213-oceans-seas-2"></script>
+<script src="view-state-isolation.js?v=20261213-theme-audit-1"></script>
 <script>(function(){var q=new URLSearchParams(location.search),parts=location.pathname.split('/').filter(Boolean),key=parts[0]||'earth';window.__rmEntryOverview={route:key,wanted:parts.length<2&&!q.has('z')&&!q.has('lat')&&!q.has('lng')};window.__rmWidePlanetHomePending=!!((key==='moon'||key==='mars')&&q.get('g')!=='1'&&parts.length<2&&!q.has('z')&&!q.has('lat')&&!q.has('lng'));})();</script>
 <script>(function(){try{var route=window.RMRouteIdentity&&window.RMRouteIdentity.resolve(location.href),q=new URLSearchParams(location.search||'');if(route&&route.key==='laniakea'&&route.projection==='2d'&&q.get('z')==='3'&&q.get('lat')==='-10.268999'&&q.get('lng')==='-10.445313'){q.set('lat','-10.2');q.set('lng','-70');q.set('z','3.2');history.replaceState(history.state,'',location.pathname+'?'+q.toString()+location.hash)}}catch(e){}})();</script>
 <script>if(/^\/(?:universe|laniakea|local-group|milkyway|stars|solar|mars|moon)(?:\/|$)/.test(location.pathname))document.documentElement.setAttribute('data-rm-universe-loading','');</script>
@@ -210,7 +210,7 @@ window.__rmCountriesDataReady=false;
 </defs>
 </svg>
 <script defer src="rm.js?v=20261209-point-share-1"></script>
-<script defer src="ui.js?v=20261213-oceans-seas-1"></script>
+<script defer src="ui.js?v=20261213-theme-audit-1"></script>
 <script defer src="scene-contract.js?v=20261212-deep-state-1"></script>
 <script defer src="data/austria-country.js?v=20261107-wikidata-q40-1"></script>
 <script defer src="country-explorer.js?v=20261107-austria-tabs-1"></script>
@@ -218,7 +218,7 @@ window.__rmCountriesDataReady=false;
 if(typeof json_coats==='undefined'){var json_coats={type:'FeatureCollection',name:'coats',features:[]};}
 </script>
 <script defer src="earth2d.js?v=20261209-vector-cache-1"></script>
-<script defer src="world.js?v=20261213-popup-lifecycle-1"></script>
+<script defer src="world.js?v=20261213-theme-audit-1"></script>
 <script defer src="earth-country-detail.js?v=20261213-timezones-country-outlines-1"></script>
 <script defer src="space.js?v=20261212-country-flag-align-1"></script>
 <script defer src="planet2d.js?v=20261018-native-host-1"></script>
@@ -228,7 +228,7 @@ if(typeof json_coats==='undefined'){var json_coats={type:'FeatureCollection',nam
 <script defer src="globe.js?v=20261213-light-keyless-2"></script>
 <script defer src="measure.js?v=20261118-visible-universe-domain-1"></script>
 <script defer src="independent-space-views.js?v=20261212-shared-layer-state-1"></script>
-<script defer src="lazy.js?v=20261213-popup-lifecycle-2"></script>
+<script defer src="lazy.js?v=20261213-theme-audit-1"></script>
 <script defer src="routes.js?v=20261213-oceans-seas-1"></script>
 
 <script defer src="titles.js?v=20261118-visible-universe-domain-1"></script>
@@ -240,7 +240,7 @@ if(typeof json_coats==='undefined'){var json_coats={type:'FeatureCollection',nam
 function gtag(){dataLayer.push(arguments)}window.dataLayer=window.dataLayer||[],gtag("js",new Date),gtag("config","G-KDYRXM7D01");
 </script>
 <script defer src="support.js?v=20261018-native-host-1"></script>
-<script defer src="earth-globe-options.js?v=20261213-popup-lifecycle-1-shared-labels"></script>
+<script defer src="earth-globe-options.js?v=20261213-popup-lifecycle-1-shared-labels-audit"></script>
 <script defer src="earth-clouds.js?v=20261212-weather-continuity-1"></script>
 <script defer src="earth-precipitation.js?v=20261212-weather-continuity-1"></script>
 <script defer src="earth-atmosphere.js?v=20261018-native-host-1"></script>
