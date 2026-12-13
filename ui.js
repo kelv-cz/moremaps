@@ -5356,7 +5356,7 @@ window.rmOpenAstroDetail=function(space,id,centerForNavigation){
   }
   function geometryOf(feature) {
     var geometry = feature && feature.geometry;
-    return geometry && (geometry.type === "Polygon" || geometry.type === "MultiPolygon") ? geometry : null;
+    return geometry && ["Polygon","MultiPolygon","LineString","MultiLineString"].includes(geometry.type) ? geometry : null;
   }
   function pointOf(feature) {
     var geometry = feature && feature.geometry;
@@ -5651,7 +5651,7 @@ window.rmOpenAstroDetail=function(space,id,centerForNavigation){
       if (!arrows) return;
       var registered=window.RMLayers.get(type);
       var isPolygon = type === "country" || type === "eez" || !!(registered&&registered.geometry!=="point");
-      var label=(isSpace||type==="satellite")?"Zoom to object":isPolygon?"Zoom to polygon":"Zoom to feature";
+      var label=(isSpace||type==="satellite")?"Zoom to object":registered?.geometry==="line"?"Zoom to line":isPolygon?"Zoom to polygon":"Zoom to feature";
       window.rmObjectNavigation.bindZoom(root,arrows,label,function(){
         if(type==="satellite"){window.rmEarthSatellites?.focus();return;}
         if (isSpace) {
