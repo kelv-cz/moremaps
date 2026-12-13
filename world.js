@@ -1883,6 +1883,52 @@ function rmEarthPolygonScreenFit(layer,points,area,lon,lat){
   // rectangle without translating the globe. Prefer a visible overview.
   return best||partial||{z:1,state:rmEarthGlobeZoomToState(1),yaw:-Math.PI/2-lon*rad,pitch:clampPitch(lat*rad),fit:false};
 }
+function rmEarthZoomPolygonToFit(feature) {
+        try {
+          var geometry = feature && feature.geometry;
+          if (!geometry || (geometry.type !== "Polygon" && geometry.type !== "MultiPolygon")) return false;
+          function collect(node, out) {
+            if (!Array.isArray(node)) return;
+            if (node.length >= 2 && typeof node[0] === "number" && typeof node[1] === "number") {
+              if (isFinite(node[0]) && isFinite(node[1])) out.push([node[0], node[1]]);
+              return;
+            }
+            for (var i = 0; i < node.length; i++) collect(node[i], out);
+          }
+          var components = geometry.type === "Polygon" ? [geometry.coordinates || []] : geometry.coordinates || [];
+          var componentPoints = components.map(function (component) { var out = []; collect(component, out); return out; });
+          var points = componentPoints.reduce(function (all, part) { return all.concat(part); }, []);
+          if (!points.length) return false;
+          var longitudes = points.map(function (p) { var x = p[0] % 360; return x < 0 ? x + 360 : x; }).sort(function (a, b) { return a - b; });
+          var gap = -1, start = longitudes[0];
+          for (var i = 0; i < longitudes.length; i++) {
+            var next = i + 1 < longitudes.length ? longitudes[i + 1] : longitudes[0] + 360;
+            if (next - longitudes[i] > gap) { gap = next - longitudes[i]; start = next % 360; }
+          }
+          var span = Math.max(0, 360 - gap), lon = start + span / 2;
+          while (lon > 180) lon -= 360;
+          while (lon < -180) lon += 360;
+          var minLat = 90, maxLat = -90;
+          points.forEach(function (p) { minLat = Math.min(minLat, p[1]); maxLat = Math.max(maxLat, p[1]); });
+          var lat = (minLat + maxLat) / 2;
+          var width=this._container.clientWidth,height=this._container.clientHeight;
+          var area=window.rmEarthPolygonFitArea&&window.rmEarthPolygonFitArea(this._container,this._popup);
+          if(!area)area={left:8,right:8,top:50,bottom:8,width:width-16,height:height-58,cx:width/2,cy:(height+42)/2};
+          var fitted=rmEarthPolygonScreenFit(this,points,area,lon,lat);
+          this._zoom=fitted.state;
+          this._rotY=fitted.yaw;this._rotX=fitted.pitch;
+          if (this._group) {
+            this._group.rotation.x = this._rotX;
+            this._group.rotation.y = this._rotY;
+            if (this._group.updateMatrixWorld) this._group.updateMatrixWorld(true);
+          }
+          if(this._camera&&this._camera.view&&this._camera.view.enabled)this._camera.clearViewOffset();
+          this.__rmLabelFrameState=null;this.__rmGlobeTilesDirty=true;
+          if (this._camera && this._camera.updateMatrixWorld) this._camera.updateMatrixWorld(true);
+          this._syncUrl(true);
+          return true;
+        } catch (_eZoomPolygon) { return false; }
+}
 function rmEarthGlobeSavedZoom(d){
   d=Number(d);if(!isFinite(d))return 3;
   if(d>=5.025&&rmEarthSatelliteZoomActive())return rmEarthSatelliteZoom(d);
@@ -4023,52 +4069,7 @@ function rmInit_countries_globe() {
       getFeatureCenter: function (feature) {
         return this._featureCenter(feature);
       },
-      zoomPolygonToFit: function (feature) {
-        try {
-          var geometry = feature && feature.geometry;
-          if (!geometry || (geometry.type !== "Polygon" && geometry.type !== "MultiPolygon")) return false;
-          function collect(node, out) {
-            if (!Array.isArray(node)) return;
-            if (node.length >= 2 && typeof node[0] === "number" && typeof node[1] === "number") {
-              if (isFinite(node[0]) && isFinite(node[1])) out.push([node[0], node[1]]);
-              return;
-            }
-            for (var i = 0; i < node.length; i++) collect(node[i], out);
-          }
-          var components = geometry.type === "Polygon" ? [geometry.coordinates || []] : geometry.coordinates || [];
-          var componentPoints = components.map(function (component) { var out = []; collect(component, out); return out; });
-          var points = componentPoints.reduce(function (all, part) { return all.concat(part); }, []);
-          if (!points.length) return false;
-          var longitudes = points.map(function (p) { var x = p[0] % 360; return x < 0 ? x + 360 : x; }).sort(function (a, b) { return a - b; });
-          var gap = -1, start = longitudes[0];
-          for (var i = 0; i < longitudes.length; i++) {
-            var next = i + 1 < longitudes.length ? longitudes[i + 1] : longitudes[0] + 360;
-            if (next - longitudes[i] > gap) { gap = next - longitudes[i]; start = next % 360; }
-          }
-          var span = Math.max(0, 360 - gap), lon = start + span / 2;
-          while (lon > 180) lon -= 360;
-          while (lon < -180) lon += 360;
-          var minLat = 90, maxLat = -90;
-          points.forEach(function (p) { minLat = Math.min(minLat, p[1]); maxLat = Math.max(maxLat, p[1]); });
-          var lat = (minLat + maxLat) / 2;
-          var width=this._container.clientWidth,height=this._container.clientHeight;
-          var area=window.rmEarthPolygonFitArea&&window.rmEarthPolygonFitArea(this._container,this._popup);
-          if(!area)area={left:8,right:8,top:50,bottom:8,width:width-16,height:height-58,cx:width/2,cy:(height+42)/2};
-          var fitted=rmEarthPolygonScreenFit(this,points,area,lon,lat);
-          this._zoom=fitted.state;
-          this._rotY=fitted.yaw;this._rotX=fitted.pitch;
-          if (this._group) {
-            this._group.rotation.x = this._rotX;
-            this._group.rotation.y = this._rotY;
-            if (this._group.updateMatrixWorld) this._group.updateMatrixWorld(true);
-          }
-          if(this._camera&&this._camera.view&&this._camera.view.enabled)this._camera.clearViewOffset();
-          this.__rmLabelFrameState=null;this.__rmGlobeTilesDirty=true;
-          if (this._camera && this._camera.updateMatrixWorld) this._camera.updateMatrixWorld(true);
-          this._syncUrl(true);
-          return true;
-        } catch (_eZoomPolygon) { return false; }
-      },
+      zoomPolygonToFit: rmEarthZoomPolygonToFit,
       zoomPointToFit: function (lat, lon, targetZoom) {
         try {
           if(this._camera&&this._camera.view&&this._camera.view.enabled)this._camera.clearViewOffset();
@@ -8134,6 +8135,7 @@ function rmInit_earth_globe() {
           if (isFinite(z)) this._zoom = rmEarthGlobeUrlZoomToCamera(z);
         } catch (_e) {}
       },
+      zoomPolygonToFit: rmEarthZoomPolygonToFit,
       setViewLatLng: function (lat, lng, z, writeUrl) {
         try {
           lat = Number(lat);
