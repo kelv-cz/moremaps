@@ -3224,6 +3224,7 @@ function rmInit_countries_globe() {
             } catch (_eTopClick) {}
             return;
           }
+          if(window.rmEarthThematicPopupClick?.(self,ev))return;
           var hit = self._hitTest(ev);
           if (hit && hit.feature) {
             if(self._iconMode==='flags'&&window.rmEarthFlagFill?.active()&&window.rmEarthFlagFill?.ready()){
@@ -4799,6 +4800,7 @@ function rmInit_countries_globe() {
         if (clearSelected !== false) this._setSelectedFeature(null);
       },
       _closePopupAndUrl: function () {
+        if(window.rmEarthThematicPopupClose?.(this))return;
         try {
           this._closePopup();
         } catch (_eClose) {}
@@ -8240,6 +8242,8 @@ function rmInit_earth_globe() {
           } catch (_eI) {}
           ev.preventDefault();
         };
+        this._onThematicClick=function(ev){if(self._dragMoved||ev.target.closest?.('button,a,input,select,label,.rm-countries-globe-popup,.mm-control,.rm-lightbox')||window.rmMeasureTopIsOn?.()||window.rmCoordsTopIsOn?.())return;window.rmEarthThematicPopupClick?.(self,ev);};
+        this._container.addEventListener('click',this._onThematicClick);
         this._container.addEventListener("pointerdown", this._onDown);
         window.addEventListener("pointermove", this._onMove);
         window.addEventListener("pointerup", this._onUp);
@@ -8247,6 +8251,7 @@ function rmInit_earth_globe() {
       },
       _unbindEvents: function () {
         if (!this._container) return;
+        this._container.removeEventListener('click',this._onThematicClick);
         this._container.removeEventListener("pointerdown", this._onDown);
         window.removeEventListener("pointermove", this._onMove);
         window.removeEventListener("pointerup", this._onUp);
