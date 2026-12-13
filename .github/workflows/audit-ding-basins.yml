@@ -1,33 +1,161 @@
-name: Audit named basins
+name: Build More river basins
 on:
   push:
     branches: [audit/ding-named-basins]
 permissions:
-  contents: read
+  contents: write
 jobs:
-  audit:
+  build:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
-      - name: Download original CC0 Tedesco polygons and validate
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Download and convert independent named basin source
         run: |
+          set -euo pipefail
           python -m pip install pyshp shapely
-          curl -fL --connect-timeout 10 --max-time 60 'https://figshare.com/ndownloader/files/8964583' -o source.zip
-          unzip -l source.zip
-          unzip -q source.zip -d source
+          curl -fL --connect-timeout 10 --max-time 60 'https://figshare.com/ndownloader/files/8964583' -o /tmp/basins.zip
+          unzip -q /tmp/basins.zip -d /tmp/basins
+          npx --yes --package mapshaper mapshaper /tmp/basins/Basin042017_3119.shp -simplify 25% keep-shapes -o format=geojson /tmp/basins-simplified.json
           python - <<'PY'
-          import pathlib,shapefile,collections
-          from shapely.geometry import shape
-          for p in pathlib.Path('source').rglob('*.shp'):
-              r=shapefile.Reader(str(p),encodingErrors='replace')
-              print('FIELDS', r.fields)
-              print('RECORDS', len(r))
-              for rec in r.iterRecords():
-                  print('SAMPLE',rec.as_dict())
-                  if rec.oid>=19: break
-              for i,f in enumerate(r.fields[1:]):
-                  if f[1]=='C':
-                      vals=[str(rec[i]).strip() for rec in r.iterRecords()]
-                      print('TEXT FIELD',f[0],'nonempty',sum(bool(v) for v in vals),'unique',len(set(vals)),'common',collections.Counter(vals).most_common(10))
-              print('INVALID_GEOMETRIES',sum(not shape(s.__geo_interface__).is_valid for s in r.iterShapes()))
+          import json, math, hashlib, re
+          from shapely import make_valid, set_precision
+          from shapely.geometry import shape, mapping, MultiPolygon
+          from shapely.ops import unary_union
+          from shapely.strtree import STRtree
+          from pathlib import Path
+          raw=json.loads(Path('/tmp/basins-simplified.json').read_text())
+          assert len(raw['features'])==3119
+          def polys(g):
+              if g.geom_type=='Polygon': return [g]
+              if hasattr(g,'geoms'): return [p for a in g.geoms for p in polys(a)]
+              return []
+          result=[]
+          geometries=[]
+          names=set()
+          repaired=0
+          omitted=[]
+          for f in raw['features']:
+              p=f['properties']
+              original=str(p['BasinName']).strip()
+              assert original and original not in names,original
+              names.add(original)
+              name=original.replace('.',' ').strip()
+              if not re.search(r'[^\W\d_]',name) or re.match(r'(?i)^(unnamed|unknown|no name|unidentified)(?:\W|$)',name):
+                  omitted.append(original)
+                  continue
+              g=shape(f['geometry'])
+              if not g.is_valid:
+                  repaired+=1
+                  g=unary_union(polys(make_valid(g)))
+              assert g.is_valid and not g.is_empty and g.geom_type in ('Polygon','MultiPolygon'),original
+              rounded=set_precision(g,0.00001)
+              if not rounded.is_empty and rounded.is_valid and rounded.geom_type in ('Polygon','MultiPolygon'):
+                  g=rounded
+              a,b,c,d=g.bounds
+              assert -180.00001<=a<=c<=180.00001 and -90.00001<=b<=d<=90.00001,(original,g.bounds)
+              area=float(p['Surf_area'])
+              assert math.isfinite(area) and area>0,original
+              ident='td-'+hashlib.sha256(original.encode()).hexdigest()[:16]
+              properties={'id':ident,'name':name,'sourceName':original,'area':round(area,3),'country':p['Country'],'drainage':'Endorheic' if p['Endorheic'] else 'Exorheic'}
+              result.append({'type':'Feature','properties':properties,'geometry':mapping(g)})
+              geometries.append(g)
+          assert len(result)>3000 and len({f['properties']['id'] for f in result})==len(result)
+          palette=['#b8e0a5','#ffd9a8','#f4b183','#e6a3b2','#c7b5e8','#f6d27a','#a8d8b9','#f7c6d0']
+          tree=STRtree(geometries)
+          adjacent=[set(map(int,tree.query(g,predicate='intersects')))-{i} for i,g in enumerate(geometries)]
+          assigned={}
+          for i in sorted(range(len(result)),key=lambda i:(-len(adjacent[i]),-result[i]['properties']['area'])):
+              used=[assigned[j] for j in adjacent[i] if j in assigned]
+              color=min(range(len(palette)),key=lambda c:(used.count(c),c))
+              assigned[i]=color
+              result[i]['properties']['color']=palette[color]
+          for f in result:
+              assert shape(f['geometry']).is_valid
+          print('PUBLISHED FEATURES',len(result),'omitted anonymous',omitted,'repaired',repaired)
+          for f in sorted(result,key=lambda f:-f['properties']['area'])[:20]:
+              print(f['properties'])
+          out=Path('data/river-basins-more.geojson')
+          out.write_text(json.dumps({'type':'FeatureCollection','source':'Tedesco et al. (2017), CC0, doi:10.6084/m9.figshare.c.3739145','features':result},ensure_ascii=False,separators=(',',':')),encoding='utf-8')
+          print('BYTES',out.stat().st_size)
+          assert out.stat().st_size<35_000_000
+          Path('/tmp/basin-count').write_text(str(len(result)))
           PY
+      - name: Integrate into existing registry and controls
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          n=Path('/tmp/basin-count').read_text().strip()
+          def edit(path,fn):
+              p=Path(path)
+              raw=p.read_bytes()
+              s=raw.decode('utf-8').replace('\r\n','\n')
+              t=fn(s)
+              assert t!=s,path
+              p.write_bytes(t.replace('\n','\r\n').encode() if b'\r\n' in raw else t.encode())
+          def replace(s,a,b):
+              assert s.count(a)==1,a
+              return s.replace(a,b)
+          def registry(s):
+              a=" define({id:'64',key:'river-basins',selectionParam:'basin',type:'river-basins',name:'River Basins',nameCs:'Povodí světa',priority:30});"
+              s=replace(s,a,a+"\n define({id:'65',key:'river-basins-more',selectionParam:'basinmore',name:'River Basins — Detailed',nameCs:'Podrobná povodí',buttonName:'More',buttonNameCs:'Více',priority:31});")
+              s=replace(s,"label.textContent=/^cs(?:-|$)/i.test(document.documentElement.lang)?e.nameCs||e.name:e.name;","label.textContent=/^cs(?:-|$)/i.test(document.documentElement.lang)?e.buttonNameCs||e.nameCs||e.name:e.buttonName||e.name;row.title=/^cs(?:-|$)/i.test(document.documentElement.lang)?e.nameCs||e.name:e.name;")
+              s=replace(s,"row.querySelector('input').checked=ids.includes(e.id);after=row;\n  });","row.querySelector('input').checked=ids.includes(e.id);after=row.closest('.rm-registered-theme-pair')||row;\n  });\n  var first=document.querySelector('.rm-river-basins-row'),second=document.querySelector('.rm-river-basins-more-row');\n  if(first&&second&&first.parentNode===second.parentNode&&!first.parentNode.classList.contains('rm-registered-theme-pair')){\n   var pair=document.createElement('div');pair.className='rm-registered-theme-pair';first.parentNode.insertBefore(pair,first);pair.append(first,second);\n  }")
+              return s
+          edit('route-identity.js',registry)
+          def renderer(s):
+              marker="  legendNoteCs:'520 hlavních pojmenovaných povodí řek a jezer GRDC. Pokrytí není úplné.'\n });"
+              cfg="""
+           window.rmEarthRiverBasinsMore=window.rmRegisterLayer({
+            id:'65',key:'river-basins-more',selectionParam:'basinmore',geometry:'polygon',
+            name:'River Basins — Detailed',nameCs:'Podrobná povodí',
+            data:'/data/river-basins-more.geojson?v=tedesco-2017-1',
+            fallback:'https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/river-basins-more.geojson?v=tedesco-2017-1',
+            minFeatures:COUNT,validateData:d=>d.features.length===COUNT&&d.features.every(f=>f.properties?.name&&String(f.properties.id).startsWith('td-')),
+            credit:'<a href="https://doi.org/10.6084/m9.figshare.c.3739145">Tedesco et al. (2017), CC0</a>',
+            background:false,outline:'#7a887f',globeMode:'texture',
+            color:f=>f.properties.color,labelFilter:f=>Number(f.properties.area)>30000,
+            fields:[{key:'country',name:'Main country',nameCs:'Hlavní stát'},{key:'drainage',name:'Drainage',nameCs:'Odtok'}],
+            legend:'note',legendNote:'COUNT named drainage basins from Tedesco et al. (2017). Independent dataset; coverage is not complete.',
+            legendNoteCs:'COUNT pojmenovaných povodí podle Tedesco et al. (2017). Samostatná datová sada; pokrytí není úplné.'
+           });""".replace('COUNT',n)
+              return replace(s,marker,marker+'\n'+cfg)
+          edit('earth-globe-options.js',renderer)
+          edit('css.css',lambda s:s+"""
+          /* Two independent basin views, using the existing layer pills. */
+          body.earth #map#map#map#map#map#map .rm-earth-layer-choices .rm-registered-theme-pair{display:flex!important;flex-flow:row nowrap!important;align-items:center!important;gap:5px!important;width:max-content!important;max-width:210px!important}
+          body.earth #map#map#map#map#map#map .rm-earth-layer-choices .rm-registered-theme-pair>.rm-registered-theme-row{width:max-content!important;flex:0 0 auto!important}
+          """)
+          import re
+          def cache(s):
+              return re.sub(r'((?:route-identity\.js|earth-globe-options\.js|css\.css)\?v=[^"]+)',r'\1-basins-more-1',s)
+          edit('index.html',cache)
+          PY
+          node --check route-identity.js
+          node --check earth-globe-options.js
+          git diff --check
+          git diff --stat
+          test -z "$(git diff -- data/river-basins.geojson)"
+          node - <<'JS'
+          const vm=require('vm'),fs=require('fs'),assert=require('assert');
+          const window={location:{href:'https://moremaps.org/earth?v=65',search:'?v=65',pathname:'/earth'}};
+          vm.runInNewContext(fs.readFileSync('route-identity.js','utf8'),{window,URL,URLSearchParams});
+          assert(window.RMLayers.choiceIds().includes('64'));
+          assert(window.RMLayers.choiceIds().includes('65'));
+          assert.equal(window.RMLayers.activeEntry().key,'river-basins-more');
+          assert.equal(window.RMLayers.get('64').selectionParam,'basin');
+          assert.equal(window.RMLayers.get('65').selectionParam,'basinmore');
+          window.location.href='https://moremaps.org/earth?v=64';window.location.search='?v=64';
+          assert.equal(window.RMLayers.activeEntry().key,'river-basins');
+          console.log('Layer selection passed');
+          JS
+      - name: Publish validated feature branch
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c feature/river-basins-more
+          git add data/river-basins-more.geojson route-identity.js earth-globe-options.js css.css index.html
+          git commit -m 'Add independent detailed named river basins alongside GRDC'
+          git push origin HEAD:feature/river-basins-more
