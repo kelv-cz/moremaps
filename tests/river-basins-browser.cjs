@@ -6,7 +6,8 @@ const base = 'http://127.0.0.1:8765';
   try {
     for(const [name,viewport,v,projection] of [['desktop 2D',{width:1280,height:800},'33-64','2d'],['mobile 2D',{width:390,height:844},'33-64','2d'],['desktop 3D',{width:1280,height:800},'1-33-64','3d']]){
       const page=await browser.newPage({viewport});
-      const errors=[];page.on('pageerror',e=>errors.push(String(e)));
+      const errors=[];page.on('pageerror',e=>errors.push(e.stack||String(e)));
+      await page.addInitScript(()=>{window.__basinRouteTrace=[];for(const key of ['replaceState','pushState']){const fn=history[key];history[key]=function(...args){const previous=location.href;const result=fn.apply(this,args);if(previous!==location.href&&new URL(previous).searchParams.has('basin')&&!new URL(location.href).searchParams.has('basin'))window.__basinRouteTrace.push({previous,next:location.href,stack:new Error().stack});return result;};}});
       await page.goto(base+'/earth?v='+v+'&lat=-5&lng=-60&z=3&basin=3203',{waitUntil:'domcontentloaded',timeout:60000});
       try{
         await page.waitForFunction(mode=>{const s=window.rmEarthRiverBasins?.stats();return s?.ready&&s.projection===mode;},projection,{timeout:90000});
@@ -32,7 +33,7 @@ const base = 'http://127.0.0.1:8765';
         assert.equal(await page.evaluate(()=>new URLSearchParams(location.search).has('basin')),false);
         if(errors.length)throw Error(errors.join('\n'));
         console.log('PASS '+name+' '+JSON.stringify(initial));
-      }catch(e){console.error('FAIL '+name,await page.evaluate(()=>({url:location.href,stats:window.rmEarthRiverBasins?.stats(),registry:window.RMLayers?.choiceIds()})),errors);await page.screenshot({path:'basin-failure-'+projection+'-'+viewport.width+'.png'});throw e;}
+      }catch(e){console.error('FAIL '+name,await page.evaluate(()=>({url:location.href,stats:window.rmEarthRiverBasins?.stats(),registry:window.RMLayers?.choiceIds(),routeTrace:window.__basinRouteTrace})),errors);await page.screenshot({path:'basin-failure-'+projection+'-'+viewport.width+'.png'});throw e;}
       finally{await page.close();}
     }
   }finally{await browser.close();}
