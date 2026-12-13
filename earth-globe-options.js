@@ -1399,7 +1399,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  }
  function ensure(){
   if(data||load||Date.now()<retry)return;
-  load=(async()=>{if(DATA&&typeof DATA==='object')return DATA;for(const url of [DATA,FALLBACK].filter(Boolean))try{const r=await fetch(url,config.validateData?{cache:'no-store'}:undefined);if(r.ok){const d=await r.json();if(d.features?.length>=(config.minFeatures||1)&&(!config.validateData||config.validateData(d))){if(config.metadata){try{const mr=await fetch(config.metadata,{cache:'no-cache'});if(mr.ok){const md=await mr.json();for(const f of d.features){const extra=md.features?.[f.properties.id];if(extra)Object.assign(f.properties,extra);}}}catch(e){console.warn('Optional layer metadata unavailable',e);}}return d;}}}catch(e){}throw Error('Vector data unavailable: '+KEY);})().then(prepare).catch(e=>{data=null;features=[];byId.clear();error=String(e);retry=Date.now()+15000;console.warn(config.name,e);}).finally(()=>load=null);
+  load=(async()=>{if(DATA&&typeof DATA==='object')return DATA;for(const url of [DATA,FALLBACK].filter(Boolean))try{const r=await fetch(url,config.validateData?{cache:'no-store'}:undefined);if(r.ok){const d=await r.json();if(d.features?.length>=(config.minFeatures||1)&&(!config.validateData||config.validateData(d))){if(config.metadata){let loaded=false;for(const metaUrl of [config.metadata,config.metadataFallback].filter(Boolean)){try{const mr=await fetch(metaUrl,{cache:'no-store'});if(!mr.ok)continue;const md=await mr.json();if(!md.features||typeof md.features!=='object')continue;for(const f of d.features){const extra=md.features[String(f.properties.id)];if(extra)Object.assign(f.properties,extra);}loaded=true;break;}catch(e){console.warn('Optional layer metadata unavailable',e);}}if(!loaded)console.warn('Layer metadata unavailable:',KEY);}return d;}}}catch(e){}throw Error('Vector data unavailable: '+KEY);})().then(prepare).catch(e=>{data=null;features=[];byId.clear();error=String(e);retry=Date.now()+15000;console.warn(config.name,e);}).finally(()=>load=null);
  }
  function write(id){window.rmEarthWriteThematicSelection(PARAM,id,active());}
  function hidePanel(){
@@ -1416,7 +1416,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   const p=z.f.properties,area=Number(p.area);
   const areaText=area<1?area.toLocaleString(cs()?'cs-CZ':'en-US',{maximumSignificantDigits:3}):Math.round(area).toLocaleString(cs()?'cs-CZ':'en-US');
   let facts=(!isPoint&&!isLine&&Number.isFinite(area)?'<div class="pop-row"><span>'+tr('Mapped area (approx.)','Rozloha polygonu (přibl.)')+': '+areaText+' km²</span></div>':'')+(/^https?:\/\//i.test(String(p.urlwiki||p.wiki||''))?'<div class="pop-wiki-links"><a href="'+esc(p.urlwiki||p.wiki)+'" target="_blank" rel="noopener noreferrer">Wikipedia</a></div>':'');
-  for(const field of config.fields||[]){const value=p[field.key];if(value!=null&&String(value).trim())facts+='<div class="pop-row"><span>'+esc(cs()?field.nameCs||field.name:field.name)+': '+esc(value)+'</span></div>';}
+  for(const field of config.fields||[]){const raw=p[field.key],value=raw!=null&&String(raw).trim()?raw:field.showEmpty?'—':null;if(value!=null)facts+='<div class="pop-row"><span>'+esc(cs()?field.nameCs||field.name:field.name)+': '+esc(value)+'</span></div>';}
   const extra=config.popup?.(z.f)||{};
   const card=window.rmCreateDetailPopup(owner,window.rmUniversalPopupHtml({name:p.name,desc:p.desc||'',__rm_facts_html:facts,...extra,type:TYPE,id:z.id,__rm_nav:NAV}),close,config.popupClass);panel=card.root;owner._popupGlobeAnchor=null;panelId=z.id;
   owner._positionPopup?.(panel,owner._container.clientWidth/2,owner._container.clientHeight/2);window.rmUiOnPopupOpen?.(panel,null,owner);window.rmSyncWideDetailNow?.();window.rmSyncMobileDetailNow?.();window.rmSetSpaceFeatureTitle?.('earth',p.name);
@@ -1608,8 +1608,9 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   credit:'<a href="https://doi.org/10.6084/m9.figshare.c.3739145">Tedesco et al. (2017)</a>; based on <a href="https://www.hydrosheds.org/">HydroSHEDS / WWF</a>',
   background:false,outline:'#700d0a',outlineWidth:1.6,globeMode:'texture',
   color:f=>f.properties.color,labelFilter:f=>Number(f.properties.area)>30000,
-  metadata:'/data/river-basins-drainage.json',
-  fields:[{key:'country',name:'Main country',nameCs:'Hlavní stát'},{key:'drainage',name:'Drainage',nameCs:'Odtok'},{key:'ocean',name:'Ocean',nameCs:'Oceán'},{key:'sea',name:'Sea',nameCs:'Moře'},{key:'secondarySea',name:'Secondary sea',nameCs:'Dílčí moře'}],
+  metadata:'/data/river-basins-drainage.json?v=20261213-drainage-2',
+  metadataFallback:'https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/river-basins-drainage.json?v=20261213-drainage-2',
+  fields:[{key:'country',name:'Main country',nameCs:'Hlavní stát'},{key:'drainage',name:'Drainage',nameCs:'Odtok'},{key:'ocean',name:'Ocean',nameCs:'Oceán',showEmpty:true},{key:'sea',name:'Sea',nameCs:'Moře',showEmpty:true},{key:'secondarySea',name:'Secondary sea',nameCs:'Dílčí moře',showEmpty:true}],
   legend:'note',legendNote:'Explore 3,119 river basins. Each colored area shows land where water drains into the same river or inland basin.',
   legendNoteCs:'Mapa 3 119 povodí. Každá barevná plocha znázorňuje území, ze kterého voda odtéká do stejné řeky nebo bezodtoké oblasti.'
  });
