@@ -520,7 +520,7 @@
  let data=null,source=null,load=null,loadError='',retryAt=0,polygons=[],zones=new Map(),formats=new Map(),offsets=new Map(),colors=new Map(),minute=-1,revision=0;
  let sharedEdges=[],boundaryCache=null,sharedCount=0,hiddenCount=0;
  let land=null,landLoad=null,landError='',landRetry=0,landMask=null;
- let owner=null,canvas=null,ctx=null,mesh=null,texture=null,atlas=null,atlasKey='',frameKey='',raf=0,selected='',down=null,creditOn=false,hover=null,hoverStamp=0;
+ let owner=null,canvas=null,ctx=null,vectorState=null,frameKey='',raf=0,selected='',down=null,creditOn=false,hover=null,hoverStamp=0;
  let panel=null,panelScene=null,panelBody=null,panelKey='',panelLiveKey='';
  const hit=document.createElement('canvas').getContext('2d');
  function readOffset(id,date){
@@ -686,7 +686,7 @@
    }
   }
   if(count<10000)throw Error('Incomplete land mask');
-  land={flat,sphere,count};landError='';revision++;frameKey='';
+  land={flat,sphere,count,features:d.features};landError='';revision++;frameKey='';
  }
  function ensureLand(){
   if(land||landLoad||Date.now()<landRetry)return;
@@ -710,8 +710,8 @@
  }
  const globe=g=>!g?false:!g._flatCenter;
  function clearMesh(){
-  if(mesh){mesh.parent?.remove(mesh);mesh.geometry.dispose();mesh.material.dispose();texture?.dispose();if(owner)owner.__rmGlobeTilesDirty=true;}
-  mesh=null;texture=null;
+  if(vectorState){const api=window.rmEarthGlobeVectorTools;api?.release(vectorState.selection);api?.release(vectorState.group);if(owner)owner.__rmGlobeTilesDirty=true;}
+  vectorState=null;
  }
  function detach(){
   hideDetail();clearMesh();
@@ -770,29 +770,68 @@
   ctx.restore();ctx.setTransform(r,0,0,r,0,0);
   parallelLabels(g,s,(x,y)=>{const lng=cx+(x-w/2)/p,lat=Math.atan(Math.sinh(-(cy+(y-h/2)/p)*DEG))/DEG;return lng>=-180&&lng<=180&&Math.abs(cy+(y-h/2)/p)<=180?{lng,lat}:null;},a=>({x:w/2+(wrap(a.lon)-cx)*p,y:h/2+(-merc(a.lat)-cy)*p,span:a.span*p}));
  }
- function makeAtlas(width,selectionScale){
-  const c=document.createElement('canvas');c.width=width;c.height=width/2;const x=c.getContext('2d');
-  const p=width/360;x.setTransform(p,0,0,p,width/2,c.height/2);
-  function paint(z){for(const dx of [-360,0,360])if(z.max+dx>=-180&&z.min+dx<=180)drawShape(x,z,z.sphere,dx,p,z.id===selected);}
-  for(const z of polygons)paint(z);
-  fadeFills(x,true);
-  drawBoundaries(x,p,true,selectionScale);
-  return c;
- }
  function globeMesh(g){
-  if(!window.THREE||!g._group||!g._renderer)return;
-  const width=Math.min(g._renderer.capabilities?.maxTextureSize||4096,innerWidth<800?2048:4096);
-  const pixelsPerRadian=g._container.clientHeight/(2*Math.tan(g._camera.fov*Math.PI/360)*Math.max(.05,g._zoom-1));
-  const selectionScale=180/(Math.PI*Math.max(1,pixelsPerRadian));
-  const bucket=selected?Math.round(Math.log2(selectionScale)*16)/16:0;
-  const key=[width,revision,selected,bucket].join('|');
-  if(atlasKey!==key||!atlas){atlas=makeAtlas(width,selected?2**bucket:1/(width/360));atlasKey=key;}
-  if(mesh?.parent!==g._group)clearMesh();
-  if(!mesh){
-   texture=new THREE.CanvasTexture(atlas);texture.minFilter=THREE.LinearFilter;texture.magFilter=THREE.LinearFilter;texture.generateMipmaps=false;
-   mesh=new THREE.Mesh(new THREE.SphereGeometry(1.002,160,96),new THREE.MeshBasicMaterial({map:texture,transparent:true,side:THREE.FrontSide,depthWrite:false,alphaTest:.005}));
-   mesh.name='rmTimeZonesSphere';mesh.renderOrder=3.6;mesh.raycast=function(){};g._group.add(mesh);g.__rmGlobeTilesDirty=true;
-  }else if(texture.image!==atlas){texture.image=atlas;texture.needsUpdate=true;g.__rmGlobeTilesDirty=true;}
+  const api=window.rmEarthGlobeVectorTools;
+  if(!window.THREE||!api||!g._group||!g._renderer||!land)return;
+  const key=revision;
+  if(!vectorState||vectorState.key!==key||vectorState.group.parent!==g._group){
+   clearMesh();
+   const group=new THREE.Group(),refs=new Map(),byOffset=new Map();
+   group.name='rmTimeZonesVector';
+   // Write a unique stencil ID for each UTC offset; the high bit represents land.
+   for(const f of data.features){
+    const m=offsets.get(f.properties?.tzid);if(!Number.isFinite(m))continue;
+    if(!byOffset.has(m))byOffset.set(m,[]);byOffset.get(m).push(f);
+   }
+   let ref=0;
+   for(const [m,features] of byOffset){
+    refs.set(m,++ref);
+    const mask=api.polygonMask(features,ref,3.55,null,true);
+    group.add(mask);
+   }
+   const landStencil=api.polygonMask(land.features,64,3.56,null,true);
+   landStencil.material.stencilWriteMask=64;group.add(landStencil);
+   const sphere=new THREE.SphereGeometry(1,128,96);
+   function fill(ref,color,opacity,order){
+    const mat=new THREE.MeshBasicMaterial({color,opacity,transparent:true,depthTest:false,depthWrite:false,side:THREE.FrontSide,stencilWrite:true,stencilRef:ref,stencilFunc:THREE.EqualStencilFunc,stencilFuncMask:127,stencilWriteMask:0,stencilFail:THREE.KeepStencilOp,stencilZFail:THREE.KeepStencilOp,stencilZPass:THREE.KeepStencilOp});
+    const o=new THREE.Mesh(sphere,mat);o.renderOrder=order;o.frustumCulled=false;o.raycast=function(){};group.add(o);
+   }
+   for(const [m,id] of refs){
+    const c=new THREE.Color(colors.get(m)||'#b9bdbb');
+    fill(id,c,OCEAN_OPACITY,3.57);
+    // Blend in sRGB, matching the flat layer's land tint.
+    const hex=colors.get(m)||'#b9bdbb',rgb=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)),tint=[89,75,68];
+    const dark='#'+rgb.map((v,i)=>Math.round(v*.71+tint[i]*.29).toString(16).padStart(2,'0')).join('');
+    fill(id|64,dark,LAND_OPACITY,3.57);
+   }
+   const edges=sharedEdges.filter(e=>new Set([...e.ids].map(id=>offsets.get(id))).size>1);
+   boundaryPaths();
+   group.add(api.stroke(api.segmentGeometry(edges),1.05,true,1,3.59,'#805b49'));
+   g._group.add(group);vectorState={key,group,refs,edges,selection:null,selectedOffset:null};
+   g.__rmGlobeTilesDirty=true;
+  }
+  const v=vectorState,m=selected?offsets.get(selected):null;
+  if(v.selectedOffset!==m){
+   api.release(v.selection);v.selection=null;v.selectedOffset=m;
+   if(v.refs.has(m)){
+    const group=new THREE.Group(),geo=api.segmentGeometry(v.edges.filter(e=>[...e.ids].some(id=>offsets.get(id)===m)));
+    group.name='rmTimeZonesVectorSelection';
+    const style=window.rmEarthActiveAreaStyle;
+    [[style.band+2*style.edge,style.dark],[style.band+style.edge,style.yellow],[style.edge,style.dark]].forEach(([radius,color],i)=>{
+     const o=api.stroke(geo,radius,true,1,3.61+i*.01,color),mat=o.material;
+     mat.stencilWrite=true;mat.stencilRef=v.refs.get(m);mat.stencilFunc=THREE.EqualStencilFunc;mat.stencilFuncMask=63;mat.stencilWriteMask=0;mat.stencilFail=mat.stencilZFail=mat.stencilZPass=THREE.KeepStencilOp;
+     group.add(o);
+    });
+    g._group.add(group);v.selection=group;
+   }
+   g.__rmGlobeTilesDirty=true;
+  }
+  const rect=g._renderer.domElement.getBoundingClientRect(),w=rect.width||1,h=rect.height||1;
+  for(const group of [v.group,v.selection])if(group&&(group.__rmViewportW!==w||group.__rmViewportH!==h)){
+   group.__rmViewportW=w;group.__rmViewportH=h;
+   group.children.forEach(o=>o.material.uniforms?.viewport?.value.set(w,h));
+   g.__rmGlobeTilesDirty=true;
+  }
  }
  function vector(lon,lat){
   const a=(lon+180)*DEG,b=lat*DEG;return new THREE.Vector3(-Math.cos(a)*Math.cos(b),Math.sin(b),Math.sin(a)*Math.cos(b));
@@ -1134,7 +1173,7 @@
   if(on)window.map?.attributionControl?.addAttribution(CREDIT);else window.map?.attributionControl?.removeAttribution(CREDIT);
  }
  function stop(){
-  if(raf)cancelAnimationFrame(raf);raf=0;detach();atlas=null;atlasKey='';landMask=null;attribute(false);
+  if(raf)cancelAnimationFrame(raf);raf=0;detach();landMask=null;attribute(false);
  }
  function tick(){
   raf=0;if(!active()||document.hidden){stop();return;}
@@ -1155,7 +1194,7 @@
  const style=document.createElement('style');style.textContent=String.raw`
 .rm-tz-hover{position:absolute;z-index:5;pointer-events:none;padding:5px 8px;border-radius:4px;background:rgba(255,255,253,.97);border:1px solid rgba(58,70,62,.3);box-shadow:0 1px 5px rgba(18,30,35,.18);color:#24342f;font:12px/1.2 Arial,sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}.rm-tz-hover[hidden],body.rm-ui-hidden .rm-tz-hover{display:none!important}
 `;document.head.appendChild(style);
- window.rmEarthTimeZones={active,available:earth,close:closeDetail,navigate:navigateDetail,focus:focusDetail,fitFeature:()=>selectedFitFeature(scene()),fitFeatureForOffset,detailFacts,stats:()=>({labels:labelLayout.map(({offset,text,x,y,kind})=>({offset,text,x,y,kind})),ready:!!data,features:data?.features.length||0,polygons:polygons.length,zones:zones.size,source,offsets:colors.size,landReady:!!land,landError,landVertices:land?.count||0,landOpacity:LAND_OPACITY,oceanOpacity:OCEAN_OPACITY,boundaries:sharedCount,hiddenInternalEdges:hiddenCount,selected,projection:owner?(globe(owner)?'3d':'2d'):null,error:loadError}),offset:(id)=>readOffset(id,new Date()),pick:(lat,lng)=>pick(lng,lat)?.id||null,sync};
+ window.rmEarthTimeZones={active,available:earth,close:closeDetail,navigate:navigateDetail,focus:focusDetail,fitFeature:()=>selectedFitFeature(scene()),fitFeatureForOffset,detailFacts,stats:()=>({vector:!!vectorState,vectorMeshes:vectorState?.group.children.length||0,vectorSelection:!!vectorState?.selection,labels:labelLayout.map(({offset,text,x,y,kind})=>({offset,text,x,y,kind})),ready:!!data,features:data?.features.length||0,polygons:polygons.length,zones:zones.size,source,offsets:colors.size,landReady:!!land,landError,landVertices:land?.count||0,landOpacity:LAND_OPACITY,oceanOpacity:OCEAN_OPACITY,boundaries:sharedCount,hiddenInternalEdges:hiddenCount,selected,projection:owner?(globe(owner)?'3d':'2d'):null,error:loadError}),offset:(id)=>readOffset(id,new Date()),pick:(lat,lng)=>pick(lng,lat)?.id||null,sync};
  window.map?.on('layeradd layerremove baselayerchange rmroute',sync);
  window.addEventListener('rmroute',sync);window.addEventListener('popstate',sync);window.addEventListener('rm-earth-globe-options',sync);
  document.addEventListener('change',()=>queueMicrotask(sync));document.addEventListener('visibilitychange',sync);
