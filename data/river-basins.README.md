@@ -11,7 +11,7 @@ Generate with Python 3 and shapely 2.1: python scripts/import-river-basins.py. T
 
 ## Expanded coverage
 
-HydroBASINS v1c, Pfafstetter level 4, derived from WWF HydroSHEDS. Lehner, B., Grill, G. (2013): Global river hydrography and network routing: baseline data and new approaches to study the world's large river systems. Hydrological Processes 27(15): 2171–2186. https://doi.org/10.1002/hyp.9740 and https://www.hydrosheds.org/products/hydrobasins. The supplemental polygons are the remaining drainage areas outside the 520 existing GRDC basins, not individually named rivers. Antarctica is excluded from HydroBASINS. The layer remains transparent outside mapped polygons. Atlas-scale boundaries are simplified and not intended for hydrological analysis. Source mirror: ArcGIS WeighedCSIs_HydroBasinL4_112024 (only original HydroBASINS geometry and identifiers/flags used).
+HydroBASINS v1c, Pfafstetter level 4, derived from WWF HydroSHEDS. Lehner, B., Grill, G. (2013): Global river hydrography and network routing: baseline data and new approaches to study the world's large river systems. Hydrological Processes 27(15): 2171–2186. https://doi.org/10.1002/hyp.9740 and https://www.hydrosheds.org/products/hydrobasins. The supplemental polygons are the remaining drainage areas outside the 520 existing GRDC basins, not individually named rivers. Antarctica is excluded from HydroBASINS. Outside mapped polygons the layer uses the land fill described below. Atlas-scale boundaries are simplified and not intended for hydrological analysis. Source mirror: ArcGIS WeighedCSIs_HydroBasinL4_112024 (only original HydroBASINS geometry and identifiers/flags used).
 
 ## GRDC coverage gaps
 
@@ -20,3 +20,7 @@ The River Basins layer also loads `river-basins-grdc-gaps.geojson`. To regenerat
 ## Marine hierarchy
 
 `secondarySea` is used for sub-seas and named open-sea subdivisions such as the HELCOM Baltic gulfs. Local bays, lagoons, fjords and straits can be shown as `coastalWater` in the popup. This information does not set the fill color. Where only a spatial estimate is available, a coastal area may describe a wider area around the outlet. Standalone marine regions are listed in `sea`.
+
+## Land without river data
+
+`river-basins-land-gaps.geojson` is the country polygons dissolved into a land mask, with the displayed Tedesco polygons and both GRDC supplements subtracted. The gray fill identifies unmapped land. Regenerate from the repository root with `python scripts/build-river-basins-land-gaps.py` (Shapely 2.1+ and pyproj). Pass `--countries PATH` to use a local copy of the published Countries JavaScript.
