@@ -1263,7 +1263,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
      part.push([seam,lat]);if(part.length>1)result.push(part);
      part=[[-seam,lat],b.slice(0,2)];
     }else if(Math.abs(delta)>180&&end===a[0]){
-     if(part.length>1)result.push(part);part=[b.slice(0,2)];
+     part.push([a[0],b[1]]);if(part.length>1)result.push(part);part=[b.slice(0,2)];
     }else if(Math.abs(delta)>180&&Math.abs(end)===180){
      part.push([end,b[1]]);if(part.length>1)result.push(part);part=[b.slice(0,2)];
     }else part.push(b.slice(0,2));
