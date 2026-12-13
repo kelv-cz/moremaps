@@ -1617,7 +1617,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   background:false,outline:'#748e91',outlineWidth:.65,globeMode:'texture',
   color:f=>{
    const p=f.properties||{}, ocean=String(p.ocean||'').trim().toLowerCase();
-   if(ocean.includes('endorheic')||String(p.drainage||'').toLowerCase()==='endorheic')return '#85818b';
+   if(ocean.includes('endorheic')||String(p.drainage||'').toLowerCase()==='endorheic')return '#b2afb8';
    const palettes={
     'atlantic ocean':['#a0d4f7','#68afe6','#398acb'],
     'indian ocean':['#ffa5a1','#ed777d','#ce505f'],
@@ -1636,7 +1636,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    {colors:['#ffa5a1','#ed777d','#ce505f'],name:'Indian Ocean',nameCs:'Indický oceán',symbol:'area'},
    {colors:['#b2e49a','#79ca79','#46a764'],name:'Pacific Ocean',nameCs:'Tichý oceán',symbol:'area'},
    {colors:['#c8b9ef','#a591d9','#846bc0'],name:'Arctic Ocean',nameCs:'Severní ledový oceán',symbol:'area'},
-   {color:'#85818b',name:'Endorheic basins',nameCs:'Bezodtoké oblasti',symbol:'area'}
+   {color:'#b2afb8',name:'Endorheic basins',nameCs:'Bezodtoké oblasti',symbol:'area'}
   ],legendNote:'Light to dark: ocean → sea → secondary sea.',
   legendNoteCs:'Od světlé po tmavou: oceán → moře → dílčí moře.'
  });
