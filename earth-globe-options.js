@@ -1523,5 +1523,19 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   legendNote:'520 major named river and lake basins from GRDC. Coverage is not complete.',
   legendNoteCs:'520 hlavních pojmenovaných povodí řek a jezer GRDC. Pokrytí není úplné.'
  });
+
+ window.rmEarthRiverBasinsMore=window.rmRegisterLayer({
+  id:'65',key:'river-basins-more',selectionParam:'basinmore',geometry:'polygon',
+  name:'River Basins — Detailed',nameCs:'Podrobná povodí',
+  data:'/data/river-basins-more.geojson?v=tedesco-2017-1',
+  fallback:'https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/river-basins-more.geojson?v=tedesco-2017-1',
+  minFeatures:3119,validateData:d=>d.features.length===3119&&d.features.every(f=>f.properties?.name&&String(f.properties.id).startsWith('td-')),
+  credit:'<a href="https://doi.org/10.6084/m9.figshare.c.3739145">Tedesco et al. (2017), CC0</a>',
+  background:false,outline:'#7a887f',globeMode:'texture',
+  color:f=>f.properties.color,labelFilter:f=>Number(f.properties.area)>30000,
+  fields:[{key:'country',name:'Main country',nameCs:'Hlavní stát'},{key:'drainage',name:'Drainage',nameCs:'Odtok'}],
+  legend:'note',legendNote:'3119 named drainage basins from Tedesco et al. (2017). Independent dataset; coverage is not complete.',
+  legendNoteCs:'3119 pojmenovaných povodí podle Tedesco et al. (2017). Samostatná datová sada; pokrytí není úplné.'
+ });
 })();
 
