@@ -1,0 +1,2628 @@
+{
+  "type": "FeatureCollection",
+  "atlas": {
+    "year": 2025,
+    "categories": [
+      {
+        "value": "Li",
+        "name": "Lithium",
+        "nameCs": "Lithium",
+        "color": "#8d55c7",
+        "uses": "Batteries, energy storage",
+        "leader": "Australia",
+        "share": 32,
+        "metric": "mine"
+      },
+      {
+        "value": "Co",
+        "name": "Cobalt",
+        "nameCs": "Kobalt",
+        "color": "#2767c7",
+        "uses": "Batteries, high-temperature alloys",
+        "leader": "DR Congo",
+        "share": 73,
+        "metric": "mine"
+      },
+      {
+        "value": "Ni",
+        "name": "Nickel",
+        "nameCs": "Nikl",
+        "color": "#158d77",
+        "uses": "Stainless steel, batteries",
+        "leader": "Indonesia",
+        "share": 67,
+        "metric": "mine"
+      },
+      {
+        "value": "Cu",
+        "name": "Copper",
+        "nameCs": "Měď",
+        "color": "#c76728",
+        "uses": "Power grids, motors, electronics",
+        "leader": "Chile",
+        "share": 23,
+        "metric": "mine"
+      },
+      {
+        "value": "C",
+        "name": "Natural graphite",
+        "nameCs": "Přírodní grafit",
+        "color": "#687889",
+        "uses": "Battery anodes, refractories",
+        "leader": "China",
+        "share": 78,
+        "metric": "mine"
+      },
+      {
+        "value": "REE",
+        "name": "Rare earths",
+        "nameCs": "Vzácné zeminy",
+        "color": "#bc437c",
+        "uses": "Permanent magnets, wind turbines",
+        "leader": "China",
+        "share": 69,
+        "metric": "mine"
+      },
+      {
+        "value": "U",
+        "name": "Uranium",
+        "nameCs": "Uran",
+        "color": "#a28a13",
+        "uses": "Nuclear energy",
+        "leader": "Kazakhstan",
+        "share": 39,
+        "metric": "mine"
+      },
+      {
+        "value": "Mn",
+        "name": "Manganese",
+        "nameCs": "Mangan",
+        "color": "#896646",
+        "uses": "Steel, batteries",
+        "leader": "South Africa",
+        "share": 38,
+        "metric": "mine"
+      },
+      {
+        "value": "PGM",
+        "name": "Platinum group",
+        "nameCs": "Platinové kovy",
+        "color": "#487f9d",
+        "uses": "Catalysts, hydrogen technologies",
+        "leader": "South Africa",
+        "share": 71,
+        "metric": "platinum"
+      },
+      {
+        "value": "W",
+        "name": "Tungsten",
+        "nameCs": "Wolfram",
+        "color": "#465265",
+        "uses": "Hard tools, alloys",
+        "leader": "China",
+        "share": 79,
+        "metric": "mine"
+      },
+      {
+        "value": "Ta",
+        "name": "Tantalum",
+        "nameCs": "Tantal",
+        "color": "#a36b38",
+        "uses": "Capacitors, special alloys",
+        "leader": "DR Congo",
+        "share": 52,
+        "metric": "mine"
+      },
+      {
+        "value": "Ga",
+        "name": "Gallium",
+        "nameCs": "Gallium",
+        "color": "#267ca0",
+        "uses": "Semiconductors, LEDs",
+        "leader": "China",
+        "share": 99,
+        "metric": "primary"
+      },
+      {
+        "value": "Nb",
+        "name": "Niobium",
+        "nameCs": "Niob",
+        "color": "#387d5c",
+        "uses": "High-strength steels, superconductors",
+        "leader": null,
+        "share": null,
+        "metric": null
+      },
+      {
+        "value": "P",
+        "name": "Phosphate rock",
+        "nameCs": "Fosfáty",
+        "color": "#9a7432",
+        "uses": "Fertilizers, food security",
+        "leader": null,
+        "share": null,
+        "metric": null
+      }
+    ],
+    "kinds": {
+      "mine": [
+        "Mine / extraction site",
+        "Těžební lokalita"
+      ],
+      "district": [
+        "Mining district",
+        "Těžební oblast"
+      ],
+      "project": [
+        "Development project",
+        "Rozvojový projekt"
+      ],
+      "deposit": [
+        "Deposit / resource",
+        "Ložisko / zdroj"
+      ],
+      "processing": [
+        "Processing / refining",
+        "Zpracování / rafinace"
+      ]
+    },
+    "sources": {
+      "production": "https://cobalis.org/data/world-production",
+      "usgs": "https://www.usgs.gov/publications/mineral-commodity-summaries-2026",
+      "iea": "https://www.iea.org/reports/global-critical-minerals-outlook-2026",
+      "wna": "https://world-nuclear.org/information-library/nuclear-fuel-cycle/mining-of-Uranium/world-Uranium-mining-production",
+      "locations": "https://www.lemonergy.com/monitor/",
+      "deposits": "https://www.usgs.gov/data/global-distribution-selected-mines-deposits-and-districts-critical-minerals"
+    }
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          116.06,
+          -33.86
+        ]
+      },
+      "properties": {
+        "id": "mineral-1",
+        "name": "Greenbushes",
+        "country": "Australia",
+        "category": "Li",
+        "commodity": "Lithium",
+        "kind": "mine",
+        "stage": "Mine / extraction site",
+        "stageCs": "Těžební lokalita",
+        "uses": "Batteries, energy storage",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.lemonergy.com/monitor/",
+        "description": "Selected lithium mine / extraction site. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          118.88,
+          -21.08
+        ]
+      },
+      "properties": {
+        "id": "mineral-2",
+        "name": "Pilgangoora",
+        "country": "Australia",
+        "category": "Li",
+        "commodity": "Lithium",
+        "kind": "mine",
+        "stage": "Mine / extraction site",
+        "stageCs": "Těžební lokalita",
+        "uses": "Batteries, energy storage",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.lemonergy.com/monitor/",
+        "description": "Selected lithium mine / extraction site. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          118.67,
+          -21.18
+        ]
+      },
+      "properties": {
+        "id": "mineral-3",
+        "name": "Wodgina",
+        "country": "Australia",
+        "category": "Li",
+        "commodity": "Lithium",
+        "kind": "mine",
+        "stage": "Mine / extraction site",
+        "stageCs": "Těžební lokalita",
+        "uses": "Batteries, energy storage",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.lemonergy.com/monitor/",
+        "description": "Selected lithium mine / extraction site. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          121.47,
+          -30.92
+        ]
+      },
+      "properties": {
+        "id": "mineral-4",
+        "name": "Mount Marion",
+        "country": "Australia",
+        "category": "Li",
+        "commodity": "Lithium",
+        "kind": "mine",
+        "stage": "Mine / extraction site",
+        "stageCs": "Těžební lokalita",
+        "uses": "Batteries, energy storage",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.lemonergy.com/monitor/",
+        "description": "Selected lithium mine / extraction site. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          120.58,
+          -27.49
+        ]
+      },
+      "properties": {
+        "id": "mineral-5",
+        "name": "Kathleen Valley",
+        "country": "Australia",
+        "category": "Li",
+        "commodity": "Lithium",
+        "kind": "mine",
+        "stage": "Mine / extraction site",
+        "stageCs": "Těžební lokalita",
+        "uses": "Batteries, energy storage",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.lemonergy.com/monitor/",
+        "description": "Selected lithium mine / extraction site. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -68.27,
+          -23.5
+        ]
+      },
+      "properties": {
+        "id": "mineral-6",
+        "name": "Salar de Atacama",
+        "country": "Chile",
+        "category": "Li",
+        "commodity": "Lithium",
+        "kind": "mine",
+        "stage": "Mine / extraction site",
+        "stageCs": "Těžební lokalita",
+        "uses": "Batteries, energy storage",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.lemonergy.com/monitor/",
+        "description": "Selected lithium mine / extraction site. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -66.77,
+          -23.55
+        ]
+      },
+      "properties": {
+        "id": "mineral-7",
+        "name": "Olaroz",
+        "country": "Argentina",
+        "category": "Li",
+        "commodity": "Lithium",
+        "kind": "mine",
+        "stage": "Mine / extraction site",
+        "stageCs": "Těžební lokalita",
+        "uses": "Batteries, energy storage",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.lemonergy.com/monitor/",
+        "description": "Selected lithium mine / extraction site. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -66.78,
+          -24
+        ]
+      },
+      "properties": {
+        "id": "mineral-8",
+        "name": "Cauchari",
+        "country": "Argentina",
+        "category": "Li",
+        "commodity": "Lithium",
+        "kind": "mine",
+        "stage": "Mine / extraction site",
+        "stageCs": "Těžební lokalita",
+        "uses": "Batteries, energy storage",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.lemonergy.com/monitor/",
+        "description": "Selected lithium mine / extraction site. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -67.08,
+          -25.38
+        ]
+      },
+      "properties": {
+        "id": "mineral-9",
+        "name": "Hombre Muerto",
+        "country": "Argentina",
+        "category": "Li",
+        "commodity": "Lithium",
+        "kind": "mine",
+        "stage": "Mine / extraction site",
+        "stageCs": "Těžební lokalita",
+        "uses": "Batteries, energy storage",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.lemonergy.com/monitor/",
+        "description": "Selected lithium mine / extraction site. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -67.5,
+          -20.25
+        ]
+      },
+      "properties": {
+        "id": "mineral-10",
+        "name": "Salar de Uyuni",
+        "country": "Bolivia",
+        "category": "Li",
+        "commodity": "Lithium",
+        "kind": "deposit",
+        "stage": "Deposit / resource",
+        "stageCs": "Ložisko / zdroj",
+        "uses": "Batteries, energy storage",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.lemonergy.com/monitor/",
+        "description": "Selected lithium deposit / resource. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -117.64,
+          37.75
+        ]
+      },
+      "properties": {
+        "id": "mineral-11",
+        "name": "Silver Peak",
+        "country": "United States",
+        "category": "Li",
+        "commodity": "Lithium",
+        "kind": "mine",
+        "stage": "Mine / extraction site",
+        "stageCs": "Těžební lokalita",
+        "uses": "Batteries, energy storage",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.lemonergy.com/monitor/",
+        "description": "Selected lithium mine / extraction site. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -118.07,
+          41.71
+        ]
+      },
+      "properties": {
+        "id": "mineral-12",
+        "name": "Thacker Pass",
+        "country": "United States",
+        "category": "Li",
+        "commodity": "Lithium",
+        "kind": "project",
+        "stage": "Development project",
+        "stageCs": "Rozvojový projekt",
+        "uses": "Batteries, energy storage",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.lemonergy.com/monitor/",
+        "description": "Selected lithium development project. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -41.85,
+          -16.75
+        ]
+      },
+      "properties": {
+        "id": "mineral-13",
+        "name": "Grota do Cirilo",
+        "country": "Brazil",
+        "category": "Li",
+        "commodity": "Lithium",
+        "kind": "mine",
+        "stage": "Mine / extraction site",
+        "stageCs": "Těžební lokalita",
+        "uses": "Batteries, energy storage",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.lemonergy.com/monitor/",
+        "description": "Selected lithium mine / extraction site. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -7.59,
+          11.3
+        ]
+      },
+      "properties": {
+        "id": "mineral-14",
+        "name": "Goulamina",
+        "country": "Mali",
+        "category": "Li",
+        "commodity": "Lithium",
+        "kind": "mine",
+        "stage": "Mine / extraction site",
+        "stageCs": "Těžební lokalita",
+        "uses": "Batteries, energy storage",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.lemonergy.com/monitor/",
+        "description": "Selected lithium mine / extraction site. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          31.45,
+          -20.12
+        ]
+      },
+      "properties": {
+        "id": "mineral-15",
+        "name": "Bikita",
+        "country": "Zimbabwe",
+        "category": "Li",
+        "commodity": "Lithium",
+        "kind": "mine",
+        "stage": "Mine / extraction site",
+        "stageCs": "Těžební lokalita",
+        "uses": "Batteries, energy storage",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.lemonergy.com/monitor/",
+        "description": "Selected lithium mine / extraction site. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          31.24,
+          -17.85
+        ]
+      },
+      "properties": {
+        "id": "mineral-16",
+        "name": "Arcadia",
+        "country": "Zimbabwe",
+        "category": "Li",
+        "commodity": "Lithium",
+        "kind": "mine",
+        "stage": "Mine / extraction site",
+        "stageCs": "Těžební lokalita",
+        "uses": "Batteries, energy storage",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.lemonergy.com/monitor/",
+        "description": "Selected lithium mine / extraction site. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          13.77,
+          50.73
+        ]
+      },
+      "properties": {
+        "id": "mineral-17",
+        "name": "Cínovec",
+        "country": "Czechia",
+        "category": "Li",
+        "commodity": "Lithium",
+        "kind": "project",
+        "stage": "Development project",
+        "stageCs": "Rozvojový projekt",
+        "uses": "Batteries, energy storage",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.europeanmet.com/cinovec-project-overview/",
+        "description": "Selected lithium development project. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          19.35,
+          44.53
+        ]
+      },
+      "properties": {
+        "id": "mineral-18",
+        "name": "Jadar",
+        "country": "Serbia",
+        "category": "Li",
+        "commodity": "Lithium",
+        "kind": "deposit",
+        "stage": "Deposit / resource",
+        "stageCs": "Ložisko / zdroj",
+        "uses": "Batteries, energy storage",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.lemonergy.com/monitor/",
+        "description": "Selected lithium deposit / resource. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -75.85,
+          51.69
+        ]
+      },
+      "properties": {
+        "id": "mineral-19",
+        "name": "Whabouchi",
+        "country": "Canada",
+        "category": "Li",
+        "commodity": "Lithium",
+        "kind": "project",
+        "stage": "Development project",
+        "stageCs": "Rozvojový projekt",
+        "uses": "Batteries, energy storage",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.lemonergy.com/monitor/",
+        "description": "Selected lithium development project. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          114.4,
+          27.8
+        ]
+      },
+      "properties": {
+        "id": "mineral-20",
+        "name": "Yichun district",
+        "country": "China",
+        "category": "Li",
+        "commodity": "Lithium",
+        "kind": "district",
+        "stage": "Mining district",
+        "stageCs": "Těžební oblast",
+        "uses": "Batteries, energy storage",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.lemonergy.com/monitor/",
+        "description": "Selected lithium mining district. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          115.76,
+          -32.25
+        ]
+      },
+      "properties": {
+        "id": "mineral-21",
+        "name": "Kwinana",
+        "country": "Australia",
+        "category": "Li",
+        "commodity": "Lithium",
+        "kind": "processing",
+        "stage": "Processing / refining",
+        "stageCs": "Zpracování / rafinace",
+        "uses": "Batteries, energy storage",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.iea.org/reports/global-critical-minerals-outlook-2026",
+        "description": "Selected lithium processing / refining. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.39,
+          30.87
+        ]
+      },
+      "properties": {
+        "id": "mineral-22",
+        "name": "Tianqi Shehong",
+        "country": "China",
+        "category": "Li",
+        "commodity": "Lithium",
+        "kind": "processing",
+        "stage": "Processing / refining",
+        "stageCs": "Zpracování / rafinace",
+        "uses": "Batteries, energy storage",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.iea.org/reports/global-critical-minerals-outlook-2026",
+        "description": "Selected lithium processing / refining. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          26.28,
+          -10.61
+        ]
+      },
+      "properties": {
+        "id": "mineral-23",
+        "name": "Tenke Fungurume",
+        "country": "DR Congo",
+        "category": "Co",
+        "commodity": "Cobalt",
+        "kind": "mine",
+        "stage": "Mine / extraction site",
+        "stageCs": "Těžební lokalita",
+        "uses": "Batteries, high-temperature alloys",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.lemonergy.com/monitor/",
+        "description": "Selected cobalt mine / extraction site. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          25.8,
+          -10.68
+        ]
+      },
+      "properties": {
+        "id": "mineral-24",
+        "name": "Kisanfu",
+        "country": "DR Congo",
+        "category": "Co",
+        "commodity": "Cobalt",
+        "kind": "mine",
+        "stage": "Mine / extraction site",
+        "stageCs": "Těžební lokalita",
+        "uses": "Batteries, high-temperature alloys",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.lemonergy.com/monitor/",
+        "description": "Selected cobalt mine / extraction site. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          25.8,
+          -10.79
+        ]
+      },
+      "properties": {
+        "id": "mineral-25",
+        "name": "Mutanda",
+        "country": "DR Congo",
+        "category": "Co",
+        "commodity": "Cobalt",
+        "kind": "mine",
+        "stage": "Mine / extraction site",
+        "stageCs": "Těžební lokalita",
+        "uses": "Batteries, high-temperature alloys",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.lemonergy.com/monitor/",
+        "description": "Selected cobalt mine / extraction site. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          25.4,
+          -10.74
+        ]
+      },
+      "properties": {
+        "id": "mineral-26",
+        "name": "Kamoto",
+        "country": "DR Congo",
+        "category": "Co",
+        "commodity": "Cobalt",
+        "kind": "mine",
+        "stage": "Mine / extraction site",
+        "stageCs": "Těžební lokalita",
+        "uses": "Batteries, high-temperature alloys",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.lemonergy.com/monitor/",
+        "description": "Selected cobalt mine / extraction site. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -6.93,
+          30.52
+        ]
+      },
+      "properties": {
+        "id": "mineral-27",
+        "name": "Bou Azzer",
+        "country": "Morocco",
+        "category": "Co",
+        "commodity": "Cobalt",
+        "kind": "mine",
+        "stage": "Mine / extraction site",
+        "stageCs": "Těžební lokalita",
+        "uses": "Batteries, high-temperature alloys",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.lemonergy.com/monitor/",
+        "description": "Selected cobalt mine / extraction site. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          48.33,
+          -18.86
+        ]
+      },
+      "properties": {
+        "id": "mineral-28",
+        "name": "Ambatovy",
+        "country": "Madagascar",
+        "category": "Co",
+        "commodity": "Cobalt",
+        "kind": "mine",
+        "stage": "Mine / extraction site",
+        "stageCs": "Těžební lokalita",
+        "uses": "Batteries, high-temperature alloys",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.lemonergy.com/monitor/",
+        "description": "Selected cobalt mine / extraction site. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.94,
+          20.64
+        ]
+      },
+      "properties": {
+        "id": "mineral-29",
+        "name": "Moa",
+        "country": "Cuba",
+        "category": "Co",
+        "commodity": "Cobalt",
+        "kind": "mine",
+        "stage": "Mine / extraction site",
+        "stageCs": "Těžební lokalita",
+        "uses": "Batteries, high-temperature alloys",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.lemonergy.com/monitor/",
+        "description": "Selected cobalt mine / extraction site. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          23.04,
+          63.86
+        ]
+      },
+      "properties": {
+        "id": "mineral-30",
+        "name": "Kokkola",
+        "country": "Finland",
+        "category": "Co",
+        "commodity": "Cobalt",
+        "kind": "processing",
+        "stage": "Processing / refining",
+        "stageCs": "Zpracování / rafinace",
+        "uses": "Batteries, high-temperature alloys",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.iea.org/reports/global-critical-minerals-outlook-2026",
+        "description": "Selected cobalt processing / refining. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          127.98,
+          0.47
+        ]
+      },
+      "properties": {
+        "id": "mineral-31",
+        "name": "Weda Bay",
+        "country": "Indonesia",
+        "category": "Ni",
+        "commodity": "Nickel",
+        "kind": "mine",
+        "stage": "Mine / extraction site",
+        "stageCs": "Těžební lokalita",
+        "uses": "Stainless steel, batteries",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.lemonergy.com/monitor/",
+        "description": "Selected nickel mine / extraction site. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          122.17,
+          -2.83
+        ]
+      },
+      "properties": {
+        "id": "mineral-32",
+        "name": "Morowali",
+        "country": "Indonesia",
+        "category": "Ni",
+        "commodity": "Nickel",
+        "kind": "district",
+        "stage": "Mining district",
+        "stageCs": "Těžební oblast",
+        "uses": "Stainless steel, batteries",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.lemonergy.com/monitor/",
+        "description": "Selected nickel mining district. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          121.36,
+          -2.53
+        ]
+      },
+      "properties": {
+        "id": "mineral-33",
+        "name": "Sorowako",
+        "country": "Indonesia",
+        "category": "Ni",
+        "commodity": "Nickel",
+        "kind": "mine",
+        "stage": "Mine / extraction site",
+        "stageCs": "Těžební lokalita",
+        "uses": "Stainless steel, batteries",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.lemonergy.com/monitor/",
+        "description": "Selected nickel mine / extraction site. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          117.42,
+          8.54
+        ]
+      },
+      "properties": {
+        "id": "mineral-34",
+        "name": "Rio Tuba",
+        "country": "Philippines",
+        "category": "Ni",
+        "commodity": "Nickel",
+        "kind": "mine",
+        "stage": "Mine / extraction site",
+        "stageCs": "Těžební lokalita",
+        "uses": "Stainless steel, batteries",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.lemonergy.com/monitor/",
+        "description": "Selected nickel mine / extraction site. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          125.82,
+          9.55
+        ]
+      },
+      "properties": {
+        "id": "mineral-35",
+        "name": "Taganito",
+        "country": "Philippines",
+        "category": "Ni",
+        "commodity": "Nickel",
+        "kind": "mine",
+        "stage": "Mine / extraction site",
+        "stageCs": "Těžební lokalita",
+        "uses": "Stainless steel, batteries",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.lemonergy.com/monitor/",
+        "description": "Selected nickel mine / extraction site. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          88.2,
+          69.35
+        ]
+      },
+      "properties": {
+        "id": "mineral-36",
+        "name": "Norilsk",
+        "country": "Russia",
+        "category": "Ni",
+        "commodity": "Nickel",
+        "kind": "district",
+        "stage": "Mining district",
+        "stageCs": "Těžební oblast",
+        "uses": "Stainless steel, batteries",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.lemonergy.com/monitor/",
+        "description": "Selected nickel mining district. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -81.1,
+          46.55
+        ]
+      },
+      "properties": {
+        "id": "mineral-37",
+        "name": "Sudbury",
+        "country": "Canada",
+        "category": "Ni",
+        "commodity": "Nickel",
+        "kind": "district",
+        "stage": "Mining district",
+        "stageCs": "Těžební oblast",
+        "uses": "Stainless steel, batteries",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.lemonergy.com/monitor/",
+        "description": "Selected nickel mining district. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -62.1,
+          56.33
+        ]
+      },
+      "properties": {
+        "id": "mineral-38",
+        "name": "Voisey's Bay",
+        "country": "Canada",
+        "category": "Ni",
+        "commodity": "Nickel",
+        "kind": "mine",
+        "stage": "Mine / extraction site",
+        "stageCs": "Těžební lokalita",
+        "uses": "Stainless steel, batteries",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.lemonergy.com/monitor/",
+        "description": "Selected nickel mine / extraction site. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -73.67,
+          61.67
+        ]
+      },
+      "properties": {
+        "id": "mineral-39",
+        "name": "Raglan",
+        "country": "Canada",
+        "category": "Ni",
+        "commodity": "Nickel",
+        "kind": "mine",
+        "stage": "Mine / extraction site",
+        "stageCs": "Těžební lokalita",
+        "uses": "Stainless steel, batteries",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.lemonergy.com/monitor/",
+        "description": "Selected nickel mine / extraction site. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          121.89,
+          -28.82
+        ]
+      },
+      "properties": {
+        "id": "mineral-40",
+        "name": "Murrin Murrin",
+        "country": "Australia",
+        "category": "Ni",
+        "commodity": "Nickel",
+        "kind": "mine",
+        "stage": "Mine / extraction site",
+        "stageCs": "Těžební lokalita",
+        "uses": "Stainless steel, batteries",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.lemonergy.com/monitor/",
+        "description": "Selected nickel mine / extraction site. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.08,
+          63.96
+        ]
+      },
+      "properties": {
+        "id": "mineral-41",
+        "name": "Sotkamo",
+        "country": "Finland",
+        "category": "Ni",
+        "commodity": "Nickel",
+        "kind": "mine",
+        "stage": "Mine / extraction site",
+        "stageCs": "Těžební lokalita",
+        "uses": "Stainless steel, batteries",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.lemonergy.com/monitor/",
+        "description": "Selected nickel mine / extraction site. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -75.57,
+          7.91
+        ]
+      },
+      "properties": {
+        "id": "mineral-42",
+        "name": "Cerro Matoso",
+        "country": "Colombia",
+        "category": "Ni",
+        "commodity": "Nickel",
+        "kind": "mine",
+        "stage": "Mine / extraction site",
+        "stageCs": "Těžební lokalita",
+        "uses": "Stainless steel, batteries",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.lemonergy.com/monitor/",
+        "description": "Selected nickel mine / extraction site. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -69.07,
+          -24.27
+        ]
+      },
+      "properties": {
+        "id": "mineral-43",
+        "name": "Escondida",
+        "country": "Chile",
+        "category": "Cu",
+        "commodity": "Copper",
+        "kind": "mine",
+        "stage": "Mine / extraction site",
+        "stageCs": "Těžební lokalita",
+        "uses": "Power grids, motors, electronics",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://commodityorigins.com/mines/",
+        "description": "Selected copper mine / extraction site. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -68.71,
+          -20.98
+        ]
+      },
+      "properties": {
+        "id": "mineral-44",
+        "name": "Collahuasi",
+        "country": "Chile",
+        "category": "Cu",
+        "commodity": "Copper",
+        "kind": "mine",
+        "stage": "Mine / extraction site",
+        "stageCs": "Těžební lokalita",
+        "uses": "Power grids, motors, electronics",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://commodityorigins.com/mines/",
+        "description": "Selected copper mine / extraction site. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -68.9,
+          -22.29
+        ]
+      },
+      "properties": {
+        "id": "mineral-45",
+        "name": "Chuquicamata",
+        "country": "Chile",
+        "category": "Cu",
+        "commodity": "Copper",
+        "kind": "mine",
+        "stage": "Mine / extraction site",
+        "stageCs": "Těžební lokalita",
+        "uses": "Power grids, motors, electronics",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://commodityorigins.com/mines/",
+        "description": "Selected copper mine / extraction site. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -70.51,
+          -31.72
+        ]
+      },
+      "properties": {
+        "id": "mineral-46",
+        "name": "Los Pelambres",
+        "country": "Chile",
+        "category": "Cu",
+        "commodity": "Copper",
+        "kind": "mine",
+        "stage": "Mine / extraction site",
+        "stageCs": "Těžební lokalita",
+        "uses": "Power grids, motors, electronics",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://commodityorigins.com/mines/",
+        "description": "Selected copper mine / extraction site. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -71.58,
+          -16.54
+        ]
+      },
+      "properties": {
+        "id": "mineral-47",
+        "name": "Cerro Verde",
+        "country": "Peru",
+        "category": "Cu",
+        "commodity": "Copper",
+        "kind": "mine",
+        "stage": "Mine / extraction site",
+        "stageCs": "Těžební lokalita",
+        "uses": "Power grids, motors, electronics",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://commodityorigins.com/mines/",
+        "description": "Selected copper mine / extraction site. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -77.06,
+          -9.54
+        ]
+      },
+      "properties": {
+        "id": "mineral-48",
+        "name": "Antamina",
+        "country": "Peru",
+        "category": "Cu",
+        "commodity": "Copper",
+        "kind": "mine",
+        "stage": "Mine / extraction site",
+        "stageCs": "Těžební lokalita",
+        "uses": "Power grids, motors, electronics",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://commodityorigins.com/mines/",
+        "description": "Selected copper mine / extraction site. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -70.65,
+          -17.1
+        ]
+      },
+      "properties": {
+        "id": "mineral-49",
+        "name": "Quellaveco",
+        "country": "Peru",
+        "category": "Cu",
+        "commodity": "Copper",
+        "kind": "mine",
+        "stage": "Mine / extraction site",
+        "stageCs": "Těžební lokalita",
+        "uses": "Power grids, motors, electronics",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://commodityorigins.com/mines/",
+        "description": "Selected copper mine / extraction site. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -109.35,
+          33.1
+        ]
+      },
+      "properties": {
+        "id": "mineral-50",
+        "name": "Morenci",
+        "country": "United States",
+        "category": "Cu",
+        "commodity": "Copper",
+        "kind": "mine",
+        "stage": "Mine / extraction site",
+        "stageCs": "Těžební lokalita",
+        "uses": "Power grids, motors, electronics",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://commodityorigins.com/mines/",
+        "description": "Selected copper mine / extraction site. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -112.15,
+          40.52
+        ]
+      },
+      "properties": {
+        "id": "mineral-51",
+        "name": "Bingham Canyon",
+        "country": "United States",
+        "category": "Cu",
+        "commodity": "Copper",
+        "kind": "mine",
+        "stage": "Mine / extraction site",
+        "stageCs": "Těžební lokalita",
+        "uses": "Power grids, motors, electronics",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://commodityorigins.com/mines/",
+        "description": "Selected copper mine / extraction site. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          25.16,
+          -10.83
+        ]
+      },
+      "properties": {
+        "id": "mineral-52",
+        "name": "Kamoa-Kakula",
+        "country": "DR Congo",
+        "category": "Cu",
+        "commodity": "Copper",
+        "kind": "mine",
+        "stage": "Mine / extraction site",
+        "stageCs": "Těžební lokalita",
+        "uses": "Power grids, motors, electronics",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://commodityorigins.com/mines/",
+        "description": "Selected copper mine / extraction site. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          25.33,
+          -12.24
+        ]
+      },
+      "properties": {
+        "id": "mineral-53",
+        "name": "Sentinel",
+        "country": "Zambia",
+        "category": "Cu",
+        "commodity": "Copper",
+        "kind": "mine",
+        "stage": "Mine / extraction site",
+        "stageCs": "Těžební lokalita",
+        "uses": "Power grids, motors, electronics",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://commodityorigins.com/mines/",
+        "description": "Selected copper mine / extraction site. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          106.85,
+          43.01
+        ]
+      },
+      "properties": {
+        "id": "mineral-54",
+        "name": "Oyu Tolgoi",
+        "country": "Mongolia",
+        "category": "Cu",
+        "commodity": "Copper",
+        "kind": "mine",
+        "stage": "Mine / extraction site",
+        "stageCs": "Těžební lokalita",
+        "uses": "Power grids, motors, electronics",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://commodityorigins.com/mines/",
+        "description": "Selected copper mine / extraction site. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          137.12,
+          -4.05
+        ]
+      },
+      "properties": {
+        "id": "mineral-55",
+        "name": "Grasberg",
+        "country": "Indonesia",
+        "category": "Cu",
+        "commodity": "Copper",
+        "kind": "mine",
+        "stage": "Mine / extraction site",
+        "stageCs": "Těžební lokalita",
+        "uses": "Power grids, motors, electronics",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://commodityorigins.com/mines/",
+        "description": "Selected copper mine / extraction site. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          16.07,
+          51.44
+        ]
+      },
+      "properties": {
+        "id": "mineral-56",
+        "name": "Legnica–Głogów",
+        "country": "Poland",
+        "category": "Cu",
+        "commodity": "Copper",
+        "kind": "district",
+        "stage": "Mining district",
+        "stageCs": "Těžební oblast",
+        "uses": "Power grids, motors, electronics",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://commodityorigins.com/mines/",
+        "description": "Selected copper mining district. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          10.04,
+          53.52
+        ]
+      },
+      "properties": {
+        "id": "mineral-57",
+        "name": "Hamburg copper refinery",
+        "country": "Germany",
+        "category": "Cu",
+        "commodity": "Copper",
+        "kind": "processing",
+        "stage": "Processing / refining",
+        "stageCs": "Zpracování / rafinace",
+        "uses": "Power grids, motors, electronics",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://commodityorigins.com/mines/",
+        "description": "Selected copper processing / refining. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          117.22,
+          28.29
+        ]
+      },
+      "properties": {
+        "id": "mineral-58",
+        "name": "Guixi copper smelter",
+        "country": "China",
+        "category": "Cu",
+        "commodity": "Copper",
+        "kind": "processing",
+        "stage": "Processing / refining",
+        "stageCs": "Zpracování / rafinace",
+        "uses": "Power grids, motors, electronics",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://commodityorigins.com/mines/",
+        "description": "Selected copper processing / refining. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          38.63,
+          -13.35
+        ]
+      },
+      "properties": {
+        "id": "mineral-59",
+        "name": "Balama",
+        "country": "Mozambique",
+        "category": "C",
+        "commodity": "Natural graphite",
+        "kind": "mine",
+        "stage": "Mine / extraction site",
+        "stageCs": "Těžební lokalita",
+        "uses": "Battery anodes, refractories",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.lemonergy.com/monitor/",
+        "description": "Selected natural graphite mine / extraction site. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.62,
+          -24.1
+        ]
+      },
+      "properties": {
+        "id": "mineral-60",
+        "name": "Molo",
+        "country": "Madagascar",
+        "category": "C",
+        "commodity": "Natural graphite",
+        "kind": "mine",
+        "stage": "Mine / extraction site",
+        "stageCs": "Těžební lokalita",
+        "uses": "Battery anodes, refractories",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.lemonergy.com/monitor/",
+        "description": "Selected natural graphite mine / extraction site. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -75.53,
+          46.42
+        ]
+      },
+      "properties": {
+        "id": "mineral-61",
+        "name": "Lac des Îles",
+        "country": "Canada",
+        "category": "C",
+        "commodity": "Natural graphite",
+        "kind": "mine",
+        "stage": "Mine / extraction site",
+        "stageCs": "Těžební lokalita",
+        "uses": "Battery anodes, refractories",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.lemonergy.com/monitor/",
+        "description": "Selected natural graphite mine / extraction site. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -73.99,
+          46.66
+        ]
+      },
+      "properties": {
+        "id": "mineral-62",
+        "name": "Matawinie",
+        "country": "Canada",
+        "category": "C",
+        "commodity": "Natural graphite",
+        "kind": "project",
+        "stage": "Development project",
+        "stageCs": "Rozvojový projekt",
+        "uses": "Battery anodes, refractories",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.lemonergy.com/monitor/",
+        "description": "Selected natural graphite development project. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          130.95,
+          45.3
+        ]
+      },
+      "properties": {
+        "id": "mineral-63",
+        "name": "Jixi district",
+        "country": "China",
+        "category": "C",
+        "commodity": "Natural graphite",
+        "kind": "district",
+        "stage": "Mining district",
+        "stageCs": "Těžební oblast",
+        "uses": "Battery anodes, refractories",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.lemonergy.com/monitor/",
+        "description": "Selected natural graphite mining district. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          16.64,
+          -20.52
+        ]
+      },
+      "properties": {
+        "id": "mineral-64",
+        "name": "Okanjande",
+        "country": "Namibia",
+        "category": "C",
+        "commodity": "Natural graphite",
+        "kind": "deposit",
+        "stage": "Deposit / resource",
+        "stageCs": "Ložisko / zdroj",
+        "uses": "Battery anodes, refractories",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.lemonergy.com/monitor/",
+        "description": "Selected natural graphite deposit / resource. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -91.44,
+          31.57
+        ]
+      },
+      "properties": {
+        "id": "mineral-65",
+        "name": "Vidalia anode materials",
+        "country": "United States",
+        "category": "C",
+        "commodity": "Natural graphite",
+        "kind": "processing",
+        "stage": "Processing / refining",
+        "stageCs": "Zpracování / rafinace",
+        "uses": "Battery anodes, refractories",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.iea.org/reports/global-critical-minerals-outlook-2026",
+        "description": "Selected natural graphite processing / refining. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          109.97,
+          41.79
+        ]
+      },
+      "properties": {
+        "id": "mineral-66",
+        "name": "Bayan Obo",
+        "country": "China",
+        "category": "REE",
+        "commodity": "Rare earths",
+        "kind": "mine",
+        "stage": "Mine / extraction site",
+        "stageCs": "Těžební lokalita",
+        "uses": "Permanent magnets, wind turbines",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.lemonergy.com/monitor/",
+        "description": "Selected rare earths mine / extraction site. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          114.93,
+          25.84
+        ]
+      },
+      "properties": {
+        "id": "mineral-67",
+        "name": "Ganzhou district",
+        "country": "China",
+        "category": "REE",
+        "commodity": "Rare earths",
+        "kind": "district",
+        "stage": "Mining district",
+        "stageCs": "Těžební oblast",
+        "uses": "Permanent magnets, wind turbines",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.lemonergy.com/monitor/",
+        "description": "Selected rare earths mining district. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -115.53,
+          35.48
+        ]
+      },
+      "properties": {
+        "id": "mineral-68",
+        "name": "Mountain Pass",
+        "country": "United States",
+        "category": "REE",
+        "commodity": "Rare earths",
+        "kind": "mine",
+        "stage": "Mine / extraction site",
+        "stageCs": "Těžební lokalita",
+        "uses": "Permanent magnets, wind turbines",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.lemonergy.com/monitor/",
+        "description": "Selected rare earths mine / extraction site. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          122.54,
+          -28.86
+        ]
+      },
+      "properties": {
+        "id": "mineral-69",
+        "name": "Mount Weld",
+        "country": "Australia",
+        "category": "REE",
+        "commodity": "Rare earths",
+        "kind": "mine",
+        "stage": "Mine / extraction site",
+        "stageCs": "Těžební lokalita",
+        "uses": "Permanent magnets, wind turbines",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.lemonergy.com/monitor/",
+        "description": "Selected rare earths mine / extraction site. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -48.23,
+          -13.54
+        ]
+      },
+      "properties": {
+        "id": "mineral-70",
+        "name": "Pela Ema",
+        "country": "Brazil",
+        "category": "REE",
+        "commodity": "Rare earths",
+        "kind": "mine",
+        "stage": "Mine / extraction site",
+        "stageCs": "Těžební lokalita",
+        "uses": "Permanent magnets, wind turbines",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.lemonergy.com/monitor/",
+        "description": "Selected rare earths mine / extraction site. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          133.25,
+          -22.58
+        ]
+      },
+      "properties": {
+        "id": "mineral-71",
+        "name": "Nolans",
+        "country": "Australia",
+        "category": "REE",
+        "commodity": "Rare earths",
+        "kind": "project",
+        "stage": "Development project",
+        "stageCs": "Rozvojový projekt",
+        "uses": "Permanent magnets, wind turbines",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.lemonergy.com/monitor/",
+        "description": "Selected rare earths development project. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          35.61,
+          -15.91
+        ]
+      },
+      "properties": {
+        "id": "mineral-72",
+        "name": "Songwe Hill",
+        "country": "Malawi",
+        "category": "REE",
+        "commodity": "Rare earths",
+        "kind": "project",
+        "stage": "Development project",
+        "stageCs": "Rozvojový projekt",
+        "uses": "Permanent magnets, wind turbines",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.lemonergy.com/monitor/",
+        "description": "Selected rare earths development project. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -45.98,
+          60.99
+        ]
+      },
+      "properties": {
+        "id": "mineral-73",
+        "name": "Kvanefjeld / Kuannersuit",
+        "country": "Greenland",
+        "category": "REE",
+        "commodity": "Rare earths",
+        "kind": "deposit",
+        "stage": "Deposit / resource",
+        "stageCs": "Ložisko / zdroj",
+        "uses": "Permanent magnets, wind turbines",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.lemonergy.com/monitor/",
+        "description": "Selected rare earths deposit / resource. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -45.66,
+          60.88
+        ]
+      },
+      "properties": {
+        "id": "mineral-74",
+        "name": "Kringlerne / Tanbreez",
+        "country": "Greenland",
+        "category": "REE",
+        "commodity": "Rare earths",
+        "kind": "project",
+        "stage": "Development project",
+        "stageCs": "Rozvojový projekt",
+        "uses": "Permanent magnets, wind turbines",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.lemonergy.com/monitor/",
+        "description": "Selected rare earths development project. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          103.39,
+          3.98
+        ]
+      },
+      "properties": {
+        "id": "mineral-75",
+        "name": "Lynas separation plant",
+        "country": "Malaysia",
+        "category": "REE",
+        "commodity": "Rare earths",
+        "kind": "processing",
+        "stage": "Processing / refining",
+        "stageCs": "Zpracování / rafinace",
+        "uses": "Permanent magnets, wind turbines",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.iea.org/reports/global-critical-minerals-outlook-2026",
+        "description": "Selected rare earths processing / refining. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          109.84,
+          40.66
+        ]
+      },
+      "properties": {
+        "id": "mineral-76",
+        "name": "Baotou processing district",
+        "country": "China",
+        "category": "REE",
+        "commodity": "Rare earths",
+        "kind": "processing",
+        "stage": "Processing / refining",
+        "stageCs": "Zpracování / rafinace",
+        "uses": "Permanent magnets, wind turbines",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.iea.org/reports/global-critical-minerals-outlook-2026",
+        "description": "Selected rare earths processing / refining. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -104.55,
+          58.07
+        ]
+      },
+      "properties": {
+        "id": "mineral-77",
+        "name": "Cigar Lake",
+        "country": "Canada",
+        "category": "U",
+        "commodity": "Uranium",
+        "kind": "mine",
+        "stage": "Mine / extraction site",
+        "stageCs": "Těžební lokalita",
+        "uses": "Nuclear energy",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://world-nuclear.org/information-library/nuclear-fuel-cycle/mining-of-Uranium/world-Uranium-mining-production",
+        "description": "Selected uranium mine / extraction site. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -105.05,
+          57.76
+        ]
+      },
+      "properties": {
+        "id": "mineral-78",
+        "name": "McArthur River",
+        "country": "Canada",
+        "category": "U",
+        "commodity": "Uranium",
+        "kind": "mine",
+        "stage": "Mine / extraction site",
+        "stageCs": "Těžební lokalita",
+        "uses": "Nuclear energy",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://world-nuclear.org/information-library/nuclear-fuel-cycle/mining-of-Uranium/world-Uranium-mining-production",
+        "description": "Selected uranium mine / extraction site. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          136.89,
+          -30.44
+        ]
+      },
+      "properties": {
+        "id": "mineral-79",
+        "name": "Olympic Dam",
+        "country": "Australia",
+        "category": "U",
+        "commodity": "Uranium",
+        "kind": "mine",
+        "stage": "Mine / extraction site",
+        "stageCs": "Těžební lokalita",
+        "uses": "Nuclear energy",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://world-nuclear.org/information-library/nuclear-fuel-cycle/mining-of-Uranium/world-Uranium-mining-production",
+        "description": "Selected uranium mine / extraction site. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          15.07,
+          -22.58
+        ]
+      },
+      "properties": {
+        "id": "mineral-80",
+        "name": "Husab",
+        "country": "Namibia",
+        "category": "U",
+        "commodity": "Uranium",
+        "kind": "mine",
+        "stage": "Mine / extraction site",
+        "stageCs": "Těžební lokalita",
+        "uses": "Nuclear energy",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://world-nuclear.org/information-library/nuclear-fuel-cycle/mining-of-Uranium/world-Uranium-mining-production",
+        "description": "Selected uranium mine / extraction site. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          15.06,
+          -22.48
+        ]
+      },
+      "properties": {
+        "id": "mineral-81",
+        "name": "Rössing",
+        "country": "Namibia",
+        "category": "U",
+        "commodity": "Uranium",
+        "kind": "mine",
+        "stage": "Mine / extraction site",
+        "stageCs": "Těžební lokalita",
+        "uses": "Nuclear energy",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://world-nuclear.org/information-library/nuclear-fuel-cycle/mining-of-Uranium/world-Uranium-mining-production",
+        "description": "Selected uranium mine / extraction site. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          67.22,
+          44.97
+        ]
+      },
+      "properties": {
+        "id": "mineral-82",
+        "name": "Inkai",
+        "country": "Kazakhstan",
+        "category": "U",
+        "commodity": "Uranium",
+        "kind": "mine",
+        "stage": "Mine / extraction site",
+        "stageCs": "Těžební lokalita",
+        "uses": "Nuclear energy",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://world-nuclear.org/information-library/nuclear-fuel-cycle/mining-of-Uranium/world-Uranium-mining-production",
+        "description": "Selected uranium mine / extraction site. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          67.1,
+          44
+        ]
+      },
+      "properties": {
+        "id": "mineral-83",
+        "name": "Kharasan district",
+        "country": "Kazakhstan",
+        "category": "U",
+        "commodity": "Uranium",
+        "kind": "district",
+        "stage": "Mining district",
+        "stageCs": "Těžební oblast",
+        "uses": "Nuclear energy",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://world-nuclear.org/information-library/nuclear-fuel-cycle/mining-of-Uranium/world-Uranium-mining-production",
+        "description": "Selected uranium mining district. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          13.19,
+          -1.56
+        ]
+      },
+      "properties": {
+        "id": "mineral-84",
+        "name": "Moanda",
+        "country": "Gabon",
+        "category": "Mn",
+        "commodity": "Manganese",
+        "kind": "mine",
+        "stage": "Mine / extraction site",
+        "stageCs": "Těžební lokalita",
+        "uses": "Steel, batteries",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.lemonergy.com/monitor/",
+        "description": "Selected manganese mine / extraction site. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          22.94,
+          -27.23
+        ]
+      },
+      "properties": {
+        "id": "mineral-85",
+        "name": "Kalahari manganese field",
+        "country": "South Africa",
+        "category": "Mn",
+        "commodity": "Manganese",
+        "kind": "district",
+        "stage": "Mining district",
+        "stageCs": "Těžební oblast",
+        "uses": "Steel, batteries",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.lemonergy.com/monitor/",
+        "description": "Selected manganese mining district. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          136.48,
+          -13.89
+        ]
+      },
+      "properties": {
+        "id": "mineral-86",
+        "name": "Groote Eylandt",
+        "country": "Australia",
+        "category": "Mn",
+        "commodity": "Manganese",
+        "kind": "district",
+        "stage": "Mining district",
+        "stageCs": "Těžební oblast",
+        "uses": "Steel, batteries",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.lemonergy.com/monitor/",
+        "description": "Selected manganese mining district. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          121.22,
+          -21.63
+        ]
+      },
+      "properties": {
+        "id": "mineral-87",
+        "name": "Woodie Woodie",
+        "country": "Australia",
+        "category": "Mn",
+        "commodity": "Manganese",
+        "kind": "mine",
+        "stage": "Mine / extraction site",
+        "stageCs": "Těžební lokalita",
+        "uses": "Steel, batteries",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.lemonergy.com/monitor/",
+        "description": "Selected manganese mine / extraction site. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          27.15,
+          -25.5
+        ]
+      },
+      "properties": {
+        "id": "mineral-88",
+        "name": "Bushveld Complex",
+        "country": "South Africa",
+        "category": "PGM",
+        "commodity": "Platinum group",
+        "kind": "district",
+        "stage": "Mining district",
+        "stageCs": "Těžební oblast",
+        "uses": "Catalysts, hydrogen technologies",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.lemonergy.com/monitor/",
+        "description": "Selected platinum group mining district. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          30.63,
+          -19.2
+        ]
+      },
+      "properties": {
+        "id": "mineral-89",
+        "name": "Great Dyke",
+        "country": "Zimbabwe",
+        "category": "PGM",
+        "commodity": "Platinum group",
+        "kind": "district",
+        "stage": "Mining district",
+        "stageCs": "Těžební oblast",
+        "uses": "Catalysts, hydrogen technologies",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.lemonergy.com/monitor/",
+        "description": "Selected platinum group mining district. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -109.9,
+          45.42
+        ]
+      },
+      "properties": {
+        "id": "mineral-90",
+        "name": "Stillwater",
+        "country": "United States",
+        "category": "PGM",
+        "commodity": "Platinum group",
+        "kind": "district",
+        "stage": "Mining district",
+        "stageCs": "Těžební oblast",
+        "uses": "Catalysts, hydrogen technologies",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.lemonergy.com/monitor/",
+        "description": "Selected platinum group mining district. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -7.75,
+          40.17
+        ]
+      },
+      "properties": {
+        "id": "mineral-91",
+        "name": "Panasqueira",
+        "country": "Portugal",
+        "category": "W",
+        "commodity": "Tungsten",
+        "kind": "mine",
+        "stage": "Mine / extraction site",
+        "stageCs": "Těžební lokalita",
+        "uses": "Hard tools, alloys",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.lemonergy.com/monitor/",
+        "description": "Selected tungsten mine / extraction site. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          12.48,
+          47.3
+        ]
+      },
+      "properties": {
+        "id": "mineral-92",
+        "name": "Mittersill",
+        "country": "Austria",
+        "category": "W",
+        "commodity": "Tungsten",
+        "kind": "mine",
+        "stage": "Mine / extraction site",
+        "stageCs": "Těžební lokalita",
+        "uses": "Hard tools, alloys",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.lemonergy.com/monitor/",
+        "description": "Selected tungsten mine / extraction site. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.73,
+          21.63
+        ]
+      },
+      "properties": {
+        "id": "mineral-93",
+        "name": "Nui Phao",
+        "country": "Vietnam",
+        "category": "W",
+        "commodity": "Tungsten",
+        "kind": "mine",
+        "stage": "Mine / extraction site",
+        "stageCs": "Těžební lokalita",
+        "uses": "Hard tools, alloys",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.lemonergy.com/monitor/",
+        "description": "Selected tungsten mine / extraction site. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          39.05,
+          5.47
+        ]
+      },
+      "properties": {
+        "id": "mineral-94",
+        "name": "Kenticha",
+        "country": "Ethiopia",
+        "category": "Ta",
+        "commodity": "Tantalum",
+        "kind": "deposit",
+        "stage": "Deposit / resource",
+        "stageCs": "Ložisko / zdroj",
+        "uses": "Capacitors, special alloys",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.lemonergy.com/monitor/",
+        "description": "Selected tantalum deposit / resource. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -60.06,
+          -0.72
+        ]
+      },
+      "properties": {
+        "id": "mineral-95",
+        "name": "Pitinga",
+        "country": "Brazil",
+        "category": "Ta",
+        "commodity": "Tantalum",
+        "kind": "district",
+        "stage": "Mining district",
+        "stageCs": "Těžební oblast",
+        "uses": "Capacitors, special alloys",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.lemonergy.com/monitor/",
+        "description": "Selected tantalum mining district. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -46.94,
+          -19.64
+        ]
+      },
+      "properties": {
+        "id": "mineral-96",
+        "name": "Araxá",
+        "country": "Brazil",
+        "category": "Nb",
+        "commodity": "Niobium",
+        "kind": "mine",
+        "stage": "Mine / extraction site",
+        "stageCs": "Těžební lokalita",
+        "uses": "High-strength steels, superconductors",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.lemonergy.com/monitor/",
+        "description": "Selected niobium mine / extraction site. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -47.82,
+          -18.15
+        ]
+      },
+      "properties": {
+        "id": "mineral-97",
+        "name": "Catalão",
+        "country": "Brazil",
+        "category": "Nb",
+        "commodity": "Niobium",
+        "kind": "mine",
+        "stage": "Mine / extraction site",
+        "stageCs": "Těžební lokalita",
+        "uses": "High-strength steels, superconductors",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.lemonergy.com/monitor/",
+        "description": "Selected niobium mine / extraction site. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -71.15,
+          48.53
+        ]
+      },
+      "properties": {
+        "id": "mineral-98",
+        "name": "Niobec",
+        "country": "Canada",
+        "category": "Nb",
+        "commodity": "Niobium",
+        "kind": "mine",
+        "stage": "Mine / extraction site",
+        "stageCs": "Těžební lokalita",
+        "uses": "High-strength steels, superconductors",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.lemonergy.com/monitor/",
+        "description": "Selected niobium mine / extraction site. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -6.91,
+          32.88
+        ]
+      },
+      "properties": {
+        "id": "mineral-99",
+        "name": "Khouribga",
+        "country": "Morocco",
+        "category": "P",
+        "commodity": "Phosphate rock",
+        "kind": "district",
+        "stage": "Mining district",
+        "stageCs": "Těžební oblast",
+        "uses": "Fertilizers, food security",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.lemonergy.com/monitor/",
+        "description": "Selected phosphate rock mining district. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -7.94,
+          32.23
+        ]
+      },
+      "properties": {
+        "id": "mineral-100",
+        "name": "Benguerir",
+        "country": "Morocco",
+        "category": "P",
+        "commodity": "Phosphate rock",
+        "kind": "mine",
+        "stage": "Mine / extraction site",
+        "stageCs": "Těžební lokalita",
+        "uses": "Fertilizers, food security",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.lemonergy.com/monitor/",
+        "description": "Selected phosphate rock mine / extraction site. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -12.85,
+          26.33
+        ]
+      },
+      "properties": {
+        "id": "mineral-101",
+        "name": "Bou Craa",
+        "country": "Western Sahara",
+        "category": "P",
+        "commodity": "Phosphate rock",
+        "kind": "mine",
+        "stage": "Mine / extraction site",
+        "stageCs": "Těžební lokalita",
+        "uses": "Fertilizers, food security",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.lemonergy.com/monitor/",
+        "description": "Selected phosphate rock mine / extraction site. Current operating status and site output are not asserted."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -76.78,
+          35.29
+        ]
+      },
+      "properties": {
+        "id": "mineral-102",
+        "name": "Aurora",
+        "country": "United States",
+        "category": "P",
+        "commodity": "Phosphate rock",
+        "kind": "mine",
+        "stage": "Mine / extraction site",
+        "stageCs": "Těžební lokalita",
+        "uses": "Fertilizers, food security",
+        "accuracy": "Approximate site or district center; not a surveyed boundary.",
+        "source": "https://www.lemonergy.com/monitor/",
+        "description": "Selected phosphate rock mine / extraction site. Current operating status and site output are not asserted."
+      }
+    }
+  ]
+}

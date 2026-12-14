@@ -1649,7 +1649,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   const occupied=[],visible=[],id=selected();ctx.setTransform(r,0,0,r,0,0);
   for(const z of features){if(!pointVisible(z))continue;const q=projectPoint(g,z,w,h);if(!q||q.x<0||q.x>w||q.y<0||q.y>h)continue;visible.push({z,q});}
   visible.sort((a,b)=>Number(a.z.id===id)-Number(b.z.id===id)||(config.pointRadius?pointRadius(b.z)-pointRadius(a.z):0));
-  for(const {z,q} of visible){const chosen=z.id===id,pr=pointRadius(z);if(config.pointGlow){ctx.beginPath();ctx.arc(q.x,q.y,pr+3,0,2*Math.PI);ctx.fillStyle=z.color+'35';ctx.fill();}ctx.beginPath();ctx.arc(q.x,q.y,pr,0,2*Math.PI);ctx.fillStyle=z.color;ctx.fill();ctx.strokeStyle=chosen?'#ffff00':config.pointGlow?'#ffffff':'#26343c';ctx.lineWidth=chosen?3:config.pointGlow?1.4:1;ctx.stroke();}
+  for(const {z,q} of visible){const chosen=z.id===id,pr=pointRadius(z);if(config.pointGlow){ctx.beginPath();ctx.arc(q.x,q.y,pr+3,0,2*Math.PI);ctx.fillStyle=z.color+'35';ctx.fill();}if(config.pointSymbol){config.pointSymbol(ctx,z.f,q.x,q.y,pr,z.color,chosen);}else{ctx.beginPath();ctx.arc(q.x,q.y,pr,0,2*Math.PI);ctx.fillStyle=z.color;ctx.fill();ctx.strokeStyle=chosen?'#ffff00':config.pointGlow?'#ffffff':'#26343c';ctx.lineWidth=chosen?3:config.pointGlow?1.4:1;ctx.stroke();}}
   if(config.labels!==false){for(const {z,q} of visible.slice().sort((a,b)=>Number(b.z.id===id)-Number(a.z.id===id)||(config.pointRadius?pointRadius(b.z)-pointRadius(a.z):0))){label(z,q.x,q.y-pointRadius(z)-10,w,h,occupied);const item=labelNodes.get(z.id);if(item)window.rmSyncEarthLabelActive?.(item.el,z.id===id,'globe');}}
  }
  function draw(g,w,h,r){
@@ -1800,5 +1800,23 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   credit:'AI: <a href="https://hai.stanford.edu/ai-index/2026-ai-index-report">Stanford AI Index 2026</a> · <a href="https://vcmaps.com/maps/frontier-ai-labs">VC Maps (funding)</a> · <a href="https://llmbench.app/">LLM Benchmark</a> · <a href="https://www.benchleader.com/">BenchLeader</a> · <a href="https://ai.dartmouth.edu/our-story">Dartmouth</a>'
  });
 
+
+ const mineralCategories=[{"value":"Li","name":"Li · Lithium","nameCs":"Li · Lithium","color":"#8d55c7"},{"value":"Co","name":"Co · Cobalt","nameCs":"Co · Kobalt","color":"#2767c7"},{"value":"Ni","name":"Ni · Nickel","nameCs":"Ni · Nikl","color":"#158d77"},{"value":"Cu","name":"Cu · Copper","nameCs":"Cu · Měď","color":"#c76728"},{"value":"C","name":"C · Natural graphite","nameCs":"C · Přírodní grafit","color":"#687889"},{"value":"REE","name":"REE · Rare earths","nameCs":"REE · Vzácné zeminy","color":"#bc437c"},{"value":"U","name":"U · Uranium","nameCs":"U · Uran","color":"#a28a13"},{"value":"Mn","name":"Mn · Manganese","nameCs":"Mn · Mangan","color":"#896646"},{"value":"PGM","name":"PGM · Platinum group","nameCs":"PGM · Platinové kovy","color":"#487f9d"},{"value":"W","name":"W · Tungsten","nameCs":"W · Wolfram","color":"#465265"},{"value":"Ta","name":"Ta · Tantalum","nameCs":"Ta · Tantal","color":"#a36b38"},{"value":"Ga","name":"Ga · Gallium","nameCs":"Ga · Gallium","color":"#267ca0"},{"value":"Nb","name":"Nb · Niobium","nameCs":"Nb · Niob","color":"#387d5c"},{"value":"P","name":"P · Phosphate rock","nameCs":"P · Fosfáty","color":"#9a7432"}];
+ window.rmEarthMinerals=window.rmRegisterLayer({
+  id:'69',key:'critical-minerals',selectionParam:'mineral',geometry:'point',name:'Critical Minerals',nameCs:'Strategické suroviny',
+  data:'/data/critical-minerals.geojson?v=20261214-1',fallback:'https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/critical-minerals.geojson?v=20261214-1',
+  minFeatures:90,background:false,radius:11,pointZoom:8,categoryField:'category',categories:mineralCategories,
+  pointSymbol:(ctx,f,x,y,r,color,chosen)=>{
+   const p=f.properties,k=p.kind;ctx.save();ctx.translate(x,y);ctx.beginPath();
+   if(k==='processing'){ctx.rect(-r,-r,2*r,2*r);}
+   else if(k==='deposit'||k==='project'){ctx.moveTo(0,-r);ctx.lineTo(r,0);ctx.lineTo(0,r);ctx.lineTo(-r,0);ctx.closePath();}
+   else if(k==='district'){for(let i=0;i<6;i++){const a=Math.PI/3*i;ctx[i?'lineTo':'moveTo'](Math.cos(a)*r,Math.sin(a)*r);}ctx.closePath();}
+   else ctx.arc(0,0,r,0,Math.PI*2);
+   ctx.fillStyle=k==='deposit'?'#192631':color;ctx.fill();ctx.strokeStyle=chosen?'#ffff00':k==='deposit'?color:'#f9f5e8';ctx.lineWidth=chosen?3:1.4;if(k==='project')ctx.setLineDash([3,2]);ctx.stroke();ctx.setLineDash([]);
+   ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff';ctx.font='bold '+(p.category.length>2?8:10)+'px system-ui';ctx.fillText(p.category,0,.5);ctx.restore();
+  },
+  fields:[{key:'country',name:'Country / territory',nameCs:'Stát / území'},{key:'commodity',name:'Commodity',nameCs:'Surovina'},{key:'stage',name:'Site type',nameCs:'Typ lokality'},{key:'uses',name:'Applications',nameCs:'Využití'},{key:'accuracy',name:'Location accuracy',nameCs:'Přesnost polohy'}],
+  legend:false,credit:'Minerals: <a href="https://www.usgs.gov/publications/mineral-commodity-summaries-2026">USGS 2026</a> · <a href="https://www.iea.org/reports/global-critical-minerals-outlook-2026">IEA 2026</a> · <a href="https://www.lemonergy.com/monitor/">Battery World Monitor</a>'
+ });
 })();
 
