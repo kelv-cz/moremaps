@@ -2024,3 +2024,56 @@ legend:'note',legendNote:'IXPs are circles; cloud regions are diamonds. Provider
 legendNoteCs:'IXP jsou kruhy, cloudové regiony kosočtverce. Barvy rozlišují AWS, Google Cloud a Azure. Přibližné polohy, nikoli adresy datacenter. Pouze výběr lokalit.',
 credit:'<a href="https://www.ixpdb.euro-ix.net/">IXPDB</a> · <a href="https://www.peeringdb.com/">PeeringDB</a> · AWS · Google Cloud · Azure'});
 })();
+
+
+/* Internet infrastructure explorer: interactive counts, provider and country filtering. */
+(function(){'use strict';
+const cs=()=>/^cs(?:-|$)/i.test(document.documentElement.lang),tr=(en,cz)=>cs()?cz:en;
+const api=()=>window.rmEarthInternet;
+let root,launch,body,search,type,country,data,active=false,opened=false;
+const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n};
+function option(select,value,label){const n=el('option','',label);n.value=value;select.append(n)}
+function matches(f){const p=f.properties,q=search.value.toLocaleLowerCase();return(type.value==='all'||p.mapCategory===type.value)&&(country.value==='all'||p.country===country.value)&&(!q||[p.name,p.city,p.country,p.operator].join(' ').toLocaleLowerCase().includes(q))}
+function toggle(v){opened=v;root.hidden=!v;launch.hidden=v}
+function refresh(){api()?.setPointFilter(matches);render()}
+function render(){if(!body)return;body.replaceChildren();if(!data){body.append(el('p','',tr('Loading atlas…','Načítání atlasu…')));return}
+const fs=data.features.filter(matches),stats=el('div','net-stats');
+for(const [v,k] of [[fs.length,tr('Locations','Lokalit')],[new Set(fs.map(f=>f.properties.country)).size,tr('Countries','Zemí')],[fs.filter(f=>f.properties.mapCategory==='ixp').length,'IXP'],[fs.filter(f=>f.properties.mapCategory!=='ixp').length,tr('Cloud regions','Cloudových regionů')]]){const b=el('div','net-stat');b.append(el('b','',String(v)),el('small','',k));stats.append(b)}body.append(stats);
+const groups=[['ixp',tr('Internet exchanges','Internetové uzly'),'#22b5c8'],['aws','AWS','#ef9b36'],['google','Google Cloud','#5e9cfa'],['azure','Microsoft Azure','#a77be5']];
+const summary=el('div','net-summary');for(const [key,label,color] of groups){const count=fs.filter(f=>f.properties.mapCategory===key).length,b=el('button','net-chip',label+' · '+count);b.style.borderColor=color;b.addEventListener('click',()=>{type.value=key;refresh()});summary.append(b)}body.append(summary);
+const heading=el('h3','',tr('Mapped locations','Mapované lokality'));body.append(heading);
+const list=el('div','net-list');for(const f of fs.slice().sort((a,b)=>a.properties.name.localeCompare(b.properties.name)).slice(0,200)){const p=f.properties,btn=el('button','net-site');btn.append(el('strong','',p.name),el('small','',p.city+' · '+p.country+' · '+p.operator));btn.addEventListener('click',()=>{if(api()?.selectPoint(p.id))toggle(false)});list.append(btn)}body.append(list);
+body.append(el('p','net-note',tr('Approximate city/region locations. This is a selected atlas, not a comprehensive registry.','Přibližné polohy měst a regionů. Jde o výběrový atlas, nikoli úplný registr.')))}
+function mount(){const style=el('style');style.textContent=`
+#rm-net-explorer,#rm-net-launch{font:13px/1.4 system-ui,sans-serif;color:#eaf2ff;z-index:9000;box-sizing:border-box}
+#rm-net-explorer[hidden],#rm-net-launch[hidden]{display:none!important}
+#rm-net-explorer{position:fixed;top:76px;right:14px;width:min(390px,calc(100vw - 24px));max-height:calc(100dvh - 92px);display:flex;flex-direction:column;border:1px solid #526b82;border-radius:14px;background:#142335f5;box-shadow:0 12px 38px #0009;overflow:hidden}
+#rm-net-explorer button{cursor:pointer;color:inherit;font:inherit}
+#rm-net-explorer .net-head{display:flex;align-items:center;justify-content:space-between;padding:13px 15px;border-bottom:1px solid #34465a}
+#rm-net-explorer .net-head strong{font-size:16px}
+#rm-net-explorer .net-head button{border:0;background:transparent;font-size:22px}
+#rm-net-explorer .net-filters{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:12px}
+#rm-net-explorer .net-filters input{grid-column:span 2}
+#rm-net-explorer input,#rm-net-explorer select{min-width:0;padding:9px;border:1px solid #52657b;border-radius:7px;background:#24394e;color:#fff;font:inherit}
+#rm-net-explorer .net-body{overflow:auto;padding:0 12px 12px}
+#rm-net-explorer .net-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+#rm-net-explorer .net-stat{display:flex;flex-direction:column;padding:8px 3px;background:#23384b;border-radius:7px;text-align:center}
+#rm-net-explorer .net-stat b{font-size:18px}
+#rm-net-explorer .net-stat small{font-size:10px;color:#b6cadc}
+#rm-net-explorer .net-summary{display:flex;gap:5px;flex-wrap:wrap;margin:10px 0}
+#rm-net-explorer .net-chip{background:#24394e;border:1px solid;border-radius:20px;padding:5px 8px}
+#rm-net-explorer .net-list{display:flex;flex-direction:column;gap:5px}
+#rm-net-explorer .net-site{display:flex;flex-direction:column;align-items:start;gap:3px;text-align:left;background:#23384b;border:1px solid #41546a;border-radius:8px;padding:9px}
+#rm-net-explorer .net-site:hover{background:#34506a}
+#rm-net-explorer .net-site small,#rm-net-explorer .net-note{color:#afc4d8}
+#rm-net-launch{position:fixed;right:15px;bottom:95px;border:1px solid #79a2bb;border-radius:30px;background:#183950;color:#fff;padding:10px 14px;cursor:pointer;box-shadow:0 4px 16px #0008}
+@media(max-width:740px){#rm-net-explorer{top:60px;right:8px;max-height:calc(100dvh - 68px)}#rm-net-launch{bottom:85px}}
+`;document.head.append(style);
+root=el('section');root.id='rm-net-explorer';const head=el('div','net-head');head.append(el('strong','',tr('Internet Atlas','Atlas internetu')));const close=el('button','','×');close.setAttribute('aria-label',tr('Close','Zavřít'));close.onclick=()=>toggle(false);head.append(close);root.append(head);
+const filters=el('div','net-filters');search=el('input');search.placeholder=tr('Search city, exchange, provider…','Hledat město, uzel, poskytovatele…');search.setAttribute('aria-label',tr('Search locations','Hledat lokality'));type=el('select');country=el('select');option(type,'all',tr('All categories','Všechny kategorie'));for(const [v,en] of [['ixp','IXP'],['aws','AWS'],['google','Google Cloud'],['azure','Microsoft Azure']])option(type,v,en);option(country,'all',tr('All countries','Všechny země'));for(const n of [search,type,country]){n.addEventListener(n===search?'input':'change',refresh);filters.append(n)}root.append(filters);body=el('div','net-body');root.append(body);
+launch=el('button','',tr('Internet Atlas','Atlas internetu')+' ↗');launch.id='rm-net-launch';launch.onclick=()=>toggle(true);document.body.append(root,launch);
+for(const n of [root,launch])for(const event of ['pointerdown','pointerup','mousedown','mouseup','touchstart','touchend','click','dblclick','wheel','keydown'])n.addEventListener(event,e=>e.stopPropagation());root.hidden=launch.hidden=true}
+function sync(){const a=api(),on=!!a?.active();if(!on){if(active){active=false;a?.setPointFilter(null);root.hidden=launch.hidden=true}return}if(!active){active=true;toggle(opened);a.setPointFilter(matches)}const next=a.getData();if(next&&next!==data){data=next;while(country.options.length>1)country.remove(1);for(const c of [...new Set(data.features.map(f=>f.properties.country))].sort())option(country,c,c);render()}}
+function boot(){mount();sync();for(const event of ['rmroute','popstate','rm-earth-globe-options','pageshow'])window.addEventListener(event,sync);setInterval(sync,700)}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
+})();
