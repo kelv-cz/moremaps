@@ -290,18 +290,33 @@
  define({id:'61',key:'timezones',selectionParam:'tz',type:'timezone',name:'Time Zones',nameCs:'Časová pásma',priority:10});
  define({id:'63',key:'marine',selectionParam:'sea',type:'marine',name:'Oceans & Seas',nameCs:'Oceány a moře',priority:20});
  define({id:'64',key:'river-basins',selectionParam:'basin',type:'river-basins',name:'River Basins',nameCs:'Povodí světa',priority:30});
+ define({id:'67',key:'drainage-regions',selectionParam:'drainage',name:'Drainage Regions',nameCs:'Úmoří',variantOf:'river-basins',priority:31});
  function all(){return Array.from(entries.values());}
  function get(key){return entries.get(String(key))||all().find(e=>e.id===String(key)||e.type===key||e.nav===key)||null;}
- function activeEntry(){if(w.RMRouteIdentity.resolve(w.location.href)?.key!=='earth')return null;var ids=w.RMRouteIdentity.ids(w.RMMapState.params().get('v'));return all().filter(e=>ids.includes(e.id)).sort((a,b)=>(b.priority||0)-(a.priority||0))[0]||null;}
- function isActive(key){var e=get(key);return !!e&&w.RMRouteIdentity.resolve(w.location.href)?.key==='earth'&&w.RMRouteIdentity.activeLayer(e.id);}
- function choiceIds(){return baseIds.concat(all().map(e=>e.id));}
- function clearSelections(q,winner){all().forEach(e=>{if(e.id!==String(winner))q.delete(e.selectionParam);});return q;}
- function mergeSelections(source,target,ids){all().forEach(e=>{if(ids.includes(e.id)&&source.has(e.selectionParam))target.set(e.selectionParam,source.get(e.selectionParam));else target.delete(e.selectionParam);});return target;}
+ function layerIds(){return w.RMRouteIdentity.ids(w.RMMapState.params().get('v'));}
+ function selected(e,ids){
+  if(e.variantOf){const parent=get(e.variantOf);return ids.includes(parent?.id)&&ids.includes(e.id);}
+  return ids.includes(e.id)&&!all().some(v=>v.variantOf===e.key&&ids.includes(v.id));
+ }
+ function activeEntry(){if(w.RMRouteIdentity.resolve(w.location.href)?.key!=='earth')return null;const ids=layerIds();return all().filter(e=>selected(e,ids)).sort((a,b)=>(b.priority||0)-(a.priority||0))[0]||null;}
+ function isActive(key){const e=get(key);return !!e&&w.RMRouteIdentity.resolve(w.location.href)?.key==='earth'&&selected(e,layerIds());}
+ function choiceIds(){return baseIds.concat(all().filter(e=>!e.variantOf).map(e=>e.id));}
+ function clearSelections(q,winner){
+  all().forEach(e=>{if((e.variantOf?get(e.variantOf)?.id:e.id)!==String(winner))q.delete(e.selectionParam);});return q;
+ }
+ function mergeSelections(source,target,ids){
+  const sourceIds=source.has('v')?w.RMRouteIdentity.ids(source.get('v')):ids;
+  all().forEach(e=>{
+   const choice=e.variantOf?get(e.variantOf)?.id:e.id;
+   if(ids.includes(choice)&&selected(e,sourceIds)&&source.has(e.selectionParam))target.set(e.selectionParam,source.get(e.selectionParam));
+   else target.delete(e.selectionParam);
+  });return target;
+ }
  function popupEntry(root){return root&&all().find(e=>root.classList?.contains(e.popupClass))||null;}
  function ensureRows(anchor){
   if(!anchor||!anchor.parentNode||typeof document==='undefined')return;
   var after=anchor,ids=w.RMRouteIdentity.ids(w.RMMapState.params().get('v'));
-  all().forEach(e=>{
+  all().filter(e=>!e.variantOf).forEach(e=>{
    var row=document.querySelector('.'+e.rowClass);
    if(!row){row=document.createElement('label');row.className='mm-control-layers-overlays rm-registered-theme-row '+e.rowClass;
     var input=document.createElement('input');input.type='checkbox';input.className='mm-control-layers-selector rm-registered-theme-cb '+e.inputClass;input.setAttribute('data-id',e.id);

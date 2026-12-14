@@ -24,3 +24,9 @@ The River Basins layer also loads `river-basins-grdc-gaps.geojson`. To regenerat
 ## Land without river data
 
 `river-basins-land.geojson` contains the country polygons dissolved into a land mask. The renderer draws existing basin fills over it so the gray is visible on uncovered land. The opacity control applies to both fills. Regenerate from the repository root with `python scripts/build-river-basins-land.py` (Shapely 2.1+). Pass `--countries PATH` to use a local copy of the published Countries JavaScript.
+
+## Drainage Regions
+
+`drainage-regions.geojson` groups land polygons by the final receiving ocean or inland basin. The dissolved Tedesco and GRDC polygons take precedence. Beyond their coverage, use HydroBASINS level 4 and its `NEXT_SINK` field. Classify terminal polygons using overlap with the mapped basins or coastal contact with the Natural Earth ocean polygons. Antarctica uses the Countries coastline south of 60°S as a continent-scale representation of ice drainage into the Southern Ocean. Land without a classification is gray.
+
+Run `python scripts/build-drainage-regions.py` from the repository root with Shapely 2.1+ and pyproj to rebuild. Supply `--hydro-attributes PATH` to reuse a saved response from the HydroBASINS topology query. Boundaries are generalized for display.

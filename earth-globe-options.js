@@ -1267,7 +1267,10 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  let data=null,features=[],byId=new Map(),load=null,error='',retry=0,owner=null,canvas=null,ctx=null,labelLayer=null,labelNodes=new Map(),raf=0,frame='',mesh=null,selection=null,meshSelected='',panel=null,panelId='',credit=false;
  const selected=()=>window.RMMapState.params().get(PARAM)||'';
  // Optional context borders are purely visual and never participate in picking.
- const countryOption=config.countryOutlineLayerId;
+ const countryOption=config.countryOutlineLayerId,variant=config.variantLayer;
+ const variantApi=()=>variant&&window.RMLayers.get(variant.key)?.api;
+ const variantActive=()=>variantApi()?.active()||false;
+ const controlsActive=()=>active()||variantActive();
  let fillOpacity=1,opacitySlider=null;
  function setFillOpacity(value){
   if(!config.fillOpacityControl||!Number.isFinite(Number(value)))return;
@@ -1279,7 +1282,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  const getFillOpacity=()=>fillOpacity;
  const countryBorders=()=>!!countryOption&&active()&&ids().includes(countryOption);
  const countryFeatures=g=>g?.__rmCountryLODData?.__rmLand?.features||window.json_countries?.features;
- let countryMesh=null,countryMeshFeatures=null,countryButton=null,flatCountryFeatures=null,flatCountryPath=null;
+ let countryMesh=null,countryMeshFeatures=null,countryButton=null,variantButton=null,flatCountryFeatures=null,flatCountryPath=null;
  // Cache the existing country geometry in the same Mercator coordinates as basin fills.
  function buildFlatCountryPath(source){
   if(!source?.length)return null;
@@ -1303,7 +1306,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   ctx.save();ctx.globalAlpha=1;ctx.strokeStyle='#303934';ctx.lineWidth=1.35/p;ctx.lineJoin='round';ctx.lineCap='round';ctx.stroke(flatCountryPath);ctx.restore();
  }
  function syncControls(row){
-  if(!countryOption)return;
+  if(!countryOption||config.sharedControls)return;
   row=row||document.querySelector('.rm-earth-layer-choices .'+config.rowClass)||document.querySelector('.'+config.rowClass);
   if(!row?.parentNode)return;
   if(!countryButton){
@@ -1311,7 +1314,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    countryButton.innerHTML='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5.5 9 3l6 3 6-2.5v15L15 21l-6-3-6 2.5z"/><path d="m9 3 1 5-2 4 1 6m6-12-2 5 3 4-1 6M8 12l5-1m3 4 5-2"/></svg>';countryButton.title=tr('Show country borders','Zobrazit hranice států');countryButton.setAttribute('aria-label',countryButton.title);
    countryButton.style.cssText='display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:5px 10px;border:0;border-radius:16px;background:#f4f1e8;color:#202020;font:inherit;font-size:13px;font-weight:600;min-height:28px;cursor:pointer;white-space:nowrap;';
    countryButton.addEventListener('pointerdown',e=>e.stopPropagation());
-   countryButton.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(!active())return;window.RMRouteIdentity.writeLayer(countryOption,!countryBorders());frame='';syncControls();if(owner){owner._dirty=true;owner.__rmGlobeTilesDirty=true;}window.dispatchEvent(new Event('rm-earth-globe-options'));});
+   countryButton.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(!controlsActive())return;window.RMRouteIdentity.writeLayer(countryOption,!ids().includes(countryOption));frame='';syncControls();if(owner){owner._dirty=true;owner.__rmGlobeTilesDirty=true;}window.dispatchEvent(new Event('rm-earth-globe-options'));});
   }
   let parent=row.parentNode;
   if(!parent.classList.contains('rm-layer-subcontrol-row')){
@@ -1320,20 +1323,45 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    parent.insertBefore(wrap,row);wrap.appendChild(row);parent=wrap;
   }
   if(countryButton.parentNode!==parent)parent.appendChild(countryButton);
+  if(variant){
+   if(!variantButton){
+    variantButton=countryButton.cloneNode(false);variantButton.classList.add('rm-basin-drainage-toggle');
+    variantButton.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l5 4 4 6 4-6 5-4M7 4l5 5 5-5M12 9v7M3 20c1.5 0 1.5-2 3-2s1.5 2 3 2 1.5-2 3-2 1.5 2 3 2 1.5-2 3-2 1.5 2 3 2"/></svg>';
+    variantButton.title=tr('Drainage Regions','Úmoří');variantButton.setAttribute('aria-label',variantButton.title);
+    variantButton.addEventListener('pointerdown',e=>e.stopPropagation());
+    variantButton.addEventListener('click',e=>{
+     e.preventDefault();e.stopPropagation();if(!controlsActive())return;
+     const on=variantActive();
+     window.rmMapViewStateIsolation?.cancelPendingProjection('earth');
+     if(on)variantApi()?.close();else close();
+     window.RMRouteIdentity.writeLayer(variant.id,!on);
+     window.dispatchEvent(new Event('rm-earth-globe-options'));
+    });
+   }
+   if(countryButton.nextElementSibling!==variantButton)parent.insertBefore(variantButton,countryButton.nextElementSibling);
+   variantButton.style.display=controlsActive()?'inline-flex':'none';
+   variantButton.style.minHeight=Math.max(28,row.offsetHeight||0)+'px';
+   variantButton.style.background=variantActive()?'#a8e69a':'#f4f1e8';
+   variantButton.setAttribute('aria-pressed',String(variantActive()));
+  }
   if(config.fillOpacityControl){
    if(!opacitySlider){
     opacitySlider=document.createElement('input');opacitySlider.type='range';opacitySlider.className='rm-basin-opacity-slider';
     opacitySlider.min='0';opacitySlider.max='100';opacitySlider.step='1';opacitySlider.value=String(Math.round(fillOpacity*100));
     opacitySlider.title=tr('Fill opacity','Krytí ploch');opacitySlider.setAttribute('aria-label',opacitySlider.title);
     for(const type of ['pointerdown','pointerup','mousedown','mouseup','touchstart','touchend','click','dblclick','wheel','change','keydown'])opacitySlider.addEventListener(type,e=>e.stopPropagation());
-    opacitySlider.addEventListener('input',e=>{e.stopPropagation();setFillOpacity(Number(opacitySlider.value)/100);});
+    opacitySlider.addEventListener('input',e=>{
+     e.stopPropagation();const value=Number(opacitySlider.value)/100;
+     setFillOpacity(value);variantApi()?.setFillOpacity(value);
+    });
    }
    if(opacitySlider.parentNode!==parent||row.nextElementSibling!==opacitySlider)parent.insertBefore(opacitySlider,row.nextElementSibling);
    if(opacitySlider.nextElementSibling!==countryButton)parent.insertBefore(countryButton,opacitySlider.nextElementSibling);
-   opacitySlider.hidden=!active();opacitySlider.style.display=active()?'block':'none';
+   opacitySlider.hidden=!controlsActive();opacitySlider.style.display=controlsActive()?'block':'none';
   }
-  parent.style.display=active()?'flex':'contents';countryButton.style.display=active()?'inline-flex':'none';
-  countryButton.style.minHeight=Math.max(28,row.offsetHeight||0)+'px';countryButton.style.background=countryBorders()?'#a8e69a':'#f4f1e8';countryButton.setAttribute('aria-pressed',String(countryBorders()));
+  parent.style.display=controlsActive()?'flex':'contents';countryButton.style.display=controlsActive()?'inline-flex':'none';
+  const showBorders=controlsActive()&&ids().includes(countryOption);
+  countryButton.style.minHeight=Math.max(28,row.offsetHeight||0)+'px';countryButton.style.background=showBorders?'#a8e69a':'#f4f1e8';countryButton.setAttribute('aria-pressed',String(showBorders));
  }
  const hit=document.createElement('canvas').getContext('2d');
  function scene(){
@@ -1459,7 +1487,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
      landCoverage=landMask;
      d.features.push(...additions,...gaps);
      for(const feature of d.features)normalizeBasinSeas(feature.properties);
-     d.features.sort((a,b)=>Number(b.properties.area)-Number(a.properties.area));}return d;}}}catch(e){}throw Error('Vector data unavailable: '+KEY);})().then(prepare).catch(e=>{data=null;features=[];byId.clear();error=String(e);retry=Date.now()+15000;console.warn(config.name,e);}).finally(()=>load=null);
+     d.features.sort((a,b)=>Number(b.properties.area)-Number(a.properties.area));}else if(landRequest)landCoverage=await landRequest;return d;}}}catch(e){}throw Error('Vector data unavailable: '+KEY);})().then(prepare).catch(e=>{data=null;features=[];byId.clear();error=String(e);retry=Date.now()+15000;console.warn(config.name,e);}).finally(()=>load=null);
  }
  function write(id){window.rmEarthWriteThematicSelection(PARAM,id,active());}
  function hidePanel(){
@@ -1674,6 +1702,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  const basinLandGapColor='#a9a9a9';
  window.rmEarthRiverBasins=window.rmRegisterLayer({
   id:'64',key:'river-basins',selectionParam:'basin',geometry:'polygon',countryOutlineLayerId:'66',fillOpacityControl:true,
+  variantLayer:{id:'67',key:'drainage-regions'},
   grdcSupplement:["1201","1206","1243","1245","1301","1310","1311","1313","1321","1322","1903","1904","1907","1909","1912","2104","2110","2113","2301","2302","2304","2305","2308","2311","2314","2315","2317","2321","2322","2323","2406","2411","2418","2422","2431","2901","2905","2912","2913","2915","2918","2920","3201","3202","3204","3206","3207","3215","3216","3221","3223","3229","3240","3241","3243","3249","3401","3406","3407","3408","3413","3414","3415","3416","3418","3420","3425","3426","3430","3901","3902","3903","3904","3905","3906","3907","3909","3910","3911","3913","4104","4107","4114","4115","4117","4118","4119","4121","4126","4127","4128","4130","4212","4213","4217","4242","4404","4432","5404","5409","5413","5431","5904","6102","6103","6105","6111","6112","6113","6114","6203","6209","6218","6227","6231","6240"],
   name:'River Basins',nameCs:'Povodí světa',
   landCoverage:{path:'data/river-basins-land.geojson?v=1',color:basinLandGapColor},
@@ -1719,5 +1748,34 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   ],legendNote:'Light to dark: ocean → sea → secondary sea.',
   legendNoteCs:'Od světlé po tmavou: oceán → moře → dílčí moře.'
  });
+ const drainageGroups=[
+  {value:'atlantic',color:'#68afe6',name:'Atlantic Ocean',nameCs:'Atlantský oceán'},
+  {value:'indian',color:'#ed777d',name:'Indian Ocean',nameCs:'Indický oceán'},
+  {value:'pacific',color:'#79ca79',name:'Pacific Ocean',nameCs:'Tichý oceán'},
+  {value:'arctic',color:'#a0afc2',name:'Arctic Ocean',nameCs:'Severní ledový oceán'},
+  {value:'southern',color:'#c6b0e8',name:'Southern Ocean',nameCs:'Jižní oceán'},
+  {value:'caspian',color:'#e9b64e',name:'Caspian Sea',nameCs:'Kaspické moře'},
+  {value:'aral',color:'#d78bb6',name:'Aral Sea',nameCs:'Aralské jezero'},
+  {value:'chad',color:'#ce9365',name:'Lake Chad',nameCs:'Čadské jezero'},
+  {value:'other',color:'#ead9a5',name:'Other endorheic basins',nameCs:'Ostatní bezodtoké oblasti'}
+ ];
+ const drainageData='data/drainage-regions.geojson?v=1';
+ window.rmEarthDrainageRegions=window.rmRegisterLayer({
+  id:'67',key:'drainage-regions',selectionParam:'drainage',geometry:'polygon',
+  countryOutlineLayerId:'66',fillOpacityControl:true,sharedControls:true,
+  data:'/'+drainageData,fallback:'https://raw.githubusercontent.com/kelv-cz/moremaps/main/'+drainageData,
+  minFeatures:drainageGroups.length,categoryField:'id',categories:drainageGroups,
+  featureName:f=>/^cs(?:-|$)/i.test(document.documentElement.lang)?f.properties.nameCs:f.properties.name,
+  background:false,globeMode:'texture',outline:'#748e91',outlineWidth:.65,
+  landCoverage:{path:'data/river-basins-land.geojson?v=1',color:basinLandGapColor},
+  credit:'Drainage: <a href="https://doi.org/10.6084/m9.figshare.c.3739145">Tedesco et al. (2017)</a>, GRDC and <a href="https://www.hydrosheds.org/products/hydrobasins">HydroBASINS / WWF</a>. Ocean boundaries: Natural Earth.',
+  legend:'note',legendRows:[
+   ...drainageGroups.map(group=>({...group,symbol:'area'})),
+   {color:basinLandGapColor,name:'Land without drainage data',nameCs:'Pevnina bez údajů o odtoku',symbol:'area'}
+  ],
+  legendNote:'Grouped by final outlet. Antarctic ice drainage is shown at continental scale.',
+  legendNoteCs:'Plochy podle konečného odtoku. Odtok antarktického ledu je zobrazen souhrnně.'
+ });
+
 })();
 
