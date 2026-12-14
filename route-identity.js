@@ -291,6 +291,7 @@
  define({id:'63',key:'marine',selectionParam:'sea',type:'marine',name:'Oceans & Seas',nameCs:'Oceány a moře',priority:20});
  define({id:'64',key:'river-basins',selectionParam:'basin',type:'river-basins',name:'River Basins',nameCs:'Povodí světa',priority:30});
  define({id:'67',key:'drainage-regions',selectionParam:'drainage',name:'Drainage Regions',nameCs:'Úmoří',variantOf:'river-basins',priority:31});
+ define({id:'68',key:'ai',selectionParam:'ai',name:'AI',nameCs:'AI',priority:40});
  function all(){return Array.from(entries.values());}
  function get(key){return entries.get(String(key))||all().find(e=>e.id===String(key)||e.type===key||e.nav===key)||null;}
  function layerIds(){return w.RMRouteIdentity.ids(w.RMMapState.params().get('v'));}
