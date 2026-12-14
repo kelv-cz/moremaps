@@ -110,8 +110,8 @@ async function test(browser, mode, width) {
     args:['--no-sandbox','--ignore-certificate-errors','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']
   });
   try {
-    const results=await Promise.allSettled([test(browser,'2d',1280),test(browser,'3d',390)]);
-    for (const result of results) if(result.status==='rejected') throw result.reason;
+    await test(browser,'2d',1280);
+    await test(browser,'3d',390);
   } finally {
     await browser.close();
   }
