@@ -15,12 +15,13 @@
         "name": "San Francisco",
         "country": "USA",
         "category": "frontier",
-        "funding": 322.6,
-        "organizations": "OpenAI; Anthropic; Perplexity; Thinking Machines Lab; Databricks; Midjourney",
+        "funding": 326.2,
+        "organizations": "OpenAI; Anthropic; Perplexity; Thinking Machines Lab; Databricks; Midjourney; Poolside",
         "models": "GPT-6.3 Astra; Claude Fable 5.2; Claude Opus 5.5; Sonar; DBRX; Midjourney",
         "timeline": "2022: ChatGPT; 2023: GPT-4 and Claude; 2024: GPT-4o, o1 and Claude 3.5; 2025–26: reasoning, multimodality and agents.",
-        "desc": "The San Francisco Bay Area is a major center of frontier AI. OpenAI and Anthropic are among the most heavily funded specialist labs. Selected cumulative private funding: OpenAI $181.6bn and Anthropic $141bn (VC Maps, late Nov 2026).",
-        "fundingText": "$322.6bn (selected specialist labs, Nov 2026)"
+        "desc": "A global frontier-model hub. This city-level marker sums the reported historical funding of four labs in the selected dataset; it does not include all Bay Area AI investment.",
+        "fundingText": "$326.2bn · OpenAI $181.6bn; Anthropic $141bn; Thinking Machines Lab $2bn; Poolside $1.6bn (Nov 28, 2026)",
+        "fundingSource": "https://vcmaps.com/maps/frontier-ai-labs"
       }
     },
     {
@@ -42,7 +43,7 @@
         "models": "Gemini 4 Neon; Gemma; Imagen; Veo",
         "timeline": "2017: Transformer paper; 2023: Gemini; 2024: Gemini 1.5; 2025–26: reasoning and multimodal models.",
         "desc": "Google's AI research and product ecosystem links search, cloud, custom TPU accelerators and foundation models. DeepMind's historic headquarters is in London.",
-        "fundingText": "Not comparable / not collected"
+        "fundingText": "No comparable figure collected"
       }
     },
     {
@@ -64,7 +65,7 @@
         "models": "Llama; Muse Spark",
         "timeline": "2013: FAIR; 2023: Llama and Llama 2; 2024: Llama 3.",
         "desc": "Meta has contributed to research and downloadable model weights and distributes AI through its social and messaging platforms.",
-        "fundingText": "Not comparable / not collected"
+        "fundingText": "No comparable figure collected"
       }
     },
     {
@@ -86,7 +87,7 @@
         "models": "NVIDIA Blackwell / Rubin; Nemotron",
         "timeline": "1993: NVIDIA founded; 2006: CUDA; 2022 onward: accelerated generative AI.",
         "desc": "GPU and accelerator technology supports AI training and inference around the world. Hardware capacity is distinct from model quality.",
-        "fundingText": "Not comparable / not collected"
+        "fundingText": "No comparable figure collected"
       }
     },
     {
@@ -108,7 +109,7 @@
         "models": "Phi; MAI; Copilot",
         "timeline": "2019: OpenAI partnership; 2023: Copilot expansion.",
         "desc": "Microsoft links AI research and products with the Azure cloud and enterprise software.",
-        "fundingText": "Not comparable / not collected"
+        "fundingText": "No comparable figure collected"
       }
     },
     {
@@ -130,7 +131,7 @@
         "models": "Nova; OLMo",
         "timeline": "2014: AI2 founded; 2024: Nova and OLMo.",
         "desc": "AWS provides AI compute and foundation-model services; AI2 advances open research.",
-        "fundingText": "Not comparable / not collected"
+        "fundingText": "No comparable figure collected"
       }
     },
     {
@@ -152,7 +153,7 @@
         "models": "Grok; autonomous-driving systems",
         "timeline": "2023: xAI founded and Grok introduced.",
         "desc": "Austin is a technology center with links to xAI and Tesla's applied AI work.",
-        "fundingText": "Not comparable / not collected"
+        "fundingText": "No comparable figure collected"
       }
     },
     {
@@ -174,7 +175,7 @@
         "models": "AI training infrastructure",
         "timeline": "2024: Colossus supercomputer.",
         "desc": "A major AI compute site, rather than a headquarters marker.",
-        "fundingText": "Not comparable / not collected"
+        "fundingText": "No comparable figure collected"
       }
     },
     {
@@ -191,12 +192,13 @@
         "name": "New York",
         "country": "USA",
         "category": "frontier",
-        "funding": null,
-        "organizations": "Hugging Face; Runway; IBM Research (NY region)",
+        "funding": 4.6,
+        "organizations": "Hugging Face; Runway; IBM Research (NY region); Reflection AI",
         "models": "Model Hub; Gen-series video; Granite",
         "timeline": "2016: Hugging Face founded; 2018: Runway founded.",
         "desc": "The region connects open model distribution, creative generative AI and enterprise research.",
-        "fundingText": "Not comparable / not collected"
+        "fundingText": "$4.6bn · Reflection AI $4.6bn (Nov 28, 2026)",
+        "fundingSource": "https://vcmaps.com/maps/frontier-ai-labs"
       }
     },
     {
@@ -218,7 +220,7 @@
         "models": "AI research; robotics",
         "timeline": "1959: MIT AI research group; 2003: CSAIL formed.",
         "desc": "A longstanding research center for machine intelligence, robotics and computer science.",
-        "fundingText": "Not comparable / not collected"
+        "fundingText": "No comparable figure collected"
       }
     },
     {
@@ -240,7 +242,7 @@
         "models": "Dartmouth Summer Research Project on Artificial Intelligence",
         "timeline": "1955: workshop proposal; summer 1956: landmark meeting.",
         "desc": "Often regarded as the formal birth of AI as a research field. Its participants included John McCarthy, Marvin Minsky, Claude Shannon and Nathaniel Rochester.",
-        "fundingText": "Not comparable / not collected"
+        "fundingText": "No comparable figure collected"
       }
     },
     {
@@ -257,12 +259,13 @@
         "name": "Pittsburgh",
         "country": "USA",
         "category": "research",
-        "funding": null,
-        "organizations": "Carnegie Mellon University",
+        "funding": 2,
+        "organizations": "Carnegie Mellon University; Skild AI",
         "models": "Logic Theorist; robotics",
         "timeline": "1956: Logic Theorist; 1979: Robotics Institute.",
         "desc": "A historic center of symbolic AI, machine learning and robotics.",
-        "fundingText": "Not comparable / not collected"
+        "fundingText": "$2bn · Skild AI $2bn (Nov 28, 2026)",
+        "fundingSource": "https://vcmaps.com/maps/frontier-ai-labs"
       }
     },
     {
@@ -284,7 +287,7 @@
         "models": "Gemini; AlphaGo; AlphaFold; Stable Diffusion",
         "timeline": "2010: DeepMind founded; 2016: AlphaGo; 2020: AlphaFold2; 2023: Gemini.",
         "desc": "London is a major European center of frontier research, scientific AI and generative media.",
-        "fundingText": "Not comparable / not collected"
+        "fundingText": "No comparable figure collected"
       }
     },
     {
@@ -305,8 +308,9 @@
         "organizations": "Mistral AI; Hugging Face (French roots); Kyutai",
         "models": "Mistral; Mixtral; Codestral; Devstral; Moshi",
         "timeline": "2023: Mistral founded and Mistral 7B released; 2024: Moshi.",
-        "desc": "A major European AI hub. Mistral's reported cumulative private funding was $6.6bn in the late-November 2026 VC Maps snapshot.",
-        "fundingText": "$6.6bn (selected specialist labs, Nov 2026)"
+        "desc": "A European center for frontier models, open research and generative audio.",
+        "fundingText": "$6.6bn · Mistral AI $6.6bn (Nov 28, 2026)",
+        "fundingSource": "https://vcmaps.com/maps/frontier-ai-labs"
       }
     },
     {
@@ -328,7 +332,7 @@
         "models": "Luminous; Pharia",
         "timeline": "2019: Aleph Alpha founded.",
         "desc": "Focuses on enterprise AI and sovereign AI infrastructure.",
-        "fundingText": "Not comparable / not collected"
+        "fundingText": "No comparable figure collected"
       }
     },
     {
@@ -350,7 +354,7 @@
         "models": "DeepL translation and writing models",
         "timeline": "2017: DeepL Translator launched.",
         "desc": "A major specialist in multilingual machine translation and writing assistance.",
-        "fundingText": "Not comparable / not collected"
+        "fundingText": "No comparable figure collected"
       }
     },
     {
@@ -372,7 +376,7 @@
         "models": "Apertus",
         "timeline": "2025: Apertus open model release.",
         "desc": "AI research, engineering and open model development in the Swiss academic ecosystem.",
-        "fundingText": "Not comparable / not collected"
+        "fundingText": "No comparable figure collected"
       }
     },
     {
@@ -394,7 +398,7 @@
         "models": "AI cloud and research",
         "timeline": "2024: Nebius reorganized as an AI infrastructure group.",
         "desc": "European AI infrastructure and machine learning research.",
-        "fundingText": "Not comparable / not collected"
+        "fundingText": "No comparable figure collected"
       }
     },
     {
@@ -416,7 +420,7 @@
         "models": "EUV lithography",
         "timeline": "1984: ASML founded.",
         "desc": "Advanced lithography equipment enables manufacturing of many leading AI accelerators.",
-        "fundingText": "Not comparable / not collected"
+        "fundingText": "No comparable figure collected"
       }
     },
     {
@@ -438,7 +442,7 @@
         "models": "Robotics; NLP; computer vision",
         "timeline": "2013: CIIRC established.",
         "desc": "Czech academic AI and robotics, with a growing research and startup ecosystem.",
-        "fundingText": "Not comparable / not collected"
+        "fundingText": "No comparable figure collected"
       }
     },
     {
@@ -460,7 +464,7 @@
         "models": "Command; Embed; Rerank; AlexNet",
         "timeline": "2012: AlexNet; 2017: Vector Institute; 2019: Cohere founded.",
         "desc": "Toronto helped advance deep learning and is a center for enterprise language models.",
-        "fundingText": "Not comparable / not collected"
+        "fundingText": "No comparable figure collected"
       }
     },
     {
@@ -482,7 +486,7 @@
         "models": "Deep learning research",
         "timeline": "1993: Yoshua Bengio joined Université de Montréal; 2017: Mila expansion.",
         "desc": "A leading academic cluster in neural networks and machine learning.",
-        "fundingText": "Not comparable / not collected"
+        "fundingText": "No comparable figure collected"
       }
     },
     {
@@ -499,12 +503,13 @@
         "name": "Beijing",
         "country": "China",
         "category": "frontier",
-        "funding": null,
+        "funding": 5.3,
         "organizations": "Baidu; ByteDance; Z.ai / Zhipu AI; Moonshot AI; Xiaomi; Tsinghua University",
-        "models": "ERNIE; Doubao; GLM-5.3; Kimi K2.7",
+        "models": "ERNIE; Doubao; GLM-5.3; Kimi K3.1 Pro",
         "timeline": "2023: ERNIE Bot, Kimi and ChatGLM; 2025–26: open-weight and reasoning models.",
         "desc": "A major Chinese AI research and commercial ecosystem, spanning universities, search, consumer applications and frontier model labs.",
-        "fundingText": "Not comparable / not collected"
+        "fundingText": "$5.3bn · Moonshot AI $5.3bn (Nov 28, 2026)",
+        "fundingSource": "https://vcmaps.com/maps/frontier-ai-labs"
       }
     },
     {
@@ -523,10 +528,11 @@
         "category": "frontier",
         "funding": 7.4,
         "organizations": "Alibaba / Qwen; DeepSeek",
-        "models": "Qwen 3.6; DeepSeek V4.1 Flash",
+        "models": "Qwen4 Max; DeepSeek V4.1 Flash",
         "timeline": "2023: Qwen and DeepSeek; 2025: DeepSeek-R1; 2026: V4 family.",
-        "desc": "Hangzhou is a major open-weight AI hub. VC Maps reports $7.4bn cumulative private funding for DeepSeek in its late-November 2026 snapshot.",
-        "fundingText": "$7.4bn (selected specialist labs, Nov 2026)"
+        "desc": "A major Chinese AI hub with Alibaba's Qwen ecosystem and DeepSeek's efficient reasoning models.",
+        "fundingText": "$7.4bn · DeepSeek $7.4bn (Nov 28, 2026)",
+        "fundingSource": "https://vcmaps.com/maps/frontier-ai-labs"
       }
     },
     {
@@ -545,10 +551,10 @@
         "category": "frontier",
         "funding": null,
         "organizations": "MiniMax; Shanghai AI Laboratory; SenseTime (Shanghai operations)",
-        "models": "MiniMax M3; InternLM; SenseNova",
+        "models": "MiniMax-M4; InternLM; SenseNova",
         "timeline": "2021: MiniMax founded; 2023: InternLM.",
         "desc": "Shanghai combines AI research, generative models, computer vision and industrial applications.",
-        "fundingText": "Not comparable / not collected"
+        "fundingText": "No comparable figure collected"
       }
     },
     {
@@ -570,7 +576,7 @@
         "models": "Hunyuan; Pangu; Ascend",
         "timeline": "2023: Hunyuan and Pangu model family expansion.",
         "desc": "A major center for AI platforms, cloud services, communications and accelerators.",
-        "fundingText": "Not comparable / not collected"
+        "fundingText": "No comparable figure collected"
       }
     },
     {
@@ -592,7 +598,7 @@
         "models": "Advanced semiconductor fabrication",
         "timeline": "1987: TSMC founded.",
         "desc": "Advanced foundry manufacturing is central to the global AI hardware supply chain.",
-        "fundingText": "Not comparable / not collected"
+        "fundingText": "No comparable figure collected"
       }
     },
     {
@@ -614,7 +620,7 @@
         "models": "EXAONE; A.X; HyperCLOVA X; Samsung Gauss",
         "timeline": "2021: EXAONE; 2023: HyperCLOVA X.",
         "desc": "A regional AI center spanning language models, consumer electronics and memory technology.",
-        "fundingText": "Not comparable / not collected"
+        "fundingText": "No comparable figure collected"
       }
     },
     {
@@ -636,7 +642,7 @@
         "models": "Sakana research models; PLaMo; tsuzumi",
         "timeline": "2023: Sakana AI founded; 2024: tsuzumi.",
         "desc": "Japan's largest AI cluster includes research, robotics, telecommunications and investment.",
-        "fundingText": "Not comparable / not collected"
+        "fundingText": "No comparable figure collected"
       }
     },
     {
@@ -658,7 +664,7 @@
         "models": "SEA-LION",
         "timeline": "2017: AI Singapore launched; 2023: SEA-LION.",
         "desc": "Regional research and multilingual models for Southeast Asian languages.",
-        "fundingText": "Not comparable / not collected"
+        "fundingText": "No comparable figure collected"
       }
     },
     {
@@ -680,7 +686,7 @@
         "models": "Sarvam; Krutrim",
         "timeline": "2023: Sarvam AI and Krutrim founded.",
         "desc": "India's AI ecosystem includes multilingual models, software and technical research.",
-        "fundingText": "Not comparable / not collected"
+        "fundingText": "No comparable figure collected"
       }
     },
     {
@@ -702,7 +708,7 @@
         "models": "Falcon; Jais",
         "timeline": "2019: MBZUAI founded; 2023: Falcon and Jais.",
         "desc": "A major state-backed AI research and infrastructure hub in the Gulf.",
-        "fundingText": "Not comparable / not collected"
+        "fundingText": "No comparable figure collected"
       }
     },
     {
@@ -724,7 +730,7 @@
         "models": "ALLaM",
         "timeline": "2023: ALLaM; 2025: HUMAIN launched.",
         "desc": "National AI investment and Arabic-language model development.",
-        "fundingText": "Not comparable / not collected"
+        "fundingText": "No comparable figure collected"
       }
     },
     {
@@ -746,7 +752,7 @@
         "models": "Jurassic; Jamba",
         "timeline": "2017: AI21 founded; 2024: Jamba.",
         "desc": "A center of language-model research and applied AI startups.",
-        "fundingText": "Not comparable / not collected"
+        "fundingText": "No comparable figure collected"
       }
     },
     {
@@ -768,7 +774,7 @@
         "models": "Sabiá",
         "timeline": "2023: Sabiá model family.",
         "desc": "A Brazilian hub for Portuguese-language AI and applied research.",
-        "fundingText": "Not comparable / not collected"
+        "fundingText": "No comparable figure collected"
       }
     },
     {
@@ -790,7 +796,7 @@
         "models": "Latam-GPT project",
         "timeline": "2020s: regional Spanish-language AI development.",
         "desc": "Regional collaboration aims to improve AI representation of Latin American languages and cultures.",
-        "fundingText": "Not comparable / not collected"
+        "fundingText": "No comparable figure collected"
       }
     },
     {
@@ -812,7 +818,7 @@
         "models": "NLP and machine learning research",
         "timeline": "2010s–2020s: African AI research networks.",
         "desc": "A regional center of academic AI, including African-language and public-interest research.",
-        "fundingText": "Not comparable / not collected"
+        "fundingText": "No comparable figure collected"
       }
     },
     {
@@ -834,7 +840,7 @@
         "models": "Applied AI; African-language NLP",
         "timeline": "2019: Microsoft ADC established.",
         "desc": "An East African technology hub for applied machine learning and AI development.",
-        "fundingText": "Not comparable / not collected"
+        "fundingText": "No comparable figure collected"
       }
     },
     {
@@ -856,7 +862,7 @@
         "models": "Applied ML and computer vision",
         "timeline": "2016: Data61 established.",
         "desc": "Australia's AI ecosystem connects research with industry and public services.",
-        "fundingText": "Not comparable / not collected"
+        "fundingText": "No comparable figure collected"
       }
     },
     {
@@ -878,7 +884,7 @@
         "models": "Computing Machinery and Intelligence",
         "timeline": "1950: Turing's paper and imitation game.",
         "desc": "Turing's work laid key conceptual foundations before AI acquired its name in the US in 1956.",
-        "fundingText": "Not comparable / not collected"
+        "fundingText": "No comparable figure collected"
       }
     },
     {
@@ -900,7 +906,7 @@
         "models": "HyperCLOVA X",
         "timeline": "2021: HyperCLOVA; 2023: HyperCLOVA X.",
         "desc": "Korean-language foundation models and AI services.",
-        "fundingText": "Not comparable / not collected"
+        "fundingText": "No comparable figure collected"
       }
     },
     {
@@ -922,7 +928,7 @@
         "models": "Robotics; machine learning",
         "timeline": "Long-standing computer science and robotics research.",
         "desc": "Academic research hub in Japan.",
-        "fundingText": "Not comparable / not collected"
+        "fundingText": "No comparable figure collected"
       }
     },
     {
@@ -944,7 +950,7 @@
         "models": "AI application building",
         "timeline": "2024: Lovable launched.",
         "desc": "A European center for AI-enabled software development and startups.",
-        "fundingText": "Not comparable / not collected"
+        "fundingText": "No comparable figure collected"
       }
     },
     {
@@ -966,7 +972,7 @@
         "models": "Early AI research; robotics",
         "timeline": "1963: AI research group established.",
         "desc": "An important European center in the early history of AI.",
-        "fundingText": "Not comparable / not collected"
+        "fundingText": "No comparable figure collected"
       }
     },
     {
@@ -988,7 +994,7 @@
         "models": "Reinforcement learning",
         "timeline": "2002: predecessor of Amii established.",
         "desc": "A prominent research center in reinforcement learning.",
-        "fundingText": "Not comparable / not collected"
+        "fundingText": "No comparable figure collected"
       }
     },
     {
@@ -1010,7 +1016,7 @@
         "models": "High-bandwidth memory (HBM)",
         "timeline": "2020s: HBM becomes crucial for AI accelerators.",
         "desc": "Memory manufacturing is an essential part of large-scale AI computing.",
-        "fundingText": "Not comparable / not collected"
+        "fundingText": "No comparable figure collected"
       }
     },
     {
@@ -1032,7 +1038,7 @@
         "models": "Robotics; AI research",
         "timeline": "2018: MCML established.",
         "desc": "AI research and industrial applications in Germany's technology ecosystem.",
-        "fundingText": "Not comparable / not collected"
+        "fundingText": "No comparable figure collected"
       }
     },
     {
@@ -1054,7 +1060,7 @@
         "models": "Trustworthy AI research",
         "timeline": "2019: ANITI created.",
         "desc": "Academic and industrial AI research, including aerospace applications.",
-        "fundingText": "Not comparable / not collected"
+        "fundingText": "No comparable figure collected"
       }
     },
     {
@@ -1076,7 +1082,7 @@
         "models": "Machine learning; Elements of AI",
         "timeline": "2018: Elements of AI launched.",
         "desc": "Research and AI education in the Nordic ecosystem.",
-        "fundingText": "Not comparable / not collected"
+        "fundingText": "No comparable figure collected"
       }
     },
     {
@@ -1098,7 +1104,7 @@
         "models": "Speech synthesis; Polish AI research",
         "timeline": "2022: ElevenLabs founded.",
         "desc": "A growing AI ecosystem with research and generative audio links.",
-        "fundingText": "Not comparable / not collected"
+        "fundingText": "No comparable figure collected"
       }
     },
     {
@@ -1120,7 +1126,7 @@
         "models": "Translation AI",
         "timeline": "2013: Unbabel founded.",
         "desc": "A European applied AI and multilingual technology center.",
-        "fundingText": "Not comparable / not collected"
+        "fundingText": "No comparable figure collected"
       }
     },
     {
@@ -1142,7 +1148,7 @@
         "models": "NLP; Spanish-language AI",
         "timeline": "2020s: national AI strategy.",
         "desc": "A Spanish research and applied AI cluster.",
-        "fundingText": "Not comparable / not collected"
+        "fundingText": "No comparable figure collected"
       }
     },
     {
@@ -1164,7 +1170,7 @@
         "models": "MareNostrum; ALIA",
         "timeline": "2023: MareNostrum 5 inaugurated.",
         "desc": "Supercomputing and multilingual AI research infrastructure.",
-        "fundingText": "Not comparable / not collected"
+        "fundingText": "No comparable figure collected"
       }
     },
     {
@@ -1186,7 +1192,7 @@
         "models": "Machine learning; computer vision",
         "timeline": "2020s: expanded AI research.",
         "desc": "A central European academic AI center.",
-        "fundingText": "Not comparable / not collected"
+        "fundingText": "No comparable figure collected"
       }
     },
     {
@@ -1208,7 +1214,7 @@
         "models": "National AI compute and research",
         "timeline": "2024: IndiaAI Mission approved.",
         "desc": "National coordination and research for India's AI ecosystem.",
-        "fundingText": "Not comparable / not collected"
+        "fundingText": "No comparable figure collected"
       }
     },
     {
@@ -1230,7 +1236,7 @@
         "models": "Generative image tools",
         "timeline": "2011: Picsart founded.",
         "desc": "A growing technology ecosystem with creative AI links.",
-        "fundingText": "Not comparable / not collected"
+        "fundingText": "No comparable figure collected"
       }
     },
     {
@@ -1252,8 +1258,263 @@
         "models": "AI servers; hardware systems",
         "timeline": "2020s: AI server manufacturing expansion.",
         "desc": "AI server assembly and research complement the island's semiconductor foundries.",
-        "fundingText": "Not comparable / not collected"
+        "fundingText": "No comparable figure collected"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -122.143,
+          37.4419
+        ]
+      },
+      "properties": {
+        "id": "palo-alto",
+        "name": "Palo Alto",
+        "country": "USA",
+        "category": "frontier",
+        "organizations": "Safe Superintelligence; Stanford University",
+        "models": "Frontier AI research",
+        "timeline": "1950s–present: Stanford AI research; 2024: Safe Superintelligence founded.",
+        "desc": "A center for AI research in Silicon Valley, home to Stanford's AI research ecosystem and specialist laboratories.",
+        "funding": 8,
+        "fundingText": "$8bn · Safe Superintelligence $8bn (Nov 28, 2026)",
+        "fundingSource": "https://vcmaps.com/maps/frontier-ai-labs"
       }
     }
-  ]
+  ],
+  "atlas": {
+    "asOf": "2026-12-14",
+    "fundingDate": "2026-11-28",
+    "fundingSource": "https://vcmaps.com/maps/frontier-ai-labs",
+    "labs": [
+      {
+        "name": "OpenAI",
+        "funding": 181.6,
+        "city": "san-francisco"
+      },
+      {
+        "name": "Anthropic",
+        "funding": 141,
+        "city": "san-francisco"
+      },
+      {
+        "name": "Safe Superintelligence",
+        "funding": 8,
+        "city": "palo-alto"
+      },
+      {
+        "name": "DeepSeek",
+        "funding": 7.4,
+        "city": "hangzhou"
+      },
+      {
+        "name": "Mistral AI",
+        "funding": 6.6,
+        "city": "paris"
+      },
+      {
+        "name": "Moonshot AI",
+        "funding": 5.3,
+        "city": "beijing"
+      },
+      {
+        "name": "Reflection AI",
+        "funding": 4.6,
+        "city": "new-york"
+      },
+      {
+        "name": "Skild AI",
+        "funding": 2,
+        "city": "pittsburgh"
+      },
+      {
+        "name": "Thinking Machines Lab",
+        "funding": 2,
+        "city": "san-francisco"
+      },
+      {
+        "name": "Poolside",
+        "funding": 1.6,
+        "city": "san-francisco"
+      }
+    ],
+    "investments": [
+      {
+        "name": "United States",
+        "value": 285.9,
+        "city": "san-francisco"
+      },
+      {
+        "name": "Europe",
+        "value": 20.9,
+        "city": "paris"
+      },
+      {
+        "name": "China",
+        "value": 12.4,
+        "city": "beijing"
+      }
+    ],
+    "investmentYear": 2025,
+    "investmentSource": "https://hai.stanford.edu/ai-index/2026-ai-index-report",
+    "benchmarkDate": "2026-12-13",
+    "benchmarkSource": "https://llmbench.app/",
+    "models": [
+      {
+        "name": "GPT-6.3 Astra",
+        "lab": "OpenAI",
+        "score": 74.2,
+        "city": "san-francisco"
+      },
+      {
+        "name": "Claude Fable 5.2",
+        "lab": "Anthropic",
+        "score": 72.3,
+        "city": "san-francisco"
+      },
+      {
+        "name": "Gemini 4 Neon",
+        "lab": "Google",
+        "score": 66.2,
+        "city": "mountain-view"
+      },
+      {
+        "name": "Kimi K3.1 Pro",
+        "lab": "Moonshot",
+        "score": 46.4,
+        "city": "beijing"
+      },
+      {
+        "name": "MiniMax-M4",
+        "lab": "MiniMax",
+        "score": 42.6,
+        "city": "shanghai"
+      },
+      {
+        "name": "Qwen4 Max",
+        "lab": "Alibaba",
+        "score": 39.9,
+        "city": "hangzhou"
+      },
+      {
+        "name": "DeepSeek V4.1 Flash",
+        "lab": "DeepSeek",
+        "score": 34.8,
+        "city": "hangzhou"
+      },
+      {
+        "name": "GLM-5.3 Flash",
+        "lab": "Z.ai",
+        "score": 27.3,
+        "city": "beijing"
+      }
+    ],
+    "history": [
+      {
+        "year": 1950,
+        "title": "Turing's imitation game",
+        "city": "manchester",
+        "source": "https://doi.org/10.1093/mind/LIX.236.433"
+      },
+      {
+        "year": 1956,
+        "title": "Dartmouth workshop names AI",
+        "city": "hanover",
+        "source": "https://ai.dartmouth.edu/our-story"
+      },
+      {
+        "year": 2012,
+        "title": "AlexNet deep learning breakthrough",
+        "city": "toronto",
+        "source": "https://papers.nips.cc/paper/4824-imagenet-classification-with-deep-convolutional-neural-networks"
+      },
+      {
+        "year": 2016,
+        "title": "AlphaGo defeats Lee Sedol",
+        "city": "london",
+        "source": "https://deepmind.google/research/breakthroughs/alphago/"
+      },
+      {
+        "year": 2017,
+        "title": "Transformer architecture",
+        "city": "mountain-view",
+        "source": "https://arxiv.org/abs/1706.03762"
+      },
+      {
+        "year": 2020,
+        "title": "GPT-3",
+        "city": "san-francisco",
+        "source": "https://arxiv.org/abs/2005.14165"
+      },
+      {
+        "year": 2020,
+        "title": "AlphaFold2",
+        "city": "london",
+        "source": "https://deepmind.google/research/breakthroughs/alphafold/"
+      },
+      {
+        "year": 2022,
+        "title": "ChatGPT launches",
+        "city": "san-francisco",
+        "source": "https://openai.com/index/chatgpt/"
+      },
+      {
+        "year": 2023,
+        "title": "GPT-4",
+        "city": "san-francisco",
+        "source": "https://openai.com/index/gpt-4-research/"
+      },
+      {
+        "year": 2023,
+        "title": "Llama",
+        "city": "menlo-park",
+        "source": "https://arxiv.org/abs/2302.13971"
+      },
+      {
+        "year": 2023,
+        "title": "Mistral 7B",
+        "city": "paris",
+        "source": "https://arxiv.org/abs/2310.06825"
+      },
+      {
+        "year": 2023,
+        "title": "Gemini",
+        "city": "london",
+        "source": "https://arxiv.org/abs/2312.11805"
+      },
+      {
+        "year": 2024,
+        "title": "GPT-4o",
+        "city": "san-francisco",
+        "source": "https://openai.com/index/hello-gpt-4o/"
+      },
+      {
+        "year": 2024,
+        "title": "Claude 3.5 Sonnet",
+        "city": "san-francisco",
+        "source": "https://www.anthropic.com/news/claude-3-5-sonnet"
+      },
+      {
+        "year": 2024,
+        "title": "OpenAI o1",
+        "city": "san-francisco",
+        "source": "https://openai.com/index/introducing-openai-o1-preview/"
+      },
+      {
+        "year": 2025,
+        "title": "DeepSeek-R1",
+        "city": "hangzhou",
+        "source": "https://arxiv.org/abs/2501.12948"
+      },
+      {
+        "year": 2026,
+        "title": "Frontier model benchmark snapshot",
+        "city": "san-francisco",
+        "source": "https://llmbench.app/"
+      }
+    ]
+  }
 }
