@@ -1516,7 +1516,8 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  function point(e){return window.rmEarthThematicPoint(owner,e);}
  function pick(lon,lat){for(let i=features.length-1;i>=0;i--){const z=features[i];for(const p of z.parts)if(lon>=p.left&&lon<=p.right&&hit.isPointInPath(p.q,lon,-lat,'evenodd'))return z;}return null;}
  function projectPoint(g,z,w,h){if(g._flatCenter){const p=g._ppu();return {x:w/2+(z.lon-g._flatCenter.x)*p,y:h/2+(-merc(z.lat)-g._flatCenter.z)*p};}return window.rmEarthThematicProject(g,z.lon,z.lat,w,h);}
- function pickPoint(g,e){const rect=g._container.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top,w=g._container.clientWidth,h=g._container.clientHeight;let best=null,distance=Infinity;for(const z of features){if(!pointVisible(z))continue;const q=projectPoint(g,z,w,h);if(!q)continue;const d=(q.x-x)**2+(q.y-y)**2;if(d<=(pointRadius(z)+5)**2&&d<=distance){best=z;distance=d;}}return best;}
+ let pointCards=[];
+ function pickPoint(g,e){const rect=g._container.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top,w=g._container.clientWidth,h=g._container.clientHeight;if(config.pointCards){for(const c of pointCards)if(pointVisible(c.z)&&x>=c.x&&x<=c.x+c.w&&y>=c.y&&y<=c.y+c.h)return c.z;}let best=null,distance=Infinity;for(const z of features){if(!pointVisible(z))continue;const q=projectPoint(g,z,w,h);if(!q)continue;const d=(q.x-x)**2+(q.y-y)**2;if(d<=(pointRadius(z)+5)**2&&d<=distance){best=z;distance=d;}}return best;}
  function pickEvent(g,e){if(isPoint)return pickPoint(g,e);if(isLine)return pickLine(g,e);const ll=point(e);return ll&&pick(ll.lng,ll.lat);}
  function mapClick(g,e){if(!active()||g!==scene())return false;if(data){attach(g);const z=pickEvent(g,e);if(z){if(panel&&(!panel.isConnected||g._popup!==panel))hidePanel();write(z.id);frame='';showPanel();}else close();}return true;}
  function dispose(){const api=window.rmEarthGlobeVectorTools;if(rasterGlobe&&mesh)for(const m of mesh.children)m.material.map?.dispose();api?.release(mesh);api?.release(selection);mesh=selection=null;meshSelected='';countryMesh=null;countryMeshFeatures=null;flatCountryFeatures=null;flatCountryPath=null;if(owner)owner.__rmGlobeTilesDirty=true;}
@@ -1648,6 +1649,32 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  function drawPoints(g,w,h,r){
   const occupied=[],visible=[],id=selected();ctx.setTransform(r,0,0,r,0,0);
   for(const z of features){if(!pointVisible(z))continue;const q=projectPoint(g,z,w,h);if(!q||q.x<0||q.x>w||q.y<0||q.y>h)continue;visible.push({z,q});}
+  if(config.pointCards){
+   pointCards=[];
+   const cards=[];
+   for(const {z,q} of visible){
+    ctx.beginPath();ctx.arc(q.x,q.y,z.id===id?5:3,0,Math.PI*2);ctx.fillStyle=z.id===id?'#e7aa00':z.color;ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=1;ctx.stroke();
+    const entries=config.pointCards(z.f)||[];
+    entries.forEach((entry,i)=>cards.push({z,q,entry,i}));
+   }
+   cards.sort((a,b)=>Number(b.z.id===id)-Number(a.z.id===id)||a.i-b.i||(b.entry.priority||0)-(a.entry.priority||0));
+   const used=[];
+   for(const {z,q,entry,i} of cards){
+    const [company,model,color,logo]=entry;
+    ctx.font='700 11px system-ui';const cw=Math.min(170,Math.max(ctx.measureText(company).width+37,76));
+    ctx.font='500 10px system-ui';const bw=Math.min(180,Math.max(cw,ctx.measureText(model).width+37)),bh=33;
+    const offsets=[[12,-bh-8],[-bw-12,-bh-8],[12,8],[-bw-12,8],[-bw/2,-bh-17],[-bw/2,17],[24,-bh*2-12],[-bw-24,-bh*2-12],[24,bh+12],[-bw-24,bh+12],[50,-bh/2],[-bw-50,-bh/2],[12,-bh*3-16],[-bw-12,-bh*3-16]];
+    let rect=null;
+    for(const [dx,dy] of offsets){const x=q.x+dx,y=q.y+dy;if(x<4||y<4||x+bw>w-4||y+bh>h-4)continue;if(used.some(a=>x<a.x+a.w+4&&x+bw+4>a.x&&y<a.y+a.h+4&&y+bh+4>a.y))continue;rect={x,y,w:bw,h:bh,z};break;}
+    if(!rect)continue;used.push(rect);pointCards.push(rect);
+    const {x,y}=rect;ctx.save();ctx.strokeStyle=color;ctx.globalAlpha=.7;ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(q.x,q.y);ctx.lineTo(Math.max(x,Math.min(x+bw,q.x)),Math.max(y,Math.min(y+bh,q.y)));ctx.stroke();ctx.globalAlpha=1;
+    ctx.beginPath();ctx.roundRect(x,y,bw,bh,7);ctx.fillStyle='#fff';ctx.fill();ctx.strokeStyle=z.id===id?'#e7aa00':color;ctx.lineWidth=z.id===id?2:1.2;ctx.stroke();
+    ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(x+5,y+5,23,23,5);ctx.fill();
+    const img=config.pointLogo?.(logo,()=>{frame='';});if(img?.complete&&img.naturalWidth){ctx.fillStyle='#fff';ctx.fillRect(x+7,y+7,19,19);ctx.drawImage(img,x+7,y+7,19,19);}else{ctx.font='bold 11px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff';ctx.fillText(company.slice(0,2).toUpperCase(),x+16.5,y+16.5);}
+    ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillStyle='#18252e';ctx.font='700 11px system-ui';ctx.fillText(company,x+33,y+10,bw-38);ctx.fillStyle=color;ctx.font='600 10px system-ui';ctx.fillText(model,x+33,y+23,bw-38);ctx.restore();
+   }
+   return;
+  }
   visible.sort((a,b)=>Number(a.z.id===id)-Number(b.z.id===id)||(config.pointRadius?pointRadius(b.z)-pointRadius(a.z):0));
   for(const {z,q} of visible){const chosen=z.id===id,pr=pointRadius(z);if(config.pointGlow){ctx.beginPath();ctx.arc(q.x,q.y,pr+3,0,2*Math.PI);ctx.fillStyle=z.color+'35';ctx.fill();}if(config.pointSymbol){config.pointSymbol(ctx,z.f,q.x,q.y,pr,z.color,chosen);}else{ctx.beginPath();ctx.arc(q.x,q.y,pr,0,2*Math.PI);ctx.fillStyle=z.color;ctx.fill();ctx.strokeStyle=chosen?'#ffff00':config.pointGlow?'#ffffff':'#26343c';ctx.lineWidth=chosen?3:config.pointGlow?1.4:1;ctx.stroke();}}
   if(config.labels!==false){for(const {z,q} of visible.slice().sort((a,b)=>Number(b.z.id===id)-Number(a.z.id===id)||(config.pointRadius?pointRadius(b.z)-pointRadius(a.z):0))){label(z,q.x,q.y-pointRadius(z)-10,w,h,occupied);const item=labelNodes.get(z.id);if(item)window.rmSyncEarthLabelActive?.(item.el,z.id===id,'globe');}}
@@ -1784,11 +1811,44 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  });
 
  const aiCategories=[{"value":"frontier","color":"#e44c80","name":"Model developers & AI platforms","nameCs":"Vývojáři modelů a AI platformy"},{"value":"hardware","color":"#f3a33c","name":"Chips & computing","nameCs":"Čipy a výpočetní infrastruktura"},{"value":"research","color":"#26a9ac","name":"Research & education","nameCs":"Výzkum a vzdělávání"},{"value":"applied","color":"#95b94d","name":"Applied AI","nameCs":"Aplikovaná AI"},{"value":"history","color":"#8d6bd1","name":"Historical milestones","nameCs":"Historické milníky"}];
+ const aiBrandCards={
+ 'san-francisco':[['OpenAI','GPT','#147d69','openai.com'],['Anthropic','Claude','#bd6749','anthropic.com'],['Perplexity','Sonar','#087d88','perplexity.ai'],['Midjourney','Image AI','#46536d','midjourney.com']],
+ 'mountain-view':[['Google','Gemini · Gemma','#3568d4','google.com']],
+ 'menlo-park':[['Meta','Llama','#0866ff','meta.com']],
+ 'santa-clara':[['NVIDIA','Nemotron · GPUs','#558500','nvidia.com']],
+ 'redmond':[['Microsoft','Phi · Copilot','#1971be','microsoft.com']],
+ 'seattle':[['Amazon','Nova','#a35c14','amazon.com'],['AI2','OLMo','#6151ad','allenai.org']],
+ 'austin':[['xAI','Grok','#30323b','x.ai']],
+ 'memphis':[['xAI','Colossus','#30323b','x.ai']],
+ 'new-york':[['Hugging Face','Model Hub','#956800','huggingface.co'],['Runway','Video AI','#5946a0','runwayml.com'],['IBM','Granite','#1459ba','ibm.com']],
+ 'london':[['DeepMind','Gemini · AlphaFold','#3568d4','deepmind.google'],['Stability AI','Stable Diffusion','#843bc2','stability.ai']],
+ 'paris':[['Mistral AI','Mistral · Mixtral','#c45316','mistral.ai']],
+ 'heidelberg':[['Aleph Alpha','Pharia','#68579e','aleph-alpha.com']],
+ 'cologne':[['DeepL','Translation AI','#103d61','deepl.com']],
+ 'toronto':[['Cohere','Command','#287761','cohere.com']],
+ 'beijing':[['Baidu','ERNIE','#2754ca','baidu.com'],['Z.ai','GLM','#4b4bbb','z.ai'],['Moonshot AI','Kimi','#555e75','kimi.com'],['ByteDance','Doubao','#187d98','bytedance.com']],
+ 'hangzhou':[['DeepSeek','DeepSeek','#4065dc','deepseek.com'],['Alibaba','Qwen','#8549bf','qwen.ai']],
+ 'shanghai':[['MiniMax','MiniMax','#7451aa','minimax.io']],
+ 'shenzhen':[['Tencent','Hunyuan','#1463b3','tencent.com'],['Huawei','Pangu','#bd263e','huawei.com']],
+ 'hsinchu':[['TSMC','AI chips','#bd263e','tsmc.com']],
+ 'seoul':[['LG','EXAONE','#b12651','lg.com']],
+ 'seongnam':[['Naver','HyperCLOVA X','#17844a','naver.com']],
+ 'tokyo':[['Sakana AI','Research models','#287c85','sakana.ai']],
+ 'abu-dhabi':[['TII','Falcon','#276f8e','tii.ae']],
+ 'tel-aviv':[['AI21 Labs','Jamba','#5946a0','ai21.com']],
+ 'bengaluru':[['Sarvam AI','Sarvam','#a35c14','sarvam.ai']],
+ 'stockholm':[['Lovable','App building','#b74480','lovable.dev']],
+ 'warsaw':[['ElevenLabs','Voice AI','#30323b','elevenlabs.io']],
+ 'sao-paulo':[['Maritaca AI','Sabiá','#287761','maritaca.ai']]
+ };
+ for(const entries of Object.values(aiBrandCards))entries.forEach((e,i)=>e.priority=100-i);
+ const aiLogos=new Map();
+ function aiPointLogo(domain,redraw){if(!domain)return null;if(!aiLogos.has(domain)){const img=new Image();img.onload=redraw;img.onerror=redraw;aiLogos.set(domain,img);img.src='https://www.google.com/s2/favicons?sz=64&domain='+encodeURIComponent(domain);}return aiLogos.get(domain);}
  window.rmEarthAI=window.rmRegisterLayer({
   id:'68',key:'ai',selectionParam:'ai',geometry:'point',name:'AI',nameCs:'AI',
   data:'/data/ai-world.geojson?v=20261214-2',fallback:'https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/ai-world.geojson?v=20261214-2',minFeatures:58,
-  background:false,radius:5,pointZoom:9,pointGlow:true,categoryField:'category',categories:aiCategories,
-  pointRadius:f=>f.properties.funding==null?4:Math.max(5,Math.min(30,1.6*Math.sqrt(f.properties.funding))),
+  background:false,radius:5,pointZoom:9,categoryField:'category',categories:aiCategories,
+  pointCards:f=>aiBrandCards[f.properties.id]||[],pointLogo:aiPointLogo,
   fields:[
    {key:'country',name:'Country / territory',nameCs:'Stát / území'},
    {key:'organizations',name:'Companies & institutions',nameCs:'Firmy a instituce'},
@@ -1797,8 +1857,8 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    {key:'fundingText',name:'Reported private funding',nameCs:'Zveřejněné soukromé financování'}
   ],
   legend:'note',legendRows:aiCategories.map(c=>({...c,symbol:'point'})),
-  legendNote:'AI around the world • Dec 2026. Circle area increases with reported cumulative private funding of selected specialist labs in a city; small circles mean funding not collected, not zero. Locations are city-level. Leading models in December benchmarks include GPT-6.3 Astra, Claude Fable 5.2 and Gemini 4 Neon; rankings vary by test. Stanford AI Index: 2025 private AI investment — USA $285.9bn, Europe $20.9bn, China $12.4bn.',
-  legendNoteCs:'AI ve světě • prosinec 2026. Větší kruhy označují zveřejněné kumulativní financování vybraných specializovaných firem ve městě; malé kruhy neznamenají nulové financování. Polohy odpovídají městům. Mezi špičkové modely patří GPT-6.3 Astra, Claude Fable 5.2 a Gemini 4 Neon; pořadí se liší podle testu. Stanford AI Index: soukromé investice do AI v roce 2025 — USA 285,9 mld. USD, Evropa 20,9 mld., Čína 12,4 mld.',
+  legendNote:'Company badges · model families · city-level locations.',
+  legendNoteCs:'Firmy · rodiny modelů · poloha na úrovni města.',
   credit:'AI: <a href="https://hai.stanford.edu/ai-index/2026-ai-index-report">Stanford AI Index 2026</a> · <a href="https://vcmaps.com/maps/frontier-ai-labs">VC Maps (funding)</a> · <a href="https://llmbench.app/">LLM Benchmark</a> · <a href="https://www.benchleader.com/">BenchLeader</a> · <a href="https://ai.dartmouth.edu/our-story">Dartmouth</a>'
  });
 
