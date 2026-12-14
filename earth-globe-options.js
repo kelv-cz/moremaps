@@ -1226,6 +1226,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  const isPoint=config.geometry==='point',isLine=config.geometry==='line',rasterGlobe=config.globeMode==='texture'&&!isPoint&&!isLine;
  const lineWidth=Math.max(1,Math.min(12,Number(config.lineWidth)||2));
  const radius=Math.max(2,Math.min(16,Number(config.radius)||4));
+ const pointRadius=z=>Math.max(2,Math.min(30,Number(config.pointRadius?.(z.f))||radius));
  const ID=config.id,D=Math.PI/180,DATA=config.data,FALLBACK=config.fallback,CREDIT=config.credit||'',KEY=config.key,PARAM=config.selectionParam,TYPE=config.type,NAV=config.nav;
  const LAND=config.background===false?null:(config.background||'#f6f1e7'),palette=config.palette||['#9a8fc5','#89c664','#deb887','#c76854','#f4cb69','#f9b394'],outline=config.outline||'#667b85';
  const colorIds=new Map(),symbol=isPoint?'point':isLine?'line':'area';
@@ -1514,7 +1515,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  function point(e){return window.rmEarthThematicPoint(owner,e);}
  function pick(lon,lat){for(let i=features.length-1;i>=0;i--){const z=features[i];for(const p of z.parts)if(lon>=p.left&&lon<=p.right&&hit.isPointInPath(p.q,lon,-lat,'evenodd'))return z;}return null;}
  function projectPoint(g,z,w,h){if(g._flatCenter){const p=g._ppu();return {x:w/2+(z.lon-g._flatCenter.x)*p,y:h/2+(-merc(z.lat)-g._flatCenter.z)*p};}return window.rmEarthThematicProject(g,z.lon,z.lat,w,h);}
- function pickPoint(g,e){const rect=g._container.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top,w=g._container.clientWidth,h=g._container.clientHeight;let best=null,distance=(radius+5)**2;for(const z of features){const q=projectPoint(g,z,w,h);if(!q)continue;const d=(q.x-x)**2+(q.y-y)**2;if(d<=distance){best=z;distance=d;}}return best;}
+ function pickPoint(g,e){const rect=g._container.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top,w=g._container.clientWidth,h=g._container.clientHeight;let best=null,distance=Infinity;for(const z of features){const q=projectPoint(g,z,w,h);if(!q)continue;const d=(q.x-x)**2+(q.y-y)**2;if(d<=(pointRadius(z)+5)**2&&d<=distance){best=z;distance=d;}}return best;}
  function pickEvent(g,e){if(isPoint)return pickPoint(g,e);if(isLine)return pickLine(g,e);const ll=point(e);return ll&&pick(ll.lng,ll.lat);}
  function mapClick(g,e){if(!active()||g!==scene())return false;if(data){attach(g);const z=pickEvent(g,e);if(z){if(panel&&(!panel.isConnected||g._popup!==panel))hidePanel();write(z.id);frame='';showPanel();}else close();}return true;}
  function dispose(){const api=window.rmEarthGlobeVectorTools;if(rasterGlobe&&mesh)for(const m of mesh.children)m.material.map?.dispose();api?.release(mesh);api?.release(selection);mesh=selection=null;meshSelected='';countryMesh=null;countryMeshFeatures=null;flatCountryFeatures=null;flatCountryPath=null;if(owner)owner.__rmGlobeTilesDirty=true;}
@@ -1646,9 +1647,9 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  function drawPoints(g,w,h,r){
   const occupied=[],visible=[],id=selected();ctx.setTransform(r,0,0,r,0,0);
   for(const z of features){const q=projectPoint(g,z,w,h);if(!q||q.x<0||q.x>w||q.y<0||q.y>h)continue;visible.push({z,q});}
-  visible.sort((a,b)=>Number(a.z.id===id)-Number(b.z.id===id));
-  for(const {z,q} of visible){const chosen=z.id===id;ctx.beginPath();ctx.arc(q.x,q.y,radius,0,2*Math.PI);ctx.fillStyle=z.color;ctx.fill();ctx.strokeStyle=chosen?'#ffff00':'#26343c';ctx.lineWidth=chosen?3:1;ctx.stroke();}
-  if(config.labels!==false){for(const {z,q} of visible.slice().reverse()){label(z,q.x,q.y-radius-10,w,h,occupied);const item=labelNodes.get(z.id);if(item)window.rmSyncEarthLabelActive?.(item.el,z.id===id,'globe');}}
+  visible.sort((a,b)=>Number(a.z.id===id)-Number(b.z.id===id)||(config.pointRadius?pointRadius(b.z)-pointRadius(a.z):0));
+  for(const {z,q} of visible){const chosen=z.id===id;ctx.beginPath();ctx.arc(q.x,q.y,pointRadius(z),0,2*Math.PI);ctx.fillStyle=z.color;ctx.fill();ctx.strokeStyle=chosen?'#ffff00':'#26343c';ctx.lineWidth=chosen?3:1;ctx.stroke();}
+  if(config.labels!==false){for(const {z,q} of visible.slice().reverse()){label(z,q.x,q.y-pointRadius(z)-10,w,h,occupied);const item=labelNodes.get(z.id);if(item)window.rmSyncEarthLabelActive?.(item.el,z.id===id,'globe');}}
  }
  function draw(g,w,h,r){
   for(const item of labelNodes.values())item.visible=false;
@@ -1775,6 +1776,25 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   ],
   legendNote:'Grouped by final outlet. Antarctic ice drainage is shown at continental scale.',
   legendNoteCs:'Plochy podle konečného odtoku. Odtok antarktického ledu je zobrazen souhrnně.'
+ });
+
+ const aiCategories=[{"value":"frontier","color":"#e44c80","name":"Model developers & AI platforms","nameCs":"Vývojáři modelů a AI platformy"},{"value":"hardware","color":"#f3a33c","name":"Chips & computing","nameCs":"Čipy a výpočetní infrastruktura"},{"value":"research","color":"#26a9ac","name":"Research & education","nameCs":"Výzkum a vzdělávání"},{"value":"applied","color":"#95b94d","name":"Applied AI","nameCs":"Aplikovaná AI"},{"value":"history","color":"#8d6bd1","name":"Historical milestones","nameCs":"Historické milníky"}];
+ window.rmEarthAI=window.rmRegisterLayer({
+  id:'68',key:'ai',selectionParam:'ai',geometry:'point',name:'AI',nameCs:'AI',
+  data:'/data/ai-world.geojson?v=20261214-1',fallback:'https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/ai-world.geojson?v=20261214-1',minFeatures:57,
+  background:false,radius:5,pointZoom:9,categoryField:'category',categories:aiCategories,
+  pointRadius:f=>f.properties.funding==null?5:Math.min(30,5+1.3*Math.sqrt(f.properties.funding)),
+  fields:[
+   {key:'country',name:'Country / territory',nameCs:'Stát / území'},
+   {key:'organizations',name:'Companies & institutions',nameCs:'Firmy a instituce'},
+   {key:'models',name:'Models & technologies',nameCs:'Modely a technologie'},
+   {key:'timeline',name:'Milestones',nameCs:'Milníky'},
+   {key:'fundingText',name:'Reported private funding',nameCs:'Zveřejněné soukromé financování'}
+  ],
+  legend:'note',legendRows:aiCategories.map(c=>({...c,symbol:'point'})),
+  legendNote:'AI around the world • Dec 2026. Circle area increases with reported cumulative private funding of selected specialist labs in a city; small circles mean funding not collected, not zero. Locations are city-level. Leading models in December benchmarks include GPT-6.3 Astra, Claude Fable 5.2 and Gemini 4 Neon; rankings vary by test. Stanford AI Index: 2025 private AI investment — USA $285.9bn, Europe $20.9bn, China $12.4bn.',
+  legendNoteCs:'AI ve světě • prosinec 2026. Větší kruhy označují zveřejněné kumulativní financování vybraných specializovaných firem ve městě; malé kruhy neznamenají nulové financování. Polohy odpovídají městům. Mezi špičkové modely patří GPT-6.3 Astra, Claude Fable 5.2 a Gemini 4 Neon; pořadí se liší podle testu. Stanford AI Index: soukromé investice do AI v roce 2025 — USA 285,9 mld. USD, Evropa 20,9 mld., Čína 12,4 mld.',
+  credit:'AI: <a href="https://hai.stanford.edu/ai-index/2026-ai-index-report">Stanford AI Index 2026</a> · <a href="https://vcmaps.com/maps/frontier-ai-labs">VC Maps (funding)</a> · <a href="https://llmbenchmark.ai/">LLM Benchmark</a> · <a href="https://www.benchleader.com/">BenchLeader</a> · <a href="https://ai.dartmouth.edu/our-story">Dartmouth</a>'
  });
 
 })();
