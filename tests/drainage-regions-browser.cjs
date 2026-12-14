@@ -38,14 +38,21 @@ async function test(browser, mode, width) {
       assert.match(src,/20261214-drainage-regions-1/);
     }
     const button=page.getByRole('button',{name:'Drainage Regions',exact:true});
-    await button.waitFor({state:'visible',timeout:30000});
+    const layers=page.getByRole('button',{name:'Map layers',exact:true});
+    async function openLayers() {
+      if (width<500 && !(await button.isVisible())) await layers.click();
+      await button.waitFor({state:'visible',timeout:30000});
+    }
+    await openLayers();
     assert.equal(await button.evaluate(el=>el.previousElementSibling.classList.contains('rm-basin-countries-toggle')),true);
     await button.click();
     await expectRegion(page,mode,'');
     assert.equal(await button.getAttribute('aria-pressed'),'true');
     assert.deepEqual(await page.evaluate(samples=>samples.map(([lat,lon])=>window.rmEarthDrainageRegions.pick(lat,lon)),points),regions);
     const legend = page.locator('.rm-earth-thematic-legend');
-    await legend.getByText('Other endorheic basins',{exact:true}).waitFor({state:'visible',timeout:20000});
+    const legendRow=legend.getByText('Other endorheic basins',{exact:true});
+    await legendRow.waitFor({state:'attached',timeout:20000});
+    if (width<500 && await layers.getAttribute('aria-expanded')==='true') await layers.click();
 
     const canvas=page.locator('.rm-earth-marine-canvas');
     async function clickMapCenter() {
@@ -86,6 +93,7 @@ async function test(browser, mode, width) {
     const projection=page.locator('.rm-projection-docked .rm-countries-mode-btn:visible,.rm-earth-projection-btn:visible').last();
     await projection.click();
     await expectRegion(page,mode==='2d'?'3d':'2d','');
+    await openLayers();
     await button.click();
     await page.waitForFunction(()=>window.RMLayers?.activeEntry()?.key==='river-basins');
     assert.equal(new URL(page.url()).searchParams.get('drainage'),null);
