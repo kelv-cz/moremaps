@@ -1,0 +1,3 @@
+# Semiconductor dataset
+
+European Semiconductor Atlas, Richard Stahl, richard-stahl.at, release 2026.10.1. CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ . DOI https://doi.org/10.5281/zenodo.23864138 . Source https://github.com/RichardStahl99/european-semiconductor-atlas . Moremaps has selected fields, excluded closed and cancelled records, classified activities, normalized names and added an independent approximate global editorial selection. Original sources preserved per European record. Global selection is not exhaustive and its status is unverified unless explicitly specified. Counts are records, not capacity or unique factories.
