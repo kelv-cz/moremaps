@@ -293,6 +293,7 @@
  define({id:'67',key:'drainage-regions',selectionParam:'drainage',name:'Drainage Regions',nameCs:'Úmoří',variantOf:'river-basins',priority:31});
  define({id:'68',key:'ai',selectionParam:'ai',name:'AI',nameCs:'AI',priority:40});
  define({id:'69',key:'critical-minerals',selectionParam:'mineral',name:'Critical Minerals',nameCs:'Strategické suroviny',priority:41});
+ define({id:'70',key:'submarine-cables',selectionParam:'cable',name:'Submarine Cables',nameCs:'Podmořské kabely',priority:42});
  function all(){return Array.from(entries.values());}
  function get(key){return entries.get(String(key))||all().find(e=>e.id===String(key)||e.type===key||e.nav===key)||null;}
  function layerIds(){return w.RMRouteIdentity.ids(w.RMMapState.params().get('v'));}
