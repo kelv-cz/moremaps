@@ -1,0 +1,1259 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -122.4194,
+          37.7749
+        ]
+      },
+      "properties": {
+        "id": "san-francisco",
+        "name": "San Francisco",
+        "country": "USA",
+        "category": "frontier",
+        "funding": 322.6,
+        "organizations": "OpenAI; Anthropic; Perplexity; Thinking Machines Lab; Databricks; Midjourney",
+        "models": "GPT-6.3 Astra; Claude Fable 5.2; Claude Opus 5.5; Sonar; DBRX; Midjourney",
+        "timeline": "2022: ChatGPT; 2023: GPT-4 and Claude; 2024: GPT-4o, o1 and Claude 3.5; 2025–26: reasoning, multimodality and agents.",
+        "desc": "The San Francisco Bay Area is a major center of frontier AI. OpenAI and Anthropic are among the most heavily funded specialist labs. Selected cumulative private funding: OpenAI $181.6bn and Anthropic $141bn (VC Maps, late Nov 2026).",
+        "fundingText": "$322.6bn (selected specialist labs, Nov 2026)"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -122.0839,
+          37.3861
+        ]
+      },
+      "properties": {
+        "id": "mountain-view",
+        "name": "Mountain View",
+        "country": "USA",
+        "category": "frontier",
+        "funding": null,
+        "organizations": "Google / Alphabet; Google AI; Google DeepMind (US teams)",
+        "models": "Gemini 4 Neon; Gemma; Imagen; Veo",
+        "timeline": "2017: Transformer paper; 2023: Gemini; 2024: Gemini 1.5; 2025–26: reasoning and multimodal models.",
+        "desc": "Google's AI research and product ecosystem links search, cloud, custom TPU accelerators and foundation models. DeepMind's historic headquarters is in London.",
+        "fundingText": "Not comparable / not collected"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -122.1817,
+          37.453
+        ]
+      },
+      "properties": {
+        "id": "menlo-park",
+        "name": "Menlo Park",
+        "country": "USA",
+        "category": "frontier",
+        "funding": null,
+        "organizations": "Meta; FAIR; Meta AI",
+        "models": "Llama; Muse Spark",
+        "timeline": "2013: FAIR; 2023: Llama and Llama 2; 2024: Llama 3.",
+        "desc": "Meta has contributed to research and downloadable model weights and distributes AI through its social and messaging platforms.",
+        "fundingText": "Not comparable / not collected"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -121.9552,
+          37.3541
+        ]
+      },
+      "properties": {
+        "id": "santa-clara",
+        "name": "Santa Clara",
+        "country": "USA",
+        "category": "hardware",
+        "funding": null,
+        "organizations": "NVIDIA; Intel; AMD (Santa Clara presence)",
+        "models": "NVIDIA Blackwell / Rubin; Nemotron",
+        "timeline": "1993: NVIDIA founded; 2006: CUDA; 2022 onward: accelerated generative AI.",
+        "desc": "GPU and accelerator technology supports AI training and inference around the world. Hardware capacity is distinct from model quality.",
+        "fundingText": "Not comparable / not collected"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -122.1215,
+          47.674
+        ]
+      },
+      "properties": {
+        "id": "redmond",
+        "name": "Redmond",
+        "country": "USA",
+        "category": "frontier",
+        "funding": null,
+        "organizations": "Microsoft",
+        "models": "Phi; MAI; Copilot",
+        "timeline": "2019: OpenAI partnership; 2023: Copilot expansion.",
+        "desc": "Microsoft links AI research and products with the Azure cloud and enterprise software.",
+        "fundingText": "Not comparable / not collected"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -122.3321,
+          47.6062
+        ]
+      },
+      "properties": {
+        "id": "seattle",
+        "name": "Seattle",
+        "country": "USA",
+        "category": "frontier",
+        "funding": null,
+        "organizations": "Amazon / AWS; Allen Institute for AI",
+        "models": "Nova; OLMo",
+        "timeline": "2014: AI2 founded; 2024: Nova and OLMo.",
+        "desc": "AWS provides AI compute and foundation-model services; AI2 advances open research.",
+        "fundingText": "Not comparable / not collected"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -97.7431,
+          30.2672
+        ]
+      },
+      "properties": {
+        "id": "austin",
+        "name": "Austin",
+        "country": "USA",
+        "category": "frontier",
+        "funding": null,
+        "organizations": "xAI (Austin operations); Tesla",
+        "models": "Grok; autonomous-driving systems",
+        "timeline": "2023: xAI founded and Grok introduced.",
+        "desc": "Austin is a technology center with links to xAI and Tesla's applied AI work.",
+        "fundingText": "Not comparable / not collected"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -90.049,
+          35.1495
+        ]
+      },
+      "properties": {
+        "id": "memphis",
+        "name": "Memphis",
+        "country": "USA",
+        "category": "hardware",
+        "funding": null,
+        "organizations": "xAI Colossus",
+        "models": "AI training infrastructure",
+        "timeline": "2024: Colossus supercomputer.",
+        "desc": "A major AI compute site, rather than a headquarters marker.",
+        "fundingText": "Not comparable / not collected"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.006,
+          40.7128
+        ]
+      },
+      "properties": {
+        "id": "new-york",
+        "name": "New York",
+        "country": "USA",
+        "category": "frontier",
+        "funding": null,
+        "organizations": "Hugging Face; Runway; IBM Research (NY region)",
+        "models": "Model Hub; Gen-series video; Granite",
+        "timeline": "2016: Hugging Face founded; 2018: Runway founded.",
+        "desc": "The region connects open model distribution, creative generative AI and enterprise research.",
+        "fundingText": "Not comparable / not collected"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -71.1097,
+          42.3736
+        ]
+      },
+      "properties": {
+        "id": "cambridge-us",
+        "name": "Cambridge, MA",
+        "country": "USA",
+        "category": "research",
+        "funding": null,
+        "organizations": "MIT CSAIL; Harvard",
+        "models": "AI research; robotics",
+        "timeline": "1959: MIT AI research group; 2003: CSAIL formed.",
+        "desc": "A longstanding research center for machine intelligence, robotics and computer science.",
+        "fundingText": "Not comparable / not collected"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -72.2889,
+          43.7022
+        ]
+      },
+      "properties": {
+        "id": "hanover",
+        "name": "Hanover, NH",
+        "country": "USA",
+        "category": "history",
+        "funding": null,
+        "organizations": "Dartmouth College",
+        "models": "Dartmouth Summer Research Project on Artificial Intelligence",
+        "timeline": "1955: workshop proposal; summer 1956: landmark meeting.",
+        "desc": "Often regarded as the formal birth of AI as a research field. Its participants included John McCarthy, Marvin Minsky, Claude Shannon and Nathaniel Rochester.",
+        "fundingText": "Not comparable / not collected"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -79.9959,
+          40.4406
+        ]
+      },
+      "properties": {
+        "id": "pittsburgh",
+        "name": "Pittsburgh",
+        "country": "USA",
+        "category": "research",
+        "funding": null,
+        "organizations": "Carnegie Mellon University",
+        "models": "Logic Theorist; robotics",
+        "timeline": "1956: Logic Theorist; 1979: Robotics Institute.",
+        "desc": "A historic center of symbolic AI, machine learning and robotics.",
+        "fundingText": "Not comparable / not collected"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -0.1276,
+          51.5072
+        ]
+      },
+      "properties": {
+        "id": "london",
+        "name": "London",
+        "country": "United Kingdom",
+        "category": "frontier",
+        "funding": null,
+        "organizations": "Google DeepMind; Synthesia; Stability AI",
+        "models": "Gemini; AlphaGo; AlphaFold; Stable Diffusion",
+        "timeline": "2010: DeepMind founded; 2016: AlphaGo; 2020: AlphaFold2; 2023: Gemini.",
+        "desc": "London is a major European center of frontier research, scientific AI and generative media.",
+        "fundingText": "Not comparable / not collected"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.3522,
+          48.8566
+        ]
+      },
+      "properties": {
+        "id": "paris",
+        "name": "Paris",
+        "country": "France",
+        "category": "frontier",
+        "funding": 6.6,
+        "organizations": "Mistral AI; Hugging Face (French roots); Kyutai",
+        "models": "Mistral; Mixtral; Codestral; Devstral; Moshi",
+        "timeline": "2023: Mistral founded and Mistral 7B released; 2024: Moshi.",
+        "desc": "A major European AI hub. Mistral's reported cumulative private funding was $6.6bn in the late-November 2026 VC Maps snapshot.",
+        "fundingText": "$6.6bn (selected specialist labs, Nov 2026)"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          8.6724,
+          49.3988
+        ]
+      },
+      "properties": {
+        "id": "heidelberg",
+        "name": "Heidelberg",
+        "country": "Germany",
+        "category": "frontier",
+        "funding": null,
+        "organizations": "Aleph Alpha",
+        "models": "Luminous; Pharia",
+        "timeline": "2019: Aleph Alpha founded.",
+        "desc": "Focuses on enterprise AI and sovereign AI infrastructure.",
+        "fundingText": "Not comparable / not collected"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          6.9603,
+          50.9375
+        ]
+      },
+      "properties": {
+        "id": "cologne",
+        "name": "Cologne",
+        "country": "Germany",
+        "category": "applied",
+        "funding": null,
+        "organizations": "DeepL",
+        "models": "DeepL translation and writing models",
+        "timeline": "2017: DeepL Translator launched.",
+        "desc": "A major specialist in multilingual machine translation and writing assistance.",
+        "fundingText": "Not comparable / not collected"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          8.5417,
+          47.3769
+        ]
+      },
+      "properties": {
+        "id": "zurich",
+        "name": "Zurich",
+        "country": "Switzerland",
+        "category": "research",
+        "funding": null,
+        "organizations": "ETH Zurich; Google Research; Swiss AI Initiative",
+        "models": "Apertus",
+        "timeline": "2025: Apertus open model release.",
+        "desc": "AI research, engineering and open model development in the Swiss academic ecosystem.",
+        "fundingText": "Not comparable / not collected"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          4.9041,
+          52.3676
+        ]
+      },
+      "properties": {
+        "id": "amsterdam",
+        "name": "Amsterdam",
+        "country": "Netherlands",
+        "category": "hardware",
+        "funding": null,
+        "organizations": "Nebius; University of Amsterdam",
+        "models": "AI cloud and research",
+        "timeline": "2024: Nebius reorganized as an AI infrastructure group.",
+        "desc": "European AI infrastructure and machine learning research.",
+        "fundingText": "Not comparable / not collected"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          5.405,
+          51.418
+        ]
+      },
+      "properties": {
+        "id": "eindhoven",
+        "name": "Veldhoven / Eindhoven",
+        "country": "Netherlands",
+        "category": "hardware",
+        "funding": null,
+        "organizations": "ASML",
+        "models": "EUV lithography",
+        "timeline": "1984: ASML founded.",
+        "desc": "Advanced lithography equipment enables manufacturing of many leading AI accelerators.",
+        "fundingText": "Not comparable / not collected"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          14.4378,
+          50.0755
+        ]
+      },
+      "properties": {
+        "id": "prague",
+        "name": "Prague",
+        "country": "Czechia",
+        "category": "research",
+        "funding": null,
+        "organizations": "CIIRC CTU; Charles University; Czech AI research",
+        "models": "Robotics; NLP; computer vision",
+        "timeline": "2013: CIIRC established.",
+        "desc": "Czech academic AI and robotics, with a growing research and startup ecosystem.",
+        "fundingText": "Not comparable / not collected"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -79.3832,
+          43.6532
+        ]
+      },
+      "properties": {
+        "id": "toronto",
+        "name": "Toronto",
+        "country": "Canada",
+        "category": "frontier",
+        "funding": null,
+        "organizations": "Cohere; Vector Institute; University of Toronto",
+        "models": "Command; Embed; Rerank; AlexNet",
+        "timeline": "2012: AlexNet; 2017: Vector Institute; 2019: Cohere founded.",
+        "desc": "Toronto helped advance deep learning and is a center for enterprise language models.",
+        "fundingText": "Not comparable / not collected"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -73.5673,
+          45.5017
+        ]
+      },
+      "properties": {
+        "id": "montreal",
+        "name": "Montreal",
+        "country": "Canada",
+        "category": "research",
+        "funding": null,
+        "organizations": "Mila; Université de Montréal",
+        "models": "Deep learning research",
+        "timeline": "1993: Yoshua Bengio joined Université de Montréal; 2017: Mila expansion.",
+        "desc": "A leading academic cluster in neural networks and machine learning.",
+        "fundingText": "Not comparable / not collected"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          116.4074,
+          39.9042
+        ]
+      },
+      "properties": {
+        "id": "beijing",
+        "name": "Beijing",
+        "country": "China",
+        "category": "frontier",
+        "funding": null,
+        "organizations": "Baidu; ByteDance; Z.ai / Zhipu AI; Moonshot AI; Xiaomi; Tsinghua University",
+        "models": "ERNIE; Doubao; GLM-5.3; Kimi K2.7",
+        "timeline": "2023: ERNIE Bot, Kimi and ChatGLM; 2025–26: open-weight and reasoning models.",
+        "desc": "A major Chinese AI research and commercial ecosystem, spanning universities, search, consumer applications and frontier model labs.",
+        "fundingText": "Not comparable / not collected"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          120.1551,
+          30.2741
+        ]
+      },
+      "properties": {
+        "id": "hangzhou",
+        "name": "Hangzhou",
+        "country": "China",
+        "category": "frontier",
+        "funding": 7.4,
+        "organizations": "Alibaba / Qwen; DeepSeek",
+        "models": "Qwen 3.6; DeepSeek V4.1 Flash",
+        "timeline": "2023: Qwen and DeepSeek; 2025: DeepSeek-R1; 2026: V4 family.",
+        "desc": "Hangzhou is a major open-weight AI hub. VC Maps reports $7.4bn cumulative private funding for DeepSeek in its late-November 2026 snapshot.",
+        "fundingText": "$7.4bn (selected specialist labs, Nov 2026)"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          121.4737,
+          31.2304
+        ]
+      },
+      "properties": {
+        "id": "shanghai",
+        "name": "Shanghai",
+        "country": "China",
+        "category": "frontier",
+        "funding": null,
+        "organizations": "MiniMax; Shanghai AI Laboratory; SenseTime (Shanghai operations)",
+        "models": "MiniMax M3; InternLM; SenseNova",
+        "timeline": "2021: MiniMax founded; 2023: InternLM.",
+        "desc": "Shanghai combines AI research, generative models, computer vision and industrial applications.",
+        "fundingText": "Not comparable / not collected"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          114.0579,
+          22.5431
+        ]
+      },
+      "properties": {
+        "id": "shenzhen",
+        "name": "Shenzhen",
+        "country": "China",
+        "category": "frontier",
+        "funding": null,
+        "organizations": "Tencent; Huawei",
+        "models": "Hunyuan; Pangu; Ascend",
+        "timeline": "2023: Hunyuan and Pangu model family expansion.",
+        "desc": "A major center for AI platforms, cloud services, communications and accelerators.",
+        "fundingText": "Not comparable / not collected"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          120.9647,
+          24.8039
+        ]
+      },
+      "properties": {
+        "id": "hsinchu",
+        "name": "Hsinchu",
+        "country": "Taiwan",
+        "category": "hardware",
+        "funding": null,
+        "organizations": "TSMC; MediaTek",
+        "models": "Advanced semiconductor fabrication",
+        "timeline": "1987: TSMC founded.",
+        "desc": "Advanced foundry manufacturing is central to the global AI hardware supply chain.",
+        "fundingText": "Not comparable / not collected"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          126.978,
+          37.5665
+        ]
+      },
+      "properties": {
+        "id": "seoul",
+        "name": "Seoul",
+        "country": "South Korea",
+        "category": "frontier",
+        "funding": null,
+        "organizations": "LG AI Research; SK Telecom; Samsung (metro region); Naver (Seongnam)",
+        "models": "EXAONE; A.X; HyperCLOVA X; Samsung Gauss",
+        "timeline": "2021: EXAONE; 2023: HyperCLOVA X.",
+        "desc": "A regional AI center spanning language models, consumer electronics and memory technology.",
+        "fundingText": "Not comparable / not collected"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          139.6917,
+          35.6895
+        ]
+      },
+      "properties": {
+        "id": "tokyo",
+        "name": "Tokyo",
+        "country": "Japan",
+        "category": "frontier",
+        "funding": null,
+        "organizations": "Sakana AI; Preferred Networks; NTT; SoftBank",
+        "models": "Sakana research models; PLaMo; tsuzumi",
+        "timeline": "2023: Sakana AI founded; 2024: tsuzumi.",
+        "desc": "Japan's largest AI cluster includes research, robotics, telecommunications and investment.",
+        "fundingText": "Not comparable / not collected"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          103.8198,
+          1.3521
+        ]
+      },
+      "properties": {
+        "id": "singapore",
+        "name": "Singapore",
+        "country": "Singapore",
+        "category": "research",
+        "funding": null,
+        "organizations": "AI Singapore; A*STAR; SEA AI Lab",
+        "models": "SEA-LION",
+        "timeline": "2017: AI Singapore launched; 2023: SEA-LION.",
+        "desc": "Regional research and multilingual models for Southeast Asian languages.",
+        "fundingText": "Not comparable / not collected"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5946,
+          12.9716
+        ]
+      },
+      "properties": {
+        "id": "bengaluru",
+        "name": "Bengaluru",
+        "country": "India",
+        "category": "frontier",
+        "funding": null,
+        "organizations": "Sarvam AI; Krutrim; IISc",
+        "models": "Sarvam; Krutrim",
+        "timeline": "2023: Sarvam AI and Krutrim founded.",
+        "desc": "India's AI ecosystem includes multilingual models, software and technical research.",
+        "fundingText": "Not comparable / not collected"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          54.3773,
+          24.4539
+        ]
+      },
+      "properties": {
+        "id": "abu-dhabi",
+        "name": "Abu Dhabi",
+        "country": "United Arab Emirates",
+        "category": "frontier",
+        "funding": null,
+        "organizations": "Technology Innovation Institute; G42; MBZUAI",
+        "models": "Falcon; Jais",
+        "timeline": "2019: MBZUAI founded; 2023: Falcon and Jais.",
+        "desc": "A major state-backed AI research and infrastructure hub in the Gulf.",
+        "fundingText": "Not comparable / not collected"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          46.6753,
+          24.7136
+        ]
+      },
+      "properties": {
+        "id": "riyadh",
+        "name": "Riyadh",
+        "country": "Saudi Arabia",
+        "category": "frontier",
+        "funding": null,
+        "organizations": "HUMAIN; SDAIA",
+        "models": "ALLaM",
+        "timeline": "2023: ALLaM; 2025: HUMAIN launched.",
+        "desc": "National AI investment and Arabic-language model development.",
+        "fundingText": "Not comparable / not collected"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          34.7818,
+          32.0853
+        ]
+      },
+      "properties": {
+        "id": "tel-aviv",
+        "name": "Tel Aviv",
+        "country": "Israel",
+        "category": "frontier",
+        "funding": null,
+        "organizations": "AI21 Labs; AI startups",
+        "models": "Jurassic; Jamba",
+        "timeline": "2017: AI21 founded; 2024: Jamba.",
+        "desc": "A center of language-model research and applied AI startups.",
+        "fundingText": "Not comparable / not collected"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -46.6333,
+          -23.5505
+        ]
+      },
+      "properties": {
+        "id": "sao-paulo",
+        "name": "São Paulo",
+        "country": "Brazil",
+        "category": "applied",
+        "funding": null,
+        "organizations": "Maritaca AI (São Paulo state); university research",
+        "models": "Sabiá",
+        "timeline": "2023: Sabiá model family.",
+        "desc": "A Brazilian hub for Portuguese-language AI and applied research.",
+        "fundingText": "Not comparable / not collected"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -70.6693,
+          -33.4489
+        ]
+      },
+      "properties": {
+        "id": "santiago",
+        "name": "Santiago",
+        "country": "Chile",
+        "category": "research",
+        "funding": null,
+        "organizations": "CENIA; Latin American research partners",
+        "models": "Latam-GPT project",
+        "timeline": "2020s: regional Spanish-language AI development.",
+        "desc": "Regional collaboration aims to improve AI representation of Latin American languages and cultures.",
+        "fundingText": "Not comparable / not collected"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          18.4241,
+          -33.9249
+        ]
+      },
+      "properties": {
+        "id": "cape-town",
+        "name": "Cape Town",
+        "country": "South Africa",
+        "category": "research",
+        "funding": null,
+        "organizations": "University of Cape Town; African AI research",
+        "models": "NLP and machine learning research",
+        "timeline": "2010s–2020s: African AI research networks.",
+        "desc": "A regional center of academic AI, including African-language and public-interest research.",
+        "fundingText": "Not comparable / not collected"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          36.8219,
+          -1.2921
+        ]
+      },
+      "properties": {
+        "id": "nairobi",
+        "name": "Nairobi",
+        "country": "Kenya",
+        "category": "applied",
+        "funding": null,
+        "organizations": "Local AI startups; university research; Microsoft Africa Development Centre",
+        "models": "Applied AI; African-language NLP",
+        "timeline": "2019: Microsoft ADC established.",
+        "desc": "An East African technology hub for applied machine learning and AI development.",
+        "fundingText": "Not comparable / not collected"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          151.2093,
+          -33.8688
+        ]
+      },
+      "properties": {
+        "id": "sydney",
+        "name": "Sydney",
+        "country": "Australia",
+        "category": "research",
+        "funding": null,
+        "organizations": "CSIRO Data61; Australian universities",
+        "models": "Applied ML and computer vision",
+        "timeline": "2016: Data61 established.",
+        "desc": "Australia's AI ecosystem connects research with industry and public services.",
+        "fundingText": "Not comparable / not collected"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.2426,
+          53.4808
+        ]
+      },
+      "properties": {
+        "id": "manchester",
+        "name": "Manchester",
+        "country": "United Kingdom",
+        "category": "history",
+        "funding": null,
+        "organizations": "Alan Turing; University of Manchester",
+        "models": "Computing Machinery and Intelligence",
+        "timeline": "1950: Turing's paper and imitation game.",
+        "desc": "Turing's work laid key conceptual foundations before AI acquired its name in the US in 1956.",
+        "fundingText": "Not comparable / not collected"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          127.1378,
+          37.4201
+        ]
+      },
+      "properties": {
+        "id": "seongnam",
+        "name": "Seongnam",
+        "country": "South Korea",
+        "category": "frontier",
+        "funding": null,
+        "organizations": "Naver",
+        "models": "HyperCLOVA X",
+        "timeline": "2021: HyperCLOVA; 2023: HyperCLOVA X.",
+        "desc": "Korean-language foundation models and AI services.",
+        "fundingText": "Not comparable / not collected"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          135.7681,
+          35.0116
+        ]
+      },
+      "properties": {
+        "id": "kyoto",
+        "name": "Kyoto",
+        "country": "Japan",
+        "category": "research",
+        "funding": null,
+        "organizations": "Kyoto University",
+        "models": "Robotics; machine learning",
+        "timeline": "Long-standing computer science and robotics research.",
+        "desc": "Academic research hub in Japan.",
+        "fundingText": "Not comparable / not collected"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          18.0686,
+          59.3293
+        ]
+      },
+      "properties": {
+        "id": "stockholm",
+        "name": "Stockholm",
+        "country": "Sweden",
+        "category": "applied",
+        "funding": null,
+        "organizations": "Lovable; AI Sweden ecosystem",
+        "models": "AI application building",
+        "timeline": "2024: Lovable launched.",
+        "desc": "A European center for AI-enabled software development and startups.",
+        "fundingText": "Not comparable / not collected"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -3.1883,
+          55.9533
+        ]
+      },
+      "properties": {
+        "id": "edinburgh",
+        "name": "Edinburgh",
+        "country": "United Kingdom",
+        "category": "history",
+        "funding": null,
+        "organizations": "University of Edinburgh",
+        "models": "Early AI research; robotics",
+        "timeline": "1963: AI research group established.",
+        "desc": "An important European center in the early history of AI.",
+        "fundingText": "Not comparable / not collected"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.4909,
+          53.5461
+        ]
+      },
+      "properties": {
+        "id": "edmonton",
+        "name": "Edmonton",
+        "country": "Canada",
+        "category": "research",
+        "funding": null,
+        "organizations": "Amii; University of Alberta",
+        "models": "Reinforcement learning",
+        "timeline": "2002: predecessor of Amii established.",
+        "desc": "A prominent research center in reinforcement learning.",
+        "fundingText": "Not comparable / not collected"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          127.435,
+          37.272
+        ]
+      },
+      "properties": {
+        "id": "seoul-hardware",
+        "name": "Icheon",
+        "country": "South Korea",
+        "category": "hardware",
+        "funding": null,
+        "organizations": "SK hynix",
+        "models": "High-bandwidth memory (HBM)",
+        "timeline": "2020s: HBM becomes crucial for AI accelerators.",
+        "desc": "Memory manufacturing is an essential part of large-scale AI computing.",
+        "fundingText": "Not comparable / not collected"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          11.582,
+          48.1351
+        ]
+      },
+      "properties": {
+        "id": "munich",
+        "name": "Munich",
+        "country": "Germany",
+        "category": "research",
+        "funding": null,
+        "organizations": "TUM; Munich Center for Machine Learning",
+        "models": "Robotics; AI research",
+        "timeline": "2018: MCML established.",
+        "desc": "AI research and industrial applications in Germany's technology ecosystem.",
+        "fundingText": "Not comparable / not collected"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          1.4442,
+          43.6047
+        ]
+      },
+      "properties": {
+        "id": "toulouse",
+        "name": "Toulouse",
+        "country": "France",
+        "category": "research",
+        "funding": null,
+        "organizations": "ANITI",
+        "models": "Trustworthy AI research",
+        "timeline": "2019: ANITI created.",
+        "desc": "Academic and industrial AI research, including aerospace applications.",
+        "fundingText": "Not comparable / not collected"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          24.9384,
+          60.1699
+        ]
+      },
+      "properties": {
+        "id": "helsinki",
+        "name": "Helsinki",
+        "country": "Finland",
+        "category": "research",
+        "funding": null,
+        "organizations": "FCAI; University of Helsinki; Aalto University (metro)",
+        "models": "Machine learning; Elements of AI",
+        "timeline": "2018: Elements of AI launched.",
+        "desc": "Research and AI education in the Nordic ecosystem.",
+        "fundingText": "Not comparable / not collected"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          21.0122,
+          52.2297
+        ]
+      },
+      "properties": {
+        "id": "warsaw",
+        "name": "Warsaw",
+        "country": "Poland",
+        "category": "applied",
+        "funding": null,
+        "organizations": "ElevenLabs (Polish roots, Warsaw office); IDEAS NCBR",
+        "models": "Speech synthesis; Polish AI research",
+        "timeline": "2022: ElevenLabs founded.",
+        "desc": "A growing AI ecosystem with research and generative audio links.",
+        "fundingText": "Not comparable / not collected"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -9.1393,
+          38.7223
+        ]
+      },
+      "properties": {
+        "id": "lisbon",
+        "name": "Lisbon",
+        "country": "Portugal",
+        "category": "applied",
+        "funding": null,
+        "organizations": "Unbabel; Instituto Superior Técnico",
+        "models": "Translation AI",
+        "timeline": "2013: Unbabel founded.",
+        "desc": "A European applied AI and multilingual technology center.",
+        "fundingText": "Not comparable / not collected"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -3.7038,
+          40.4168
+        ]
+      },
+      "properties": {
+        "id": "madrid",
+        "name": "Madrid",
+        "country": "Spain",
+        "category": "research",
+        "funding": null,
+        "organizations": "Spanish AI research; universities",
+        "models": "NLP; Spanish-language AI",
+        "timeline": "2020s: national AI strategy.",
+        "desc": "A Spanish research and applied AI cluster.",
+        "fundingText": "Not comparable / not collected"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.1734,
+          41.3851
+        ]
+      },
+      "properties": {
+        "id": "barcelona",
+        "name": "Barcelona",
+        "country": "Spain",
+        "category": "hardware",
+        "funding": null,
+        "organizations": "Barcelona Supercomputing Center",
+        "models": "MareNostrum; ALIA",
+        "timeline": "2023: MareNostrum 5 inaugurated.",
+        "desc": "Supercomputing and multilingual AI research infrastructure.",
+        "fundingText": "Not comparable / not collected"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          16.3738,
+          48.2082
+        ]
+      },
+      "properties": {
+        "id": "vienna",
+        "name": "Vienna",
+        "country": "Austria",
+        "category": "research",
+        "funding": null,
+        "organizations": "TU Wien; Austrian AI research",
+        "models": "Machine learning; computer vision",
+        "timeline": "2020s: expanded AI research.",
+        "desc": "A central European academic AI center.",
+        "fundingText": "Not comparable / not collected"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.209,
+          28.6139
+        ]
+      },
+      "properties": {
+        "id": "delhi",
+        "name": "New Delhi",
+        "country": "India",
+        "category": "research",
+        "funding": null,
+        "organizations": "IndiaAI Mission; IIT Delhi",
+        "models": "National AI compute and research",
+        "timeline": "2024: IndiaAI Mission approved.",
+        "desc": "National coordination and research for India's AI ecosystem.",
+        "fundingText": "Not comparable / not collected"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.5152,
+          40.1872
+        ]
+      },
+      "properties": {
+        "id": "yerevan",
+        "name": "Yerevan",
+        "country": "Armenia",
+        "category": "applied",
+        "funding": null,
+        "organizations": "Picsart (Armenian roots); local AI startups",
+        "models": "Generative image tools",
+        "timeline": "2011: Picsart founded.",
+        "desc": "A growing technology ecosystem with creative AI links.",
+        "fundingText": "Not comparable / not collected"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          121.5654,
+          25.033
+        ]
+      },
+      "properties": {
+        "id": "taipei",
+        "name": "Taipei",
+        "country": "Taiwan",
+        "category": "hardware",
+        "funding": null,
+        "organizations": "Foxconn; Taiwan AI research",
+        "models": "AI servers; hardware systems",
+        "timeline": "2020s: AI server manufacturing expansion.",
+        "desc": "AI server assembly and research complement the island's semiconductor foundries.",
+        "fundingText": "Not comparable / not collected"
+      }
+    }
+  ]
+}
