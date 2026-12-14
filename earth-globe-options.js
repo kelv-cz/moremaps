@@ -2077,3 +2077,34 @@ function sync(){const a=api(),on=!!a?.active();if(!on){if(active){active=false;a
 function boot(){mount();sync();for(const event of ['rmroute','popstate','rm-earth-globe-options','pageshow'])window.addEventListener(event,sync);setInterval(sync,700)}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 })();
+
+/* Maritime chokepoints: strategic straits, canals, passages and sea routes. */
+(function(){'use strict';
+if(typeof window.rmRegisterLayer!=='function')return;
+const categories=[
+{value:'strait',name:'Strait',nameCs:'Průliv',color:'#29a9d1'},
+{value:'canal',name:'Canal / seaway',nameCs:'Průplav / vodní cesta',color:'#e9a448'},
+{value:'passage',name:'Sea passage',nameCs:'Mořský průchod',color:'#a784d9'},
+{value:'cape',name:'Cape / rounding route',nameCs:'Mys / obeplutí',color:'#7ac86e'},
+{value:'route',name:'Arctic route',nameCs:'Arktická trasa',color:'#c5e5ed'},
+{value:'system',name:'Strait system',nameCs:'Soustava průlivů',color:'#e2778c'}];
+window.rmEarthMaritimeChokepoints=window.rmRegisterLayer({
+id:'74',key:'maritime-chokepoints',selectionParam:'chokepoint',geometry:'point',
+name:'Maritime Chokepoints',nameCs:'Námořní úžiny',
+data:'/data/maritime-chokepoints.geojson?v=20261214-1',
+fallback:'https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/maritime-chokepoints.geojson?v=20261214-1',
+minFeatures:50,background:false,radius:9,pointZoom:8,categoryField:'category',categories,
+pointSymbol:(ctx,f,x,y,r,color,chosen)=>{const kind=f.properties.category;ctx.save();ctx.translate(x,y);ctx.lineJoin='round';ctx.beginPath();
+if(kind==='canal'){ctx.roundRect(-r*.9,-r*.9,r*1.8,r*1.8,3)}
+else if(kind==='cape'){ctx.moveTo(0,-r*1.2);ctx.lineTo(r*1.12,r*.9);ctx.lineTo(-r*1.12,r*.9);ctx.closePath()}
+else if(kind==='route'){ctx.moveTo(-r,0);ctx.lineTo(0,-r);ctx.lineTo(r,0);ctx.lineTo(0,r);ctx.closePath()}
+else{ctx.arc(0,0,r,0,Math.PI*2)}
+ctx.fillStyle=color;ctx.fill();ctx.strokeStyle=chosen?'#ffff00':'#ffffff';ctx.lineWidth=chosen?3:1.5;ctx.stroke();
+ctx.fillStyle='#18313c';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 11px system-ui';
+ctx.fillText(({strait:'≋',canal:'═',passage:'↔',cape:'▲',route:'❄',system:'◎'})[kind]||'≈',0,0);ctx.restore()},
+fields:[{key:'connection',name:'Connected waters',nameCs:'Spojované vodní plochy'},{key:'countries',name:'Adjacent countries',nameCs:'Sousední státy'},{key:'description',name:'Geographic role',nameCs:'Geografický význam'},{key:'positionNote',name:'Location note',nameCs:'Poznámka k poloze'}],
+legend:'note',
+legendNote:'58 selected maritime passages, canals and route markers. Approximate geographic positions, not navigational waypoints. Not a traffic or risk ranking.',
+legendNoteCs:'58 vybraných průlivů, průplavů a námořních tras. Přibližné geografické polohy, nikoli navigační body. Nejde o pořadí podle dopravy či rizika.'
+});
+})();
