@@ -6,7 +6,7 @@
   function hasOwn(object, key) { return Object.prototype.hasOwnProperty.call(object, key); }
   function ids(value){return Array.from(new Set(String(value||"").split("-").map(function(id){return id.trim();}).filter(Boolean)));}
   function hasLayer(value,id){return ids(value).includes(String(id));}
-  function setLayer(params,id,on){id=String(id);var values=ids(params.get("v")).filter(function(v){return v!==id;});if(on){if(id==="63")values=values.filter(v=>v!=="64"&&v!=="67");if(id==="64")values=values.filter(v=>v!=="63");if(id==="67"){values=values.filter(v=>v!=="63");if(!values.includes("64"))values.push("64");}id==="2"?values.unshift(id):values.push(id);}else if(id==="64")values=values.filter(v=>v!=="67");if(values.length)params.set("v",values.join("-"));else params.delete("v");return params;}
+  function setLayer(params,id,on){id=String(id);var values=ids(params.get("v")).filter(v=>v!==id);if(on){if(["63","64","67"].includes(id))values=values.filter(v=>!["63","64","67","66"].includes(v));id==="2"?values.unshift(id):values.push(id);}if(values.length)params.set("v",values.join("-"));else params.delete("v");return params;}
   function activeLayer(id){return hasLayer(new URLSearchParams(window.location.search).get("v"),id);}
   function writeLayer(id,on){var url=new URL(window.location.href);setLayer(url.searchParams,id,on);window.rmMapViewStateIsolation?.setPendingLayer?.(resolve(url)?.key,id,on);window.history.replaceState(window.history.state,"",url.pathname+url.search+url.hash);}
   function resolve(input) {
@@ -290,7 +290,7 @@
  define({id:'61',key:'timezones',selectionParam:'tz',type:'timezone',name:'Time Zones',nameCs:'Časová pásma',priority:10});
  define({id:'63',key:'marine',selectionParam:'sea',type:'marine',name:'Oceans & Seas',nameCs:'Oceány a moře',priority:20});
  define({id:'64',key:'river-basins',selectionParam:'basin',type:'river-basins',name:'River Basins',nameCs:'Povodí světa',priority:30});
- define({id:'67',key:'drainage-regions',selectionParam:'drainage',name:'Drainage Regions',nameCs:'Úmoří',variantOf:'river-basins',priority:31});
+ define({id:'67',key:'drainage-regions',selectionParam:'drainage',name:'Drainage Regions',nameCs:'Úmoří',priority:31});
  define({id:'68',key:'ai',selectionParam:'ai',name:'AI',nameCs:'AI',priority:40});
  function all(){return Array.from(entries.values());}
  function get(key){return entries.get(String(key))||all().find(e=>e.id===String(key)||e.type===key||e.nav===key)||null;}
