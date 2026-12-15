@@ -7421,10 +7421,15 @@ window.rmPersistSpaceYears=function(min,max,from,to){
        drainage.onclick=function(){var input=group.querySelector('.rm-river-basins-cb');if(!input.checked)input.click();if(!window.RMRouteIdentity.ids(new URLSearchParams(location.search).get('v')).includes('67'))group.querySelector('.rm-basin-drainage-toggle')?.click();};
       }
       var ids=window.RMRouteIdentity.ids(new URLSearchParams(location.search).get('v'));if(group.__rmWaterOpen===undefined)group.__rmWaterOpen=ids.includes('63')||ids.includes('64');
-      group.__rmWaterRender=function(){var open=group.__rmWaterOpen;var title=group.querySelector('.rm-water-title');title.textContent=(/^cs/i.test(document.documentElement.lang)?'Voda':'Water')+(open?' ▾':' ▸');title.setAttribute('aria-expanded',String(open));
+      group.__rmWaterRender=function(){var open=group.__rmWaterOpen;var title=group.querySelector('.rm-water-title');title.textContent=(/^cs/i.test(document.documentElement.lang)?'Voda':'Water');title.setAttribute('aria-expanded',String(open));
       ocean.style.setProperty('display',open?'inline-flex':'none','important');basin.style.setProperty('display',open?'inline-flex':'none','important');drainage.style.display=open?'inline-flex':'none';
-      ocean.style.marginLeft='18px';wrap.style.marginLeft='18px';drainage.style.marginLeft='18px';if(wrap!==basin)wrap.style.setProperty('display',open?'flex':'none','important');};group.__rmWaterRender();
-      drainage.style.background=ids.includes('67')?'#a8e69a':'#f4f1e8';
+      for(var node of [ocean,wrap,drainage]){node.style.setProperty('margin-left','18px','important');}basin.style.setProperty('margin-left','0','important');if(wrap!==basin)wrap.style.setProperty('display',open?'flex':'none','important');};group.__rmWaterRender();
+      var reference=choices.querySelector('.rm-timezones-row')||ocean;
+      var style=getComputedStyle(reference);
+      for(var button of [group.querySelector('.rm-water-title'),drainage]){
+       for(var prop of ['font-family','font-size','font-weight','line-height','padding-top','padding-bottom','padding-left','padding-right','border-radius','border','box-shadow','color','min-height','box-sizing'])button.style.setProperty(prop,style.getPropertyValue(prop),'important');
+       button.style.setProperty('background',button===drainage&&ids.includes('67')?'#a8e69a':style.backgroundColor,'important');
+      }
       var toggle=group.querySelector('.rm-basin-drainage-toggle');if(toggle)toggle.style.setProperty('display','none','important');
       if(ids.includes('67'))basin.onclick=function(ev){ev.preventDefault();ev.stopPropagation();group.querySelector('.rm-basin-drainage-toggle')?.click();};else basin.onclick=null;
      }
