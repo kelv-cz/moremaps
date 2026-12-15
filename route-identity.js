@@ -327,13 +327,19 @@
    row.querySelector('input').checked=ids.includes(e.id);e.api?.syncControls?.(row);after=row.closest('.rm-layer-subcontrol-row')||row;
    if(e.menuParent==='marine'){
     const expanded=ids.includes('63')||ids.includes('64');
-    after.style.marginLeft='16px';after.style.display=expanded?'flex':'none';
-    let sub=document.querySelector('.rm-drainage-menu-row');
-    if(!sub){sub=document.createElement('button');sub.type='button';sub.className='rm-drainage-menu-row';sub.style.cssText='margin-left:16px;border:0;border-radius:16px;padding:5px 10px;background:#f4f1e8;color:#202020;font:inherit;font-weight:600;cursor:pointer;width:max-content';sub.textContent=/^cs/i.test(document.documentElement.lang)?'Úmoří':'Drainage Regions';
-     sub.addEventListener('click',ev=>{ev.preventDefault();ev.stopPropagation();const current=layerIds();if(!current.includes('64'))row.querySelector('input').click();if(!layerIds().includes('67')){get('river-basins')?.api?.close();w.RMRouteIdentity.writeLayer('67',true);}w.dispatchEvent(new Event('rm-earth-globe-options'));});
-    }
-    if(after.nextElementSibling!==sub)after.parentNode.insertBefore(sub,after.nextSibling);
-    sub.style.display=expanded?'block':'none';sub.style.background=ids.includes('67')?'#a8e69a':'#f4f1e8';after=sub;
+    const marine=document.querySelector('.rm-marine-row');
+    if(!marine)return;
+    let group=marine.closest('.rm-water-menu');
+    if(!group){group=document.createElement('div');group.className='rm-water-menu';group.style.cssText='display:flex;align-items:center;gap:5px;width:max-content;max-width:90vw;flex-wrap:wrap';marine.parentNode.insertBefore(group,marine);group.appendChild(marine);}
+    marine.querySelector('.rm-lbl').textContent='Water';
+    let ocean=group.querySelector('.rm-water-ocean');
+    if(!ocean){ocean=document.createElement('button');ocean.type='button';ocean.className='rm-water-ocean';ocean.textContent='Oceans & Seas';ocean.onclick=ev=>{ev.stopPropagation();if(!layerIds().includes('63'))marine.querySelector('input').click();};group.appendChild(ocean);}
+    if(after.parentNode!==group)group.appendChild(after);
+    after.style.marginLeft='0';after.style.display=expanded?'flex':'none';
+    let sub=group.querySelector('.rm-drainage-menu-row');
+    if(!sub){sub=document.createElement('button');sub.type='button';sub.className='rm-drainage-menu-row';sub.textContent='Drainage Regions';sub.onclick=ev=>{ev.stopPropagation();if(!layerIds().includes('64'))row.querySelector('input').click();if(!layerIds().includes('67'))w.RMRouteIdentity.writeLayer('67',true);w.dispatchEvent(new Event('rm-earth-globe-options'));};group.appendChild(sub);}
+    for(const [button,on] of [[ocean,ids.includes('63')],[sub,ids.includes('67')]])button.style.cssText='display:'+(expanded?'inline-block':'none')+';border:0;border-radius:16px;padding:5px 10px;background:'+(on?'#a8e69a':'#f4f1e8')+';color:#202020;font:inherit;font-weight:600;cursor:pointer;white-space:nowrap';
+    after=group;
    }
   });
  }
