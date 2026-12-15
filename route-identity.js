@@ -288,8 +288,8 @@
   entries.set(key,e);return e;
  }
  define({id:'61',key:'timezones',selectionParam:'tz',type:'timezone',name:'Time Zones',nameCs:'Časová pásma',priority:10});
- define({id:'63',key:'marine',selectionParam:'sea',type:'marine',name:'Oceans & Rivers',nameCs:'Oceány a řeky',priority:20});
- define({id:'64',key:'river-basins',selectionParam:'basin',type:'river-basins',name:'River Basins',nameCs:'Povodí světa',menuParent:'marine',priority:30});
+ define({id:'63',key:'marine',selectionParam:'sea',type:'marine',name:'Oceans & Seas',nameCs:'Oceány a moře',priority:20});
+ define({id:'64',key:'river-basins',selectionParam:'basin',type:'river-basins',name:'River Basins',nameCs:'Povodí světa',priority:30});
  define({id:'67',key:'drainage-regions',selectionParam:'drainage',name:'Drainage Regions',nameCs:'Úmoří',variantOf:'river-basins',priority:31});
  define({id:'68',key:'ai',selectionParam:'ai',name:'AI',nameCs:'AI',priority:40});
  function all(){return Array.from(entries.values());}
@@ -315,34 +315,17 @@
  }
  function popupEntry(root){return root&&all().find(e=>root.classList?.contains(e.popupClass))||null;}
  function ensureRows(anchor){
-  if(!anchor?.parentNode)return;
-  const ids=layerIds(),cs=/^cs/i.test(document.documentElement.lang);
-  let after=anchor;
-  function make(e,parent){
-   let row=parent.querySelector('.'+e.rowClass);
+  if(!anchor||!anchor.parentNode||typeof document==='undefined')return;
+  var after=anchor,ids=w.RMRouteIdentity.ids(w.RMMapState.params().get('v'));
+  all().filter(e=>!e.variantOf).forEach(e=>{
+   var row=document.querySelector('.'+e.rowClass);
    if(!row){row=document.createElement('label');row.className='mm-control-layers-overlays rm-registered-theme-row '+e.rowClass;
-    const input=document.createElement('input');input.type='checkbox';input.className='mm-control-layers-selector rm-registered-theme-cb '+e.inputClass;input.dataset.id=e.id;
-    const label=document.createElement('span');label.className='rm-lbl';label.textContent=cs?e.nameCs:e.name;row.append(input,' ',label);parent.appendChild(row);}
-   row.querySelector('input').checked=ids.includes(e.id);return row;
-  }
-  for(const e of all().filter(e=>!e.variantOf&&e.key!=='river-basins')){
-   if(e.key==='marine'){
-    let group=anchor.parentNode.querySelector('.rm-water-menu');
-    if(!group){group=document.createElement('div');group.className='rm-water-menu';group.style.setProperty('display','flex','important');group.style.cssText+=';align-items:center;gap:5px;width:max-content;max-width:90vw;';after.parentNode.insertBefore(group,after.nextSibling);}
-    const ocean=make(e,group),basin=make(get('river-basins'),group);
-    ocean.querySelector('.rm-lbl').textContent=cs?'Oceány a moře':'Oceans & Seas';
-    let title=group.querySelector('.rm-water-title');
-    if(!title){title=document.createElement('button');title.type='button';title.className='rm-water-title';title.textContent=cs?'Voda':'Water';title.style.cssText='border:0;border-radius:16px;padding:5px 10px;background:#f4f1e8;color:#202020;cursor:pointer';title.onclick=ev=>{ev.stopPropagation();ocean.querySelector('input').click();};group.prepend(title);}
-    let sub=group.querySelector('.rm-drainage-menu-row');
-    if(!sub){sub=document.createElement('button');sub.type='button';sub.className='rm-drainage-menu-row';sub.textContent=cs?'Úmoří':'Drainage Regions';sub.onclick=ev=>{ev.stopPropagation();if(!layerIds().includes('64'))basin.querySelector('input').click();if(!layerIds().includes('67'))w.RMRouteIdentity.writeLayer('67',true);w.dispatchEvent(new Event('rm-earth-globe-options'));};group.append(sub);}
-    get('river-basins').api?.syncControls?.(basin);
-    const expanded=ids.includes('63')||ids.includes('64');
-    for(const node of [ocean,basin.closest('.rm-layer-subcontrol-row')||basin,sub])node.style.setProperty('display',expanded?'inline-flex':'none','important');
-    sub.style.cssText+=';border:0;border-radius:16px;padding:5px 10px;background:'+(ids.includes('67')?'#a8e69a':'#f4f1e8')+';color:#202020;cursor:pointer;white-space:nowrap';
-    after=group;continue;
+    var input=document.createElement('input');input.type='checkbox';input.className='mm-control-layers-selector rm-registered-theme-cb '+e.inputClass;input.setAttribute('data-id',e.id);
+    var label=document.createElement('span');label.className='rm-lbl';label.textContent=/^cs(?:-|$)/i.test(document.documentElement.lang)?e.nameCs||e.name:e.name;
+    row.append(input,' ',label);after.parentNode.insertBefore(row,after.nextSibling);
    }
-   const row=make(e,anchor.parentNode);if(after.nextElementSibling!==row)after.parentNode.insertBefore(row,after.nextSibling);e.api?.syncControls?.(row);after=row.closest('.rm-layer-subcontrol-row')||row;
-  }
+   row.querySelector('input').checked=ids.includes(e.id);e.api?.syncControls?.(row);after=row.closest('.rm-layer-subcontrol-row')||row;
+  });
  }
  function register(config){
   var e=entries.get(String(config.key)),created=!e;
