@@ -7409,13 +7409,17 @@ window.rmPersistSpaceYears=function(min,max,from,to){
        group.style.cssText='display:flex;flex-direction:column;align-items:flex-start;gap:5px;width:max-content;max-width:100%;';
        choices.insertBefore(group,waterRows[0]);
        var title=document.createElement('button');title.type='button';title.className='rm-water-title';title.textContent=/^cs/i.test(document.documentElement.lang)?'Voda':'Water';
-       title.style.cssText='border:0;border-radius:16px;padding:5px 10px;background:#f4f1e8;color:#202020;font:inherit;cursor:pointer;';
+       title.style.cssText='border:0;border-radius:16px;padding:5px 10px;background:#f4f1e8;color:#202020;font:inherit;font-weight:700;cursor:pointer;';
        title.onclick=function(ev){ev.preventDefault();ev.stopPropagation();group.__rmWaterOpen=!group.__rmWaterOpen;group.__rmWaterRender();};
        group.appendChild(title);
+       choices.addEventListener('click',function(ev){
+        if(!group.isConnected||group.contains(ev.target))return;
+        if(!ev.target.closest('.mm-control-layers-overlays,.rm-registered-theme-row,.rm-countries-base-row,.rm-eez-options,.rm-countries-capitals-row,.rm-countries-flags-row,.rm-countries-coats-row'))return;
+        group.__rmWaterOpen=false;group.__rmWaterRender();
+       },true);
       }
       waterRows.forEach(row=>{if(row.parentNode!==group)group.appendChild(row);});
-      var ids=window.RMRouteIdentity.ids(new URLSearchParams(location.search).get('v'));
-      if(group.__rmWaterOpen===undefined)group.__rmWaterOpen=['63','64','67'].some(id=>ids.includes(id));
+      if(group.__rmWaterOpen===undefined)group.__rmWaterOpen=false;
       group.__rmWaterRender=function(){var open=group.__rmWaterOpen;group.querySelector('.rm-water-title').setAttribute('aria-expanded',String(open));waterRows.forEach(row=>{row.style.setProperty('display',open?'inline-flex':'none','important');row.style.setProperty('margin-left','18px','important');});};
       group.__rmWaterRender();
      }
