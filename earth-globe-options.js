@@ -1615,7 +1615,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   for(const group of [mesh,selection])if(group&&(group.__w!==w||group.__h!==h)){group.__w=w;group.__h=h;for(const m of group.children)m.material.uniforms?.viewport?.value.set(w,h);g.__rmGlobeTilesDirty=true;}
  }
  function label(z,x,y,w,h,occupied,displayName=z.f.properties.name){
-  if(basinUnderlay()||(config.labelFilter&&!config.labelFilter(z.f)&&z.id!==selected()))return;
+  if((basinUnderlay()&&Math.floor(Number(owner?._flatCenter?owner._flatZoom:owner?._zoom))!==4)||(config.labelFilter&&!config.labelFilter(z.f)&&z.id!==selected()))return;
   if(!Number.isFinite(x)||!Number.isFinite(y)||x<0||x>w||y<0||y>h)return;
   let item=labelNodes.get(z.id);if(item&&item.name!==displayName){item.el.remove();labelNodes.delete(z.id);item=null;}if(!item){const el=window.rmCreateMapTooltip(labelLayer,displayName,'rm-countries-globe-label');item={el,w:el.offsetWidth,h:el.offsetHeight,name:displayName};labelNodes.set(z.id,item);}
   const ew=item.w||28,eh=item.h||16,rect={l:x-ew/2-4,r:x+ew/2+4,t:y-eh/2-2,b:y+eh/2+2};
@@ -1693,6 +1693,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    ctx.strokeStyle=lineSelected(z,id)?'#ffff00':z.color;ctx.lineWidth=(KEY==='rivers'&&riverWorld(g)?(()=>{const p=z.f.properties,rank=Math.max(0,Math.min(10,Number(p.scaleRank??9))),weight=Math.max(0,Math.min(1,Number(p.strokeWeight)||0));return Math.min(1.65,Math.max(.24,.24+1.05*Math.pow(1-rank/10,1.7)+.18*weight+(p.riverSystemRole==='main'?.24:0)));})():featureLineWidth(z)*(KEY==='rivers'&&Number(g._flatCenter?g._flatZoom:g._zoom)>=6?2:1))+(lineSelected(z,id)?3:0);ctx.stroke();
   }
   const worldLabels=new Set();
+  if(KEY==='rivers'&&Math.floor(Number(g._flatCenter?g._flatZoom:g._zoom))===4&&window.rmEarthRiversBasinUnderlay?.stats().ready)return;
   if(config.labels!==false)for(const {z,segments} of items.slice().sort((a,b)=>Number(lineSelected(b.z,id))-Number(lineSelected(a.z,id)))){
    const worldName=KEY==='rivers'&&riverWorld(g)?z.f.properties.riverSystem:riverWorldName(z.f);if(KEY==='rivers'&&riverWorld(g)&&(!worldName||z.f.properties.riverSystemRole!=='main'||worldLabels.has(worldName)))continue;
    let best=null,score=0;for(const [a,b] of segments){const x=(a.x+b.x)/2,y=(a.y+b.y)/2,d=(a.x-b.x)**2+(a.y-b.y)**2;if(x>=0&&x<=w&&y>=0&&y<=h&&d>score){best={x,y};score=d;}}
