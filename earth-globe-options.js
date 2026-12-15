@@ -1407,6 +1407,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  function riverWorldName(f){return String(f.properties.name).toLowerCase().trim().replace(/\s+river$/,'');}
  function zRiverCoords(f){return f.geometry.type==='MultiLineString'?f.geometry.coordinates.flat():f.geometry.coordinates;}
  function riverWorldVisible(f){return !!f.properties.riverSystem;}
+ function lineSelected(z,id=selected()){if(z.id===id)return true;if(KEY!=='rivers')return false;const a=byId.get(id)?.f.properties,b=z.f.properties;return !!a?.riverSystem&&a.riverSystemRole==='main'&&b.riverSystemRole==='main'&&a.riverSystem===b.riverSystem;}
  function riverWorld(g){return Math.floor(Number(g?._flatCenter?g._flatZoom:g?._zoom))<=3;}
  function riverLakeTier(g){const z=Math.floor(Number(g?._flatCenter?g._flatZoom:g?._zoom)||0);return z<=3?2500:z<=5?500:z<=7?100:20;}
  function visibleRiverLakes(g){const min=riverLakeTier(g);return min===2500?riverLargeLakes:riverLakes.filter(l=>l.area>=min||l.priority);}
@@ -1526,7 +1527,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   const card=window.rmCreateDetailPopup(owner,window.rmUniversalPopupHtml({name:p.name,desc:p.desc||'',__rm_facts_html:facts,...extra,type:TYPE,id:z.id,__rm_nav:NAV}),close,config.popupClass);panel=card.root;owner._popupGlobeAnchor=null;panelId=z.id;
   owner._positionPopup?.(panel,owner._container.clientWidth/2,owner._container.clientHeight/2);window.rmUiOnPopupOpen?.(panel,null,owner);window.rmSyncWideDetailNow?.();window.rmSyncMobileDetailNow?.();window.rmSetSpaceFeatureTitle?.('earth',p.name);
  }
- function fitFeature(){return byId.get(selected())?.f||null;}
+ function fitFeature(){const z=byId.get(selected());if(!z)return null;if(KEY==='rivers'&&z.f.properties.riverSystemRole==='main'&&z.f.properties.riverSystem)return {...z.f,geometry:{type:'MultiLineString',coordinates:features.filter(a=>lineSelected(a,z.id)).flatMap(a=>a.lines)}};return z.f;}
  function navigate(dir){const z=byId.get(selected());if(!z||!features.length)return;const sorted=features.slice().sort((a,b)=>a.f.properties.name.localeCompare(b.f.properties.name));const i=sorted.indexOf(z),next=sorted[window.rmObjectNavigation.index(i,sorted.length,dir)];write(next.id);frame='';showPanel();window.rmMapViewStateIsolation?.cancelPendingProjection('earth');if(isPoint)window.rmFitEarthRegisteredPoint?.(owner,next.f,config.pointZoom);else window.rmFitEarthArrowPolygon?.(owner,next.f);}
  function point(e){return window.rmEarthThematicPoint(owner,e);}
  function pick(lon,lat){for(let i=features.length-1;i>=0;i--){const z=features[i];for(const p of z.parts)if(lon>=p.left&&lon<=p.right&&hit.isPointInPath(p.q,lon,-lat,'evenodd'))return z;}return null;}
@@ -1667,7 +1668,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  function projectedLines(g,w,h){
   const key=([selected(),KEY==='rivers'&&riverWorld(g),...(g._flatCenter?[w,h,g._flatCenter.x,g._flatCenter.z,g._ppu()]:[w,h,...g._group.matrixWorld.elements,...g._camera.matrixWorld.elements,...g._camera.projectionMatrix.elements])]).join('|');
   if(lineCache?.owner===g&&lineCache.key===key)return lineCache.items;
-  const items=features.filter(z=>KEY==='rivers'&&riverWorld(g)?riverWorldVisible(z.f):(KEY==='rivers'?(z.id===selected()||Number(z.f.properties.scaleRank??0)<=riverLOD(g,w,h).rank):(!config.lineFilter||z.id===selected()||config.lineFilter(z.f,g,w,h)))).map(z=>({z,segments:projectLine(g,z,w,h)}));
+  const items=features.filter(z=>KEY==='rivers'&&riverWorld(g)?riverWorldVisible(z.f):(KEY==='rivers'?(lineSelected(z)||Number(z.f.properties.scaleRank??0)<=riverLOD(g,w,h).rank):(!config.lineFilter||z.id===selected()||config.lineFilter(z.f,g,w,h)))).map(z=>({z,segments:projectLine(g,z,w,h)}));
   lineCache={owner:g,key,items};return items;
  }
  function segmentDistance(x,y,a,b){const dx=b.x-a.x,dy=b.y-a.y,d=dx*dx+dy*dy,t=d?clamp(((x-a.x)*dx+(y-a.y)*dy)/d,0,1):0;return (x-a.x-t*dx)**2+(y-a.y-t*dy)**2;}
@@ -1681,15 +1682,15 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   const items=projectedLines(g,w,h),id=selected(),occupied=[];
   if(KEY==='rivers'&&g._flatCenter){const p=g._ppu(),cx=g._flatCenter.x,cy=g._flatCenter.z;ctx.setTransform(p*r,0,0,p*r,(w/2-cx*p)*r,(h/2-cy*p)*r);ctx.fillStyle=ctx.strokeStyle='#278dc3';ctx.lineJoin='round';for(const z of visibleRiverLakes(g))if(z.left<=cx+w/(2*p)&&z.right>=cx-w/(2*p)&&z.top<=cy+h/(2*p)&&z.bottom>=cy-h/(2*p)){ctx.fill(z.flat,'evenodd');if(z.priority&&riverWorld(g)){ctx.lineWidth=1.8/p;ctx.stroke(z.flat);}}}
   ctx.setTransform(r,0,0,r,0,0);ctx.lineCap='round';ctx.lineJoin='round';
-  for(const {z,segments} of items.slice().sort((a,b)=>Number(a.z.id===id)-Number(b.z.id===id))){
+  for(const {z,segments} of items.slice().sort((a,b)=>Number(lineSelected(a.z,id))-Number(lineSelected(b.z,id)))){
    ctx.beginPath();for(const [a,b] of segments){ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);}
-   ctx.strokeStyle=z.id===id?'#ffff00':z.color;ctx.lineWidth=featureLineWidth(z)+(z.id===id?3:0);ctx.stroke();
+   ctx.strokeStyle=lineSelected(z,id)?'#ffff00':z.color;ctx.lineWidth=featureLineWidth(z)+(lineSelected(z,id)?3:0);ctx.stroke();
   }
   const worldLabels=new Set();
-  if(config.labels!==false)for(const {z,segments} of items.slice().sort((a,b)=>Number(b.z.id===id)-Number(a.z.id===id))){
+  if(config.labels!==false)for(const {z,segments} of items.slice().sort((a,b)=>Number(lineSelected(b.z,id))-Number(lineSelected(a.z,id)))){
    const worldName=KEY==='rivers'&&riverWorld(g)?z.f.properties.riverSystem:riverWorldName(z.f);if(KEY==='rivers'&&riverWorld(g)&&(!riverWorldNames.has(riverWorldName(z.f))||z.f.properties.riverSystemRole!=='main'||worldLabels.has(worldName)))continue;
    let best=null,score=0;for(const [a,b] of segments){const x=(a.x+b.x)/2,y=(a.y+b.y)/2,d=(a.x-b.x)**2+(a.y-b.y)**2;if(x>=0&&x<=w&&y>=0&&y<=h&&d>score){best={x,y};score=d;}}
-   if(best){worldLabels.add(worldName);label(z,best.x,best.y-10,w,h,occupied);const item=labelNodes.get(z.id);if(item)window.rmSyncEarthLabelActive?.(item.el,z.id===id,'globe');}
+   if(best){worldLabels.add(worldName);label(z,best.x,best.y-10,w,h,occupied);const item=labelNodes.get(z.id);if(item)window.rmSyncEarthLabelActive?.(item.el,lineSelected(z,id),'globe');}
   }
  }
  function drawPoints(g,w,h,r){
