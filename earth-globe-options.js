@@ -1275,7 +1275,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
  let landCoverage=null;
  let data=null,features=[],byId=new Map(),load=null,error='',retry=0,owner=null,canvas=null,ctx=null,labelLayer=null,labelNodes=new Map(),raf=0,frame='',mesh=null,selection=null,meshSelected='',panel=null,panelId='',credit=false;
- const basinUnderlay=()=>!!config.riverUnderlay&&window.RMLayers.isActive('rivers')&&!window.RMLayers.isActive('river-basins');
+ const basinUnderlay=()=>!!config.riverUnderlay&&window.RMLayers.isActive('rivers');
  const visualActive=()=>active()||basinUnderlay();
  const selected=()=>active()?(window.RMMapState.params().get(PARAM)||''):'';
  // Optional context borders are purely visual and never participate in picking.
@@ -1789,41 +1789,6 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  }
  const basinLandGapColor='#a9a9a9';
  window.rmEarthRiversBasinUnderlay=createVectorRenderer({id:'rivers-basin-underlay',key:'rivers-basin-underlay',selectionParam:'basin',type:'river-basins',nav:'river-basins',geometry:'polygon',riverUnderlay:true,name:'Rivers basin background',data:'/data/river-basins-more.geojson?v=mapshaper-25-v1',fallback:'https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/river-basins-more.geojson?v=mapshaper-25-v1',minFeatures:3119,validateData:d=>d.features.length===3119,inlineMetadata:basinDrainage,grdcSupplement:["1201","1206","1243","1245","1301","1310","1311","1313","1321","1322","1903","1904","1907","1909","1912","2104","2110","2113","2301","2302","2304","2305","2308","2311","2314","2315","2317","2321","2322","2323","2406","2411","2418","2422","2431","2901","2905","2912","2913","2915","2918","2920","3201","3202","3204","3206","3207","3215","3216","3221","3223","3229","3240","3241","3243","3249","3401","3406","3407","3408","3413","3414","3415","3416","3418","3420","3425","3426","3430","3901","3902","3903","3904","3905","3906","3907","3909","3910","3911","3913","4104","4107","4114","4115","4117","4118","4119","4121","4126","4127","4128","4130","4212","4213","4217","4242","4404","4432","5404","5409","5413","5431","5904","6102","6103","6105","6111","6112","6113","6114","6203","6209","6218","6227","6231","6240"],background:false,landCoverage:{path:'data/river-basins-land.geojson?v=2',color:'#d9d9d9'},outline:'#748e91',outlineWidth:.65,globeMode:'texture',color:f=>hydroColor(f.properties.drainageFrom||f.properties.id,false),fields:[{key:'country',name:'Main country',nameCs:'Hlavní stát'},{key:'drainage',name:'Drainage',nameCs:'Odtok'},{key:'ocean',name:'Ocean',nameCs:'Oceán'},{key:'sea',name:'Sea',nameCs:'Moře'}],credit:'River basins: Tedesco et al. (2017); HydroSHEDS / WWF'});
- window.rmEarthRiverBasins=window.rmRegisterLayer({
-  id:'64',key:'river-basins',selectionParam:'basin',geometry:'polygon',
-  grdcSupplement:["1201","1206","1243","1245","1301","1310","1311","1313","1321","1322","1903","1904","1907","1909","1912","2104","2110","2113","2301","2302","2304","2305","2308","2311","2314","2315","2317","2321","2322","2323","2406","2411","2418","2422","2431","2901","2905","2912","2913","2915","2918","2920","3201","3202","3204","3206","3207","3215","3216","3221","3223","3229","3240","3241","3243","3249","3401","3406","3407","3408","3413","3414","3415","3416","3418","3420","3425","3426","3430","3901","3902","3903","3904","3905","3906","3907","3909","3910","3911","3913","4104","4107","4114","4115","4117","4118","4119","4121","4126","4127","4128","4130","4212","4213","4217","4242","4404","4432","5404","5409","5413","5431","5904","6102","6103","6105","6111","6112","6113","6114","6203","6209","6218","6227","6231","6240"],
-  name:'River Basins',nameCs:'Povodí světa',
-  landCoverage:{path:'data/river-basins-land.geojson?v=2',color:basinLandGapColor},
-  data:'/data/river-basins-more.geojson?v=mapshaper-25-v1',
-  fallback:'https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/river-basins-more.geojson?v=mapshaper-25-v1',
-  minFeatures:3119,validateData:d=>d.features.length===3119&&d.features.every(f=>f.properties?.name&&String(f.properties.id).startsWith('td-')),
-  credit:'<a href="https://doi.org/10.6084/m9.figshare.c.3739145">Tedesco et al. (2017)</a>; based on <a href="https://www.hydrosheds.org/">HydroSHEDS / WWF</a>; supplemental basins: GRDC (2020)',
-  background:false,outline:'#748e91',outlineWidth:.65,globeMode:'texture',
-  color:f=>{
-   const p=f.properties||{}, ocean=String(p.ocean||'').trim().toLowerCase();
-   if(ocean.includes('endorheic')||String(p.drainage||'').toLowerCase()==='endorheic'){
-    const sea=String(p.sea||'').trim().toLowerCase(), name=String(p.name||'').trim().toLowerCase();
-    if(sea==='caspian sea')return '#e9b64e';
-    if(sea==='aral sea')return '#d78bb6';
-    if(sea==='lake chad'||/^(tchad|chad|lake chad)$/.test(name))return '#ce9365';
-    return p.inlandColor||'#ead9a5';
-   }
-   const palettes={
-    'atlantic ocean':['#a0d4f7','#68afe6','#398acb'],
-    'indian ocean':['#ffa5a1','#ed777d','#ce505f'],
-    'pacific ocean':['#b2e49a','#79ca79','#46a764'],
-    'arctic ocean':['#d2dbe5','#a0afc2','#71849e'],
-    'southern ocean':['#f9dfa0','#e9c16b','#c99a45']
-   };
-   const present=v=>!!String(v??'').trim()&&!/^(?:none|null|unknown|—|-)$/i.test(String(v).trim());
-   const depth=present(p.sea)?(present(p.secondarySea)?2:1):0;
-   return palettes[ocean]?.[depth]||'#e4e0dc';
-  },labelFilter:f=>Number(f.properties.area)>30000&&!f.properties.drainageFrom,
-  inlineMetadata:basinDrainage,
-  transformData:d=>{const inland=d.features.filter(f=>/endorheic/i.test(String(f.properties.ocean)));assignInlandColors(inland.filter(f=>inlandFixedColor(f)),inland.filter(f=>!inlandFixedColor(f)));return d;},
-  fields:[{key:'country',name:'Main country',nameCs:'Hlavní stát'},{key:'drainage',name:'Drainage',nameCs:'Odtok'},{key:'ocean',name:'Ocean',nameCs:'Oceán',showEmpty:true},{key:'sea',name:'Sea',nameCs:'Moře'},{key:'secondarySea',name:'Secondary sea',nameCs:'Dílčí moře'},{key:'coastalWater',name:'Coastal area',nameCs:'Pobřežní oblast'}],
-  legend:'note',legendRows:[{colors:hydroPalette.map(p=>p[0]),name:'Individual river basins',nameCs:'Jednotlivá povodí',symbol:'area'},{color:basinLandGapColor,name:'Land without river data',nameCs:'Pevnina bez dat o řekách',symbol:'area'}],legendNote:'Adjacent basins use different colors where possible.',legendNoteCs:'Sousední povodí mají pokud možno různé barvy.'
- });
  const drainageGroups=[
   {value:'atlantic',color:'#68afe6',name:'Atlantic Ocean',nameCs:'Atlantský oceán'},
   {value:'indian',color:'#ed777d',name:'Indian Ocean',nameCs:'Indický oceán'},
