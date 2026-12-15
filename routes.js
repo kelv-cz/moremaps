@@ -7409,7 +7409,8 @@ window.rmPersistSpaceYears=function(min,max,from,to){
        group.style.cssText='display:flex;flex-direction:column;align-items:flex-start;gap:5px;width:max-content;max-width:100%;';
        choices.insertBefore(group,waterRows[0]);
        var title=document.createElement('button');title.type='button';title.className='rm-water-title';title.textContent=/^cs/i.test(document.documentElement.lang)?'Voda':'Water';
-       title.style.cssText='border:0;border-radius:16px;padding:5px 10px;background:#f4f1e8;color:#202020;font:inherit;font-weight:700;cursor:pointer;';
+       title.style.cssText='border:0;border-radius:16px;padding:5px 10px;background:#f4f1e8;color:#202020;font:inherit;cursor:pointer;';
+       title.style.setProperty('font-weight','700','important');
        title.onclick=function(ev){ev.preventDefault();ev.stopPropagation();group.__rmWaterOpen=!group.__rmWaterOpen;group.__rmWaterRender();};
        group.appendChild(title);
        choices.addEventListener('click',function(ev){
