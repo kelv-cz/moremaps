@@ -1420,7 +1420,33 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  function riverWorld(g){return Math.floor(Number(g?._flatCenter?g._flatZoom:g?._zoom))<=3;}
  function riverLakeTier(g){const z=Math.floor(Number(g?._flatCenter?g._flatZoom:g?._zoom)||0);return z<=3?2500:z<=5?500:z<=7?100:20;}
  function visibleRiverLakes(g){const min=riverLakeTier(g);return min===2500?riverLargeLakes:riverLakes.filter(l=>l.area>=min||l.priority);}
+ // Simplify shared basin boundaries consistently, retaining junctions and seam vertices.
+ function simplifyBasinRings(d){
+  const rings=[];
+  for(const f of d.features)for(const poly of polygons(f))for(const ring of poly)if(ring.length>4)rings.push(ring);
+  const key=p=>p[0]+','+p[1];
+  for(let pass=0;pass<2;pass++){
+   const nodes=new Map();
+   for(const ring of rings){
+    const n=ring.length-1;
+    for(let i=0;i<n;i++){
+     const a=ring[(i+n-1)%n],b=ring[i],c=ring[(i+1)%n],k=key(b),pair=[key(a),key(c)].sort().join('|');
+     const dx=c[0]-a[0],dy=c[1]-a[1],l=dx*dx+dy*dy,t=l?((b[0]-a[0])*dx+(b[1]-a[1])*dy)/l:0;
+     const ok=n>5&&Math.abs(b[0])<179.99&&Math.abs(dx)<180&&t>0&&t<1&&Math.hypot(b[0]-a[0]-t*dx,b[1]-a[1]-t*dy)<.008;
+     const old=nodes.get(k);
+     if(old){old.ok=old.ok&&ok&&old.pair===pair;}else nodes.set(k,{ok,pair,neighbors:[key(a),key(c)]});
+    }
+   }
+   const remove=new Set();
+   for(const [k,v] of nodes)if(v.ok&&v.neighbors.every(n=>!remove.has(n)))remove.add(k);
+   for(const ring of rings){
+    const next=ring.slice(0,-1).filter(p=>!remove.has(key(p)));
+    if(next.length>=3){next.push(next[0]);ring.splice(0,ring.length,...next);}
+   }
+  }
+ }
  function prepare(d){
+  if(config.riverUnderlay&&d?.features)simplifyBasinRings(d);
   if(KEY==='rivers')riverLakes=(d.riverLakes||[]).map(f=>{const flat=new Path2D(),geo=new Path2D();let left=180,right=-180,top=180,bottom=-180;for(const poly of polygons(f))for(const ring of poly){simplifyLakeRing(ring).forEach(([lon,lat],i)=>{const y=-merc(lat);flat[i?'lineTo':'moveTo'](lon,y);geo[i?'lineTo':'moveTo'](lon,-lat);left=Math.min(left,lon);right=Math.max(right,lon);top=Math.min(top,y);bottom=Math.max(bottom,y);});flat.closePath();geo.closePath();}return {flat,geo,left,right,top,bottom,area:Number(f.properties?.area),priority:!!f.properties?.riverSystem||/nasser|nasir|nubia|aswan/i.test(String(f.properties?.name||''))};});
   if(KEY==='rivers'){riverLargeLakes=riverLakes.filter(z=>z.area>=2500||z.priority);}
   if(d?.type!=='FeatureCollection'||!Array.isArray(d.features)||d.features.length<(config.minFeatures||1))throw Error('Incomplete vector dataset: '+KEY);
