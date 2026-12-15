@@ -720,6 +720,30 @@
     "river-194": {
       "riverSystem": "dnieper",
       "riverSystemRole": "main"
+    },
+    "river-77": {
+      "riverSystem": "rhine",
+      "riverSystemRole": "main"
+    },
+    "river-215": {
+      "riverSystem": "rhine",
+      "riverSystemRole": "main"
+    },
+    "river-227": {
+      "riverSystem": "rhine",
+      "riverSystemRole": "main"
+    },
+    "river-880": {
+      "riverSystem": "euphrates",
+      "riverSystemRole": "main"
+    },
+    "river-1315": {
+      "riverSystem": "euphrates",
+      "riverSystemRole": "main"
+    },
+    "river-209": {
+      "riverSystem": "tigris",
+      "riverSystemRole": "main"
     }
   },
   "lakes": {
