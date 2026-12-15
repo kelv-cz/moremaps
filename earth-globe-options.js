@@ -1406,7 +1406,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  const riverWorldTributaries=new Set(['white nile','blue nile','atbara','bahr el ghazal','madeira','rio madeira','negro','rio negro','purus','japura','japurá','caqueta','caquetá','jurua','juruá','tapajos','tapajós','xingu','ucayali','maranon','marañón','napo','missouri','ohio','arkansas','red river','tennessee','kama','oka','sura','vetluga','darling','murrumbidgee','goulburn','han','han jiang','han shui','jialing','jialing jiang','min jiang','min','wu jiang','wu','yalong','gan jiang','xiang jiang','yuan jiang']);
  function riverWorldName(f){return String(f.properties.name).toLowerCase().trim().replace(/\s+river$/,'');}
  function zRiverCoords(f){return f.geometry.type==='MultiLineString'?f.geometry.coordinates.flat():f.geometry.coordinates;}
- function riverWorldVisible(f){return !!f.properties.riverSystem;}
+ function riverWorldVisible(f){return !!f.properties.riverSystem&&(f.properties.riverSystemRole==='main'||Number(f.properties.scaleRank??0)<=4);}
  function lineSelected(z,id=selected()){return z.id===id;}
  function riverWorld(g){return Math.floor(Number(g?._flatCenter?g._flatZoom:g?._zoom))<=3;}
  function riverLakeTier(g){const z=Math.floor(Number(g?._flatCenter?g._flatZoom:g?._zoom)||0);return z<=3?2500:z<=5?500:z<=7?100:20;}
