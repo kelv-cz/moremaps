@@ -3732,3 +3732,6 @@ body.earth #map#map#map#map#map#map#map .mm-bottom.mm-left .rm-planet-lighting-c
   &>.rm-search-mobile-toggle svg{width:18px!important;height:18px!important;flex:0 0 18px!important;opacity:.84!important}
  }
 }
+
+/* Hide the entire Earth layer list while the main map menu is open. */
+body.earth #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map:has(.rm-maps-control.mm-control-layers-expanded) .rm-earth-layer-choices{display:none!important;}
