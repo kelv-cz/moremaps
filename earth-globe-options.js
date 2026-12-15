@@ -691,12 +691,6 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
 
   c.restore();
  }
- function compactRing(ring){
-  if(!config.fillOpacityControl||ring.length<=12)return ring;
-  const step=Math.max(2,Math.ceil(ring.length/1200)),out=[ring[0]];
-  for(let i=1;i<ring.length-1;i++){const a=ring[i],b=ring[i-1];if(i%step===0||Math.abs(a[0])===180||Math.abs(a[0]-b[0])>180)out.push(a);}
-  out.push(ring[ring.length-1]);return out.length>=4?out:ring;
- }
  function prepare(d){
   if(d?.type!=='FeatureCollection'||!Array.isArray(d.features)||d.features.length<50)throw Error('Invalid timezone dataset');
   const ps=[],zs=new Map();
@@ -1404,6 +1398,12 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    if(part.length>1)result.push(part);
   }
   return result;
+ }
+ function compactRing(ring){
+  if(!config.fillOpacityControl||ring.length<=12)return ring;
+  const step=Math.max(2,Math.ceil(ring.length/1200)),out=[ring[0]];
+  for(let i=1;i<ring.length-1;i++){const a=ring[i],b=ring[i-1];if(i%step===0||Math.abs(a[0])===180||Math.abs(a[0]-b[0])>180)out.push(a);}
+  out.push(ring[ring.length-1]);return out.length>=4?out:ring;
  }
  function prepare(d){
   if(d?.type!=='FeatureCollection'||!Array.isArray(d.features)||d.features.length<(config.minFeatures||1))throw Error('Incomplete vector dataset: '+KEY);
