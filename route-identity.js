@@ -66,8 +66,8 @@
   // Preserve shared links to the former detailed basin layer.
   if(window.location&&window.history?.replaceState&&resolve(window.location.href)?.key==="earth"){
     var legacyBasinUrl=new URL(window.location.href),legacyBasinParams=legacyBasinUrl.searchParams;
-    if(hasLayer(legacyBasinParams.get("v"),"65")){
-      setLayer(legacyBasinParams,"65",false);setLayer(legacyBasinParams,"64",true);
+    if(hasLayer(legacyBasinParams.get("v"),"65")||hasLayer(legacyBasinParams.get("v"),"64")){
+      setLayer(legacyBasinParams,"65",false);setLayer(legacyBasinParams,"64",false);setLayer(legacyBasinParams,"69",true);
       if(legacyBasinParams.has("basinmore"))legacyBasinParams.set("basin",legacyBasinParams.get("basinmore"));
       legacyBasinParams.delete("basinmore");
       window.history.replaceState(window.history.state,"",legacyBasinUrl.pathname+legacyBasinUrl.search+legacyBasinUrl.hash);
@@ -290,7 +290,6 @@
  define({id:'61',key:'timezones',selectionParam:'tz',type:'timezone',name:'Time Zones',nameCs:'Časová pásma',priority:10});
  define({id:'63',key:'marine',selectionParam:'sea',type:'marine',name:'Oceans & Seas',nameCs:'Oceány a moře',priority:20});
  define({id:'69',key:'rivers',selectionParam:'river',name:'Rivers',nameCs:'Řeky',priority:25});
- define({id:'64',key:'river-basins',selectionParam:'basin',type:'river-basins',name:'River Basins',nameCs:'Povodí světa',priority:30});
  define({id:'67',key:'drainage-regions',selectionParam:'drainage',name:'Drainage Regions',nameCs:'Úmoří',priority:31});
  define({id:'68',key:'ai',selectionParam:'ai',name:'AI',nameCs:'AI',priority:40});
  function all(){return Array.from(entries.values());}
