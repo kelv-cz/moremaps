@@ -691,7 +691,6 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
 
   c.restore();
  }
- function simplifyLakeRing(ring){if(ring.length<=5)return ring;const out=[ring[0]];for(let i=1;i<ring.length-1;i++){const a=out[out.length-1],b=ring[i];if(Math.abs(a[0]-b[0])>180||Math.hypot(a[0]-b[0],a[1]-b[1])>=.012)out.push(b);}out.push(ring[ring.length-1]);return out.length>=4?out:ring;}
  function prepare(d){
   if(d?.type!=='FeatureCollection'||!Array.isArray(d.features)||d.features.length<50)throw Error('Invalid timezone dataset');
   const ps=[],zs=new Map();
@@ -1401,6 +1400,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   }
   return result;
  }
+ function simplifyLakeRing(ring){if(ring.length<=5)return ring;const out=[ring[0]];for(let i=1;i<ring.length-1;i++){const a=out[out.length-1],b=ring[i];if(Math.abs(a[0]-b[0])>180||Math.hypot(a[0]-b[0],a[1]-b[1])>=.012)out.push(b);}out.push(ring[ring.length-1]);return out.length>=4?out:ring;}
  let riverLakes=[],riverLargeLakes=[];
  const riverWorldNames=new Set(['amazonas','amazon','nile','nil','yangtze','chang jiang','mississippi','volga','murray']);
  const riverWorldTributaries=new Set(['white nile','blue nile','atbara','bahr el ghazal','madeira','rio madeira','negro','rio negro','purus','japura','japurá','caqueta','caquetá','jurua','juruá','tapajos','tapajós','xingu','ucayali','maranon','marañón','napo','missouri','ohio','arkansas','red river','tennessee','kama','oka','sura','vetluga','darling','murrumbidgee','goulburn','han','han jiang','han shui','jialing','jialing jiang','min jiang','min','wu jiang','wu','yalong','gan jiang','xiang jiang','yuan jiang']);
