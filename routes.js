@@ -7428,10 +7428,11 @@ window.rmPersistSpaceYears=function(min,max,from,to){
       var style=getComputedStyle(reference);
       for(var button of [group.querySelector('.rm-water-title'),drainage]){
        for(var prop of ['font-family','font-size','font-weight','line-height','padding-top','padding-bottom','padding-left','padding-right','border-radius','border','box-shadow','color','min-height','box-sizing'])button.style.setProperty(prop,style.getPropertyValue(prop),'important');
-       button.style.setProperty('background',button===drainage&&ids.includes('67')?'#a8e69a':style.backgroundColor,'important');
+       button.style.setProperty('color','#202020','important');button.style.setProperty('background',button===drainage&&ids.includes('64')&&ids.includes('67')&&!ids.includes('63')?'#a8e69a':'#f4f1e8','important');
       }
+      if(ids.includes('63')&&ids.includes('67'))window.RMRouteIdentity.writeLayer('67',false);
       var toggle=group.querySelector('.rm-basin-drainage-toggle');if(toggle)toggle.style.setProperty('display','none','important');
-      if(ids.includes('67'))basin.onclick=function(ev){ev.preventDefault();ev.stopPropagation();group.querySelector('.rm-basin-drainage-toggle')?.click();};else basin.onclick=null;
+      if(ids.includes('64')&&ids.includes('67')&&!ids.includes('63'))basin.onclick=function(ev){ev.preventDefault();ev.stopPropagation();group.querySelector('.rm-basin-drainage-toggle')?.click();};else basin.onclick=null;
      }
     }
     if(planetName){
