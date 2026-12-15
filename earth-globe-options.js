@@ -1668,7 +1668,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  function projectedLines(g,w,h){
   const key=([selected(),KEY==='rivers'&&riverWorld(g),...(g._flatCenter?[w,h,g._flatCenter.x,g._flatCenter.z,g._ppu()]:[w,h,...g._group.matrixWorld.elements,...g._camera.matrixWorld.elements,...g._camera.projectionMatrix.elements])]).join('|');
   if(lineCache?.owner===g&&lineCache.key===key)return lineCache.items;
-  const items=features.filter(z=>KEY==='rivers'&&riverWorld(g)?riverWorldVisible(z.f):(KEY==='rivers'?(lineSelected(z)||Number(z.f.properties.scaleRank??0)<=riverLOD(g,w,h).rank):(!config.lineFilter||z.id===selected()||config.lineFilter(z.f,g,w,h)))).map(z=>({z,segments:projectLine(g,z,w,h)}));
+  const items=features.filter(z=>KEY==='rivers'?true:(!config.lineFilter||z.id===selected()||config.lineFilter(z.f,g,w,h))).map(z=>({z,segments:projectLine(g,z,w,h)}));
   lineCache={owner:g,key,items};return items;
  }
  function segmentDistance(x,y,a,b){const dx=b.x-a.x,dy=b.y-a.y,d=dx*dx+dy*dy,t=d?clamp(((x-a.x)*dx+(y-a.y)*dy)/d,0,1):0;return (x-a.x-t*dx)**2+(y-a.y-t*dy)**2;}
@@ -1684,7 +1684,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   ctx.setTransform(r,0,0,r,0,0);ctx.lineCap='round';ctx.lineJoin='round';
   for(const {z,segments} of items.slice().sort((a,b)=>Number(lineSelected(a.z,id))-Number(lineSelected(b.z,id)))){
    ctx.beginPath();for(const [a,b] of segments){ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);}
-   ctx.strokeStyle=lineSelected(z,id)?'#ffff00':z.color;ctx.lineWidth=(KEY==='rivers'&&riverWorld(g)?(()=>{const p=z.f.properties,rank=Math.max(0,Math.min(10,Number(p.scaleRank??9))),weight=Math.max(0,Math.min(1,Number(p.strokeWeight)||0));return Math.min(1.65,Math.max(.24,.24+1.05*Math.pow(1-rank/10,1.7)+.18*weight+(p.riverSystemRole==='main'?.24:0)));})():featureLineWidth(z))+(lineSelected(z,id)?3:0);ctx.stroke();
+   ctx.strokeStyle=lineSelected(z,id)?'#ffff00':z.color;ctx.lineWidth=(KEY==='rivers'?(()=>{const p=z.f.properties,rank=Math.max(0,Math.min(10,Number(p.scaleRank??9))),weight=Math.max(0,Math.min(1,Number(p.strokeWeight)||0));return Math.min(1.65,Math.max(.24,.24+1.05*Math.pow(1-rank/10,1.7)+.18*weight+(p.riverSystemRole==='main'?.24:0)));})():featureLineWidth(z))+(lineSelected(z,id)?3:0);ctx.stroke();
   }
   const worldLabels=new Set();
   if(config.labels!==false)for(const {z,segments} of items.slice().sort((a,b)=>Number(lineSelected(b.z,id))-Number(lineSelected(a.z,id)))){
