@@ -1412,7 +1412,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
     if(!Number.isFinite(lon)||!Number.isFinite(lat)||Math.abs(lon)>180||Math.abs(lat)>90)throw Error('Invalid point coordinates: '+fid);
     const z={f,id:fid,color:featureColor(f,i),lon,lat};features.push(z);byId.set(fid,z);return;
    }
-   if(isLine){const parts=lineParts(source.geometry);if(!parts.length)throw Error('Empty line: '+fid);const z={f:{...f,geometry:{type:'MultiLineString',coordinates:parts}},id:fid,color:featureColor(f,i),lines:parts};features.push(z);byId.set(fid,z);return;}
+   if(isLine){const parts=lineParts(source.geometry);if(!parts.length){console.warn('Skipping empty line:',KEY,fid);return;}const z={f:{...f,geometry:{type:'MultiLineString',coordinates:parts}},id:fid,color:featureColor(f,i),lines:parts};features.push(z);byId.set(fid,z);return;}
    const flat=new Path2D(),geo=new Path2D(),geoEdge=rasterGlobe?new Path2D():null,parts=[];let min=180,max=-180,top=180,bottom=-180,best=null;
    for(const poly of polygons(f)){
     const p=new Path2D(),q=new Path2D(),edge=new Path2D();let left=180,right=-180,north=-90,south=90;
