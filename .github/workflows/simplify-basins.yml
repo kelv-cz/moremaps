@@ -1,0 +1,31 @@
+name: Simplify basin geometry
+on:
+  push:
+    paths:
+      - '.github/workflows/simplify-basins.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  simplify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --global mapshaper
+      - name: Simplify shared boundaries
+        run: |
+          for f in data/river-basins-more.geojson data/river-basins.geojson data/river-basins-grdc-gaps.geojson data/river-basins-land.geojson data/drainage-regions.geojson; do
+            test -f "$f" || exit 1
+            mapshaper "$f" -simplify 25% keep-shapes -o format=geojson "${f%.geojson}.tmp.geojson"
+            mv "${f%.geojson}.tmp.geojson" "$f"
+          done
+      - name: Commit simplified data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/*.geojson
+          git diff --cached --quiet || git commit -m "Simplify basin datasets with shared topology"
+          git push
