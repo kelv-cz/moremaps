@@ -1608,10 +1608,10 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   const id=selected();if(id!==meshSelected){api.release(selection);selection=null;meshSelected=id;const z=byId.get(id);if(z){selection=new THREE.Group();selection.name='rmMarineSelection';const line=api.countryOutlines([z.f]);line.material.uniforms.radius.value=2.5;line.material.uniforms.centerColor.value.set('#ffff00');line.renderOrder=5.2;selection.add(line);g._group.add(selection);}g.__rmGlobeTilesDirty=true;}
   for(const group of [mesh,selection])if(group&&(group.__w!==w||group.__h!==h)){group.__w=w;group.__h=h;for(const m of group.children)m.material.uniforms?.viewport?.value.set(w,h);g.__rmGlobeTilesDirty=true;}
  }
- function label(z,x,y,w,h,occupied){
+ function label(z,x,y,w,h,occupied,displayName=z.f.properties.name){
   if(config.labelFilter&&!config.labelFilter(z.f)&&z.id!==selected())return;
   if(!Number.isFinite(x)||!Number.isFinite(y)||x<0||x>w||y<0||y>h)return;
-  let item=labelNodes.get(z.id);if(!item){const el=window.rmCreateMapTooltip(labelLayer,z.f.properties.name,'rm-countries-globe-label');item={el,w:el.offsetWidth,h:el.offsetHeight};labelNodes.set(z.id,item);}
+  let item=labelNodes.get(z.id);if(item&&item.name!==displayName){item.el.remove();labelNodes.delete(z.id);item=null;}if(!item){const el=window.rmCreateMapTooltip(labelLayer,displayName,'rm-countries-globe-label');item={el,w:el.offsetWidth,h:el.offsetHeight,name:displayName};labelNodes.set(z.id,item);}
   const ew=item.w||28,eh=item.h||16,rect={l:x-ew/2-4,r:x+ew/2+4,t:y-eh/2-2,b:y+eh/2+2};
   if(occupied.some(o=>rect.l<o.r&&rect.r>o.l&&rect.t<o.b&&rect.b>o.t))return;
   occupied.push(rect);item.visible=true;item.el.style.left=Math.round(x)+'px';item.el.style.top=Math.round(y)+'px';
@@ -1690,7 +1690,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   if(config.labels!==false)for(const {z,segments} of items.slice().sort((a,b)=>Number(lineSelected(b.z,id))-Number(lineSelected(a.z,id)))){
    const worldName=KEY==='rivers'&&riverWorld(g)?z.f.properties.riverSystem:riverWorldName(z.f);if(KEY==='rivers'&&riverWorld(g)&&(!worldName||z.f.properties.riverSystemRole!=='main'||worldLabels.has(worldName)))continue;
    let best=null,score=0;for(const [a,b] of segments){const x=(a.x+b.x)/2,y=(a.y+b.y)/2,d=(a.x-b.x)**2+(a.y-b.y)**2;if(x>=0&&x<=w&&y>=0&&y<=h&&d>score){best={x,y};score=d;}}
-   if(best){worldLabels.add(worldName);label(z,best.x,best.y-10,w,h,occupied);const item=labelNodes.get(z.id);if(item)window.rmSyncEarthLabelActive?.(item.el,lineSelected(z,id),'globe');}
+   if(best){const worldDisplayNames={nile:'Nile',volga:'Volga',mississippi:'Mississippi',amazon:'Amazon',yangtze:'Yangtze',murray:'Murray',congo:'Congo',danube:'Danube',parana:'Paraná',mackenzie:'Mackenzie',yellow:'Yellow River',mitchell:'Mitchell'};label(z,best.x,best.y-10,w,h,occupied,KEY==='rivers'&&riverWorld(g)?worldDisplayNames[worldName]||worldName:z.f.properties.name);if(labelNodes.get(z.id)?.visible)worldLabels.add(worldName);const item=labelNodes.get(z.id);if(item)window.rmSyncEarthLabelActive?.(item.el,lineSelected(z,id),'globe');}
   }
  }
  function drawPoints(g,w,h,r){
