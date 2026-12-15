@@ -7431,6 +7431,11 @@ window.rmPersistSpaceYears=function(min,max,from,to){
        button.style.setProperty('color','#202020','important');button.style.setProperty('background',button===drainage&&ids.includes('64')&&ids.includes('67')&&!ids.includes('63')?'#a8e69a':'#f4f1e8','important');
       }
       if(ids.includes('63')&&ids.includes('67'))window.RMRouteIdentity.writeLayer('67',false);
+      var waterStyle=document.getElementById('rm-water-selection-style');
+      if(!waterStyle){waterStyle=document.createElement('style');waterStyle.id='rm-water-selection-style';waterStyle.textContent='.rm-water-menu[data-water-active="drainage"] .rm-river-basins-row,.rm-water-menu[data-water-active="drainage"] .rm-river-basins-row .rm-lbl{background:#f4f1e8!important;color:#202020!important;box-shadow:none!important;} .rm-water-menu[data-water-active="drainage"] .rm-river-basins-row::before,.rm-water-menu[data-water-active="drainage"] .rm-river-basins-row::after{background:transparent!important;}';document.head.appendChild(waterStyle);}
+      group.dataset.waterActive=ids.includes('63')?'ocean':ids.includes('64')?(ids.includes('67')?'drainage':'basin'):'none';
+      basin.setAttribute('aria-current',String(group.dataset.waterActive==='basin'));
+      drainage.setAttribute('aria-pressed',String(group.dataset.waterActive==='drainage'));
       var toggle=group.querySelector('.rm-basin-drainage-toggle');if(toggle)toggle.style.setProperty('display','none','important');
       if(ids.includes('64')&&ids.includes('67')&&!ids.includes('63'))basin.onclick=function(ev){ev.preventDefault();ev.stopPropagation();group.querySelector('.rm-basin-drainage-toggle')?.click();};else basin.onclick=null;
      }
