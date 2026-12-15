@@ -1407,7 +1407,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  function riverWorldName(f){return String(f.properties.name).toLowerCase().trim().replace(/\s+river$/,'');}
  function zRiverCoords(f){return f.geometry.type==='MultiLineString'?f.geometry.coordinates.flat():f.geometry.coordinates;}
  function riverWorldVisible(f){return !!f.properties.riverSystem;}
- function lineSelected(z,id=selected()){if(z.id===id)return true;if(KEY!=='rivers')return false;const a=byId.get(id)?.f.properties,b=z.f.properties;return !!a?.riverSystem&&a.riverSystem!=='Nile'&&a.riverSystemRole==='main'&&b.riverSystemRole==='main'&&a.riverSystem===b.riverSystem;}
+ function lineSelected(z,id=selected()){return z.id===id;}
  function riverWorld(g){return Math.floor(Number(g?._flatCenter?g._flatZoom:g?._zoom))<=3;}
  function riverLakeTier(g){const z=Math.floor(Number(g?._flatCenter?g._flatZoom:g?._zoom)||0);return z<=3?2500:z<=5?500:z<=7?100:20;}
  function visibleRiverLakes(g){const min=riverLakeTier(g);return min===2500?riverLargeLakes:riverLakes.filter(l=>l.area>=min||l.priority);}
@@ -1527,7 +1527,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   const card=window.rmCreateDetailPopup(owner,window.rmUniversalPopupHtml({name:p.name,desc:p.desc||'',__rm_facts_html:facts,...extra,type:TYPE,id:z.id,__rm_nav:NAV}),close,config.popupClass);panel=card.root;owner._popupGlobeAnchor=null;panelId=z.id;
   owner._positionPopup?.(panel,owner._container.clientWidth/2,owner._container.clientHeight/2);window.rmUiOnPopupOpen?.(panel,null,owner);window.rmSyncWideDetailNow?.();window.rmSyncMobileDetailNow?.();window.rmSetSpaceFeatureTitle?.('earth',p.name);
  }
- function fitFeature(){const z=byId.get(selected());if(!z)return null;if(KEY==='rivers'&&z.f.properties.riverSystemRole==='main'&&z.f.properties.riverSystem&&z.f.properties.riverSystem!=='Nile')return {...z.f,geometry:{type:'MultiLineString',coordinates:features.filter(a=>lineSelected(a,z.id)).flatMap(a=>a.lines)}};return z.f;}
+ function fitFeature(){return byId.get(selected())?.f||null;}
  function navigate(dir){const z=byId.get(selected());if(!z||!features.length)return;const sorted=features.slice().sort((a,b)=>a.f.properties.name.localeCompare(b.f.properties.name));const i=sorted.indexOf(z),next=sorted[window.rmObjectNavigation.index(i,sorted.length,dir)];write(next.id);frame='';showPanel();window.rmMapViewStateIsolation?.cancelPendingProjection('earth');if(isPoint)window.rmFitEarthRegisteredPoint?.(owner,next.f,config.pointZoom);else window.rmFitEarthArrowPolygon?.(owner,next.f);}
  function point(e){return window.rmEarthThematicPoint(owner,e);}
  function pick(lon,lat){for(let i=features.length-1;i>=0;i--){const z=features[i];for(const p of z.parts)if(lon>=p.left&&lon<=p.right&&hit.isPointInPath(p.q,lon,-lat,'evenodd'))return z;}return null;}
