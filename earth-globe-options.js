@@ -1684,7 +1684,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   ctx.setTransform(r,0,0,r,0,0);ctx.lineCap='round';ctx.lineJoin='round';
   for(const {z,segments} of items.slice().sort((a,b)=>Number(lineSelected(a.z,id))-Number(lineSelected(b.z,id)))){
    ctx.beginPath();for(const [a,b] of segments){ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);}
-   ctx.strokeStyle=lineSelected(z,id)?'#ffff00':z.color;ctx.lineWidth=(KEY==='rivers'&&riverWorld(g)?(()=>{const p=z.f.properties,rank=Math.max(0,Math.min(10,Number(p.scaleRank??9))),weight=Math.max(0,Math.min(1,Number(p.strokeWeight)||0));return Math.min(1.65,Math.max(.24,.24+1.05*Math.pow(1-rank/10,1.7)+.18*weight+(p.riverSystemRole==='main'?.24:0)));})():featureLineWidth(z))+(lineSelected(z,id)?3:0);ctx.stroke();
+   ctx.strokeStyle=lineSelected(z,id)?'#ffff00':z.color;ctx.lineWidth=(KEY==='rivers'&&riverWorld(g)?(()=>{const p=z.f.properties,rank=Math.max(0,Math.min(10,Number(p.scaleRank??9))),weight=Math.max(0,Math.min(1,Number(p.strokeWeight)||0));return Math.min(1.65,Math.max(.24,.24+1.05*Math.pow(1-rank/10,1.7)+.18*weight+(p.riverSystemRole==='main'?.24:0)));})():featureLineWidth(z)*(KEY==='rivers'&&Number(g._flatCenter?g._flatZoom:g._zoom)>=6?2:1))+(lineSelected(z,id)?3:0);ctx.stroke();
   }
   const worldLabels=new Set();
   if(config.labels!==false)for(const {z,segments} of items.slice().sort((a,b)=>Number(lineSelected(b.z,id))-Number(lineSelected(a.z,id)))){
