@@ -1469,9 +1469,10 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
     const response=await fetch(url);
     if(!response.ok)continue;
     const geometry=await response.json();
-    if(geometry.type!=='MultiPolygon'||!geometry.coordinates?.length)continue;
+    const landPolygons=[];const collect=g=>{if(g?.type==='MultiPolygon')landPolygons.push(...g.coordinates);else if(g?.type==='Polygon')landPolygons.push(g.coordinates);else if(g?.type==='GeometryCollection')for(const child of g.geometries||[])collect(child);else if(g?.type==='FeatureCollection')for(const f of g.features||[])collect(f.geometry);else if(g?.type==='Feature')collect(g.geometry);};collect(geometry);
+    if(!landPolygons.length)continue;
     const flat=new Path2D(),geo=new Path2D();
-    for(const polygon of geometry.coordinates)for(const rawRing of polygon){
+    for(const polygon of landPolygons)for(const rawRing of polygon){
      const ring=rawRing;
      ring.forEach(([lon,lat],i)=>{
       const draw=i?'lineTo':'moveTo';
