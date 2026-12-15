@@ -1399,17 +1399,6 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   }
   return result;
  }
- function compactRing(ring){
-  if(!(config.fillOpacityControl||/basin|drainage/i.test(KEY))||ring.length<=8)return ring;
-  const closed=ring[0][0]===ring[ring.length-1][0]&&ring[0][1]===ring[ring.length-1][1];
-  const end=ring.length-1,keep=new Uint8Array(ring.length);keep[0]=keep[end]=1;
-  const tolerance=0.035,stack=[[0,end]];
-  while(stack.length){const [i,j]=stack.pop(),a=ring[i],b=ring[j],dx=b[0]-a[0],dy=b[1]-a[1],den=dx*dx+dy*dy;let best=tolerance*tolerance,k=-1;
-   for(let n=i+1;n<j;n++){const p=ring[n],t=den?Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/den)):0;const dist=(p[0]-a[0]-t*dx)**2+(p[1]-a[1]-t*dy)**2;if(dist>best){best=dist;k=n;}}
-   if(k>=0){keep[k]=1;stack.push([i,k],[k,j]);}
-  }
-  const out=ring.filter((p,i)=>keep[i]);return out.length>=(closed?4:3)?out:ring;
- }
  function prepare(d){
   if(d?.type!=='FeatureCollection'||!Array.isArray(d.features)||d.features.length<(config.minFeatures||1))throw Error('Incomplete vector dataset: '+KEY);
   data=d;features=[];byId=new Map();
@@ -1427,7 +1416,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    for(const poly of polygons(f)){
     const p=new Path2D(),q=new Path2D(),edge=new Path2D();let left=180,right=-180,north=-90,south=90;
     for(const rawRing of poly){
-     const ring=compactRing(rawRing);
+     const ring=rawRing;
      if(ring.length<3)continue;
      ring.forEach(([lon,lat],j)=>{const y=-merc(lat);p[j?'lineTo':'moveTo'](lon,y);q[j?'lineTo':'moveTo'](lon,-lat);if(j&&Math.abs(lon-ring[j-1][0])<180&&!(Math.abs(lon)===180&&Math.abs(ring[j-1][0])===180)){edge.lineTo(lon,y);geoEdge?.lineTo(lon,-lat);}else{edge.moveTo(lon,y);geoEdge?.moveTo(lon,-lat);}left=Math.min(left,lon);right=Math.max(right,lon);north=Math.max(north,lat);south=Math.min(south,lat);});p.closePath();q.closePath();
     }
@@ -1463,7 +1452,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
     if(geometry.type!=='MultiPolygon'||!geometry.coordinates?.length)continue;
     const flat=new Path2D(),geo=new Path2D();
     for(const polygon of geometry.coordinates)for(const rawRing of polygon){
-     const ring=compactRing(rawRing);
+     const ring=rawRing;
      ring.forEach(([lon,lat],i)=>{
       const draw=i?'lineTo':'moveTo';
       flat[draw](lon,-merc(lat));geo[draw](lon,-lat);
@@ -1477,7 +1466,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   return null;
  }
  async function loadBasinGapFeatures(){
-  const path='data/river-basins-grdc-gaps.geojson?v=1';
+  const path='data/river-basins-grdc-gaps.geojson?v=2';
   for(const url of ['/'+path,'https://raw.githubusercontent.com/kelv-cz/moremaps/main/'+path]){
    try{
     const response=await fetch(url);
@@ -1736,9 +1725,9 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   variantLayer:{id:'67',key:'drainage-regions'},
   grdcSupplement:["1201","1206","1243","1245","1301","1310","1311","1313","1321","1322","1903","1904","1907","1909","1912","2104","2110","2113","2301","2302","2304","2305","2308","2311","2314","2315","2317","2321","2322","2323","2406","2411","2418","2422","2431","2901","2905","2912","2913","2915","2918","2920","3201","3202","3204","3206","3207","3215","3216","3221","3223","3229","3240","3241","3243","3249","3401","3406","3407","3408","3413","3414","3415","3416","3418","3420","3425","3426","3430","3901","3902","3903","3904","3905","3906","3907","3909","3910","3911","3913","4104","4107","4114","4115","4117","4118","4119","4121","4126","4127","4128","4130","4212","4213","4217","4242","4404","4432","5404","5409","5413","5431","5904","6102","6103","6105","6111","6112","6113","6114","6203","6209","6218","6227","6231","6240"],
   name:'River Basins',nameCs:'Povodí světa',
-  landCoverage:{path:'data/river-basins-land.geojson?v=1',color:basinLandGapColor},
-  data:'/data/river-basins-more.geojson?v=tedesco-2017-1',
-  fallback:'https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/river-basins-more.geojson?v=tedesco-2017-1',
+  landCoverage:{path:'data/river-basins-land.geojson?v=2',color:basinLandGapColor},
+  data:'/data/river-basins-more.geojson?v=mapshaper-25-v1',
+  fallback:'https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/river-basins-more.geojson?v=mapshaper-25-v1',
   minFeatures:3119,validateData:d=>d.features.length===3119&&d.features.every(f=>f.properties?.name&&String(f.properties.id).startsWith('td-')),
   credit:'<a href="https://doi.org/10.6084/m9.figshare.c.3739145">Tedesco et al. (2017)</a>; based on <a href="https://www.hydrosheds.org/">HydroSHEDS / WWF</a>; supplemental basins: GRDC (2020)',
   background:false,outline:'#748e91',outlineWidth:.65,globeMode:'texture',
@@ -1787,7 +1776,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   {value:'other',color:'#ead9a5',name:'Other endorheic basins',nameCs:'Ostatní bezodtoké oblasti'}
  ];
  async function splitInlandDrainage(d){
-  const response=await fetch('/data/river-basins-more.geojson?v=tedesco-2017-1');
+  const response=await fetch('/data/river-basins-more.geojson?v=mapshaper-25-v1');
   if(!response.ok)throw Error('Individual inland basins unavailable');
   const source=await response.json();
   const inland=source.features.filter(f=>{
@@ -1800,7 +1789,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
 
   return {...d,features:[...d.features.filter(f=>String(f.properties.id)!=='other'),...inland]};
  }
- const drainageData='data/drainage-regions.geojson?v=1';
+ const drainageData='data/drainage-regions.geojson?v=2';
  window.rmEarthDrainageRegions=window.rmRegisterLayer({
   id:'67',key:'drainage-regions',selectionParam:'drainage',geometry:'polygon',
   countryOutlineLayerId:'66',fillOpacityControl:true,sharedControls:true,
@@ -1809,7 +1798,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   color:f=>{if(f.properties.inlandColor)return f.properties.inlandColor;const id=String(f.properties.id);const group=drainageGroups.find(g=>g.value===id);if(group)return group.color;let hash=0;for(const ch of id)hash=(Math.imul(hash,31)+ch.charCodeAt(0))>>>0;return inlandColors[hash%inlandColors.length];},
   featureName:f=>/^cs(?:-|$)/i.test(document.documentElement.lang)?f.properties.nameCs:f.properties.name,
   background:false,globeMode:'texture',outline:'#748e91',outlineWidth:.65,
-  landCoverage:{path:'data/river-basins-land.geojson?v=1',color:basinLandGapColor},
+  landCoverage:{path:'data/river-basins-land.geojson?v=2',color:basinLandGapColor},
   credit:'Drainage: <a href="https://doi.org/10.6084/m9.figshare.c.3739145">Tedesco et al. (2017)</a>, GRDC and <a href="https://www.hydrosheds.org/products/hydrobasins">HydroBASINS / WWF</a>. Ocean boundaries: Natural Earth.',
   legend:'note',legendRows:[
    ...drainageGroups.slice(0,5).map(group=>({...group,symbol:'area'})),
