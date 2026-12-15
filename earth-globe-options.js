@@ -1400,10 +1400,15 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   return result;
  }
  function compactRing(ring){
-  if(!config.fillOpacityControl||ring.length<=12)return ring;
-  const step=Math.max(2,Math.ceil(ring.length/1200)),out=[ring[0]];
-  for(let i=1;i<ring.length-1;i++){const a=ring[i],b=ring[i-1];if(i%step===0||Math.abs(a[0])===180||Math.abs(a[0]-b[0])>180)out.push(a);}
-  out.push(ring[ring.length-1]);return out.length>=4?out:ring;
+  if(!(config.fillOpacityControl||/basin|drainage/i.test(KEY))||ring.length<=8)return ring;
+  const closed=ring[0][0]===ring[ring.length-1][0]&&ring[0][1]===ring[ring.length-1][1];
+  const end=ring.length-1,keep=new Uint8Array(ring.length);keep[0]=keep[end]=1;
+  const tolerance=0.035,stack=[[0,end]];
+  while(stack.length){const [i,j]=stack.pop(),a=ring[i],b=ring[j],dx=b[0]-a[0],dy=b[1]-a[1],den=dx*dx+dy*dy;let best=tolerance*tolerance,k=-1;
+   for(let n=i+1;n<j;n++){const p=ring[n],t=den?Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/den)):0;const dist=(p[0]-a[0]-t*dx)**2+(p[1]-a[1]-t*dy)**2;if(dist>best){best=dist;k=n;}}
+   if(k>=0){keep[k]=1;stack.push([i,k],[k,j]);}
+  }
+  const out=ring.filter((p,i)=>keep[i]);return out.length>=(closed?4:3)?out:ring;
  }
  function prepare(d){
   if(d?.type!=='FeatureCollection'||!Array.isArray(d.features)||d.features.length<(config.minFeatures||1))throw Error('Incomplete vector dataset: '+KEY);
