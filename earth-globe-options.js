@@ -1721,8 +1721,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  }
  const basinLandGapColor='#a9a9a9';
  window.rmEarthRiverBasins=window.rmRegisterLayer({
-  id:'64',key:'river-basins',selectionParam:'basin',geometry:'polygon',countryOutlineLayerId:'66',fillOpacityControl:true,
-  variantLayer:{id:'67',key:'drainage-regions'},
+  id:'64',key:'river-basins',selectionParam:'basin',geometry:'polygon',
   grdcSupplement:["1201","1206","1243","1245","1301","1310","1311","1313","1321","1322","1903","1904","1907","1909","1912","2104","2110","2113","2301","2302","2304","2305","2308","2311","2314","2315","2317","2321","2322","2323","2406","2411","2418","2422","2431","2901","2905","2912","2913","2915","2918","2920","3201","3202","3204","3206","3207","3215","3216","3221","3223","3229","3240","3241","3243","3249","3401","3406","3407","3408","3413","3414","3415","3416","3418","3420","3425","3426","3430","3901","3902","3903","3904","3905","3906","3907","3909","3910","3911","3913","4104","4107","4114","4115","4117","4118","4119","4121","4126","4127","4128","4130","4212","4213","4217","4242","4404","4432","5404","5409","5413","5431","5904","6102","6103","6105","6111","6112","6113","6114","6203","6209","6218","6227","6231","6240"],
   name:'River Basins',nameCs:'Povodí světa',
   landCoverage:{path:'data/river-basins-land.geojson?v=2',color:basinLandGapColor},
@@ -1792,7 +1791,6 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  const drainageData='data/drainage-regions.geojson?v=2';
  window.rmEarthDrainageRegions=window.rmRegisterLayer({
   id:'67',key:'drainage-regions',selectionParam:'drainage',geometry:'polygon',
-  countryOutlineLayerId:'66',fillOpacityControl:true,sharedControls:true,
   data:'/'+drainageData,fallback:'https://raw.githubusercontent.com/kelv-cz/moremaps/main/'+drainageData,
   minFeatures:drainageGroups.length,transformData:splitInlandDrainage,
   color:f=>{if(f.properties.inlandColor)return f.properties.inlandColor;const id=String(f.properties.id);const group=drainageGroups.find(g=>g.value===id);if(group)return group.color;let hash=0;for(const ch of id)hash=(Math.imul(hash,31)+ch.charCodeAt(0))>>>0;return inlandColors[hash%inlandColors.length];},
