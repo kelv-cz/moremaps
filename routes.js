@@ -7419,7 +7419,7 @@ window.rmPersistSpaceYears=function(min,max,from,to){
        },true);
       }
       waterRows.forEach(row=>{if(row.parentNode!==group)group.appendChild(row);});
-      if(group.__rmWaterOpen===undefined)group.__rmWaterOpen=false;
+      if(group.__rmWaterOpen===undefined)group.__rmWaterOpen=window.RMRouteIdentity.ids(new URLSearchParams(location.search).get('v')).some(id=>['63','64','67'].includes(id));
       group.__rmWaterRender=function(){var open=group.__rmWaterOpen;group.querySelector('.rm-water-title').setAttribute('aria-expanded',String(open));waterRows.forEach(row=>{row.style.setProperty('display',open?'inline-flex':'none','important');row.style.setProperty('margin-left','18px','important');});};
       group.__rmWaterRender();
      }
