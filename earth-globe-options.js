@@ -1325,7 +1325,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    parent.insertBefore(wrap,row);wrap.appendChild(row);parent=wrap;
   }
   if(countryButton.parentNode!==parent)parent.appendChild(countryButton);
-  if(variant&&!config.menuParent){
+  if(variant){
    if(!variantButton){
     variantButton=countryButton.cloneNode(false);variantButton.classList.add('rm-basin-drainage-toggle');
     variantButton.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l5 4 4 6 4-6 5-4M7 4l5 5 5-5M12 9v7M3 20c1.5 0 1.5-2 3-2s1.5 2 3 2 1.5-2 3-2 1.5 2 3 2 1.5-2 3-2 1.5 2 3 2"/></svg>';
@@ -1359,9 +1359,9 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    }
    if(opacitySlider.parentNode!==parent||row.nextElementSibling!==opacitySlider)parent.insertBefore(opacitySlider,row.nextElementSibling);
    if(opacitySlider.nextElementSibling!==countryButton)parent.insertBefore(countryButton,opacitySlider.nextElementSibling);
-   opacitySlider.hidden=!active();opacitySlider.style.display=active()?'block':'none';
+   opacitySlider.hidden=!controlsActive();opacitySlider.style.display=controlsActive()?'block':'none';
   }
-  parent.style.display=config.menuParent?(ids().includes('63')||ids().includes('64')?'flex':'none'):(controlsActive()?'flex':'contents');countryButton.style.display=active()?'inline-flex':'none';
+  parent.style.display=controlsActive()?'flex':'contents';countryButton.style.display=controlsActive()?'inline-flex':'none';
   const showBorders=controlsActive()&&ids().includes(countryOption);
   countryButton.style.minHeight=Math.max(28,row.offsetHeight||0)+'px';countryButton.style.background=showBorders?'#a8e69a':'#f4f1e8';countryButton.setAttribute('aria-pressed',String(showBorders));
  }
