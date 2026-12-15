@@ -1497,7 +1497,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
      landCoverage=landMask;
      d.features.push(...additions,...gaps);
      for(const feature of d.features)normalizeBasinSeas(feature.properties);
-     d.features.sort((a,b)=>Number(b.properties.area)-Number(a.properties.area));}else if(landRequest)landCoverage=await landRequest;return d;}}}catch(e){}throw Error('Vector data unavailable: '+KEY);})().then(prepare).catch(e=>{data=null;features=[];byId.clear();error=String(e);retry=Date.now()+15000;console.warn(config.name,e);}).finally(()=>load=null);
+     d.features.sort((a,b)=>Number(b.properties.area)-Number(a.properties.area));}else if(landRequest)landCoverage=await landRequest;if(config.transformData)return await config.transformData(d);return d;}}}catch(e){}throw Error('Vector data unavailable: '+KEY);})().then(prepare).catch(e=>{data=null;features=[];byId.clear();error=String(e);retry=Date.now()+15000;console.warn(config.name,e);}).finally(()=>load=null);
  }
  function write(id){window.rmEarthWriteThematicSelection(PARAM,id,active());}
  function hidePanel(){
@@ -1772,22 +1772,36 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   {value:'chad',color:'#ce9365',name:'Lake Chad',nameCs:'Čadské jezero'},
   {value:'other',color:'#ead9a5',name:'Other endorheic basins',nameCs:'Ostatní bezodtoké oblasti'}
  ];
+ const inlandColors=['#e9b64e','#d78bb6','#ce9365','#a78bd7','#e7a46d','#d6c56a','#b79b79','#e78da0','#b6a1e2','#d9a95c','#c78dbd','#a9b97c'];
+ async function splitInlandDrainage(d){
+  const response=await fetch('/data/river-basins-more.geojson?v=tedesco-2017-1');
+  if(!response.ok)throw Error('Individual inland basins unavailable');
+  const source=await response.json();
+  const inland=source.features.filter(f=>{
+   const p={...f.properties,...basinDrainage[String(f.properties.id)]};
+   return /endorheic/i.test(String(p.ocean))&&!/^(caspian sea|aral sea|lake chad)$/i.test(String(p.sea||''))&&!/^(tchad|chad|lake chad)$/i.test(String(p.name||''));
+  }).map(f=>({...f,properties:{...f.properties,...basinDrainage[String(f.properties.id)],id:'inland-'+f.properties.id,nameCs:f.properties.name}}));
+  if(!inland.length)throw Error('No individual inland basins');
+  return {...d,features:[...d.features.filter(f=>String(f.properties.id)!=='other'),...inland]};
+ }
  const drainageData='data/drainage-regions.geojson?v=1';
  window.rmEarthDrainageRegions=window.rmRegisterLayer({
   id:'67',key:'drainage-regions',selectionParam:'drainage',geometry:'polygon',
   countryOutlineLayerId:'66',fillOpacityControl:true,sharedControls:true,
   data:'/'+drainageData,fallback:'https://raw.githubusercontent.com/kelv-cz/moremaps/main/'+drainageData,
-  minFeatures:drainageGroups.length,categoryField:'id',categories:drainageGroups,
+  minFeatures:drainageGroups.length,transformData:splitInlandDrainage,
+  color:f=>{const id=String(f.properties.id);const group=drainageGroups.find(g=>g.value===id);if(group)return group.color;let hash=0;for(const ch of id)hash=(Math.imul(hash,31)+ch.charCodeAt(0))>>>0;return inlandColors[hash%inlandColors.length];},
   featureName:f=>/^cs(?:-|$)/i.test(document.documentElement.lang)?f.properties.nameCs:f.properties.name,
   background:false,globeMode:'texture',outline:'#748e91',outlineWidth:.65,
   landCoverage:{path:'data/river-basins-land.geojson?v=1',color:basinLandGapColor},
   credit:'Drainage: <a href="https://doi.org/10.6084/m9.figshare.c.3739145">Tedesco et al. (2017)</a>, GRDC and <a href="https://www.hydrosheds.org/products/hydrobasins">HydroBASINS / WWF</a>. Ocean boundaries: Natural Earth.',
   legend:'note',legendRows:[
-   ...drainageGroups.map(group=>({...group,symbol:'area'})),
+   ...drainageGroups.slice(0,5).map(group=>({...group,symbol:'area'})),
+   {colors:inlandColors.slice(0,6),name:'Endorheic basins',nameCs:'Bezodtoká povodí',symbol:'area'},
    {color:basinLandGapColor,name:'Land without drainage data',nameCs:'Pevnina bez údajů o odtoku',symbol:'area'}
   ],
-  legendNote:'Grouped by final outlet. Antarctic ice drainage is shown at continental scale.',
-  legendNoteCs:'Plochy podle konečného odtoku. Odtok antarktického ledu je zobrazen souhrnně.'
+  legendNote:'Ocean drainage is grouped; individual inland basins use distinct categorical colors.',
+  legendNoteCs:'Úmoří jsou sloučena podle oceánu; jednotlivá bezodtoká povodí mají vlastní kategorické barvy.'
  });
 
  const aiCategories=[{"value":"frontier","color":"#e44c80","name":"Model developers & AI platforms","nameCs":"Vývojáři modelů a AI platformy"},{"value":"hardware","color":"#f3a33c","name":"Chips & computing","nameCs":"Čipy a výpočetní infrastruktura"},{"value":"research","color":"#26a9ac","name":"Research & education","nameCs":"Výzkum a vzdělávání"},{"value":"applied","color":"#95b94d","name":"Applied AI","nameCs":"Aplikovaná AI"},{"value":"history","color":"#8d6bd1","name":"Historical milestones","nameCs":"Historické milníky"}];
