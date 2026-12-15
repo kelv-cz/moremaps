@@ -1,0 +1,74 @@
+name: Add Natural Earth rivers
+on:
+  push:
+    paths:
+      - '.github/workflows/add-rivers-once.yml'
+permissions:
+  contents: write
+jobs:
+  rivers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and integrate
+        run: |
+          curl -fL --retry 3 https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_rivers_lake_centerlines.geojson -o /tmp/rivers.json
+          python3 - <<'PY'
+          import json, pathlib, re
+          d=json.loads(pathlib.Path('/tmp/rivers.json').read_text())
+          out=[]
+          for i,f in enumerate(d['features']):
+              p={k.lower():v for k,v in f['properties'].items()}
+              if 'lake' in str(p.get('featurecla','')).lower(): continue
+              if f['geometry']['type'] not in ('LineString','MultiLineString'): continue
+              name=p.get('name_en') or p.get('name') or ''
+              rank=int(p.get('scalerank') or 0)
+              weight=float(p.get('strokeweig') or 0)
+              q={'id':'river-'+str(i),'name':name or 'Unnamed river','scaleRank':rank,'strokeWeight':weight,'importance': 'Major' if rank<=3 else 'Regional' if rank<=6 else 'Minor'}
+              if p.get('wikidataid'): q['wiki']='https://www.wikidata.org/wiki/Special:GoToLinkedPage/enwiki/'+p['wikidataid']
+              out.append({'type':'Feature','properties':q,'geometry':f['geometry']})
+          assert len(out)>500
+          pathlib.Path('data/rivers-ne10m.geojson').write_text(json.dumps({'type':'FeatureCollection','features':out},ensure_ascii=False,separators=(',',':')),encoding='utf-8')
+          print('River segments:',len(out))
+          def edit(path, changes):
+              p=pathlib.Path(path); s=p.read_bytes().decode('utf-8')
+              for a,b in changes:
+                  assert a in s,(path,a)
+                  s=s.replace(a,b)
+              p.write_bytes(s.encode('utf-8'))
+          edit('route-identity.js',[
+              ('["63","64","67"]','["63","69","64","67"]'),
+              ('["63","64","67","66"]','["63","69","64","67","66"]'),
+              (" define({id:'64',key:'river-basins'", " define({id:'69',key:'rivers',selectionParam:'river',name:'Rivers',nameCs:'Řeky',priority:25});\n define({id:'64',key:'river-basins'")])
+          edit('routes.js',[
+              ("'.rm-marine-row','.rm-river-basins-row'","'.rm-marine-row','.rm-rivers-row','.rm-river-basins-row'"),
+              ("['63','64','67']","['63','69','64','67']")])
+          edit('earth-globe-options.js',[
+              (" const radius=Math.max", " const featureLineWidth=z=>Math.max(.7,Math.min(8,Number(config.featureLineWidth?.(z.f))||lineWidth));\n const radius=Math.max"),
+              ("ctx.lineWidth=z.id===id?lineWidth+3:lineWidth;","ctx.lineWidth=featureLineWidth(z)+(z.id===id?3:0);"),
+              ("const items=features.map(z=>({z,segments:projectLine(g,z,w,h)}));","const items=features.filter(z=>!config.lineFilter||z.id===selected()||config.lineFilter(z.f,g,w,h)).map(z=>({z,segments:projectLine(g,z,w,h)}));"),
+              ("const key=(g._flatCenter?", "const key=([selected(),...(g._flatCenter?"),
+              ("...g._camera.projectionMatrix.elements]).join('|');","...g._camera.projectionMatrix.elements])]).join('|');"),
+              (" window.rmEarthMarine=window.rmRegisterLayer", """ window.rmEarthRivers=window.rmRegisterLayer({id:'69',key:'rivers',selectionParam:'river',geometry:'line',name:'Rivers',nameCs:'Řeky',data:'/data/rivers-ne10m.geojson',fallback:'https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/rivers-ne10m.geojson',credit:'Rivers: Natural Earth (public domain)',minFeatures:500,background:false,
+            color:f=>f.properties.scaleRank<=3?'#176fae':f.properties.scaleRank<=6?'#278dc3':'#62b4d7',
+            featureLineWidth:f=>Math.max(.85,Math.min(4.5,1+Number(f.properties.strokeWeight)*1.5+(9-Math.min(9,f.properties.scaleRank))*.15)),
+            labelFilter:f=>f.properties.name!=='Unnamed river',
+            fields:[{key:'scaleRank',name:'Cartographic scale rank',nameCs:'Kartografická významnost (rank)'},{key:'strokeWeight',name:'Cartographic stroke weight',nameCs:'Kartografická tloušťka'}],
+            legend:'note',legendRows:[{color:'#176fae',name:'Major rivers',nameCs:'Hlavní řeky',symbol:'line'},{color:'#278dc3',name:'Regional rivers',nameCs:'Regionální řeky',symbol:'line'},{color:'#62b4d7',name:'Minor rivers',nameCs:'Menší řeky',symbol:'line'}],legendNote:'Stroke weight represents cartographic importance, not measured width.',legendNoteCs:'Tloušťka čáry vyjadřuje kartografickou významnost, nikoli skutečnou šířku.'});
+           window.rmEarthMarine=window.rmRegisterLayer""")])
+          p=pathlib.Path('index.html');s=p.read_bytes().decode('utf-8')
+          for file in ['route-identity','routes','earth-globe-options']:
+              s,n=re.subn(re.escape(file)+r'\.js\?v=[^"\s]+',file+'.js?v=20261215-rivers-1',s)
+              assert n
+          p.write_bytes(s.encode('utf-8'))
+          PY
+          node --check route-identity.js
+          node --check routes.js
+          node --check earth-globe-options.js
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/rivers-ne10m.geojson route-identity.js routes.js earth-globe-options.js index.html
+          git commit -m "Add Natural Earth Rivers atlas layer with variable line weights"
+          git push
