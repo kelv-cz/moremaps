@@ -572,6 +572,154 @@
     "river-250": {
       "riverSystem": "parana",
       "riverSystemRole": "tributary"
+    },
+    "river-1098": {
+      "riverSystem": "orinoco",
+      "riverSystemRole": "main"
+    },
+    "river-442": {
+      "riverSystem": "orinoco",
+      "riverSystemRole": "tributary"
+    },
+    "river-655": {
+      "riverSystem": "orinoco",
+      "riverSystemRole": "tributary"
+    },
+    "river-137": {
+      "riverSystem": "riogrande",
+      "riverSystemRole": "main"
+    },
+    "river-621": {
+      "riverSystem": "riogrande",
+      "riverSystemRole": "tributary"
+    },
+    "river-843": {
+      "riverSystem": "niger",
+      "riverSystemRole": "main"
+    },
+    "river-211": {
+      "riverSystem": "niger",
+      "riverSystemRole": "tributary"
+    },
+    "river-326": {
+      "riverSystem": "orange",
+      "riverSystemRole": "main"
+    },
+    "river-1363": {
+      "riverSystem": "orange",
+      "riverSystemRole": "main"
+    },
+    "river-29": {
+      "riverSystem": "orange",
+      "riverSystemRole": "tributary"
+    },
+    "river-811": {
+      "riverSystem": "indus",
+      "riverSystemRole": "main"
+    },
+    "river-890": {
+      "riverSystem": "indus",
+      "riverSystemRole": "main"
+    },
+    "river-386": {
+      "riverSystem": "indus",
+      "riverSystemRole": "tributary"
+    },
+    "river-472": {
+      "riverSystem": "indus",
+      "riverSystemRole": "tributary"
+    },
+    "river-537": {
+      "riverSystem": "indus",
+      "riverSystemRole": "tributary"
+    },
+    "river-799": {
+      "riverSystem": "ganges",
+      "riverSystemRole": "main"
+    },
+    "river-651": {
+      "riverSystem": "ganges",
+      "riverSystemRole": "tributary"
+    },
+    "river-754": {
+      "riverSystem": "ganges",
+      "riverSystemRole": "tributary"
+    },
+    "river-463": {
+      "riverSystem": "ganges",
+      "riverSystemRole": "tributary"
+    },
+    "river-598": {
+      "riverSystem": "ganges",
+      "riverSystemRole": "tributary"
+    },
+    "river-203": {
+      "riverSystem": "lena",
+      "riverSystemRole": "main"
+    },
+    "river-322": {
+      "riverSystem": "lena",
+      "riverSystemRole": "main"
+    },
+    "river-339": {
+      "riverSystem": "lena",
+      "riverSystemRole": "main"
+    },
+    "river-40": {
+      "riverSystem": "lena",
+      "riverSystemRole": "tributary"
+    },
+    "river-409": {
+      "riverSystem": "lena",
+      "riverSystemRole": "tributary"
+    },
+    "river-174": {
+      "riverSystem": "yenisey",
+      "riverSystemRole": "main"
+    },
+    "river-221": {
+      "riverSystem": "yenisey",
+      "riverSystemRole": "main"
+    },
+    "river-489": {
+      "riverSystem": "yenisey",
+      "riverSystemRole": "tributary"
+    },
+    "river-441": {
+      "riverSystem": "yenisey",
+      "riverSystemRole": "tributary"
+    },
+    "river-280": {
+      "riverSystem": "yenisey",
+      "riverSystemRole": "tributary"
+    },
+    "river-874": {
+      "riverSystem": "yenisey",
+      "riverSystemRole": "tributary"
+    },
+    "river-184": {
+      "riverSystem": "ob",
+      "riverSystemRole": "main"
+    },
+    "river-369": {
+      "riverSystem": "ob",
+      "riverSystemRole": "main"
+    },
+    "river-466": {
+      "riverSystem": "ob",
+      "riverSystemRole": "tributary"
+    },
+    "river-674": {
+      "riverSystem": "ob",
+      "riverSystemRole": "tributary"
+    },
+    "river-188": {
+      "riverSystem": "dnieper",
+      "riverSystemRole": "main"
+    },
+    "river-194": {
+      "riverSystem": "dnieper",
+      "riverSystemRole": "main"
     }
   },
   "lakes": {
