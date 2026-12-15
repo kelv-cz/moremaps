@@ -6,7 +6,7 @@
   function hasOwn(object, key) { return Object.prototype.hasOwnProperty.call(object, key); }
   function ids(value){return Array.from(new Set(String(value||"").split("-").map(function(id){return id.trim();}).filter(Boolean)));}
   function hasLayer(value,id){return ids(value).includes(String(id));}
-  function setLayer(params,id,on){id=String(id);var values=ids(params.get("v")).filter(function(v){return v!==id;});if(on)id==="2"?values.unshift(id):values.push(id);if(values.length)params.set("v",values.join("-"));else params.delete("v");return params;}
+  function setLayer(params,id,on){id=String(id);var values=ids(params.get("v")).filter(function(v){return v!==id;});if(on){if(id==="63")values=values.filter(v=>v!=="64"&&v!=="67");if(id==="64")values=values.filter(v=>v!=="63");if(id==="67"){values=values.filter(v=>v!=="63");if(!values.includes("64"))values.push("64");}id==="2"?values.unshift(id):values.push(id);}else if(id==="64")values=values.filter(v=>v!=="67");if(values.length)params.set("v",values.join("-"));else params.delete("v");return params;}
   function activeLayer(id){return hasLayer(new URLSearchParams(window.location.search).get("v"),id);}
   function writeLayer(id,on){var url=new URL(window.location.href);setLayer(url.searchParams,id,on);window.rmMapViewStateIsolation?.setPendingLayer?.(resolve(url)?.key,id,on);window.history.replaceState(window.history.state,"",url.pathname+url.search+url.hash);}
   function resolve(input) {
