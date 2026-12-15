@@ -1782,6 +1782,15 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    return /endorheic/i.test(String(p.ocean))&&!/^(caspian sea|aral sea|lake chad)$/i.test(String(p.sea||''))&&!/^(tchad|chad|lake chad)$/i.test(String(p.name||''));
   }).map(f=>({...f,properties:{...f.properties,...basinDrainage[String(f.properties.id)],id:'inland-'+f.properties.id,nameCs:f.properties.name}}));
   if(!inland.length)throw Error('No individual inland basins');
+  // Conservative adjacency: overlapping polygon bounding boxes must have different colors.
+  const fixed=d.features.filter(f=>['caspian','aral','chad'].includes(String(f.properties.id)));
+  const bounds=f=>{const out=[];for(const poly of (f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.coordinates)){let x=180,y=90,X=-180,Y=-90;for(const p of poly[0]){x=Math.min(x,p[0]);X=Math.max(X,p[0]);y=Math.min(y,p[1]);Y=Math.max(Y,p[1]);}out.push([x,y,X,Y]);}return out;};
+  const nodes=[...fixed,...inland].map(f=>({f,b:bounds(f),neighbors:new Set(),color:drainageGroups.find(g=>g.value===String(f.properties.id))?.color}));
+  const touches=(a,b)=>a.some(p=>b.some(q=>p[1]<=q[3]+1e-5&&p[3]>=q[1]-1e-5&&[-360,0,360].some(s=>p[0]<=q[2]+s+1e-5&&p[2]>=q[0]+s-1e-5)));
+  for(let i=0;i<nodes.length;i++)for(let j=0;j<i;j++)if(touches(nodes[i].b,nodes[j].b)){nodes[i].neighbors.add(nodes[j]);nodes[j].neighbors.add(nodes[i]);}
+  const pending=nodes.filter(n=>!n.color).sort((a,b)=>b.neighbors.size-a.neighbors.size);
+  for(const n of pending){const used=new Set([...n.neighbors].map(v=>v.color));let color=inlandColors.find(v=>!used.has(v));if(!color){for(let k=0;!color;k++){const v='#'+((Math.imul(k+1,2654435761)>>>8)&0xffffff).toString(16).padStart(6,'0');if(!used.has(v))color=v;}}n.color=color;n.f.properties.inlandColor=color;}
+
   return {...d,features:[...d.features.filter(f=>String(f.properties.id)!=='other'),...inland]};
  }
  const drainageData='data/drainage-regions.geojson?v=1';
@@ -1790,7 +1799,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   countryOutlineLayerId:'66',fillOpacityControl:true,sharedControls:true,
   data:'/'+drainageData,fallback:'https://raw.githubusercontent.com/kelv-cz/moremaps/main/'+drainageData,
   minFeatures:drainageGroups.length,transformData:splitInlandDrainage,
-  color:f=>{const id=String(f.properties.id);const group=drainageGroups.find(g=>g.value===id);if(group)return group.color;let hash=0;for(const ch of id)hash=(Math.imul(hash,31)+ch.charCodeAt(0))>>>0;return inlandColors[hash%inlandColors.length];},
+  color:f=>{if(f.properties.inlandColor)return f.properties.inlandColor;const id=String(f.properties.id);const group=drainageGroups.find(g=>g.value===id);if(group)return group.color;let hash=0;for(const ch of id)hash=(Math.imul(hash,31)+ch.charCodeAt(0))>>>0;return inlandColors[hash%inlandColors.length];},
   featureName:f=>/^cs(?:-|$)/i.test(document.documentElement.lang)?f.properties.nameCs:f.properties.name,
   background:false,globeMode:'texture',outline:'#748e91',outlineWidth:.65,
   landCoverage:{path:'data/river-basins-land.geojson?v=1',color:basinLandGapColor},
