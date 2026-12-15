@@ -2358,7 +2358,7 @@ body.earth #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#
 }
 @media(min-width:791px){
  body.earth #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .mm-bottom.mm-left{
-  & .rm-planet-lighting-control>.mm-control-layers-list{position:fixed!important;left:10px!important;right:auto!important;top:auto!important;bottom:160px!important;max-height:min(46vh,340px)!important;overflow-y:auto!important;overflow-x:visible!important}
+  & .rm-planet-lighting-control>.mm-control-layers-list{position:fixed!important;left:10px!important;right:auto!important;top:auto!important;bottom:160px!important;max-height:calc(100dvh - 260px)!important;overflow-y:auto!important;overflow-x:hidden!important;scrollbar-width:none!important}
   & .rm-earth-basemaps-control{left:10px!important;right:auto!important}
  }
 }
