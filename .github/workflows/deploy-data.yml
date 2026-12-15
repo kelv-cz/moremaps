@@ -31,7 +31,10 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          ref: main
       - name: Refresh Solar System spacecraft positions
+        id: ephemeris
+        continue-on-error: true
         run: |
           python3 - <<'PY'
           import json, datetime, urllib.request, urllib.parse, re, math, time
@@ -73,6 +76,7 @@ jobs:
         env:
           SSH_PRIVATE_KEY: ${{ secrets.MOREMAPS }}
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+          EPHEMERIS_OK: ${{ steps.ephemeris.outcome == 'success' }}
         run: |
           set -euo pipefail
           umask 077
@@ -89,6 +93,9 @@ jobs:
           import paramiko
 
           dry = os.environ.get("DRY_RUN") == "true"
+          ephemeris_ok = os.environ.get("EPHEMERIS_OK") == "true"
+          source = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+          print("Data deploy source:", source, flush=True)
           work = Path(os.environ["SFTP_WORK"])
           root = "/web/data"
           client = paramiko.SSHClient()
@@ -108,6 +115,18 @@ jobs:
                       h = hashlib.sha256()
                       for block in iter(lambda: f.read(1024 * 1024), b""):
                           h.update(block)
+                      return h.hexdigest()
+
+                  # Pipeline remote reads: a sequential SFTP read per packet is
+                  # particularly slow for large GeoJSON files over a WAN.
+                  def remote_digest(path):
+                      h = hashlib.sha256()
+                      class HashSink:
+                          def write(self, block):
+                              h.update(block)
+                              return len(block)
+                      sftp.getfo(path, HashSink(), prefetch=True,
+                                 max_concurrent_prefetch_requests=32)
                       return h.hexdigest()
 
                   def existing(path):
@@ -159,6 +178,9 @@ jobs:
                       if not raw:
                           continue
                       name = os.fsdecode(raw)
+                      if name == "data/solar-satellites.json" and not ephemeris_ok:
+                          print("Preserving server ephemeris: upstream refresh failed", flush=True)
+                          continue
                       local = Path(name)
                       relative = PurePosixPath(name).relative_to("data")
                       if not relative.parts or any(p in (".", "..") for p in relative.parts):
@@ -176,10 +198,9 @@ jobs:
                       with local.open("rb") as f:
                           expected = digest(f)
                       if remote_stat is not None and remote_stat.st_size == local.stat().st_size:
-                          with sftp.open(target, "rb") as f:
-                              if digest(f) == expected:
-                                  unchanged += 1
-                                  continue
+                          if remote_digest(target) == expected:
+                              unchanged += 1
+                              continue
                       changed += 1
                       print("Changed:", name, flush=True)
                       if dry:
@@ -193,23 +214,23 @@ jobs:
                               for block in iter(lambda: src.read(1024 * 1024), b""):
                                   dst.write(block)
                           sftp.chmod(temporary, 0o644 if remote_stat is None else stat.S_IMODE(remote_stat.st_mode))
-                          with sftp.open(temporary, "rb") as f:
-                              if digest(f) != expected:
-                                  raise RuntimeError("Upload verification failed: " + name)
+                          if remote_digest(temporary) != expected:
+                              raise RuntimeError("Upload verification failed: " + name)
                           if remote_stat is None:
                               sftp.rename(temporary, target)
                           else:
                               sftp.posix_rename(temporary, target)
                           created = False
-                          with sftp.open(target, "rb") as f:
-                              if digest(f) != expected:
-                                  raise RuntimeError("Final verification failed: " + name)
+                          if remote_digest(target) != expected:
+                              raise RuntimeError("Final verification failed: " + name)
                           uploaded += 1
                       finally:
                           if created:
                               sftp.remove(temporary)
                   print(f"Unchanged: {unchanged}; changed: {changed}; uploaded: {uploaded}; dry run: {dry}")
                   print("No existing untracked server files are deleted.")
+                  with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+                      summary.write(f"### MoreMaps data deployment\\n\\nSource: `{source}`\\n\\nUnchanged: {unchanged}; changed: {changed}; uploaded: {uploaded}; dry run: {dry}\\n".replace("\\n", "\n"))
           finally:
               client.close()
           PY
