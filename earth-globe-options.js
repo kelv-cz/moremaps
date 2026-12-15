@@ -1741,7 +1741,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   const source=countryBorders()&&g._flatCenter?countryFeatures(g):null;
   if(source!==flatCountryFeatures){flatCountryFeatures=source;flatCountryPath=buildFlatCountryPath(source);frame='';}
   const key=g._flatCenter?[w,h,r,selected(),countryBorders(),fillOpacity,g._flatCenter.x,g._flatCenter.z,g._ppu()]:[w,h,r,selected(),countryBorders(),...g._group.matrixWorld.elements,...g._camera.matrixWorld.elements,...g._camera.projectionMatrix.elements];
-  const next=key.join('|');if(next===frame)return;if((config.fillOpacityControl||KEY==='rivers')&&performance.now()-(canvas.__lastDraw||0)<(KEY==='rivers'?50:100))return;canvas.__lastDraw=performance.now();frame=next;draw(g,w,h,r);
+  const next=key.join('|');if(next===frame)return;if((config.fillOpacityControl||(KEY==='rivers'&&g._flatCenter))&&performance.now()-(canvas.__lastDraw||0)<(KEY==='rivers'?50:100))return;canvas.__lastDraw=performance.now();frame=next;draw(g,w,h,r);
  }
  function sync(){syncControls();if(active()&&!document.hidden){ensure();if(!raf)raf=requestAnimationFrame(tick);}else{if(owner||raf)stop();if(earth()&&!active()&&selected())write('');}}
  function setPointFilter(fn){pointFilter=typeof fn==='function'?fn:null;const z=byId.get(selected());if(z&&!pointVisible(z))close();frame='';}
