@@ -1546,7 +1546,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   x.setTransform(sx,0,0,sy,-west*sx,north*sy);
   if(LAND&&mode!=='edges'){x.fillStyle=LAND;x.fillRect(west,-north,east-west,north-south);}
   if(landCoverage&&mode!=='edges'){x.fillStyle=landCoverage.color;x.fill(landCoverage.geo,'evenodd');}
-  if(KEY==='rivers'){x.fillStyle='#278dc3';for(const z of visibleRiverLakes(owner))x.fill(z.geo,'evenodd');}
+  if(KEY==='rivers'){x.fillStyle=x.strokeStyle='#278dc3';x.lineJoin='round';for(const z of visibleRiverLakes(owner)){x.fill(z.geo,'evenodd');if(z.priority){x.lineWidth=1.6/Math.min(sx,sy);x.stroke(z.geo);}}}
   x.strokeStyle=outline;x.lineWidth=(config.outlineWidth||.8)/Math.min(sx,sy);x.lineJoin='round';
   for(const z of features){if(!z.geo||!z.geoEdge)continue;if(mode!=='edges'){x.fillStyle=z.color;x.fill(z.geo,'evenodd');}if(mode!=='fill')x.stroke(z.geoEdge);}
   const texture=new THREE.CanvasTexture(c);texture.generateMipmaps=false;texture.minFilter=THREE.LinearFilter;texture.magFilter=THREE.LinearFilter;
@@ -1679,7 +1679,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  }
  function drawLines(g,w,h,r){
   const items=projectedLines(g,w,h),id=selected(),occupied=[];
-  if(KEY==='rivers'&&g._flatCenter){const p=g._ppu(),cx=g._flatCenter.x,cy=g._flatCenter.z;ctx.setTransform(p*r,0,0,p*r,(w/2-cx*p)*r,(h/2-cy*p)*r);ctx.fillStyle='#278dc3';for(const z of visibleRiverLakes(g))if(z.left<=cx+w/(2*p)&&z.right>=cx-w/(2*p)&&z.top<=cy+h/(2*p)&&z.bottom>=cy-h/(2*p))ctx.fill(z.flat,'evenodd');}
+  if(KEY==='rivers'&&g._flatCenter){const p=g._ppu(),cx=g._flatCenter.x,cy=g._flatCenter.z;ctx.setTransform(p*r,0,0,p*r,(w/2-cx*p)*r,(h/2-cy*p)*r);ctx.fillStyle=ctx.strokeStyle='#278dc3';ctx.lineJoin='round';for(const z of visibleRiverLakes(g))if(z.left<=cx+w/(2*p)&&z.right>=cx-w/(2*p)&&z.top<=cy+h/(2*p)&&z.bottom>=cy-h/(2*p)){ctx.fill(z.flat,'evenodd');if(z.priority&&riverWorld(g)){ctx.lineWidth=1.8/p;ctx.stroke(z.flat);}}}
   ctx.setTransform(r,0,0,r,0,0);ctx.lineCap='round';ctx.lineJoin='round';
   for(const {z,segments} of items.slice().sort((a,b)=>Number(a.z.id===id)-Number(b.z.id===id))){
    ctx.beginPath();for(const [a,b] of segments){ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);}
