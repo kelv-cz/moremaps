@@ -1,0 +1,511 @@
+{
+  "sourceBlob": "3621ddaaaa01ed5fe6e13debde7e4ed5bbb07d31",
+  "features": {
+    "river-226": {
+      "riverSystem": "nile",
+      "riverSystemRole": "main"
+    },
+    "river-261": {
+      "riverSystem": "nile",
+      "riverSystemRole": "main"
+    },
+    "river-278": {
+      "riverSystem": "nile",
+      "riverSystemRole": "main"
+    },
+    "river-300": {
+      "riverSystem": "nile",
+      "riverSystemRole": "main"
+    },
+    "river-315": {
+      "riverSystem": "nile",
+      "riverSystemRole": "main"
+    },
+    "river-732": {
+      "riverSystem": "nile",
+      "riverSystemRole": "main"
+    },
+    "river-845": {
+      "riverSystem": "nile",
+      "riverSystemRole": "main"
+    },
+    "river-1385": {
+      "riverSystem": "nile",
+      "riverSystemRole": "main"
+    },
+    "river-391": {
+      "riverSystem": "nile",
+      "riverSystemRole": "tributary"
+    },
+    "river-518": {
+      "riverSystem": "nile",
+      "riverSystemRole": "tributary"
+    },
+    "river-853": {
+      "riverSystem": "nile",
+      "riverSystemRole": "tributary"
+    },
+    "river-976": {
+      "riverSystem": "nile",
+      "riverSystemRole": "tributary"
+    },
+    "river-1075": {
+      "riverSystem": "nile",
+      "riverSystemRole": "tributary"
+    },
+    "river-1213": {
+      "riverSystem": "nile",
+      "riverSystemRole": "tributary"
+    },
+    "river-1021": {
+      "riverSystem": "nile",
+      "riverSystemRole": "tributary"
+    },
+    "river-328": {
+      "riverSystem": "nile",
+      "riverSystemRole": "tributary"
+    },
+    "river-159": {
+      "riverSystem": "nile",
+      "riverSystemRole": "tributary"
+    },
+    "river-677": {
+      "riverSystem": "nile",
+      "riverSystemRole": "tributary"
+    },
+    "river-502": {
+      "riverSystem": "nile",
+      "riverSystemRole": "tributary"
+    },
+    "river-1065": {
+      "riverSystem": "nile",
+      "riverSystemRole": "tributary"
+    },
+    "river-885": {
+      "riverSystem": "nile",
+      "riverSystemRole": "tributary"
+    },
+    "river-316": {
+      "riverSystem": "nile",
+      "riverSystemRole": "tributary"
+    },
+    "river-998": {
+      "riverSystem": "volga",
+      "riverSystemRole": "main"
+    },
+    "river-1018": {
+      "riverSystem": "volga",
+      "riverSystemRole": "tributary"
+    },
+    "river-690": {
+      "riverSystem": "volga",
+      "riverSystemRole": "tributary"
+    },
+    "river-1219": {
+      "riverSystem": "volga",
+      "riverSystemRole": "tributary"
+    },
+    "river-4": {
+      "riverSystem": "volga",
+      "riverSystemRole": "tributary"
+    },
+    "river-8": {
+      "riverSystem": "volga",
+      "riverSystemRole": "tributary"
+    },
+    "river-14": {
+      "riverSystem": "volga",
+      "riverSystemRole": "tributary"
+    },
+    "river-68": {
+      "riverSystem": "volga",
+      "riverSystemRole": "tributary"
+    },
+    "river-71": {
+      "riverSystem": "volga",
+      "riverSystemRole": "tributary"
+    },
+    "river-163": {
+      "riverSystem": "volga",
+      "riverSystemRole": "tributary"
+    },
+    "river-613": {
+      "riverSystem": "volga",
+      "riverSystemRole": "tributary"
+    },
+    "river-1220": {
+      "riverSystem": "volga",
+      "riverSystemRole": "tributary"
+    },
+    "river-66": {
+      "riverSystem": "volga",
+      "riverSystemRole": "tributary"
+    },
+    "river-588": {
+      "riverSystem": "mississippi",
+      "riverSystemRole": "main"
+    },
+    "river-234": {
+      "riverSystem": "mississippi",
+      "riverSystemRole": "main"
+    },
+    "river-1259": {
+      "riverSystem": "mississippi",
+      "riverSystemRole": "tributary"
+    },
+    "river-205": {
+      "riverSystem": "mississippi",
+      "riverSystemRole": "tributary"
+    },
+    "river-1293": {
+      "riverSystem": "mississippi",
+      "riverSystemRole": "tributary"
+    },
+    "river-260": {
+      "riverSystem": "mississippi",
+      "riverSystemRole": "tributary"
+    },
+    "river-619": {
+      "riverSystem": "mississippi",
+      "riverSystemRole": "tributary"
+    },
+    "river-580": {
+      "riverSystem": "mississippi",
+      "riverSystemRole": "tributary"
+    },
+    "river-849": {
+      "riverSystem": "mississippi",
+      "riverSystemRole": "tributary"
+    },
+    "river-584": {
+      "riverSystem": "mississippi",
+      "riverSystemRole": "tributary"
+    },
+    "river-1037": {
+      "riverSystem": "mississippi",
+      "riverSystemRole": "tributary"
+    },
+    "river-930": {
+      "riverSystem": "mississippi",
+      "riverSystemRole": "tributary"
+    },
+    "river-1033": {
+      "riverSystem": "mississippi",
+      "riverSystemRole": "tributary"
+    },
+    "river-485": {
+      "riverSystem": "mississippi",
+      "riverSystemRole": "tributary"
+    },
+    "river-809": {
+      "riverSystem": "mississippi",
+      "riverSystemRole": "tributary"
+    },
+    "river-582": {
+      "riverSystem": "mississippi",
+      "riverSystemRole": "tributary"
+    },
+    "river-1146": {
+      "riverSystem": "mississippi",
+      "riverSystemRole": "tributary"
+    },
+    "river-1157": {
+      "riverSystem": "mississippi",
+      "riverSystemRole": "tributary"
+    },
+    "river-1038": {
+      "riverSystem": "mississippi",
+      "riverSystemRole": "tributary"
+    },
+    "river-1263": {
+      "riverSystem": "mississippi",
+      "riverSystemRole": "tributary"
+    },
+    "river-1302": {
+      "riverSystem": "mississippi",
+      "riverSystemRole": "tributary"
+    },
+    "river-1303": {
+      "riverSystem": "mississippi",
+      "riverSystemRole": "tributary"
+    },
+    "river-1275": {
+      "riverSystem": "mississippi",
+      "riverSystemRole": "tributary"
+    },
+    "river-1099": {
+      "riverSystem": "mississippi",
+      "riverSystemRole": "tributary"
+    },
+    "river-1140": {
+      "riverSystem": "mississippi",
+      "riverSystemRole": "tributary"
+    },
+    "river-1141": {
+      "riverSystem": "mississippi",
+      "riverSystemRole": "tributary"
+    },
+    "river-1278": {
+      "riverSystem": "mississippi",
+      "riverSystemRole": "tributary"
+    },
+    "river-664": {
+      "riverSystem": "mississippi",
+      "riverSystemRole": "tributary"
+    },
+    "river-455": {
+      "riverSystem": "amazon",
+      "riverSystemRole": "main"
+    },
+    "river-229": {
+      "riverSystem": "amazon",
+      "riverSystemRole": "main"
+    },
+    "river-125": {
+      "riverSystem": "amazon",
+      "riverSystemRole": "tributary"
+    },
+    "river-282": {
+      "riverSystem": "amazon",
+      "riverSystemRole": "tributary"
+    },
+    "river-283": {
+      "riverSystem": "amazon",
+      "riverSystemRole": "tributary"
+    },
+    "river-306": {
+      "riverSystem": "amazon",
+      "riverSystemRole": "tributary"
+    },
+    "river-297": {
+      "riverSystem": "amazon",
+      "riverSystemRole": "tributary"
+    },
+    "river-302": {
+      "riverSystem": "amazon",
+      "riverSystemRole": "tributary"
+    },
+    "river-439": {
+      "riverSystem": "amazon",
+      "riverSystemRole": "tributary"
+    },
+    "river-658": {
+      "riverSystem": "amazon",
+      "riverSystemRole": "tributary"
+    },
+    "river-657": {
+      "riverSystem": "amazon",
+      "riverSystemRole": "tributary"
+    },
+    "river-1282": {
+      "riverSystem": "amazon",
+      "riverSystemRole": "tributary"
+    },
+    "river-1133": {
+      "riverSystem": "amazon",
+      "riverSystemRole": "tributary"
+    },
+    "river-438": {
+      "riverSystem": "amazon",
+      "riverSystemRole": "tributary"
+    },
+    "river-751": {
+      "riverSystem": "amazon",
+      "riverSystemRole": "tributary"
+    },
+    "river-895": {
+      "riverSystem": "amazon",
+      "riverSystemRole": "tributary"
+    },
+    "river-646": {
+      "riverSystem": "amazon",
+      "riverSystemRole": "tributary"
+    },
+    "river-656": {
+      "riverSystem": "amazon",
+      "riverSystemRole": "tributary"
+    },
+    "river-1235": {
+      "riverSystem": "amazon",
+      "riverSystemRole": "tributary"
+    },
+    "river-1271": {
+      "riverSystem": "amazon",
+      "riverSystemRole": "tributary"
+    },
+    "river-539": {
+      "riverSystem": "amazon",
+      "riverSystemRole": "tributary"
+    },
+    "river-702": {
+      "riverSystem": "amazon",
+      "riverSystemRole": "tributary"
+    },
+    "river-443": {
+      "riverSystem": "amazon",
+      "riverSystemRole": "tributary"
+    },
+    "river-752": {
+      "riverSystem": "amazon",
+      "riverSystemRole": "tributary"
+    },
+    "river-1147": {
+      "riverSystem": "amazon",
+      "riverSystemRole": "tributary"
+    },
+    "river-290": {
+      "riverSystem": "amazon",
+      "riverSystemRole": "tributary"
+    },
+    "river-276": {
+      "riverSystem": "amazon",
+      "riverSystemRole": "tributary"
+    },
+    "river-742": {
+      "riverSystem": "amazon",
+      "riverSystemRole": "tributary"
+    },
+    "river-192": {
+      "riverSystem": "yangtze",
+      "riverSystemRole": "main"
+    },
+    "river-214": {
+      "riverSystem": "yangtze",
+      "riverSystemRole": "main"
+    },
+    "river-241": {
+      "riverSystem": "yangtze",
+      "riverSystemRole": "main"
+    },
+    "river-289": {
+      "riverSystem": "yangtze",
+      "riverSystemRole": "main"
+    },
+    "river-301": {
+      "riverSystem": "yangtze",
+      "riverSystemRole": "main"
+    },
+    "river-364": {
+      "riverSystem": "yangtze",
+      "riverSystemRole": "tributary"
+    },
+    "river-412": {
+      "riverSystem": "yangtze",
+      "riverSystemRole": "tributary"
+    },
+    "river-426": {
+      "riverSystem": "yangtze",
+      "riverSystemRole": "tributary"
+    },
+    "river-465": {
+      "riverSystem": "yangtze",
+      "riverSystemRole": "tributary"
+    },
+    "river-531": {
+      "riverSystem": "yangtze",
+      "riverSystemRole": "tributary"
+    },
+    "river-681": {
+      "riverSystem": "yangtze",
+      "riverSystemRole": "tributary"
+    },
+    "river-682": {
+      "riverSystem": "yangtze",
+      "riverSystemRole": "tributary"
+    },
+    "river-775": {
+      "riverSystem": "yangtze",
+      "riverSystemRole": "tributary"
+    },
+    "river-778": {
+      "riverSystem": "yangtze",
+      "riverSystemRole": "tributary"
+    },
+    "river-776": {
+      "riverSystem": "yangtze",
+      "riverSystemRole": "tributary"
+    },
+    "river-786": {
+      "riverSystem": "yangtze",
+      "riverSystemRole": "tributary"
+    },
+    "river-968": {
+      "riverSystem": "yangtze",
+      "riverSystemRole": "tributary"
+    },
+    "river-824": {
+      "riverSystem": "yangtze",
+      "riverSystemRole": "tributary"
+    },
+    "river-1321": {
+      "riverSystem": "yangtze",
+      "riverSystemRole": "tributary"
+    },
+    "river-788": {
+      "riverSystem": "murray",
+      "riverSystemRole": "main"
+    },
+    "river-1348": {
+      "riverSystem": "murray",
+      "riverSystemRole": "main"
+    },
+    "river-1224": {
+      "riverSystem": "murray",
+      "riverSystemRole": "tributary"
+    },
+    "river-1180": {
+      "riverSystem": "murray",
+      "riverSystemRole": "tributary"
+    },
+    "river-1110": {
+      "riverSystem": "murray",
+      "riverSystemRole": "tributary"
+    },
+    "river-114": {
+      "riverSystem": "murray",
+      "riverSystemRole": "tributary"
+    },
+    "river-704": {
+      "riverSystem": "murray",
+      "riverSystemRole": "tributary"
+    },
+    "river-966": {
+      "riverSystem": "murray",
+      "riverSystemRole": "tributary"
+    }
+  },
+  "lakes": {
+    "lake-1159125095": "nile",
+    "lake-1159125337": "nile",
+    "lake-1159122923": "nile",
+    "lake-1159123291": "volga",
+    "lake-1159123883": "volga",
+    "lake-1159123899": "volga",
+    "lake-1159124965": "volga",
+    "lake-1159125013": "volga",
+    "lake-1159125283": "volga",
+    "lake-1159125297": "volga",
+    "lake-1159125351": "volga",
+    "lake-1159125365": "volga",
+    "lake-1159125405": "volga",
+    "lake-1159125415": "volga",
+    "lake-1159124029": "mississippi",
+    "lake-1159124039": "mississippi",
+    "lake-1159124053": "mississippi",
+    "lake-1159124183": "mississippi",
+    "lake-1159124267": "mississippi",
+    "lake-1159124317": "mississippi",
+    "lake-1159124453": "mississippi",
+    "lake-1159124467": "mississippi",
+    "lake-1159124507": "mississippi",
+    "lake-1159124623": "mississippi",
+    "lake-1159124741": "mississippi",
+    "lake-1159124745": "mississippi",
+    "lake-1159124821": "mississippi",
+    "lake-1159125505": "yangtze",
+    "lake-1159125559": "murray",
+    "lake-1159125685": "murray",
+    "lake-1159125699": "murray",
+    "lake-1159125863": "murray"
+  }
+}
