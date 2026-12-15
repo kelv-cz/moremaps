@@ -288,8 +288,8 @@
   entries.set(key,e);return e;
  }
  define({id:'61',key:'timezones',selectionParam:'tz',type:'timezone',name:'Time Zones',nameCs:'Časová pásma',priority:10});
- define({id:'63',key:'marine',selectionParam:'sea',type:'marine',name:'Oceans & Seas',nameCs:'Oceány a moře',priority:20});
- define({id:'64',key:'river-basins',selectionParam:'basin',type:'river-basins',name:'River Basins',nameCs:'Povodí světa',priority:30});
+ define({id:'63',key:'marine',selectionParam:'sea',type:'marine',name:'Oceans & Rivers',nameCs:'Oceány a řeky',priority:20});
+ define({id:'64',key:'river-basins',selectionParam:'basin',type:'river-basins',name:'River Basins',nameCs:'Povodí světa',menuParent:'marine',priority:30});
  define({id:'67',key:'drainage-regions',selectionParam:'drainage',name:'Drainage Regions',nameCs:'Úmoří',variantOf:'river-basins',priority:31});
  define({id:'68',key:'ai',selectionParam:'ai',name:'AI',nameCs:'AI',priority:40});
  function all(){return Array.from(entries.values());}
@@ -325,6 +325,16 @@
     row.append(input,' ',label);after.parentNode.insertBefore(row,after.nextSibling);
    }
    row.querySelector('input').checked=ids.includes(e.id);e.api?.syncControls?.(row);after=row.closest('.rm-layer-subcontrol-row')||row;
+   if(e.menuParent==='marine'){
+    const expanded=ids.includes('63')||ids.includes('64');
+    after.style.marginLeft='16px';after.style.display=expanded?'flex':'none';
+    let sub=document.querySelector('.rm-drainage-menu-row');
+    if(!sub){sub=document.createElement('button');sub.type='button';sub.className='rm-drainage-menu-row';sub.style.cssText='margin-left:16px;border:0;border-radius:16px;padding:5px 10px;background:#f4f1e8;color:#202020;font:inherit;font-weight:600;cursor:pointer;width:max-content';sub.textContent=/^cs/i.test(document.documentElement.lang)?'Úmoří':'Drainage Regions';
+     sub.addEventListener('click',ev=>{ev.preventDefault();ev.stopPropagation();const current=layerIds();if(!current.includes('64'))row.querySelector('input').click();if(!layerIds().includes('67')){get('river-basins')?.api?.close();w.RMRouteIdentity.writeLayer('67',true);}w.dispatchEvent(new Event('rm-earth-globe-options'));});
+    }
+    if(after.nextElementSibling!==sub)after.parentNode.insertBefore(sub,after.nextSibling);
+    sub.style.display=expanded?'block':'none';sub.style.background=ids.includes('67')?'#a8e69a':'#f4f1e8';after=sub;
+   }
   });
  }
  function register(config){
