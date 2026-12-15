@@ -141,7 +141,7 @@ jobs:
             printf 'get /web/%s before/%s\n' "$name" "$name" >> get.batch
           done < allowlist
           # Embed the actual deployed source commit time in the deployed HTML.
-          stamp="$(TZ=Europe/Prague date -d "$(git show -s --format=%cI FETCH_HEAD)" +%H:%M:%S)"
+          stamp="$(TZ=Europe/Prague date -d "$(git show -s --format=%cI FETCH_HEAD)" +%M:%S)"
           sed -i "s/__RM_DEPLOY_TIME__/$stamp/g" desired/index.html
           transfer() {
             sftp -q -b "$1" -i "$work/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$work/known_hosts" -o GlobalKnownHostsFile=/dev/null -o ConnectTimeout=20 -o Port=22 moremaps-deploy@37.205.8.44
