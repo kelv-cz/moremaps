@@ -7401,7 +7401,8 @@ window.rmPersistSpaceYears=function(min,max,from,to){
       var row=earth.querySelector(sel);
       if(row){var node=row.closest('.rm-water-menu,.rm-layer-subcontrol-row,.rm-flag-fill-row')||row;if(node.parentElement!==choices)choices.appendChild(node);}
      });
-     var waterRows=['.rm-marine-row','.rm-rivers-row','.rm-river-basins-row','.rm-drainage-regions-row'].map(sel=>choices.querySelector(sel));
+     choices.querySelectorAll('.rm-river-basins-row').forEach(row=>row.remove());
+     var waterRows=['.rm-marine-row','.rm-rivers-row','.rm-drainage-regions-row'].map(sel=>choices.querySelector(sel));
      if(waterRows.every(Boolean)){
       var group=choices.querySelector('.rm-water-menu');
       if(!group){
