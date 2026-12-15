@@ -1,0 +1,50 @@
+name: Merge marine datasets once
+on:
+  push:
+    paths:
+      - '.github/workflows/merge-marine-once.yml'
+permissions:
+  contents: write
+jobs:
+  merge:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Merge and validate
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, re
+          marine=pathlib.Path('data/oceans-seas.geojson')
+          lakes=pathlib.Path('data/lakes-ne10m.geojson')
+          js=pathlib.Path('earth-globe-options.js')
+          html=pathlib.Path('index.html')
+          d=json.loads(marine.read_text())
+          l=json.loads(lakes.read_text())
+          assert len(d['features'])==294
+          assert len(l['features'])==1355
+          d['features'] += [f for f in l['features'] if not re.search('caspian',f['properties'].get('name',''),re.I)]
+          ids=[str(f['properties']['id']) for f in d['features']]
+          assert len(ids)==len(set(ids))
+          assert len(ids)==1649
+          s=js.read_bytes().decode('utf-8')
+          start=s.index('transformData:async d=>{for(const url of [\'/data/lakes-ne10m.geojson\'')
+          end=s.index('labelFilter:',start)
+          s=s[:start]+s[end:]
+          s=s.replace('minFeatures:250,labelFilter:', 'minFeatures:1649,labelFilter:',1)
+          assert 'lakes-ne10m.geojson' not in s
+          h=html.read_bytes().decode('utf-8')
+          h,n=re.subn(r'earth-globe-options\.js\?v=[^"\s]+','earth-globe-options.js?v=20261215-marine-unified-1',h)
+          assert n>=1
+          marine.write_text(json.dumps(d,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
+          js.write_bytes(s.encode('utf-8'))
+          html.write_bytes(h.encode('utf-8'))
+          lakes.unlink()
+          PY
+          node --check earth-globe-options.js
+      - name: Commit unified layer
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/oceans-seas.geojson data/lakes-ne10m.geojson earth-globe-options.js index.html
+          git commit -m "Unify oceans, seas and lakes in one standalone dataset"
+          git push
