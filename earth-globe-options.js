@@ -691,6 +691,12 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
 
   c.restore();
  }
+ function compactRing(ring){
+  if(!config.fillOpacityControl||ring.length<=12)return ring;
+  const step=Math.max(2,Math.ceil(ring.length/1200)),out=[ring[0]];
+  for(let i=1;i<ring.length-1;i++){const a=ring[i],b=ring[i-1];if(i%step===0||Math.abs(a[0])===180||Math.abs(a[0]-b[0])>180)out.push(a);}
+  out.push(ring[ring.length-1]);return out.length>=4?out:ring;
+ }
  function prepare(d){
   if(d?.type!=='FeatureCollection'||!Array.isArray(d.features)||d.features.length<50)throw Error('Invalid timezone dataset');
   const ps=[],zs=new Map();
@@ -1415,7 +1421,8 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    const flat=new Path2D(),geo=new Path2D(),geoEdge=rasterGlobe?new Path2D():null,parts=[];let min=180,max=-180,top=180,bottom=-180,best=null;
    for(const poly of polygons(f)){
     const p=new Path2D(),q=new Path2D(),edge=new Path2D();let left=180,right=-180,north=-90,south=90;
-    for(const ring of poly){
+    for(const rawRing of poly){
+     const ring=compactRing(rawRing);
      if(ring.length<3)continue;
      ring.forEach(([lon,lat],j)=>{const y=-merc(lat);p[j?'lineTo':'moveTo'](lon,y);q[j?'lineTo':'moveTo'](lon,-lat);if(j&&Math.abs(lon-ring[j-1][0])<180&&!(Math.abs(lon)===180&&Math.abs(ring[j-1][0])===180)){edge.lineTo(lon,y);geoEdge?.lineTo(lon,-lat);}else{edge.moveTo(lon,y);geoEdge?.moveTo(lon,-lat);}left=Math.min(left,lon);right=Math.max(right,lon);north=Math.max(north,lat);south=Math.min(south,lat);});p.closePath();q.closePath();
     }
@@ -1450,7 +1457,8 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
     const geometry=await response.json();
     if(geometry.type!=='MultiPolygon'||!geometry.coordinates?.length)continue;
     const flat=new Path2D(),geo=new Path2D();
-    for(const polygon of geometry.coordinates)for(const ring of polygon){
+    for(const polygon of geometry.coordinates)for(const rawRing of polygon){
+     const ring=compactRing(rawRing);
      ring.forEach(([lon,lat],i)=>{
       const draw=i?'lineTo':'moveTo';
       flat[draw](lon,-merc(lat));geo[draw](lon,-lat);
@@ -1520,7 +1528,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  function pickEvent(g,e){if(isPoint)return pickPoint(g,e);if(isLine)return pickLine(g,e);const ll=point(e);return ll&&pick(ll.lng,ll.lat);}
  function mapClick(g,e){if(!active()||g!==scene())return false;if(data){attach(g);const z=pickEvent(g,e);if(z){if(panel&&(!panel.isConnected||g._popup!==panel))hidePanel();write(z.id);frame='';showPanel();}else close();}return true;}
  function dispose(){const api=window.rmEarthGlobeVectorTools;if(rasterGlobe&&mesh)for(const m of mesh.children)m.material.map?.dispose();api?.release(mesh);api?.release(selection);mesh=selection=null;meshSelected='';countryMesh=null;countryMeshFeatures=null;flatCountryFeatures=null;flatCountryPath=null;if(owner)owner.__rmGlobeTilesDirty=true;}
- function detach(){lineCache=null;hidePanel();dispose();if(owner){owner._container?.classList.remove('rm-marine-country-labels');owner.__rmLabelFrameState=null;owner.__rmGlobeTilesDirty=true;owner._dirty=true;}canvas?.remove();labelLayer?.remove();labelNodes.clear();labelLayer=null;canvas=ctx=owner=null;frame='';}
+ function detach(){if(canvas){canvas.width=1;canvas.height=1;}lineCache=null;hidePanel();dispose();if(owner){owner._container?.classList.remove('rm-marine-country-labels');owner.__rmLabelFrameState=null;owner.__rmGlobeTilesDirty=true;owner._dirty=true;}canvas?.remove();labelLayer?.remove();labelNodes.clear();labelLayer=null;canvas=ctx=owner=null;frame='';}
  function attach(g){if(owner===g&&canvas?.parentNode===g._container)return;detach();owner=g;g._container.classList.add('rm-marine-country-labels');g.__rmLabelFrameState=null;g.__rmGlobeTilesDirty=true;g._dirty=true;canvas=document.createElement('canvas');canvas.className='rm-earth-marine-canvas';canvas.setAttribute('aria-hidden','true');canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none';g._container.appendChild(canvas);ctx=canvas.getContext('2d');labelLayer=document.createElement('div');labelLayer.className='rm-countries-globe-label-layer rm-marine-label-layer';labelLayer.setAttribute('aria-hidden','true');g._container.appendChild(labelLayer);}
  // Large polygon datasets share the exact same GeoJSON, picking and popup
  // logic. Rasterize the static fills once instead of triangulating millions
@@ -1551,9 +1559,9 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    // order (large ocean regions first, smaller seas/straits last).
    if(rasterGlobe){
     if(config.fillOpacityControl){
-     const fill=textureSphere(-180,180,-90,90,4096,2048,3.55,'fill');
+     const fill=textureSphere(-180,180,-90,90,2048,1024,3.55,'fill');
      fill.name='rmThematicFill';fill.material.opacity=fillOpacity;fill.visible=fillOpacity>0;mesh.add(fill);
-     const edges=textureSphere(-180,180,-90,90,4096,2048,3.56,'edges');edges.name='rmThematicEdges';mesh.add(edges);
+     const edges=textureSphere(-180,180,-90,90,2048,1024,3.56,'edges');edges.name='rmThematicEdges';mesh.add(edges);
     }else mesh.add(textureSphere(-180,180,-90,90,4096,2048,3.55));
    }else{
    const chunks=[];let total=0,template=null;
@@ -1690,7 +1698,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   const source=countryBorders()&&g._flatCenter?countryFeatures(g):null;
   if(source!==flatCountryFeatures){flatCountryFeatures=source;flatCountryPath=buildFlatCountryPath(source);frame='';}
   const key=g._flatCenter?[w,h,r,selected(),countryBorders(),fillOpacity,g._flatCenter.x,g._flatCenter.z,g._ppu()]:[w,h,r,selected(),countryBorders(),...g._group.matrixWorld.elements,...g._camera.matrixWorld.elements,...g._camera.projectionMatrix.elements];
-  const next=key.join('|');if(next===frame)return;frame=next;draw(g,w,h,r);
+  const next=key.join('|');if(next===frame)return;if(config.fillOpacityControl&&performance.now()-(canvas.__lastDraw||0)<100)return;canvas.__lastDraw=performance.now();frame=next;draw(g,w,h,r);
  }
  function sync(){syncControls();if(active()&&!document.hidden){ensure();if(!raf)raf=requestAnimationFrame(tick);}else{if(owner||raf)stop();if(earth()&&!active()&&selected())write('');}}
  function setPointFilter(fn){pointFilter=typeof fn==='function'?fn:null;const z=byId.get(selected());if(z&&!pointVisible(z))close();frame='';}
