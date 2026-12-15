@@ -1604,8 +1604,31 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  }
  // Rendering and picking share the identical screen-space line segments.
  function interpolate(a,b,t){return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];}
+ function riverLOD(g,w,h){
+  const scale=g._flatCenter?g._ppu():Math.max(w,h)/180*Math.max(1,1/Math.max(.05,(g._camera?.position?.length?.()||3)-1));
+  return scale<5?{rank:3,tolerance:.24}:scale<15?{rank:5,tolerance:.08}:scale<40?{rank:7,tolerance:.025}:scale<100?{rank:9,tolerance:.008}:{rank:Infinity,tolerance:0};
+ }
+ function riverPaths(z,tolerance){
+  const cache=z.riverLOD||(z.riverLOD=new Map());
+  if(cache.has(tolerance))return cache.get(tolerance);
+  const paths=z.lines.map(path=>{
+   const keep=new Uint8Array(path.length);keep[0]=keep[path.length-1]=1;
+   const stack=[[0,path.length-1]];
+   while(tolerance&&stack.length){const [lo,hi]=stack.pop(),a=path[lo],b=path[hi],dx=b[0]-a[0],dy=b[1]-a[1],den=dx*dx+dy*dy;let best=tolerance*tolerance,k=-1;
+    for(let i=lo+1;i<hi;i++){const p=path[i],t=den?Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/den)):0,d=(p[0]-a[0]-t*dx)**2+(p[1]-a[1]-t*dy)**2;if(d>best){best=d;k=i;}}
+    if(k>=0){keep[k]=1;stack.push([lo,k],[k,hi]);}
+   }
+   const result=tolerance?path.filter((_,i)=>keep[i]):path.slice();
+   let l=Infinity,t=Infinity,r=-Infinity,b=-Infinity;
+   for(const p of path){const y=-merc(p[1]);l=Math.min(l,p[0]);r=Math.max(r,p[0]);t=Math.min(t,y);b=Math.max(b,y);}
+   result.bounds=[l,t,r,b];return result;
+  });cache.set(tolerance,paths);return paths;
+ }
  function projectLine(g,z,w,h){
-  const out=[],project=c=>projectPoint(g,{lon:c[0],lat:c[1]},w,h);
+  const out=[],flat=!!g._flatCenter,ppu=flat?g._ppu():0;
+  const project=c=>projectPoint(g,{lon:c[0],lat:c[1]},w,h);
+  const lod=KEY==='rivers'?riverLOD(g,w,h):null;
+  const paths=lod?riverPaths(z,lod.tolerance):z.lines;
   function add(a,b,pa,pb){
    if(!pa&&!pb)return;
    if(!pa||!pb){
@@ -1613,12 +1636,17 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
     for(let i=0;i<12;i++){const t=(lo+hi)/2,q=project(interpolate(a,b,t));if(!!q===!!pa)lo=t;else hi=t;if(q)visible=q;}
     if(!pa)pa=visible;else pb=visible;
    }
-   if(pa&&pb)out.push([pa,pb]);
+   if(pa&&pb&&!(Math.max(pa.x,pb.x)<-12||Math.min(pa.x,pb.x)>w+12||Math.max(pa.y,pb.y)<-12||Math.min(pa.y,pb.y)>h+12))out.push([pa,pb]);
   }
-  for(const part of z.lines)for(let i=1;i<part.length;i++){
+  for(const part of paths){
+   if(flat&&lod){const bounds=part.bounds;const cx=g._flatCenter.x,cy=g._flatCenter.z;
+    if(bounds&&(bounds[0]>cx+(w/2+12)/ppu||bounds[2]<cx-(w/2+12)/ppu||bounds[1]>cy+(h/2+12)/ppu||bounds[3]<cy-(h/2+12)/ppu))continue;
+   }
+   for(let i=1;i<part.length;i++){
    const a=part[i-1],b=part[i],n=g._flatCenter?1:Math.max(1,Math.ceil(Math.max(Math.abs(a[0]-b[0]),Math.abs(a[1]-b[1]))/2));
    let prev=a,pa=project(a);
    for(let j=1;j<=n;j++){const cur=interpolate(a,b,j/n),pb=project(cur);add(prev,cur,pa,pb);prev=cur;pa=pb;}
+  }
   }
   return out;
  }
@@ -1706,6 +1734,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  window.RMLayers.registerRenderer('point',createVectorRenderer);
  window.RMLayers.registerRenderer('line',createVectorRenderer);
  window.rmEarthRivers=window.rmRegisterLayer({id:'69',key:'rivers',selectionParam:'river',geometry:'line',name:'Rivers',nameCs:'Řeky',data:'/data/rivers-ne10m.geojson',fallback:'https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/rivers-ne10m.geojson',credit:'Rivers: Natural Earth (public domain)',minFeatures:500,background:false,
+  lineFilter:(f,g,w,h)=>Number(f.properties.scaleRank??0)<=(()=>{const scale=g._flatCenter?g._ppu():Math.max(w,h)/180*Math.max(1,1/Math.max(.05,(g._camera?.position?.length?.()||3)-1));return scale<5?3:scale<15?5:scale<40?7:scale<100?9:Infinity;})(),
   color:f=>f.properties.scaleRank<=3?'#176fae':f.properties.scaleRank<=6?'#278dc3':'#62b4d7',
   featureLineWidth:f=>Math.max(.85,Math.min(4.5,1+Number(f.properties.strokeWeight)*1.5+(9-Math.min(9,f.properties.scaleRank))*.15)),
   labelFilter:f=>f.properties.name!=='Unnamed river',
