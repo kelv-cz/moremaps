@@ -291,7 +291,7 @@
  }
  define({id:'61',key:'timezones',selectionParam:'tz',type:'timezone',name:'Time Zones',nameCs:'Časová pásma',priority:10});
  define({id:'63',key:'marine',selectionParam:'sea',type:'marine',name:'Oceans & Seas',nameCs:'Oceány a moře',priority:20});
- define({id:'69',key:'rivers',selectionParam:'river',name:'Rivers',nameCs:'Řeky',priority:25});
+ define({id:'69',key:'rivers',selectionParam:'river',name:'Rivers & Lakes',nameCs:'Řeky a jezera',priority:25});
  define({id:'69',detailOf:'rivers',key:'rivers-basin-underlay',type:'river-basins',nav:'river-basins',geometry:'polygon',selectionParam:'basin'});
  define({id:'67',key:'drainage-regions',selectionParam:'drainage',name:'Drainage Regions',nameCs:'Úmoří',priority:31});
  define({id:'71',key:'ice',selectionParam:'ice',name:'Ice',nameCs:'Led',priority:32});
