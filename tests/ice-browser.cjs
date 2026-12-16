@@ -19,6 +19,15 @@ async function check(browser, mode) {
   const ready = async () => {
     await page.waitForFunction(() => window.rmEarthIce?.stats().projection);
     assert.equal(await page.evaluate(() => rmEarthIce.stats().projection),globe?'3d':'2d');
+    if (globe) {
+      const solid=await page.evaluate(()=>{
+        const group=window.layer_countries_globe?._group?.children.find(x=>x.name==='rmMarineVector');
+        const fill=group?.children[0];
+        return rmEarthIce.stats().vector && group?.children.length===1 && !fill.material.map &&
+          fill.material.uniforms.fillColor.value.getHex()===0xffffff && fill.geometry.attributes.position.count<500000;
+      });
+      assert.ok(solid,'Ice should use a single bounded white vector mesh without outlines');
+    }
     assert.equal(await page.evaluate(() => document.querySelector('.rm-drainage-regions-row')?.nextElementSibling?.classList.contains('rm-ice-row')),true);
   };
   const select = async expected => {
@@ -62,7 +71,7 @@ async function check(browser, mode) {
       for (const target of globe?['2d','3d']:['3d','2d']) {
         await toggle.click();
         await page.waitForFunction(t=>rmEarthIce.stats().projection===t &&
-          (t!=='3d'||rmEarthIce.stats().globeTexture),target);
+          (t!=='3d'||rmEarthIce.stats().vector),target);
         assert.equal(await page.evaluate(()=>RMLayers.activeEntry()?.key),'ice');
         // Headless tabs may remain visible in the background. Exercise the visibility handler explicitly.
         const retained=await page.evaluate(async()=>{

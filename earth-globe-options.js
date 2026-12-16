@@ -1624,7 +1624,14 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    dispose();mesh=new THREE.Group();mesh.name='rmMarineVector';
    // Combine triangles into one vertex-colored mesh, keeping source
    // order (large ocean regions first, smaller seas/straits last).
-   if(rasterGlobe){
+   if(config.globeMode==='solid'){
+    // One spherical mesh preserves polygon detail at any zoom without a stroke pass.
+    // The Antarctic sheet spans 360°. Use its pre-cut tiles to avoid long polar triangles.
+    const shapes=features.map(({f})=>f.globeParts?{geometry:{type:'MultiPolygon',coordinates:f.globeParts}}:f);
+    const fill=api.polygonMask(shapes,1,3.55,features[0].color,true);
+    fill.material.stencilWrite=false;
+    mesh.add(fill);
+   }else if(rasterGlobe){
     if(config.fillOpacityControl){
      const fill=textureSphere(-180,180,-90,90,2048,1024,3.55,'fill');
      fill.name='rmThematicFill';fill.material.opacity=fillOpacity;fill.visible=fillOpacity>0;mesh.add(fill);
@@ -1891,11 +1898,11 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   legendNoteCs:'Úmoří jsou sloučena podle oceánu; jednotlivá bezodtoká povodí mají vlastní kategorické barvy.'
  });
 
- const iceData='data/ice.geojson?v=20261216-1';
+ const iceData='data/ice.geojson?v=20261216-2';
  window.rmEarthIce=window.rmRegisterLayer({
   id:'71',key:'ice',selectionParam:'ice',geometry:'polygon',
   data:'/'+iceData,fallback:'https://raw.githubusercontent.com/kelv-cz/moremaps/main/'+iceData,
-  minFeatures:2037,retainOnHide:true,background:false,globeMode:'texture',color:()=>'#ffffff',outline:'#7396aa',outlineWidth:.7,
+  minFeatures:2037,retainOnHide:true,background:false,globeMode:'solid',color:()=>'#ffffff',outline:'#7396aa',outlineWidth:.7,
   featureName:f=>f.properties.name||(/^cs/i.test(document.documentElement.lang)
    ?(f.properties.kind==='shelf'?'Šelfový ledovec':'Zaledněná oblast')
    :(f.properties.kind==='shelf'?'Ice shelf':'Glaciated area')),
