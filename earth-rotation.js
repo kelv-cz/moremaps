@@ -84,7 +84,7 @@
   featureName:f=>f.properties.name+' Plate',
   fields:[{key:'Code',name:'Plate code',nameCs:'Kód desky'}],
   credit:'Tectonic plates: <a href="https://doi.org/10.1029/2001GC000252">Peter Bird (2003), PB2002</a>; <a href="https://github.com/fraxen/tectonicplates">Hugo Ahlenius / Nordpil</a> (ODC Attribution).',
-  legend:'note',legendRows:[{colors:['#e9ad83','#96c7a2','#b9a2d9','#e7d17c','#83c5d5','#e6a0ad'],symbol:'area',name:'Tectonic plates',nameCs:'Tektonické desky'},{color:'#d32f2f',symbol:'point',name:'Volcanoes',nameCs:'Sopky'},{color:'#26343c',symbol:'outline',name:'Earthquakes M8+',nameCs:'Zemětřesení M8+'},{color:'#ffff00',symbol:'area',name:'Selected plate',nameCs:'Vybraná deska'}]
+  legend:'note',legendRows:[{colors:['#e9ad83','#96c7a2','#b9a2d9','#e7d17c','#83c5d5','#e6a0ad'],symbol:'area',name:'Tectonic plates',nameCs:'Tektonické desky'},{color:'#d32f2f',symbol:'point',name:'Volcanoes',nameCs:'Sopky'},{color:'#26343c',symbol:'outline',name:'Earthquakes M7+',nameCs:'Zemětřesení M7+'},{color:'#ffff00',symbol:'area',name:'Selected plate',nameCs:'Vybraná deska'}]
  });
  window.rmEarthPlateTectonics.setFillOpacity(0.5);
  window.rmEarthVolcanoes=window.rmRegisterLayer({
@@ -95,9 +95,9 @@
  });
  window.rmEarthEarthquakes=window.rmRegisterLayer({
   id:'72',detailOf:'plate-tectonics',key:'earthquakes',selectionParam:'quake',geometry:'point',name:'Earthquakes',nameCs:'Zemětřesení',
-  data:'/data/earthquakes-m8.geojson',fallback:'https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/earthquakes-m8.geojson',
-  minFeatures:243,background:false,radius:7,pointZoom:7,labels:false,
-  pointRadius:f=>7+12*(f.properties.magnitude-8),color:()=> 'rgba(0,0,0,0)',
+  data:'/data/earthquakes-m7.geojson',fallback:'https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/earthquakes-m7.geojson',
+  minFeatures:1587,background:false,radius:7,pointZoom:7,labels:false,
+  pointRadius:f=>3+8*(f.properties.magnitude-7),color:()=> 'rgba(0,0,0,0)',
   fields:[{key:'magnitude',name:'Magnitude',nameCs:'Magnitudo'},{key:'date',name:'Date',nameCs:'Datum'},{key:'depth',name:'Depth (km)',nameCs:'Hloubka (km)'}],
   credit:'Earthquakes: NOAA/NCEI Global Significant Earthquake Database.'
  });
