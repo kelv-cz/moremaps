@@ -39,7 +39,7 @@ for(const k of maps)for(const mode of [2,3]){location.href=base+link(k,mode);loc
 for(const k of maps)for(const mode of [2,3]){location.href=base+link(k,mode);check('isolation',k+mode,localStorage.getItem('test')===k+mode&&window.__rmBasemapViews.test===k+mode);const d=iso.defaultQuery(k,mode+'d');check('default',k+mode,api.resolve('/'+k+'?'+d)?.id===k+':'+mode+'d');}
 location.href=base+'/moon';localStorage.clear();location.href=base+'/earth';check('isolation','clear only own',localStorage.getItem('test')==='earth2');
 for(const theme of ['37','3','4','5','6','0'])for(let mask=0;mask<256;mask++)for(const mode of ['2d','3d']){const ids=aux.filter((_,i)=>mask&(1<<i)),source=new URLSearchParams({v:['33',theme,...ids].join('-')}),target=new URLSearchParams({v:'1-31-37-38-40-52-53-54-55-56-57',sat:'stale'});window.__test.mergeEarthProjectionLayers(source,new URLSearchParams(),target,mode);const out=api.ids(target.get('v'));check('projection',theme+mask+mode,aux.every(x=>out.includes(x)===ids.includes(x))&&out.includes(theme)&&out.includes('1')===(mode==='3d')&&!target.has('sat'));}
-for(const [theme,key,id] of [['61','tz','Europe/Prague'],['63','sea','1159115399'],['64','basin','1']])for(const mode of ['2d','3d']){
+for(const [theme,key,id] of [['61','tz','Europe/Prague'],['63','sea','1159115399'],['69','basin','gap-atlantic-529'],['69','river','river-474']])for(const mode of ['2d','3d']){
  const source=new URLSearchParams({v:'33-'+theme,[key]:id}),target=new URLSearchParams({v:'1-33-'+theme,[key]:'stale'});
  const snapshot=window.__test.normalizeQuery(new URLSearchParams(target),'earth',mode);
  check('thematic','saved selection removed '+theme+mode,!snapshot.has(key));
@@ -90,7 +90,10 @@ window.rmSyncSpaceActiveTip(tipMarker,false);check('core-tooltip','restores old 
 
 
 const registry=window.RMLayers;
-check('registry','existing thematic choices',registry.choiceIds().includes('61')&&registry.choiceIds().includes('63')&&registry.choiceIds().includes('64'));
+check('registry','existing thematic choices',registry.choiceIds().includes('61')&&registry.choiceIds().includes('63')&&registry.choiceIds().filter(id=>id==='69').length===1&&!registry.choiceIds().includes('64'));
+const basin=registry.get('river-basins');
+check('registry','basin detail belongs to Rivers',basin?.detailOf==='rivers'&&basin.id===registry.get('rivers').id&&basin.selectionParam==='basin'&&basin.geometry==='polygon');
+check('registry','shared basin popup lookup',registry.popupEntry({classList:{contains:c=>c==='rm-rivers-basin-underlay-popup'}})===basin);
 const adapter={active:()=>true,mapClick:()=>true,hit:()=>true,close:()=>{},navigate:()=>true,fitFeature:()=>null,sync:()=>{}};
 window.rmRegisterLayer({id:'999',key:'test-layer',selectionParam:'testlayer',name:'Test',adapter});
 check('registry','new layer choice',registry.choiceIds().includes('999')&&registry.get('test-layer').api===adapter);
