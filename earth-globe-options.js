@@ -1913,6 +1913,15 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   legendNote:'Generalized outlines include some formerly glaciated areas. Small glaciers may be grouped or omitted.',
   legendNoteCs:'Zjednodušené hranice zahrnují i část dříve zaledněných území. Malé ledovce mohou být sloučené nebo vynechané.'
  });
+ window.rmEarthPlateTectonics=window.rmRegisterLayer({
+  id:'72',key:'plate-tectonics',selectionParam:'plate',geometry:'polygon',
+  data:'/data/tectonic-plates.geojson?v=1',fallback:'https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/tectonic-plates.geojson?v=1',
+  minFeatures:52,background:false,globeMode:'texture',color:f=>f.properties.color,outline:'#665d68',outlineWidth:.8,
+  featureName:f=>f.properties.name+' Plate',
+  fields:[{key:'Code',name:'Plate code',nameCs:'Kód desky'}],
+  credit:'Tectonic plates: <a href="https://doi.org/10.1029/2001GC000252">Peter Bird (2003), PB2002</a>; <a href="https://github.com/fraxen/tectonicplates">Hugo Ahlenius / Nordpil</a> (ODC Attribution).',
+  legend:'note',legendRows:[{colors:['#e9ad83','#96c7a2','#b9a2d9','#e7d17c','#83c5d5','#e6a0ad'],symbol:'area',name:'Tectonic plates',nameCs:'Tektonické desky'},{color:'#ffff00',symbol:'area',name:'Selected plate',nameCs:'Vybraná deska'}]
+ });
  const aiCategories=[{"value":"frontier","color":"#e44c80","name":"Model developers & AI platforms","nameCs":"Vývojáři modelů a AI platformy"},{"value":"hardware","color":"#f3a33c","name":"Chips & computing","nameCs":"Čipy a výpočetní infrastruktura"},{"value":"research","color":"#26a9ac","name":"Research & education","nameCs":"Výzkum a vzdělávání"},{"value":"applied","color":"#95b94d","name":"Applied AI","nameCs":"Aplikovaná AI"},{"value":"history","color":"#8d6bd1","name":"Historical milestones","nameCs":"Historické milníky"}];
  window.rmEarthAI=window.rmRegisterLayer({
   id:'68',key:'ai',selectionParam:'ai',geometry:'point',name:'AI',nameCs:'AI',
