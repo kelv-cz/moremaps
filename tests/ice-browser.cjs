@@ -57,6 +57,30 @@ async function check(browser, mode) {
       if (i===0) await page.waitForFunction(()=>Number(new URL(location.href).searchParams.get('z'))!==4);
     }
     await snap('closed');
+    if (!mobile) {
+      const toggle=page.locator('.rm-projection-docked button[aria-label="3D View"]:visible').last();
+      for (const target of globe?['2d','3d']:['3d','2d']) {
+        await toggle.click();
+        await page.waitForFunction(t=>rmEarthIce.stats().projection===t &&
+          (t!=='3d'||rmEarthIce.stats().globeTexture),target);
+        assert.equal(await page.evaluate(()=>RMLayers.activeEntry()?.key),'ice');
+        // Headless tabs may remain visible in the background. Exercise the visibility handler explicitly.
+        const retained=await page.evaluate(async()=>{
+          const canvas=()=>document.querySelector('canvas[data-rm-vector-layer="ice"]');
+          const texture=()=>window.layer_countries_globe?._group?.children.find(x=>x.name==='rmMarineVector');
+          const before=canvas(),mesh=texture();
+          Object.defineProperty(document,'hidden',{value:true,configurable:true});
+          document.dispatchEvent(new Event('visibilitychange'));
+          const kept=before?.isConnected && canvas()===before && mesh===texture();
+          delete document.hidden;
+          document.dispatchEvent(new Event('visibilitychange'));
+          await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())));
+          return kept && canvas()===before && mesh===texture();
+        });
+        assert.equal(retained,true);
+        await snap('switch-'+target);
+      }
+    }
     assert.deepEqual(errors,[]);
     console.log(mode,'passed');
   } finally { await page.close(); }
