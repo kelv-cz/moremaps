@@ -105,7 +105,7 @@
  window.rmEarthTectonicBoundaries=window.rmRegisterLayer({
   id:'72',detailOf:'plate-tectonics',key:'tectonic-boundaries',selectionParam:'tectonicboundary',geometry:'line',
   data:'/data/tectonic-boundaries.geojson',fallback:'https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/tectonic-boundaries.geojson',
-  minFeatures:1996,background:false,labels:false,lineWidth:1.6,color:f=>boundaryColors[f.properties.kind]||'#243645',
+  minFeatures:1700,background:false,labels:false,lineWidth:1.6,color:f=>boundaryColors[f.properties.kind]||'#243645',
   featureLineWidth:f=>f.properties.kind==='motion'?1.5:f.properties.kind==='SUB'?2.4:1.6,
   fields:[{key:'plates',name:'Plate pair',nameCs:'Dvojice desek'},{key:'speed',name:'Relative velocity (mm/year)',nameCs:'Relativní rychlost (mm/rok)'},{key:'azimuth',name:'Left plate relative azimuth (°)',nameCs:'Relativní azimut levé desky (°)'}],
   credit:'Plate boundaries and relative velocities: Peter Bird (2003), PB2002; Nordpil (ODC Attribution).'
