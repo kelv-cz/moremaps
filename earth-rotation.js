@@ -84,7 +84,7 @@
   featureName:f=>f.properties.name+' Plate',
   fields:[{key:'Code',name:'Plate code',nameCs:'Kód desky'}],
   credit:'Tectonic plates: <a href="https://doi.org/10.1029/2001GC000252">Peter Bird (2003), PB2002</a>; <a href="https://github.com/fraxen/tectonicplates">Hugo Ahlenius / Nordpil</a> (ODC Attribution).',
-  legend:'note',legendRows:[{colors:['#e9ad83','#96c7a2','#b9a2d9','#e7d17c','#83c5d5','#e6a0ad'],symbol:'area',name:'Tectonic plates',nameCs:'Tektonické desky'},{color:'#d32f2f',symbol:'point',name:'Volcanoes',nameCs:'Sopky'},{color:'#26343c',symbol:'outline',name:'Earthquakes M7+',nameCs:'Zemětřesení M7+'},{color:'#ffff00',symbol:'area',name:'Selected plate',nameCs:'Vybraná deska'}]
+  legend:'note',legendRows:[{colors:['#e9ad83','#96c7a2','#b9a2d9','#e7d17c','#83c5d5','#e6a0ad'],symbol:'area',name:'Tectonic plates',nameCs:'Tektonické desky'},{color:'#d32f2f',symbol:'point',name:'Volcanoes',nameCs:'Sopky'},{color:'#26343c',symbol:'outline',name:'Earthquakes M7+',nameCs:'Zemětřesení M7+'},{color:'#a51c45',symbol:'line',name:'Subduction',nameCs:'Subdukce'},{color:'#d45b23',symbol:'line',name:'Convergence',nameCs:'Konvergence'},{color:'#008b9d',symbol:'line',name:'Divergence',nameCs:'Divergence'},{color:'#7649a4',symbol:'line',name:'Transform fault',nameCs:'Transformní zlom'},{color:'#243645',symbol:'line',name:'Relative motion',nameCs:'Relativní pohyb'},{color:'#ffff00',symbol:'area',name:'Selected plate',nameCs:'Vybraná deska'}]
  });
  window.rmEarthPlateTectonics.setFillOpacity(0.5);
  window.rmEarthVolcanoes=window.rmRegisterLayer({
@@ -101,17 +101,26 @@
   fields:[{key:'magnitude',name:'Magnitude',nameCs:'Magnitudo'},{key:'date',name:'Date',nameCs:'Datum'},{key:'depth',name:'Depth (km)',nameCs:'Hloubka (km)'}],
   credit:'Earthquakes: NOAA/NCEI Global Significant Earthquake Database.'
  });
+ const boundaryColors={SUB:'#a51c45',CCB:'#d45b23',OCB:'#d45b23',CRB:'#008b9d',OSR:'#008b9d',CTF:'#7649a4',OTF:'#7649a4',motion:'#243645'};
+ window.rmEarthTectonicBoundaries=window.rmRegisterLayer({
+  id:'72',detailOf:'plate-tectonics',key:'tectonic-boundaries',selectionParam:'tectonicboundary',geometry:'line',
+  data:'/data/tectonic-boundaries.geojson',fallback:'https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/tectonic-boundaries.geojson',
+  minFeatures:1996,background:false,labels:false,lineWidth:1.6,color:f=>boundaryColors[f.properties.kind]||'#243645',
+  featureLineWidth:f=>f.properties.kind==='motion'?1.5:f.properties.kind==='SUB'?2.4:1.6,
+  fields:[{key:'plates',name:'Plate pair',nameCs:'Dvojice desek'},{key:'speed',name:'Relative velocity (mm/year)',nameCs:'Relativní rychlost (mm/rok)'},{key:'azimuth',name:'Left plate relative azimuth (°)',nameCs:'Relativní azimut levé desky (°)'}],
+  credit:'Plate boundaries and relative velocities: Peter Bird (2003), PB2002; Nordpil (ODC Attribution).'
+ });
  const originalClick=window.rmEarthThematicPopupClick,originalHit=window.rmEarthThematicPopupHit;
  window.rmEarthThematicPopupClick=function(scene,event){
-  const v=window.rmEarthVolcanoes,p=window.rmEarthPlateTectonics,q=window.rmEarthEarthquakes;
+  const v=window.rmEarthVolcanoes,p=window.rmEarthPlateTectonics,q=window.rmEarthEarthquakes,b=window.rmEarthTectonicBoundaries;
   if(v.active()&&!window.rmMeasureTopIsOn?.()&&!window.rmCoordsTopIsOn?.()){
-   if(v.hit(scene,event)){p.close();q.close();return v.mapClick(scene,event);}
-   if(q.hit(scene,event)){p.close();v.close();return q.mapClick(scene,event);}
-   v.close();q.close();
+   if(v.hit(scene,event)){b.close();p.close();q.close();return v.mapClick(scene,event);}
+   if(q.hit(scene,event)){b.close();p.close();v.close();return q.mapClick(scene,event);}
+   v.close();q.close();if(b.hit(scene,event)){p.close();return b.mapClick(scene,event);}b.close();
   }
   return originalClick(scene,event);
  };
- window.rmEarthThematicPopupHit=function(scene,event){return (window.rmEarthVolcanoes.active()&&window.rmEarthVolcanoes.hit(scene,event))||(window.rmEarthEarthquakes.active()&&window.rmEarthEarthquakes.hit(scene,event))||originalHit(scene,event);};
+ window.rmEarthThematicPopupHit=function(scene,event){return (window.rmEarthVolcanoes.active()&&window.rmEarthVolcanoes.hit(scene,event))||(window.rmEarthEarthquakes.active()&&window.rmEarthEarthquakes.hit(scene,event))||(window.rmEarthTectonicBoundaries.active()&&window.rmEarthTectonicBoundaries.hit(scene,event))||originalHit(scene,event);};
 
  const fixLabel=()=>{const row=document.querySelector('.rm-plate-tectonics-row');const label=row?.querySelector('.rm-lbl');if(label){const name=/^cs/i.test(document.documentElement.lang)?'Tektonika':'Tectonic';if(label.textContent!==name)label.textContent=name;}};
  fixLabel();new MutationObserver(fixLabel).observe(document.body,{childList:true,subtree:true});
