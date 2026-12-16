@@ -84,9 +84,26 @@
   featureName:f=>f.properties.name+' Plate',
   fields:[{key:'Code',name:'Plate code',nameCs:'Kód desky'}],
   credit:'Tectonic plates: <a href="https://doi.org/10.1029/2001GC000252">Peter Bird (2003), PB2002</a>; <a href="https://github.com/fraxen/tectonicplates">Hugo Ahlenius / Nordpil</a> (ODC Attribution).',
-  legend:'note',legendRows:[{colors:['#e9ad83','#96c7a2','#b9a2d9','#e7d17c','#83c5d5','#e6a0ad'],symbol:'area',name:'Tectonic plates',nameCs:'Tektonické desky'},{color:'#ffff00',symbol:'area',name:'Selected plate',nameCs:'Vybraná deska'}]
+  legend:'note',legendRows:[{colors:['#e9ad83','#96c7a2','#b9a2d9','#e7d17c','#83c5d5','#e6a0ad'],symbol:'area',name:'Tectonic plates',nameCs:'Tektonické desky'},{color:'#d32f2f',symbol:'point',name:'Volcanoes',nameCs:'Sopky'},{color:'#ffff00',symbol:'area',name:'Selected plate',nameCs:'Vybraná deska'}]
  });
  window.rmEarthPlateTectonics.setFillOpacity(0.5);
+ window.rmEarthVolcanoes=window.rmRegisterLayer({
+  id:'72',detailOf:'plate-tectonics',key:'volcanoes',selectionParam:'volcano',geometry:'point',name:'Volcanoes',nameCs:'Sopky',
+  data:'/data/volcanoes.geojson',fallback:'https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/volcanoes.geojson',
+  minFeatures:350,background:false,radius:4,pointZoom:8,labels:false,color:()=> '#d32f2f',
+  fields:[{key:'Country',name:'Country',nameCs:'Stát'},{key:'Elevation (m)',name:'Elevation (m)',nameCs:'Nadmořská výška (m)'},{key:'Primary Volcano Type',name:'Volcano type',nameCs:'Typ sopky'},{key:'Last Known Eruption',name:'Last known eruption',nameCs:'Poslední známá erupce'},{key:'Activity Evidence',name:'Activity evidence',nameCs:'Doklad aktivity'},{key:'Tectonic Setting',name:'Tectonic setting',nameCs:'Tektonické prostředí'}]
+ });
+ const originalClick=window.rmEarthThematicPopupClick,originalHit=window.rmEarthThematicPopupHit;
+ window.rmEarthThematicPopupClick=function(scene,event){
+  const v=window.rmEarthVolcanoes,p=window.rmEarthPlateTectonics;
+  if(v.active()&&!window.rmMeasureTopIsOn?.()&&!window.rmCoordsTopIsOn?.()){
+   if(v.hit(scene,event)){p.close();return v.mapClick(scene,event);}
+   v.close();
+  }
+  return originalClick(scene,event);
+ };
+ window.rmEarthThematicPopupHit=function(scene,event){return (window.rmEarthVolcanoes.active()&&window.rmEarthVolcanoes.hit(scene,event))||originalHit(scene,event);};
+
  const fixLabel=()=>{const row=document.querySelector('.rm-plate-tectonics-row');const label=row?.querySelector('.rm-lbl');if(label){const name=/^cs/i.test(document.documentElement.lang)?'Tektonika':'Tectonic';if(label.textContent!==name)label.textContent=name;}};
  fixLabel();new MutationObserver(fixLabel).observe(document.body,{childList:true,subtree:true});
 })();
