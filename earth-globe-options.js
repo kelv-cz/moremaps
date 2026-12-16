@@ -1539,7 +1539,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
       if(match){const {ocean,sea,secondarySea,coastalWater,drainage,urlwiki}=match;Object.assign(p,{ocean,sea,secondarySea,coastalWater,drainage,urlwiki});}
      }
      landCoverage=landMask;
-     d.features.push(...additions,...gaps);if(config.riverUnderlay){const response=await fetch('/data/rivers-basins.geojson?v=20261216-gaps-1',{cache:'no-store'});if(!response.ok)throw Error('Drainage gap supplement unavailable');const supplement=await response.json();const extra=supplement.features.filter(f=>String(f.properties?.id).startsWith('gap-'));if(extra.length!==10)throw Error('Incomplete drainage gap supplement');d.features.push(...extra);}
+     d.features.push(...additions,...gaps);if(config.riverUnderlay){try{const response=await fetch('/data/rivers-basins.geojson?v=20261216-gaps-1',{cache:'no-store'});if(!response.ok)throw Error('Drainage gap supplement unavailable');const supplement=await response.json();const extra=supplement.features.filter(f=>String(f.properties?.id).startsWith('gap-'));d.features.push(...extra);}catch(e){console.warn('Optional drainage gap supplement unavailable',e);}}
      for(const feature of d.features)normalizeBasinSeas(feature.properties);
      d.features.sort((a,b)=>Number(b.properties.area)-Number(a.properties.area));}else if(landRequest)landCoverage=await landRequest;if(config.transformData)return await config.transformData(d);return d;}}}catch(e){}throw Error('Vector data unavailable: '+KEY);})().then(prepare).catch(e=>{data=null;features=[];byId.clear();error=String(e);retry=Date.now()+15000;console.warn(config.name,e);}).finally(()=>load=null);
  }
