@@ -1293,6 +1293,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  let landCoverage=null;
  let data=null,features=[],byId=new Map(),load=null,error='',retry=0,owner=null,canvas=null,ctx=null,labelLayer=null,labelNodes=new Map(),raf=0,frame='',mesh=null,selection=null,meshSelected='',panel=null,panelId='',credit=false;
  const riverArea=config.riverUnderlay||KEY==='river-lakes';
+ const tiledArea=riverArea||!!config.artwork;
  let leaveSurface=null,leaveFrame=null;
  const basinUnderlay=()=>!!config.riverUnderlay&&window.RMLayers.isActive('rivers');
  const visualActive=()=>active()||basinUnderlay();
@@ -1505,11 +1506,11 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
     flat.addPath(p);geo.addPath(q);const part={p,q,edge,left,right,north,south,top:-merc(north),bottom:-merc(south)};parts.push(part);min=Math.min(min,left);max=Math.max(max,right);top=Math.min(top,part.top);bottom=Math.max(bottom,part.bottom);
     const score=(right-left)*(north-south);if(!best||score>best.score)best={score,lon:(left+right)/2,lat:(north+south)/2};
    }
-   if(KEY==='river-lakes'||(config.riverUnderlay&&props.coverage))best=null; // Repeated category names would obscure basin labels.
+   if(config.artwork||KEY==='river-lakes'||(config.riverUnderlay&&props.coverage))best=null; // Repeated category names would obscure basin labels.
    const z={f,id:f.properties.id,color:featureColor(f,i),flat,geo,geoEdge,parts,min,max,top,bottom,best,drawOrder:i};features.push(z);byId.set(z.id,z);
   });
   if(features.length<(config.minFeatures||1))throw Error('Insufficient supported features: '+KEY);
-  if(config.riverUnderlay||KEY==='river-lakes'){
+  if(tiledArea){
    // Index each part in geographic cells. Preserve source order for overlapping polygons.
    pickGrid=new Map();
    for(const z of features)for(const part of z.parts){
@@ -1654,8 +1655,18 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   x.strokeStyle=outline;x.lineWidth=(config.outlineWidth||.8)/Math.min(sx,sy);x.lineJoin='round';
   for(const z of features){if(!z.geo||!z.geoEdge)continue;if(mode!=='edges'){x.fillStyle=z.color;x.fill(z.geo,'evenodd');}if(mode!=='fill')x.stroke(z.geoEdge);}
  }
- // The former 4096 x 2048 RGBA map is a fixed pool of at most 32
- // 512px tiles. Two padding pixels on each side keep filtering inside a tile.
+ // Center-crop each island independently, with longitude compression on the globe.
+ function paintCover(x,z,part,globe){
+  const path=globe?part.q:part.p,image=config.artwork(z.f);
+  if(!image){x.fillStyle=z.color;x.fill(path,'evenodd');return;}
+  const top=globe?-part.north:part.top,bottom=globe?-part.south:part.bottom;
+  const scale=globe?Math.max(.1,Math.cos((part.north+part.south)*D/2)):1;
+  const size=Math.max((part.right-part.left)*scale,bottom-top);
+  if(!size)return;
+  x.save();x.clip(path,'evenodd');
+  x.drawImage(image,(part.left+part.right-size/scale)/2,(top+bottom-size)/2,size/scale,size);
+  x.restore();
+ }
  function paintRiverTile(x,west,east,south,north,sx,sy,width){
   const top=-merc(north),bottom=-merc(south);
   // Use the picking grid for detail tiles, preserving the original paint order.
@@ -1669,10 +1680,16 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   x.strokeStyle=outline;x.lineWidth=width/Math.min(sx,sy);x.lineJoin='round';
   for(const z of [...visible].sort((a,b)=>a.drawOrder-b.drawOrder)){
    if(z.max<west||z.min>east||z.bottom<top||z.top>bottom)continue;
-   x.fillStyle=z.color;x.fill(z.geo,'evenodd');
-   if(config.riverUnderlay)x.stroke(z.geoEdge);
+   if(config.artwork){
+    for(const part of z.parts)if(part.left<=east&&part.right>=west&&part.north>=south&&part.south<=north)paintCover(x,z,part,true);
+    x.stroke(z.geoEdge);
+   }else{
+    x.fillStyle=z.color;x.fill(z.geo,'evenodd');
+    if(config.riverUnderlay)x.stroke(z.geoEdge);
+   }
   }
  }
+ // A pool of up to 32 tiles with a two-pixel gutter fits the original 4096 x 2048 budget.
  function riverTile(){
   const c=document.createElement('canvas');c.width=c.height=512;
   c.getContext('2d',{willReadFrequently:true});
@@ -1683,7 +1700,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   const geo=new THREE.PlaneGeometry(1,1,32,32);
   const mat=new THREE.MeshBasicMaterial({map:texture,transparent:true,alphaTest:.01,depthTest:false,depthWrite:false});
   const tile=new THREE.Mesh(geo,mat);
-  tile.name='rmRiverTile';tile.renderOrder=3.55;tile.frustumCulled=false;tile.raycast=function(){};
+  tile.name=config.artwork?'rmMusicTile':'rmRiverTile';tile.renderOrder=3.55;tile.frustumCulled=false;tile.raycast=function(){};
   return tile;
  }
  function fillRiverTile(tile,layers,col,row,nx,ny,width){
@@ -1693,7 +1710,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   const map=tile.material.map,x=map.image.getContext('2d');
   x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,512,512);
   x.setTransform(sx,0,0,sy,2-west*sx,2+north*sy);
-  for(const key of ['rivers-basin-underlay','river-lakes']){
+  for(const key of ['rivers-basin-underlay','river-lakes','music']){
    layers.get(key)?.(x,west-2/sx,east+2/sx,south-2/sy,north+2/sy,sx,sy,width);
   }
   map.needsUpdate=true;
@@ -1809,7 +1826,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
     const fill=api.polygonMask(shapes,1,3.55,features[0].color,true);
     fill.material.stencilWrite=false;
     mesh.add(fill);
-   }else if(riverArea){
+   }else if(tiledArea){
     leaveSurface=joinRiverSurface(g);
    }else if(rasterGlobe){
     if(config.fillOpacityControl){
@@ -2031,7 +2048,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
     }
    }
 
-   for(const z of visible){ctx.fillStyle=z.color;if(fillOpacity>0){ctx.globalAlpha=fillOpacity;for(const part of z.parts)if(part.left<=east&&part.right>=west&&part.top<=bottom&&part.bottom>=top)ctx.fill(part.p,'evenodd');ctx.globalAlpha=1;}ctx.strokeStyle=outline;ctx.lineWidth=(config.outlineWidth||(countryBorders()?.65:.85))/p;for(const part of z.parts)if(part.left<=east&&part.right>=west&&part.top<=bottom&&part.bottom>=top)ctx.stroke(part.edge);}
+   for(const z of visible){ctx.fillStyle=z.color;if(fillOpacity>0){ctx.globalAlpha=fillOpacity;for(const part of z.parts)if(part.left<=east&&part.right>=west&&part.top<=bottom&&part.bottom>=top){if(config.artwork)paintCover(ctx,z,part,false);else ctx.fill(part.p,'evenodd');}ctx.globalAlpha=1;}ctx.strokeStyle=outline;ctx.lineWidth=(config.outlineWidth||(countryBorders()?.65:.85))/p;for(const part of z.parts)if(part.left<=east&&part.right>=west&&part.top<=bottom&&part.bottom>=top)ctx.stroke(part.edge);}
    if(countryBorders())drawFlatCountryBorders(p);
    const z=byId.get(selected());if(z){ctx.strokeStyle='#ffff00';ctx.lineWidth=5/p;ctx.lineJoin='round';for(const part of z.parts)if(part.left<=east&&part.right>=west&&part.top<=bottom&&part.bottom>=top)ctx.stroke(part.edge);}
    ctx.restore();const occupied=[];
@@ -2047,7 +2064,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   raf=0;if(!visualActive()){stop();return;}if(document.hidden){if(!config.retainOnHide)stop();return;}raf=requestAnimationFrame(tick);ensure();const g=scene();if(!g||!data){if(owner)detach();return;}attach(g);if(!credit){window.map?.attributionControl?.addAttribution(CREDIT);credit=true;}
   const w=canvas.clientWidth,h=canvas.clientHeight,r=Math.min(devicePixelRatio||1,(config.fillOpacityControl||KEY==='rivers')?1:2);if(!w||!h)return;
   const globeRivers=KEY==='rivers'&&!g._flatCenter&&!!window.rmEarthGlobeVectorTools;
-  const globeOnly=(riverArea||globeRivers)&&!g._flatCenter;
+  const globeOnly=(tiledArea||globeRivers)&&!g._flatCenter;
   const cw=globeOnly?1:Math.round(w*r),ch=globeOnly?1:Math.round(h*r);
   if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch;frame='';}
   if(!isPoint&&!isLine&&!g._flatCenter)drawGlobe(g,w,h,r);
@@ -2176,6 +2193,39 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   legendNoteCs:'Zjednodušené hranice zahrnují i část dříve zaledněných území. Malé ledovce mohou být sloučené nebo vynechané.'
  });
  const aiCategories=[{"value":"frontier","color":"#e44c80","name":"Model developers & AI platforms","nameCs":"Vývojáři modelů a AI platformy"},{"value":"hardware","color":"#f3a33c","name":"Chips & computing","nameCs":"Čipy a výpočetní infrastruktura"},{"value":"research","color":"#26a9ac","name":"Research & education","nameCs":"Výzkum a vzdělávání"},{"value":"applied","color":"#95b94d","name":"Applied AI","nameCs":"Aplikovaná AI"},{"value":"history","color":"#8d6bd1","name":"Historical milestones","nameCs":"Historické milníky"}];
+ // One dated chart snapshot. Only the artwork is loaded from Apple, once per unique URL.
+ const covers=new Map();
+ const musicCountries=typeof Intl.DisplayNames==='function'?new Intl.DisplayNames(['cs'],{type:'region'}):null;
+ const musicEscape=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ window.rmEarthMusic=window.rmRegisterLayer({
+  id:'73',key:'music',selectionParam:'music',geometry:'polygon',
+  data:'/data/music-20261216.geojson',fallback:'https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/music-20261216.geojson',
+  minFeatures:73,background:false,globeMode:'texture',color:()=>'#645688',outline:'rgba(49,44,55,.63)',outlineWidth:1,
+  featureName:f=>/^cs/i.test(document.documentElement.lang)&&musicCountries?musicCountries.of(f.properties.id.toUpperCase()):f.properties.name,
+  artwork:f=>covers.get(f.properties.art),
+  transformData:async d=>{
+   const urls=[...new Set(d.features.map(f=>f.properties.art))];
+   await Promise.all(urls.map(async url=>{
+    if(!/^https:\/\/is[0-9]+-ssl\.mzstatic\.com\//.test(url))return;
+    const image=new Image();image.crossOrigin='anonymous';image.referrerPolicy='no-referrer';
+    const timeout=setTimeout(()=>image.removeAttribute('src'),8000);
+    try{image.src=url;await image.decode();covers.set(url,image);}
+    catch{ /* Keep the country selectable even when artwork is unavailable. */ }
+    finally{clearTimeout(timeout);}
+   }));
+   return d;
+  },
+  popup:f=>{
+   const p=f.properties,cs=/^cs/i.test(document.documentElement.lang);
+   const img=covers.has(p.art)?'<img alt="" referrerpolicy="no-referrer" crossorigin="anonymous" src="'+musicEscape(p.art)+'" style="display:block;width:100%;max-width:260px;aspect-ratio:1;border-radius:8px;margin:12px 0">':'';
+   const text='<strong style="font-size:1.15em">'+musicEscape(p.title)+'</strong><div>'+musicEscape(p.artist)+'</div>';
+   const play=/^https:\/\/music\.apple\.com\//.test(p.url)?'<a href="'+musicEscape(p.url)+'" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin:12px 0">'+(cs?'Přehrát v Apple Music':'Listen on Apple Music')+' ↗</a>':'';
+   return {__rm_facts_html:'<div style="overflow-wrap:anywhere;margin-top:8px">'+text+play+img+'<div>Apple Music № 1 · '+(cs?'16. 12. 2026':'16 Dec 2026')+'</div><a href="https://www.soundborders.com/data" target="_blank" rel="noopener noreferrer">SoundBorders</a></div>'};
+  },
+  legend:'note',legendNote:'Apple Music № 1 · 16 Dec 2026. Select a country to see its top song. Covers are shown for 73 countries.',
+  legendNoteCs:'Jedničky Apple Music ze 16. 12. 2026. Kliknutím na stát zobrazíte skladbu. Mapa zahrnuje 73 zemí.',
+  credit:'<a href="https://www.soundborders.com/data">SoundBorders</a> · Apple Music charts · 16 Dec 2026'
+ });
  window.rmEarthAI=window.rmRegisterLayer({
   id:'68',key:'ai',selectionParam:'ai',geometry:'point',name:'AI',nameCs:'AI',
   data:'/data/ai-world.geojson?v=20261214-2',fallback:'https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/ai-world.geojson?v=20261214-2',minFeatures:58,

@@ -297,6 +297,7 @@
  define({id:'71',key:'ice',selectionParam:'ice',name:'Ice',nameCs:'Led',priority:32});
  define({id:'72',key:'plate-tectonics',selectionParam:'plate',name:'Plate Tectonics',nameCs:'Desková tektonika',priority:35});
  define({id:'68',key:'ai',selectionParam:'ai',name:'AI',nameCs:'AI',priority:40});
+ define({id:'73',key:'music',selectionParam:'music',name:'Music',nameCs:'Hudba',priority:45});
  function all(){return Array.from(entries.values());}
  function get(key){return entries.get(String(key))||all().find(e=>e.id===String(key)||e.type===key||e.nav===key)||null;}
  function layerIds(){return w.RMRouteIdentity.ids(w.RMMapState.params().get('v'));}
