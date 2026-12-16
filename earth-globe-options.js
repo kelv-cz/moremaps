@@ -1229,6 +1229,22 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  const hydroColor=(id,dark)=>hydroPalette[hydroColors[id]]?.[dark?1:0]||(dark?'#687880':'#e4e6e5');
  // One surface per globe. Keep the two independent picking and detail layers.
  const riverSurfaces=new WeakMap();
+ // Project DOM labels with the exact camera and rotation just painted by Three.
+ const riverFrames=new WeakMap();
+ function followRiverFrame(scene,update){
+  let callbacks=riverFrames.get(scene);
+  if(!callbacks){
+   callbacks=new Set();
+   riverFrames.set(scene,callbacks);
+   const previous=scene.onAfterRender;
+   scene.onAfterRender=function(...args){
+    previous?.apply(this,args);
+    for(const fn of callbacks)fn();
+   };
+  }
+  callbacks.add(update);
+  return ()=>callbacks.delete(update);
+ }
  function createVectorRenderer(config){
  const isPoint=config.geometry==='point',isLine=config.geometry==='line',rasterGlobe=config.globeMode==='texture'&&!isPoint&&!isLine;
  const lineWidth=Math.max(1,Math.min(12,Number(config.lineWidth)||2));
@@ -1277,7 +1293,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  let landCoverage=null;
  let data=null,features=[],byId=new Map(),load=null,error='',retry=0,owner=null,canvas=null,ctx=null,labelLayer=null,labelNodes=new Map(),raf=0,frame='',mesh=null,selection=null,meshSelected='',panel=null,panelId='',credit=false;
  const riverArea=config.riverUnderlay||KEY==='river-lakes';
- let leaveSurface=null;
+ let leaveSurface=null,leaveFrame=null;
  const basinUnderlay=()=>!!config.riverUnderlay&&window.RMLayers.isActive('rivers');
  const visualActive=()=>active()||basinUnderlay();
  const selected=()=>active()?(window.RMMapState.params().get(PARAM)||''):'';
@@ -1618,7 +1634,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  function pickEvent(g,e){if(isPoint)return pickPoint(g,e);if(isLine)return pickLine(g,e);const ll=point(e);return ll&&pick(ll.lng,ll.lat);}
  function mapClick(g,e){if(!active()||g!==scene())return false;if(data){attach(g);const z=pickEvent(g,e);if(z){if(panel&&(!panel.isConnected||g._popup!==panel))hidePanel();write(z.id);frame='';showPanel();}else close();}return true;}
  function dispose(){leaveSurface?.();leaveSurface=null;const api=window.rmEarthGlobeVectorTools;if(rasterGlobe&&mesh)for(const m of mesh.children)m.material.map?.dispose();api?.release(mesh);api?.release(selection);mesh=selection=null;meshSelected='';countryMesh=null;countryMeshFeatures=null;flatCountryFeatures=null;flatCountryPath=null;if(owner)owner.__rmGlobeTilesDirty=true;}
- function detach(){if(canvas){canvas.width=1;canvas.height=1;}lineCache=null;hidePanel();dispose();if(owner){if(owner._container&&![...owner._container.querySelectorAll('canvas[data-rm-vector-layer]')].some(el=>el!==canvas))owner._container?.classList.remove('rm-marine-country-labels');owner.__rmLabelFrameState=null;owner.__rmGlobeTilesDirty=true;owner._dirty=true;}canvas?.remove();labelLayer?.remove();labelNodes.clear();labelLayer=null;canvas=ctx=owner=null;frame='';}
+ function detach(){leaveFrame?.();leaveFrame=null;if(canvas){canvas.width=1;canvas.height=1;}lineCache=null;hidePanel();dispose();if(owner){if(owner._container&&![...owner._container.querySelectorAll('canvas[data-rm-vector-layer]')].some(el=>el!==canvas))owner._container?.classList.remove('rm-marine-country-labels');owner.__rmLabelFrameState=null;owner.__rmGlobeTilesDirty=true;owner._dirty=true;}canvas?.remove();labelLayer?.remove();labelNodes.clear();labelLayer=null;canvas=ctx=owner=null;frame='';}
  function attach(g){if(owner===g&&canvas?.parentNode===g._container)return;detach();owner=g;g._container.classList.add('rm-marine-country-labels');g.__rmLabelFrameState=null;g.__rmGlobeTilesDirty=true;g._dirty=true;canvas=document.createElement('canvas');canvas.className='rm-earth-marine-canvas';canvas.setAttribute('aria-hidden','true');canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none';canvas.dataset.rmVectorLayer=KEY;const riverCanvas=(KEY==='river-basins'||config.riverUnderlay)&&g._container.querySelector('canvas[data-rm-vector-layer="rivers"]');if(riverCanvas)g._container.insertBefore(canvas,riverCanvas);else g._container.appendChild(canvas);ctx=canvas.getContext('2d');labelLayer=document.createElement('div');labelLayer.className='rm-countries-globe-label-layer rm-marine-label-layer';labelLayer.setAttribute('aria-hidden','true');g._container.appendChild(labelLayer);}
  // Large polygon datasets share the exact same GeoJSON, picking and popup
  // logic. Rasterize the static fills once instead of triangulating millions
@@ -1748,7 +1764,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   if(occupied.some(o=>rect.l<o.r&&rect.r>o.l&&rect.t<o.b&&rect.b>o.t))return;
   occupied.push(rect);item.visible=true;item.el.style.left=Math.round(x)+'px';item.el.style.top=Math.round(y)+'px';
  }
- // Rendering and picking share the identical screen-space line segments.
+ // Picking and labels use the same level of detail as the rendered lines.
  function interpolate(a,b,t){return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];}
  function riverLOD(g,w,h){
   const scale=g._flatCenter?g._ppu():Math.max(w,h)/180*Math.max(1,1/Math.max(.05,(g._camera?.position?.length?.()||3)-1));
@@ -1827,11 +1843,11 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   return out;
  }
  let lineCache=null;
- function projectedLines(g,w,h){
-  const key=([selected(),KEY==='rivers'&&riverWorld(g),...(g._flatCenter?[w,h,g._flatCenter.x,g._flatCenter.z,g._ppu()]:[w,h,...g._group.matrixWorld.elements,...g._camera.matrixWorld.elements,...g._camera.projectionMatrix.elements])]).join('|');
+ function projectedLines(g,w,h,mainOnly=false){
+  const key=([mainOnly,selected(),KEY==='rivers'&&riverWorld(g),...(g._flatCenter?[w,h,g._flatCenter.x,g._flatCenter.z,g._ppu()]:[w,h,...g._group.matrixWorld.elements,...g._camera.matrixWorld.elements,...g._camera.projectionMatrix.elements])]).join('|');
   if(lineCache?.owner===g&&lineCache.key===key)return lineCache.items;
   const projectGlobe=KEY==='rivers'&&!g._flatCenter?riverProjector(g,w,h):null;
-  const items=features.filter(z=>KEY==='rivers'?true:(!config.lineFilter||z.id===selected()||config.lineFilter(z.f,g,w,h))).map(z=>({z,segments:projectLine(g,z,w,h,projectGlobe)})).filter(item=>item.segments.length);
+  const items=features.filter(z=>KEY==='rivers'?(!mainOnly||z.f.properties.riverSystemRole==='main'):(!config.lineFilter||z.id===selected()||config.lineFilter(z.f,g,w,h))).map(z=>({z,segments:projectLine(g,z,w,h,projectGlobe)})).filter(item=>item.segments.length);
   lineCache={owner:g,key,items};return items;
  }
  function segmentDistance(x,y,a,b){const dx=b.x-a.x,dy=b.y-a.y,d=dx*dx+dy*dy,t=d?clamp(((x-a.x)*dx+(y-a.y)*dy)/d,0,1):0;return (x-a.x-t*dx)**2+(y-a.y-t*dy)**2;}
@@ -1841,12 +1857,48 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   for(const {z,segments} of projectedLines(g,g._container.clientWidth,g._container.clientHeight))for(const [a,b] of segments){const d=segmentDistance(x,y,a,b);if(d<=dist){dist=d;best=z;}}
   return best;
  }
+ function riverWidth(z,id,g){
+  return (KEY==='rivers'&&riverWorld(g)?(()=>{const p=z.f.properties,rank=Math.max(0,Math.min(10,Number(p.scaleRank??9))),weight=Math.max(0,Math.min(1,Number(p.strokeWeight)||0));return Math.min(1.65,Math.max(.24,.24+1.05*Math.pow(1-rank/10,1.7)+.18*weight+(p.riverSystemRole==='main'?.24:0)));})():featureLineWidth(z)*(KEY==='rivers'&&Number(g._flatCenter?g._flatZoom:g._zoom)>=6?2:1))+(lineSelected(z,id)?3:0);
+ }
+ // Use the same instanced globe strokes as country boundaries. Only zoom
+ // bands or selection change the geometry, never camera motion.
+ function syncRiverMesh(g,w,h){
+  const api=window.rmEarthGlobeVectorTools;
+  if(!api)return;
+  const id=selected(),lod=riverLOD(g,w,h);
+  const style=[id,lod.tolerance,g._zoom>=6].join('|');
+  if(!mesh||mesh.parent!==g._group||mesh.userData.style!==style){
+   api.release(mesh);
+   mesh=new THREE.Group();
+   mesh.name='rmRiverLines';
+   mesh.userData.style=style;
+   const batches=new Map();
+   for(const z of features){
+    const chosen=lineSelected(z,id),color=chosen?'#ffff00':z.color,width=riverWidth(z,id,g);
+    const key=color+'|'+width;
+    if(!batches.has(key))batches.set(key,{color,width,chosen,segments:[]});
+    const {segments}=batches.get(key);
+    for(const path of riverPaths(z,lod.tolerance)){
+     for(let i=1;i<path.length;i++)segments.push({a:path[i-1],b:path[i]});
+    }
+   }
+   for(const {color,width,chosen,segments} of batches.values()){
+    const line=api.stroke(api.segmentGeometry(segments),width/2,true,1,chosen?5.25:3.6,color);
+    mesh.add(line);
+   }
+   g._group.add(mesh);
+   g.__rmGlobeTilesDirty=true;
+  }
+  for(const line of mesh.children)line.material.uniforms.viewport.value.set(w,h);
+ }
  function drawLines(g,w,h,r){
-  const items=projectedLines(g,w,h),id=selected(),occupied=[];
+  const globeRivers=KEY==='rivers'&&!g._flatCenter&&mesh;
+  if(globeRivers&&Math.floor(g._zoom)===4&&window.rmEarthRiversBasinUnderlay?.stats().ready)return;
+  const items=projectedLines(g,w,h,!!globeRivers&&riverWorld(g)),id=selected(),occupied=[];
   ctx.setTransform(r,0,0,r,0,0);ctx.lineCap='round';ctx.lineJoin='round';
-  for(const {z,segments} of items.slice().sort((a,b)=>Number(lineSelected(a.z,id))-Number(lineSelected(b.z,id)))){
+  if(!globeRivers)for(const {z,segments} of items.slice().sort((a,b)=>Number(lineSelected(a.z,id))-Number(lineSelected(b.z,id)))){
    ctx.beginPath();for(const [a,b] of segments){ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);}
-   ctx.strokeStyle=lineSelected(z,id)?'#ffff00':z.color;ctx.lineWidth=(KEY==='rivers'&&riverWorld(g)?(()=>{const p=z.f.properties,rank=Math.max(0,Math.min(10,Number(p.scaleRank??9))),weight=Math.max(0,Math.min(1,Number(p.strokeWeight)||0));return Math.min(1.65,Math.max(.24,.24+1.05*Math.pow(1-rank/10,1.7)+.18*weight+(p.riverSystemRole==='main'?.24:0)));})():featureLineWidth(z)*(KEY==='rivers'&&Number(g._flatCenter?g._flatZoom:g._zoom)>=6?2:1))+(lineSelected(z,id)?3:0);ctx.stroke();
+   ctx.strokeStyle=lineSelected(z,id)?'#ffff00':z.color;ctx.lineWidth=riverWidth(z,id,g);ctx.stroke();
   }
   const worldLabels=new Set();
   if(KEY==='rivers'&&Math.floor(Number(g._flatCenter?g._flatZoom:g._zoom))===4&&window.rmEarthRiversBasinUnderlay?.stats().ready)return;
@@ -1897,14 +1949,29 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  function tick(){
   raf=0;if(!visualActive()){stop();return;}if(document.hidden){if(!config.retainOnHide)stop();return;}raf=requestAnimationFrame(tick);ensure();const g=scene();if(!g||!data){if(owner)detach();return;}attach(g);if(!credit){window.map?.attributionControl?.addAttribution(CREDIT);credit=true;}
   const w=canvas.clientWidth,h=canvas.clientHeight,r=Math.min(devicePixelRatio||1,(config.fillOpacityControl||KEY==='rivers')?1:2);if(!w||!h)return;
-  const textureOnly=riverArea&&!g._flatCenter;
-  const cw=textureOnly?1:Math.round(w*r),ch=textureOnly?1:Math.round(h*r);
+  const globeRivers=KEY==='rivers'&&!g._flatCenter&&!!window.rmEarthGlobeVectorTools;
+  const globeOnly=(riverArea||globeRivers)&&!g._flatCenter;
+  const cw=globeOnly?1:Math.round(w*r),ch=globeOnly?1:Math.round(h*r);
   if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch;frame='';}
   if(!isPoint&&!isLine&&!g._flatCenter)drawGlobe(g,w,h,r);
+  if(globeRivers)syncRiverMesh(g,w,h);
   showPanel();
+  if(globeRivers||(!g._flatCenter&&config.riverUnderlay)){
+   if(!leaveFrame){
+    leaveFrame=followRiverFrame(g._scene,()=>{
+     if(g===owner&&g._container)drawFrame(g,canvas.clientWidth,canvas.clientHeight,1);
+    });
+    g.__rmGlobeTilesDirty=true;
+   }
+   return;
+  }
+  drawFrame(g,w,h,r);
+ }
+ function drawFrame(g,w,h,r){
   const source=countryBorders()&&g._flatCenter?countryFeatures(g):null;
   if(source!==flatCountryFeatures){flatCountryFeatures=source;flatCountryPath=buildFlatCountryPath(source);frame='';}
   const key=g._flatCenter?[w,h,r,selected(),countryBorders(),fillOpacity,g._flatCenter.x,g._flatCenter.z,g._ppu()]:[w,h,r,selected(),countryBorders(),...g._group.matrixWorld.elements,...g._camera.matrixWorld.elements,...g._camera.projectionMatrix.elements];
+  if(!g._flatCenter&&KEY==='rivers')key.push(mesh?.userData.style,window.rmEarthRiversBasinUnderlay?.stats().ready);
   const next=key.concat(basinUnderlay()).join('|');if(next===frame)return;if((config.fillOpacityControl||(KEY==='rivers'&&g._flatCenter))&&performance.now()-(canvas.__lastDraw||0)<(KEY==='rivers'?50:100))return;canvas.__lastDraw=performance.now();frame=next;draw(g,w,h,r);
  }
  function sync(){
