@@ -78,13 +78,15 @@
 
 ;(function(){
  window.rmEarthPlateTectonics=window.rmRegisterLayer({
-  id:'72',key:'plate-tectonics',selectionParam:'plate',geometry:'polygon',name:'Plate Tectonics',nameCs:'Desková tektonika',priority:35,
+  id:'72',key:'plate-tectonics',selectionParam:'plate',geometry:'polygon',name:'Tectonic',nameCs:'Tektonika',priority:35,
   data:'/data/tectonic-plates.geojson?v=2',fallback:'https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/tectonic-plates.geojson?v=2',
-  minFeatures:52,background:false,globeMode:'texture',color:f=>f.properties.color,outline:'#665d68',outlineWidth:.8,
+  minFeatures:52,background:false,fillOpacityControl:true,globeMode:'texture',color:f=>f.properties.color,outline:'#665d68',outlineWidth:.8,
   featureName:f=>f.properties.name+' Plate',
   fields:[{key:'Code',name:'Plate code',nameCs:'Kód desky'}],
   credit:'Tectonic plates: <a href="https://doi.org/10.1029/2001GC000252">Peter Bird (2003), PB2002</a>; <a href="https://github.com/fraxen/tectonicplates">Hugo Ahlenius / Nordpil</a> (ODC Attribution).',
   legend:'note',legendRows:[{colors:['#e9ad83','#96c7a2','#b9a2d9','#e7d17c','#83c5d5','#e6a0ad'],symbol:'area',name:'Tectonic plates',nameCs:'Tektonické desky'},{color:'#ffff00',symbol:'area',name:'Selected plate',nameCs:'Vybraná deska'}]
  });
-
+ window.rmEarthPlateTectonics.setFillOpacity(0.5);
+ const fixLabel=()=>{const row=document.querySelector('.rm-plate-tectonics-row');const label=row?.querySelector('.rm-lbl');if(label){const name=/^cs/i.test(document.documentElement.lang)?'Tektonika':'Tectonic';if(label.textContent!==name)label.textContent=name;}};
+ fixLabel();new MutationObserver(fixLabel).observe(document.body,{childList:true,subtree:true});
 })();
