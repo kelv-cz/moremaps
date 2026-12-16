@@ -64,7 +64,6 @@ jobs:
           earth-country-detail.js
           earth-day-night.js
           earth-flat2d.js
-          earth-globe-options.js
           earth-graticule.js
           earth-lighting-buttons.js
           earth-night-detail.js
@@ -101,7 +100,6 @@ jobs:
           privacy.html
           rm.js
           robots.txt
-          route-identity.js
           router.js
           routes.js
           saraswati-explorer.js
