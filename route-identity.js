@@ -283,13 +283,16 @@
  function define(config){
   var id=String(config.id),key=String(config.key||''),param=String(config.selectionParam||'');
   if(!/^\d+$/.test(id)||! /^[a-z][a-z0-9-]*$/.test(key)||! /^[a-z][a-z0-9-]*$/.test(param)||(!['61','63'].includes(id)&&Number(id)<64)||['lat','lng','z','v','g','sat','lsat','msat','lb','lbf','lbc','p','plat','plng','t','space3d'].includes(param))throw Error('Invalid Earth layer identity');
-  if(entries.has(key)||Array.from(entries.values()).some(e=>e.id===id||e.selectionParam===param||e.type===(config.type||key)))throw Error('Duplicate Earth layer: '+key);
+  // A selectable detail shares its parent layer's ID, never its popup or selection parameter.
+  if(config.detailOf&&entries.get(config.detailOf)?.id!==id)throw Error('Invalid detail parent: '+key);
+  if(entries.has(key)||Array.from(entries.values()).some(e=>(e.id===id&&!config.detailOf)||e.selectionParam===param||e.type===(config.type||key)))throw Error('Duplicate Earth layer: '+key);
   var e={...config,id,key,selectionParam:param,type:config.type||key,nav:config.nav||key,api:null,rowClass:config.rowClass||'rm-'+key+'-row',inputClass:config.inputClass||'rm-'+key+'-cb',popupClass:config.popupClass||'rm-'+key+'-popup'};
   entries.set(key,e);return e;
  }
  define({id:'61',key:'timezones',selectionParam:'tz',type:'timezone',name:'Time Zones',nameCs:'Časová pásma',priority:10});
  define({id:'63',key:'marine',selectionParam:'sea',type:'marine',name:'Oceans & Seas',nameCs:'Oceány a moře',priority:20});
  define({id:'69',key:'rivers',selectionParam:'river',name:'Rivers',nameCs:'Řeky',priority:25});
+ define({id:'69',detailOf:'rivers',key:'rivers-basin-underlay',type:'river-basins',nav:'river-basins',geometry:'polygon',selectionParam:'basin'});
  define({id:'67',key:'drainage-regions',selectionParam:'drainage',name:'Drainage Regions',nameCs:'Úmoří',priority:31});
  define({id:'68',key:'ai',selectionParam:'ai',name:'AI',nameCs:'AI',priority:40});
  function all(){return Array.from(entries.values());}
@@ -299,9 +302,9 @@
   if(e.variantOf){const parent=get(e.variantOf);return ids.includes(parent?.id)&&ids.includes(e.id);}
   return ids.includes(e.id)&&!all().some(v=>v.variantOf===e.key&&ids.includes(v.id));
  }
- function activeEntry(){if(w.RMRouteIdentity.resolve(w.location.href)?.key!=='earth')return null;const ids=layerIds();return all().filter(e=>selected(e,ids)).sort((a,b)=>(b.priority||0)-(a.priority||0))[0]||null;}
+ function activeEntry(){if(w.RMRouteIdentity.resolve(w.location.href)?.key!=='earth')return null;const ids=layerIds();return all().filter(e=>!e.detailOf&&selected(e,ids)).sort((a,b)=>(b.priority||0)-(a.priority||0))[0]||null;}
  function isActive(key){const e=get(key);return !!e&&w.RMRouteIdentity.resolve(w.location.href)?.key==='earth'&&selected(e,layerIds());}
- function choiceIds(){return baseIds.concat(all().filter(e=>!e.variantOf).map(e=>e.id));}
+ function choiceIds(){return baseIds.concat(all().filter(e=>!e.variantOf&&!e.detailOf).map(e=>e.id));}
  function clearSelections(q,winner){
   all().forEach(e=>{if((e.variantOf?get(e.variantOf)?.id:e.id)!==String(winner))q.delete(e.selectionParam);});return q;
  }
@@ -317,7 +320,7 @@
  function ensureRows(anchor){
   if(!anchor||!anchor.parentNode||typeof document==='undefined')return;
   var after=anchor,ids=w.RMRouteIdentity.ids(w.RMMapState.params().get('v'));
-  all().filter(e=>!e.variantOf).forEach(e=>{
+  all().filter(e=>!e.variantOf&&!e.detailOf).forEach(e=>{
    var row=document.querySelector('.'+e.rowClass);
    if(!row){row=document.createElement('label');row.className='mm-control-layers-overlays rm-registered-theme-row '+e.rowClass;
     var input=document.createElement('input');input.type='checkbox';input.className='mm-control-layers-selector rm-registered-theme-cb '+e.inputClass;input.setAttribute('data-id',e.id);
