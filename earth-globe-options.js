@@ -1506,7 +1506,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
     const score=(right-left)*(north-south);if(!best||score>best.score)best={score,lon:(left+right)/2,lat:(north+south)/2};
    }
    if(KEY==='river-lakes'||(config.riverUnderlay&&props.coverage))best=null; // Repeated category names would obscure basin labels.
-   const z={f,id:f.properties.id,color:featureColor(f,i),flat,geo,geoEdge,parts,min,max,top,bottom,best};features.push(z);byId.set(z.id,z);
+   const z={f,id:f.properties.id,color:featureColor(f,i),flat,geo,geoEdge,parts,min,max,top,bottom,best,drawOrder:i};features.push(z);byId.set(z.id,z);
   });
   if(features.length<(config.minFeatures||1))throw Error('Insufficient supported features: '+KEY);
   if(config.riverUnderlay||KEY==='river-lakes'){
@@ -1641,7 +1641,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  // of vertices on the globe; keep the active outline as a screen-space vector.
  function globeTexture(west,east,south,north,width,height,mode='both'){
   const c=document.createElement('canvas');c.width=width;c.height=height;
-  const x=c.getContext('2d',riverArea?{willReadFrequently:true}:undefined),sx=width/(east-west),sy=height/(north-south);
+  const x=c.getContext('2d'),sx=width/(east-west),sy=height/(north-south);
   x.setTransform(sx,0,0,sy,-west*sx,north*sy);
   if(LAND&&mode!=='edges'){x.fillStyle=LAND;x.fillRect(west,-north,east-west,north-south);}
   if(landCoverage&&mode!=='edges'){x.fillStyle=landCoverage.color;x.fill(landCoverage.geo,'evenodd');}
@@ -1654,43 +1654,140 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   x.strokeStyle=outline;x.lineWidth=(config.outlineWidth||.8)/Math.min(sx,sy);x.lineJoin='round';
   for(const z of features){if(!z.geo||!z.geoEdge)continue;if(mode!=='edges'){x.fillStyle=z.color;x.fill(z.geo,'evenodd');}if(mode!=='fill')x.stroke(z.geoEdge);}
  }
+ // The former 4096 x 2048 RGBA map is a fixed pool of at most 32
+ // 512px tiles. Two padding pixels on each side keep filtering inside a tile.
+ function paintRiverTile(x,west,east,south,north,sx,sy,width){
+  const top=-merc(north),bottom=-merc(south);
+  // Use the picking grid for detail tiles, preserving the original paint order.
+  const visible=new Set();
+  for(let y=Math.floor(south/5);y<=Math.floor(north/5);y++){
+   for(let x=Math.floor(west/5);x<=Math.floor(east/5);x++){
+    const cell=pickGrid.get(y*100+x);
+    if(cell)for(const entry of cell)visible.add(entry.z);
+   }
+  }
+  x.strokeStyle=outline;x.lineWidth=width/Math.min(sx,sy);x.lineJoin='round';
+  for(const z of [...visible].sort((a,b)=>a.drawOrder-b.drawOrder)){
+   if(z.max<west||z.min>east||z.bottom<top||z.top>bottom)continue;
+   x.fillStyle=z.color;x.fill(z.geo,'evenodd');
+   if(config.riverUnderlay)x.stroke(z.geoEdge);
+  }
+ }
+ function riverTile(){
+  const c=document.createElement('canvas');c.width=c.height=512;
+  c.getContext('2d',{willReadFrequently:true});
+  const texture=new THREE.CanvasTexture(c);
+  texture.generateMipmaps=false;texture.minFilter=texture.magFilter=THREE.LinearFilter;
+  texture.colorSpace=THREE.SRGBColorSpace||texture.colorSpace;
+  texture.offset.set(2/512,2/512);texture.repeat.set(508/512,508/512);
+  const geo=new THREE.PlaneGeometry(1,1,32,32);
+  const mat=new THREE.MeshBasicMaterial({map:texture,transparent:true,alphaTest:.01,depthTest:false,depthWrite:false});
+  const tile=new THREE.Mesh(geo,mat);
+  tile.name='rmRiverTile';tile.renderOrder=3.55;tile.frustumCulled=false;tile.raycast=function(){};
+  return tile;
+ }
+ function fillRiverTile(tile,layers,col,row,nx,ny,width){
+  const west=360*col/nx-180,east=360*(col+1)/nx-180;
+  const south=180*row/ny-90,north=180*(row+1)/ny-90;
+  const sx=508*nx/360,sy=508*ny/180;
+  const map=tile.material.map,x=map.image.getContext('2d');
+  x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,512,512);
+  x.setTransform(sx,0,0,sy,2-west*sx,2+north*sy);
+  for(const key of ['rivers-basin-underlay','river-lakes']){
+   layers.get(key)?.(x,west-2/sx,east+2/sx,south-2/sy,north+2/sy,sx,sy,width);
+  }
+  map.needsUpdate=true;
+  // Tile-local positions retain precision even with the narrow z15-19 lens.
+  const {position,uv}=tile.geometry.attributes;
+  const center=tile.position,lon=(west+east)/2*D,lat=(south+north)/2*D;
+  center.set(Math.cos(lon)*Math.cos(lat),Math.sin(lat),-Math.sin(lon)*Math.cos(lat));
+  for(let i=0;i<position.count;i++){
+   const a=(west+(east-west)*uv.getX(i))*D,b=(south+(north-south)*uv.getY(i))*D,r=Math.cos(b);
+   position.setXYZ(i,Math.cos(a)*r-center.x,Math.sin(b)-center.y,-Math.sin(a)*r-center.z);
+  }
+  position.needsUpdate=true;
+ }
+ function updateRiverTiles(surface,g){
+  const camera=g._camera,d=camera.position.z,t=Math.tan(camera.fov*D/2);
+  const {x:lat,y:yaw}=surface.group.rotation;
+  const state=[lat,yaw,d,t,camera.aspect,surface.canvas.height].join('|');
+  if(surface.state===state)return;
+  const lon=((-yaw/D+90)%360+360)%360-180;
+  // Same ray/sphere cap as country detail. Bound the vertical component
+  // separately so a wide viewport still gets full coastline detail.
+  const a=Math.atan(t*Math.hypot(1,camera.aspect));
+  const r=d*Math.sin(a)>=1?Math.acos(1/d):Math.asin(d*Math.sin(a))-a;
+  const dx=Math.abs(lat)+r>=Math.PI/2?180:Math.asin(Math.sin(r)/Math.cos(lat))/D;
+  const projectedY=Math.cos(lat)*t*(d-Math.cos(r)),base=Math.sin(lat)*Math.cos(r);
+  const north=Math.asin(Math.min(1,Math.max(Math.sin(lat),base)+projectedY))/D;
+  const south=Math.asin(Math.max(-1,Math.min(Math.sin(lat),base)-projectedY))/D;
+  // A span of at most seven columns and three rows intersects at most 8x4.
+  // Quantize down so small changes of latitude don't invalidate every tile.
+  const level=n=>Math.floor(2**(Math.floor(8*Math.log2(n))/8));
+  const nx=Math.max(8,level(7*360/(2*dx*1.03)));
+  const ny=Math.max(4,level(3*180/((north-south)*1.03)));
+  const x0=Math.floor((lon+180-dx)*nx/360),x1=Math.min(x0+7,Math.floor((lon+180+dx)*nx/360));
+  const y0=Math.max(0,Math.floor((south+90)*ny/180)),y1=Math.min(y0+3,ny-1,Math.floor((north+90)*ny/180));
+  const pixelScale=Math.min(nx/360,ny/180)*508*(d-1)*2*t/(surface.canvas.clientHeight*D);
+  const width=Math.max(.65,Math.min(1.5,Math.round(.65*pixelScale*4)/4));
+  const wanted=new Map();
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
+   const col=(x+nx)%nx;
+   wanted.set([nx,ny,col,y,width].join('/'),[col,y]);
+  }
+  const free=[];
+  for(const tile of surface.tiles){
+   tile.visible=wanted.delete(tile.userData.key);
+   if(!tile.visible)free.push(tile);
+  }
+  for(const [key,[x,y]] of wanted){
+   let tile=free.pop();
+   if(!tile){
+    tile=riverTile();surface.tiles.push(tile);surface.group.add(tile);
+   }
+   fillRiverTile(tile,surface.layers,x,y,nx,ny,width);
+   // Three has already updated world matrices before scene.onBeforeRender.
+   tile.updateMatrixWorld(true);
+   tile.userData.key=key;tile.visible=true;
+  }
+  surface.state=state;
+ }
  function joinRiverSurface(g){
   const group=g._group;
   let surface=riverSurfaces.get(group);
   if(!surface){
-   const sphere=textureSphere(-180,180,-90,90,4096,2048,3.55);
-   const canvas=g._renderer.domElement;
-   // Three restores its resources on the next render. Wake the idle globe too.
+   const canvas=g._renderer.domElement,scene=g._scene,previous=scene.onBeforeRender;
+   surface={group,canvas,tiles:[],layers:new Map()};
+   const before=function(...args){
+    previous?.apply(this,args);
+    updateRiverTiles(surface,g);
+   };
+   scene.onBeforeRender=before;
    const restore=()=>{
-    sphere.material.map.needsUpdate=true;
-    g.__rmGlobeTilesDirty=true;
-    g._dirty=true;
+    for(const tile of surface.tiles)tile.material.map.needsUpdate=true;
+    g.__rmGlobeTilesDirty=true;g._dirty=true;
    };
    canvas.addEventListener('webglcontextrestored',restore);
-   surface={sphere,layers:new Map(),canvas,restore};
-   group.add(sphere);
+   surface.dispose=()=>{
+    if(scene.onBeforeRender===before)scene.onBeforeRender=previous;
+    canvas.removeEventListener('webglcontextrestored',restore);
+    for(const obj of surface.tiles){
+     group.remove(obj);obj.material.map.dispose();obj.material.map.image.width=1;
+     obj.material.dispose();obj.geometry.dispose();
+    }
+    riverSurfaces.delete(group);
+   };
    riverSurfaces.set(group,surface);
-  }else{
-   // Either dataset may finish first. Put basins behind existing lakes.
-   const map=surface.sphere.material.map,x=map.image.getContext('2d');
-   if(config.riverUnderlay){
-    x.clearRect(-180,-90,360,180);
-    paintAreas(x,4096/360,2048/180,'both');
-    surface.layers.get('river-lakes')?.(x,4096/360,2048/180,'fill');
-   }else paintAreas(x,4096/360,2048/180,'fill');
-   map.needsUpdate=true;
   }
-  surface.layers.set(KEY,paintAreas);
+  function invalidate(){
+   surface.state=null;
+   for(const tile of surface.tiles)tile.userData.key=null;
+   g.__rmGlobeTilesDirty=true;
+  }
+  surface.layers.set(KEY,paintRiverTile);invalidate();
   return ()=>{
    surface.layers.delete(KEY);
-   if(surface.layers.size)return;
-   surface.canvas.removeEventListener('webglcontextrestored',surface.restore);
-   const obj=surface.sphere;
-   group.remove(obj);
-   obj.material.map.dispose();
-   obj.material.map.image.width=1;
-   obj.material.dispose();obj.geometry.dispose();
-   riverSurfaces.delete(group);
+   if(surface.layers.size)invalidate();else surface.dispose();
   };
  }
  function textureSphere(west,east,south,north,width,height,order,mode='both'){
