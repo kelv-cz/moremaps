@@ -1273,7 +1273,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  const active=()=>config.riverUnderlay?basinUnderlay():window.RMLayers.isActive(KEY),cs=()=>/^cs(?:-|$)/i.test(document.documentElement.lang),tr=(a,b)=>cs()?b:a;
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),merc=lat=>Math.asinh(Math.tan(clamp(lat,-85.05112878,85.05112878)*D))/D;
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
- let landCoverage=null,basinCoverage=[];
+ let landCoverage=null;
  let data=null,features=[],byId=new Map(),load=null,error='',retry=0,owner=null,canvas=null,ctx=null,labelLayer=null,labelNodes=new Map(),raf=0,frame='',mesh=null,selection=null,meshSelected='',panel=null,panelId='',credit=false;
  const basinUnderlay=()=>!!config.riverUnderlay&&window.RMLayers.isActive('rivers');
  const visualActive=()=>active()||basinUnderlay();
@@ -1445,12 +1445,26 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    }
   }
  }
+ // Approximate spherical area in km² before display simplification, subtracting holes.
+ function coverageArea(polygon){
+  return polygon.reduce((area,ring,index)=>{
+   let sum=0;
+   for(let i=1;i<ring.length;i++){
+    const [x,y]=ring[i-1],[u,v]=ring[i];
+    sum+=((u-x+540)%360-180)*D*(Math.sin(y*D)+Math.sin(v*D));
+   }
+   return area+(index?-1:1)*Math.abs(sum)*6371.0088**2/2;
+  },0);
+ }
  function prepare(d){
   if(config.riverUnderlay&&d?.features){
-   // Share boundary simplification, but keep unnamed fills out of basin picking and labels.
-   const coverage=d.coverage?.features||[];
+   // Each disconnected polygon gets its own detail. Keep named basins first in reverse picking order.
+   const coverage=(d.coverage?.features||[]).flatMap(f=>polygons(f).map((coordinates,i)=>({
+    type:'Feature',geometry:{type:'Polygon',coordinates},
+    properties:{...f.properties,id:f.properties.id+'-'+(i+1),area:coverageArea(coordinates)}
+   })));
    simplifyBasinRings({features:[...d.features,...coverage]});
-   basinCoverage=coverage.map(f=>landPaths(polygons(f),f.properties.color));
+   d.features.unshift(...coverage);
   }
   if(KEY==='rivers')riverLakes=(d.riverLakes||[]).map(f=>{const flat=new Path2D(),geo=new Path2D();let left=180,right=-180,top=180,bottom=-180;for(const poly of polygons(f))for(const ring of poly){simplifyLakeRing(ring).forEach(([lon,lat],i)=>{const y=-merc(lat);flat[i?'lineTo':'moveTo'](lon,y);geo[i?'lineTo':'moveTo'](lon,-lat);left=Math.min(left,lon);right=Math.max(right,lon);top=Math.min(top,y);bottom=Math.max(bottom,y);});flat.closePath();geo.closePath();}return {flat,geo,left,right,top,bottom,area:Number(f.properties?.area),priority:!!f.properties?.riverSystem||/nasser|nasir|nubia|aswan/i.test(String(f.properties?.name||''))};});
   if(KEY==='rivers'){riverLargeLakes=riverLakes.filter(z=>z.area>=2500||z.priority);}
@@ -1477,6 +1491,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
     flat.addPath(p);geo.addPath(q);const part={p,q,edge,left,right,top:-merc(north),bottom:-merc(south)};parts.push(part);min=Math.min(min,left);max=Math.max(max,right);top=Math.min(top,part.top);bottom=Math.max(bottom,part.bottom);
     const score=(right-left)*(north-south);if(!best||score>best.score)best={score,lon:(left+right)/2,lat:(north+south)/2};
    }
+   if(config.riverUnderlay&&props.coverage)best=null; // Repeated category names would obscure basin labels.
    const z={f,id:f.properties.id,color:featureColor(f,i),flat,geo,geoEdge,parts,min,max,top,bottom,best};features.push(z);byId.set(z.id,z);
   });
   if(features.length<(config.minFeatures||1))throw Error('Insufficient supported features: '+KEY);
@@ -1590,7 +1605,6 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   const x=c.getContext('2d'),sx=width/(east-west),sy=height/(north-south);
   x.setTransform(sx,0,0,sy,-west*sx,north*sy);
   if(LAND&&mode!=='edges'){x.fillStyle=LAND;x.fillRect(west,-north,east-west,north-south);}
-  if(mode!=='edges')for(const z of basinCoverage){x.fillStyle=z.color;x.fill(z.geo,'evenodd');}
   if(landCoverage&&mode!=='edges'){x.fillStyle=landCoverage.color;x.fill(landCoverage.geo,'evenodd');}
   if(KEY==='rivers'){x.fillStyle=x.strokeStyle='#80b9d8';x.lineJoin='round';for(const z of visibleRiverLakes(owner)){x.fill(z.geo,'evenodd');if(z.priority){x.lineWidth=1.6/Math.min(sx,sy);x.stroke(z.geo);}}}
   x.strokeStyle=outline;x.lineWidth=(config.outlineWidth||.8)/Math.min(sx,sy);x.lineJoin='round';
@@ -1754,7 +1768,6 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    const p=g._ppu(),cx=g._flatCenter.x,cy=g._flatCenter.z,west=cx-w/(2*p),east=cx+w/(2*p),top=cy-h/(2*p),bottom=cy+h/(2*p);
    ctx.save();ctx.setTransform(p*r,0,0,p*r,(w/2-cx*p)*r,(h/2-cy*p)*r);ctx.beginPath();ctx.rect(-180,-180,360,360);ctx.clip();if(LAND){ctx.fillStyle=LAND;ctx.fillRect(-180,-180,360,360);}
    const visible=features.filter(z=>z.min<=east&&z.max>=west&&z.top<=bottom&&z.bottom>=top);
-   for(const z of basinCoverage){ctx.fillStyle=z.color;ctx.fill(z.flat,'evenodd');}
    if(landCoverage&&fillOpacity>0){
     ctx.fillStyle=landCoverage.color;ctx.globalAlpha=fillOpacity;
     ctx.fill(landCoverage.flat,'evenodd');ctx.globalAlpha=1;
@@ -1824,7 +1837,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
 
  }
  const basinLandGapColor='#a9a9a9';
- window.rmEarthRiversBasinUnderlay=createVectorRenderer({id:'rivers-basin-underlay',key:'rivers-basin-underlay',selectionParam:'basin',type:'river-basins',nav:'river-basins',geometry:'polygon',riverUnderlay:true,name:'Rivers basin background',data:'/data/river-basins-more.geojson?v=drainage-coverage-3',fallback:'https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/river-basins-more.geojson?v=drainage-coverage-3',minFeatures:3119,validateData:d=>d.features.length>=3119,inlineMetadata:basinDrainage,grdcSupplement:["1201","1206","1243","1245","1301","1310","1311","1313","1321","1322","1903","1904","1907","1909","1912","2104","2110","2113","2301","2302","2304","2305","2308","2311","2314","2315","2317","2321","2322","2323","2406","2411","2418","2422","2431","2901","2905","2912","2913","2915","2918","2920","3201","3202","3204","3206","3207","3215","3216","3221","3223","3229","3240","3241","3243","3249","3401","3406","3407","3408","3413","3414","3415","3416","3418","3420","3425","3426","3430","3901","3902","3903","3904","3905","3906","3907","3909","3910","3911","3913","4104","4107","4114","4115","4117","4118","4119","4121","4126","4127","4128","4130","4212","4213","4217","4242","4404","4432","5404","5409","5413","5431","5904","6102","6103","6105","6111","6112","6113","6114","6203","6209","6218","6227","6231","6240"],background:false,outline:'#748e91',outlineWidth:.65,globeMode:'texture',color:f=>hydroColor(f.properties.drainageFrom||f.properties.id,false),fields:[{key:'country',name:'Main country',nameCs:'Hlavní stát'},{key:'drainage',name:'Drainage',nameCs:'Odtok'},{key:'ocean',name:'Ocean',nameCs:'Oceán'},{key:'sea',name:'Sea',nameCs:'Moře'}],credit:'River basins: Tedesco et al. (2017); HydroSHEDS / WWF'});
+ window.rmEarthRiversBasinUnderlay=createVectorRenderer({id:'rivers-basin-underlay',key:'rivers-basin-underlay',selectionParam:'basin',type:'river-basins',nav:'river-basins',geometry:'polygon',riverUnderlay:true,name:'Rivers basin background',data:'/data/river-basins-more.geojson?v=drainage-coverage-3',fallback:'https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/river-basins-more.geojson?v=drainage-coverage-3',minFeatures:3119,validateData:d=>d.features.length>=3119,inlineMetadata:basinDrainage,grdcSupplement:["1201","1206","1243","1245","1301","1310","1311","1313","1321","1322","1903","1904","1907","1909","1912","2104","2110","2113","2301","2302","2304","2305","2308","2311","2314","2315","2317","2321","2322","2323","2406","2411","2418","2422","2431","2901","2905","2912","2913","2915","2918","2920","3201","3202","3204","3206","3207","3215","3216","3221","3223","3229","3240","3241","3243","3249","3401","3406","3407","3408","3413","3414","3415","3416","3418","3420","3425","3426","3430","3901","3902","3903","3904","3905","3906","3907","3909","3910","3911","3913","4104","4107","4114","4115","4117","4118","4119","4121","4126","4127","4128","4130","4212","4213","4217","4242","4404","4432","5404","5409","5413","5431","5904","6102","6103","6105","6111","6112","6113","6114","6203","6209","6218","6227","6231","6240"],background:false,outline:'#748e91',outlineWidth:.65,globeMode:'texture',color:f=>f.properties.coverage?f.properties.color:hydroColor(f.properties.drainageFrom||f.properties.id,false),fields:[{key:'country',name:'Main country',nameCs:'Hlavní stát'},{key:'drainage',name:'Drainage',nameCs:'Odtok'},{key:'ocean',name:'Ocean',nameCs:'Oceán'},{key:'sea',name:'Sea',nameCs:'Moře'}],credit:'River basins: Tedesco et al. (2017); HydroSHEDS / WWF'});
  const drainageGroups=[
   {value:'atlantic',color:'#68afe6',name:'Atlantic Ocean',nameCs:'Atlantský oceán'},
   {value:'indian',color:'#ed777d',name:'Indian Ocean',nameCs:'Indický oceán'},
