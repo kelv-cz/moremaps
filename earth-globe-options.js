@@ -1881,6 +1881,21 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   legendNoteCs:'Úmoří jsou sloučena podle oceánu; jednotlivá bezodtoká povodí mají vlastní kategorické barvy.'
  });
 
+ const iceData='data/ice.geojson?v=20261216-1';
+ window.rmEarthIce=window.rmRegisterLayer({
+  id:'71',key:'ice',selectionParam:'ice',geometry:'polygon',
+  data:'/'+iceData,fallback:'https://raw.githubusercontent.com/kelv-cz/moremaps/main/'+iceData,
+  minFeatures:2037,background:false,globeMode:'texture',color:()=>'#ffffff',outline:'#7396aa',outlineWidth:.7,
+  featureName:f=>f.properties.name||(/^cs/i.test(document.documentElement.lang)
+   ?(f.properties.kind==='shelf'?'Šelfový ledovec':'Zaledněná oblast')
+   :(f.properties.kind==='shelf'?'Ice shelf':'Glaciated area')),
+  labelFilter:f=>f.properties.named,
+  fields:[{key:'year',name:'Inventory date (year)',nameCs:'Rok mapování'}],
+  credit:'Ice: <a href="https://www.naturalearthdata.com/downloads/10m-physical-vectors/">Natural Earth</a>, <a href="https://www.glims.org/RGI/randolph60.html">RGI Consortium v6</a> (simplified, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)',
+  legend:'note',legendRows:[{color:'#ffffff',symbol:'area',name:'Glaciers, ice sheets and ice shelves',nameCs:'Ledovce, ledové příkrovy a šelfy'}],
+  legendNote:'Generalized outlines include some formerly glaciated areas. Small glaciers may be grouped or omitted.',
+  legendNoteCs:'Zjednodušené hranice zahrnují i část dříve zaledněných území. Malé ledovce mohou být sloučené nebo vynechané.'
+ });
  const aiCategories=[{"value":"frontier","color":"#e44c80","name":"Model developers & AI platforms","nameCs":"Vývojáři modelů a AI platformy"},{"value":"hardware","color":"#f3a33c","name":"Chips & computing","nameCs":"Čipy a výpočetní infrastruktura"},{"value":"research","color":"#26a9ac","name":"Research & education","nameCs":"Výzkum a vzdělávání"},{"value":"applied","color":"#95b94d","name":"Applied AI","nameCs":"Aplikovaná AI"},{"value":"history","color":"#8d6bd1","name":"Historical milestones","nameCs":"Historické milníky"}];
  window.rmEarthAI=window.rmRegisterLayer({
   id:'68',key:'ai',selectionParam:'ai',geometry:'point',name:'AI',nameCs:'AI',

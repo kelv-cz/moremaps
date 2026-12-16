@@ -294,6 +294,7 @@
  define({id:'69',key:'rivers',selectionParam:'river',name:'Rivers',nameCs:'Řeky',priority:25});
  define({id:'69',detailOf:'rivers',key:'rivers-basin-underlay',type:'river-basins',nav:'river-basins',geometry:'polygon',selectionParam:'basin'});
  define({id:'67',key:'drainage-regions',selectionParam:'drainage',name:'Drainage Regions',nameCs:'Úmoří',priority:31});
+ define({id:'71',key:'ice',selectionParam:'ice',name:'Ice',nameCs:'Led',priority:32});
  define({id:'68',key:'ai',selectionParam:'ai',name:'AI',nameCs:'AI',priority:40});
  function all(){return Array.from(entries.values());}
  function get(key){return entries.get(String(key))||all().find(e=>e.id===String(key)||e.type===key||e.nav===key)||null;}
