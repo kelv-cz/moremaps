@@ -2199,7 +2199,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  const musicEscape=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  window.rmEarthMusic=window.rmRegisterLayer({
   id:'73',key:'music',selectionParam:'music',geometry:'polygon',
-  data:'/data/music-20261216.geojson',fallback:'https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/music-20261216.geojson',
+  data:'/data/music-20261216.geojson?v=108',fallback:'https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/music-20261216.geojson',
   minFeatures:73,background:false,globeMode:'texture',color:()=>'#645688',outline:'rgba(49,44,55,.63)',outlineWidth:1,
   featureName:f=>/^cs/i.test(document.documentElement.lang)&&musicCountries?musicCountries.of(f.properties.id.toUpperCase()):f.properties.name,
   artwork:f=>covers.get(f.properties.art),
@@ -2220,7 +2220,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    const img=covers.has(p.art)?'<img alt="" referrerpolicy="no-referrer" crossorigin="anonymous" src="'+musicEscape(p.art)+'" style="display:block;width:100%;max-width:260px;aspect-ratio:1;border-radius:8px;margin:12px 0">':'';
    const text='<strong style="font-size:1.15em">'+musicEscape(p.title)+'</strong><div>'+musicEscape(p.artist)+'</div>';
    const play=/^https:\/\/music\.apple\.com\//.test(p.url)?'<a href="'+musicEscape(p.url)+'" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin:12px 0">'+(cs?'Přehrát v Apple Music':'Listen on Apple Music')+' ↗</a>':'';
-   return {__rm_facts_html:'<div style="overflow-wrap:anywhere;margin-top:8px">'+text+play+img+'<div>Apple Music № 1 · '+(cs?'16. 12. 2026':'16 Dec 2026')+'</div><a href="https://www.soundborders.com/data" target="_blank" rel="noopener noreferrer">SoundBorders</a></div>'};
+   return {__rm_facts_html:'<div style="overflow-wrap:anywhere;margin-top:8px">'+text+play+img+'<div>Apple Music № 1 · '+(cs?'16. 12. 2026':'16 Dec 2026')+'</div>' + (p.chart ? '<a href="'+musicEscape(p.chart)+'" target="_blank" rel="noopener noreferrer">Apple Music Top 100</a>' : '<a href="https://www.soundborders.com/data" target="_blank" rel="noopener noreferrer">SoundBorders</a>') + '</div>'};
   },
   legend:'note',legendNote:'Apple Music № 1 · 16 Dec 2026. Select a country to see its top song. Covers are shown for 73 countries.',
   legendNoteCs:'Jedničky Apple Music ze 16. 12. 2026. Kliknutím na stát zobrazíte skladbu. Mapa zahrnuje 73 zemí.',
