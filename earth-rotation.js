@@ -137,7 +137,7 @@
  const lake=window.rmEarthRiverLakes=window.rmRegisterLayer({
  id:'69',detailOf:'rivers',key:'river-lakes',selectionParam:'riverlake',geometry:'polygon',
  name:'Lakes',nameCs:'Jezera',data:'/data/oceans-seas.geojson',fallback:'https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/oceans-seas.geojson',
- minFeatures:1355,background:false,labels:false,globeMode:'texture',outlineWidth:.5,outline:'#687880',
+ minFeatures:1355,background:false,labels:false,globeMode:'texture',outlineWidth:.5,outline:'rgba(0,0,0,0)',
  transformData:async d=>{
   const [systems,ids]=await Promise.all([load('river-systems.json'),load('river-basin-colors.json')]);
   const sys=new Map();
@@ -153,6 +153,7 @@
  },color:f=>f.properties.lakeColor||'#687880',fields:[],
  credit:'Lakes: Natural Earth (public domain)'
  });
+ const lakeStyle=document.createElement('style');lakeStyle.textContent='canvas[data-rm-vector-layer="river-lakes"]{z-index:4!important}';document.head.appendChild(lakeStyle);
  const click=window.rmEarthThematicPopupClick,hit=window.rmEarthThematicPopupHit;
  window.rmEarthThematicPopupClick=function(g,e){if(lake.active()&&!window.rmMeasureTopIsOn?.()&&!window.rmCoordsTopIsOn?.()){if(lake.hit(g,e)){parent.close();under.close();return lake.mapClick(g,e);}lake.close();}return click(g,e);};
  window.rmEarthThematicPopupHit=function(g,e){return (lake.active()&&lake.hit(g,e))||hit(g,e);};
