@@ -1,4 +1,19 @@
 (function () {
+  // Adjust only the wide 2D Earth home; preserve every existing responsive and 3D default.
+  var originalDefaultView = window.rmDefaultViewForBasemap;
+  if (typeof originalDefaultView === "function") {
+    window.rmDefaultViewForBasemap = function (name, mode) {
+      var view = originalDefaultView.apply(this, arguments);
+      if (!/^(Earth|Countries|Territories|Countries & Sea Zones|Countries and Seas|National Flags|Coats of Arms)$/.test(String(name)) ||
+          mode === "globe" || !view || view.zoom !== 3 || !view.center ||
+          view.center[0] !== 26 || view.center[1] !== 11) return view;
+      if (mode !== "map") {
+        var route = window.RMRouteIdentity && window.RMRouteIdentity.resolve(location.href);
+        if (!route || route.projection !== "2d") return view;
+      }
+      return Object.assign({}, view, {center:[8.757613814, view.center[1]]});
+    };
+  }
   function isInitialEarth3dCapitalsRoute() {
     try {
       var path = String(location.pathname || "").split("/").filter(Boolean);
