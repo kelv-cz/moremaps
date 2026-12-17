@@ -26,6 +26,11 @@ jobs:
           transfer() {
             sftp -q -b "$1" -i "$work/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$work/known_hosts" -o GlobalKnownHostsFile=/dev/null -o ConnectTimeout=20 -o Port=22 moremaps-deploy@37.205.8.44
           }
-          printf '%s\n' 'ls -la /web' '-ls -la /' '-ls -la /web/backup*' '-ls -la /web/*projection*' '-ls -la /web/*winkel*' '-ls -la /web/earth-flat2d*' > audit.batch
-          transfer audit.batch > listing
-          grep -Ei 'sftp>|projection|winkel|earth-flat|backup|\.git|snapshot|universe2d|native-tiles|earth-globe|lazy\.js|index\.html|^d' listing | head -150 || true
+          printf '%s\n' 'get /web/earth-projection.js original.js' > audit.batch
+          transfer audit.batch
+          test "$(wc -c < original.js)" -eq 9878
+          git hash-object original.js
+          echo 'ORIGINAL-PROJECTION-BEGIN'
+          cat original.js
+          echo
+          echo 'ORIGINAL-PROJECTION-END'
