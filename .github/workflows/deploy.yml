@@ -68,6 +68,7 @@ jobs:
           earth-lighting-buttons.js
           earth-night-detail.js
           earth-precipitation.js
+          earth-projection.js
           earth-rotation.js
           earth2d.js
           favicon.ico
