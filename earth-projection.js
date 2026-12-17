@@ -45,14 +45,22 @@ const grid=[];
 for(let z=-180;z<=180;z+=5)for(let x=-180;x<=180;x+=5){
   const q=forward(x,z,1);grid.push([x,z,q.x-x,q.z-z]);
 }
+// Precompute the unchanged cell extrema once. No approximation or LOD.
+const cells=new Float64Array(72*72*6);
+let cellCount=0;
+for(let i=0;i<grid.length-74;i++){
+  if(i%73===72)continue;
+  const [x,z]=grid[i],q=grid[i],v=grid[i+1],s=grid[i+73],e=grid[i+74];
+  cells.set([x,z,Math.min(q[2],s[2]),Math.max(v[2],e[2]),Math.min(q[3],v[3]),Math.max(s[3],e[3])],cellCount);
+  cellCount+=6;
+}
 function bounds(c,t,w,h,p){
   let l=180,r=-180,u=180,b=-180;
-  const dx=w/(2*p),dz=h/(2*p);
-  for(let i=0;i<grid.length-74;i++){
-    if(i%73===72)continue;
-    const [x,z]=grid[i],q=grid[i],v=grid[i+1],s=grid[i+73],e=grid[i+74];
-      if(x+t*Math.min(q[2],s[2])>c.x+dx||x+5+t*Math.max(v[2],e[2])<c.x-dx||
-         z+t*Math.min(q[3],v[3])>c.z+dz||z+5+t*Math.max(s[3],e[3])<c.z-dz)continue;
+  const dx=w/(2*p),dz=h/(2*p),east=c.x+dx,west=c.x-dx,south=c.z+dz,north=c.z-dz;
+  for(let i=0;i<cellCount;i+=6){
+    const x=cells[i],z=cells[i+1];
+    if(x+t*cells[i+2]>east||x+5+t*cells[i+3]<west||
+       z+t*cells[i+4]>south||z+5+t*cells[i+5]<north)continue;
     l=Math.min(l,x);r=Math.max(r,x+5);u=Math.min(u,z);b=Math.max(b,z+5);
   }
   l=clamp(l-1);r=clamp(r+1);u=clamp(u-1);b=clamp(b+1);
@@ -60,8 +68,7 @@ function bounds(c,t,w,h,p){
   return {x:(l+r)/2,z:(u+b)/2,width,height,w:width*p,h:height*p};
 }
 function create(scene){
-  let cached,pass,overlay,target,cam,texture,fullGrid,fastGrid;
-  let moving=false,settleTimer=0,logicalSize;
+  let cached,pass,overlay,target,cam,texture;
   // Three resets its GPU state on restore. The old framebuffer's disposal
   // callbacks still refer to the lost context, so never resize/reuse it.
   const canvas=scene._renderer?.domElement;
@@ -79,36 +86,13 @@ function create(scene){
     if(Math.abs(c.x)>180)c.x=((c.x+180)%360+360)%360-180;
     c.z=clamp(c.z);
   }
-  // Reduce raster/GPU work only during camera motion; restore original detail at rest.
-  function motion(){
-    moving=true;
-    clearTimeout(settleTimer);
-    settleTimer=setTimeout(()=>{
-      settleTimer=0;moving=false;cached=null;revision++;
-      scene._earthVectorFrame=null;scene._dirty=true;
-    },160);
-  }
   function view(){
-    // Renderer size is stored by Three, not read from DOM after marker writes.
-    const r=scene._renderer;
-    const size=r?.getSize?r.getSize(logicalSize||(logicalSize=new THREE.Vector2())):null;
-    const w=size?size.x:scene._container.clientWidth,h=size?size.y:scene._container.clientHeight,p=scene._ppu(),
+    const w=scene._container.clientWidth,h=scene._container.clientHeight,p=scene._ppu(),
       zoom=scene._flatZoom,{x,z}=scene._flatCenter;
     if(cached&&cached.x===x&&cached.z===z&&cached.zoom===zoom&&cached.w===w&&cached.h===h)return cached;
-    const t=weight(zoom),c=forward(x,z,t);
-    if(cached&&(t||cached.t)&&(cached.x!==x||cached.z!==z||cached.zoom!==zoom))motion();
-    let source=t?(moving&&zoom<=4?{x:0,z:0,width:360,height:360,w:360*p,h:360*p}:bounds(c,t,w,h,p)):null;
-    if(source&&moving&&zoom>4){
-      const prev=cached&&cached.p===p&&cached.source;
-      const l=source.x-source.width/2,r=source.x+source.width/2,u=source.z-source.height/2,b=source.z+source.height/2;
-      if(prev&&l>=prev.x-prev.width/2-1e-8&&r<=prev.x+prev.width/2+1e-8&&u>=prev.z-prev.height/2-1e-8&&b<=prev.z+prev.height/2+1e-8)source=prev;
-      else{
-        const x0=clamp(l-source.width*.12),x1=clamp(r+source.width*.12),z0=clamp(u-source.height*.12),z1=clamp(b+source.height*.12);
-        source={x:(x0+x1)/2,z:(z0+z1)/2,width:x1-x0,height:z1-z0,w:(x1-x0)*p,h:(z1-z0)*p};
-      }
-    }
-    const ratio=source?Math.min(devicePixelRatio||1,moving?1:2,4096/Math.max(source.w,source.h),Math.sqrt((moving?1048576:6000000)/(source.w*source.h))):1;
-    return cached={x,z,w,h,p,t,c,zoom,source,ratio,moving};
+    const t=weight(zoom),c=forward(x,z,t),source=t?bounds(c,t,w,h,p):null;
+    const ratio=source?Math.min(devicePixelRatio||1,2,4096/Math.max(source.w,source.h),Math.sqrt(6000000/(source.w*source.h))):1;
+    return cached={x,z,w,h,p,t,c,zoom,source,ratio};
   }
   function screen(x,z,v=view()){
     const q=forward(x,z,v.t);
@@ -145,11 +129,8 @@ function create(scene){
           gl_Position=vec4((earthPlane(m,blend)-origin)*scale,0.,1.);}`,
         fragmentShader:'uniform sampler2D src;varying vec2 tex;void main(){gl_FragColor=texture2D(src,tex);}'
       });
-      fullGrid=new THREE.PlaneGeometry(1,1,240,240);
-      pass=new THREE.Mesh(fullGrid,material);pass.frustumCulled=false;
+      pass=new THREE.Mesh(new THREE.PlaneGeometry(1,1,240,240),material);pass.frustumCulled=false;
     }
-    if(moving&&!fastGrid)fastGrid=new THREE.PlaneGeometry(1,1,120,120);
-    pass.geometry=moving?fastGrid:fullGrid;
     const s=v.source,u=pass.material.uniforms;
     u.src.value=map;u.rect.value.set(s.x,s.z,s.width,-s.height);u.origin.value.set(v.c.x,v.c.z);
     u.scale.value.set(2*v.p/v.w,-2*v.p/v.h);u.blend.value=v.t;
@@ -163,9 +144,7 @@ function create(scene){
       r.render(scene._scene,scene._camera);return;
     }
     if(!target)target=new THREE.WebGLRenderTarget(1,1,{depthBuffer:false,minFilter:THREE.LinearFilter});
-    // Do not reallocate the framebuffer at each fractional zoom step.
-    const tw=moving?1024:Math.max(1,Math.round(s.w*v.ratio)),th=moving?1024:Math.max(1,Math.round(s.h*v.ratio));
-    if(target.width!==tw||target.height!==th)target.setSize(tw,th);
+    target.setSize(Math.max(1,Math.round(s.w*v.ratio)),Math.max(1,Math.round(s.h*v.ratio)));
     cam=cam||scene._camera.clone();
     cam.left=-s.width/2;cam.right=-cam.left;cam.top=s.height/2;cam.bottom=-cam.top;
     cam.position.set(s.x,500,s.z);cam.updateProjectionMatrix();cam.updateMatrixWorld();
@@ -186,11 +165,9 @@ function create(scene){
     }
     if(overlay.getContext().isContextLost())return;
     const {width,height}=ctx.canvas;
-    const scale=moving?Math.min(1,Math.sqrt(1000000/Math.max(1,width*height))):1;
-    const ow=Math.max(1,Math.round(width*scale)),oh=Math.max(1,Math.round(height*scale));
-    if(overlay.domElement.width!==ow||overlay.domElement.height!==oh)overlay.setSize(ow,oh,false);
+    if(overlay.domElement.width!==width||overlay.domElement.height!==height)overlay.setSize(width,height,false);
     texture.image=image;texture.needsUpdate=true;warp(overlay,texture,v);
-    ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,width,height);ctx.drawImage(overlay.domElement,0,0,width,height);ctx.restore();
+    ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,width,height);ctx.drawImage(overlay.domElement,0,0);ctx.restore();
     texture.image=null;
   }
   let scratch;
@@ -198,14 +175,11 @@ function create(scene){
     const v=view(),s=v.source;
     if(!s)return draw(ctx,v.w,v.h,ctx.canvas.width/v.w,v.x,v.z);
     scratch=scratch||document.createElement('canvas');
-    const sw=Math.max(1,Math.round(s.w*v.ratio)),sh=Math.max(1,Math.round(s.h*v.ratio));
-    if(scratch.width!==sw||scratch.height!==sh){scratch.width=sw;scratch.height=sh;}
+    scratch.width=Math.round(s.w*v.ratio);scratch.height=Math.round(s.h*v.ratio);
     // Like riverTile, rasterize dense paths in software. Chrome can lose
     // both GL contexts when tessellating these polygon fills on the GPU.
     // The projected texture is still sampled by the shared WebGL pass.
-    const sc=scratch.getContext('2d',{willReadFrequently:true});
-    sc.setTransform(1,0,0,1,0,0);sc.clearRect(0,0,sw,sh);
-    draw(sc,s.w,s.h,v.ratio,s.x,s.z);
+    draw(scratch.getContext('2d',{willReadFrequently:true}),s.w,s.h,v.ratio,s.x,s.z);
     composite(ctx,scratch,v);
   }
 
@@ -233,8 +207,7 @@ function create(scene){
     canvas?.removeEventListener('webglcontextlost',lost);
     canvas?.removeEventListener('webglcontextrestored',restored);
     overlay?.domElement.removeEventListener('webglcontextrestored',restored);
-    clearTimeout(settleTimer);settleTimer=0;
-    target?.dispose();fullGrid?.dispose();fastGrid?.dispose();pass?.material.dispose();texture?.dispose();
+    target?.dispose();pass?.geometry.dispose();pass?.material.dispose();texture?.dispose();
     overlay?.dispose();overlay?.forceContextLoss();
   }
   return {get revision(){return revision;},normalize,fit,view,screen,pick,center,pan,zoomAt,render,paint,composite,dispose};
