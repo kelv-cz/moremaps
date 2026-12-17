@@ -130,7 +130,8 @@
   var ppu=scene._ppu()*Math.pow(2,zoom-scene._flatZoom);
   if(!Number.isFinite(ppu)||ppu<=0)return false;
   scene._popupFitFlight=null;scene._solarFlight=null;scene._flatZoom=zoom;
-  scene._flatCenter.set(x-(area?area.cx-cr.width/2:0)/ppu,0,y-(area?area.cy-cr.height/2:0)/ppu);
+  if(scene._earthProjection){const q=scene._earthProjection.center(x,y,area?area.cx-cr.width/2:0,area?area.cy-cr.height/2:0,zoom);scene._flatCenter.set(q.x,0,q.z);}
+  else scene._flatCenter.set(x-(area?area.cx-cr.width/2:0)/ppu,0,y-(area?area.cy-cr.height/2:0)/ppu);
   scene._dirty=true;return true;
  }
  function rotate(scene,x,y){
@@ -298,6 +299,7 @@
  define({id:'72',key:'plate-tectonics',selectionParam:'plate',name:'Plate Tectonics',nameCs:'Desková tektonika',priority:35});
  define({id:'68',key:'ai',selectionParam:'ai',name:'AI',nameCs:'AI',priority:40});
  define({id:'73',key:'music',selectionParam:'music',name:'Music',nameCs:'Hudba',priority:45});
+ define({id:'74',key:'leaders',selectionParam:'leaders',name:'Leaders',nameCs:'Lídři',priority:46});
  function all(){return Array.from(entries.values());}
  function get(key){return entries.get(String(key))||all().find(e=>e.id===String(key)||e.type===key||e.nav===key)||null;}
  function layerIds(){return w.RMRouteIdentity.ids(w.RMMapState.params().get('v'));}

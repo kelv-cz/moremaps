@@ -465,7 +465,7 @@
     var nx=(m[0]*x+m[4]*y+m[8]*z+m[12])/cw,ny=(m[1]*x+m[5]*y+m[9]*z+m[13])/cw,nz=(m[2]*x+m[6]*y+m[10]*z+m[14])/cw;if(Math.abs(nx)>1.03||Math.abs(ny)>1.03||Math.abs(nz)>1)return null;return [(nx+1)*w/2,(1-ny)*h/2];
    }
    if(Math.abs(lat)>85.05112878)return null;var my=Math.log(Math.tan(Math.PI/4+lat*Math.PI/360))*180/Math.PI;
-   var sx=(lon-c.x)*p+w/2,sy=(-my-c.z)*p+h/2;if(sx< -5||sx>w+5||sy< -5||sy>h+5)return null;return [sx,sy];
+   var pt=g._earthProjection.screen(lon,-my),sx=pt.x,sy=pt.y;if(sx< -5||sx>w+5||sy< -5||sy>h+5)return null;return [sx,sy];
   }
   if(orbit){ctx.strokeStyle='#ffda65';ctx.lineWidth=1.5;ctx.beginPath();var prev=null;for(var i=0;i<orbit.length;i+=5){var q=project(...orbit.subarray(i,i+5));if(!q){prev=null;continue;}if(prev&&Math.abs(q[0]-prev[0])<w*.5)ctx.lineTo(q[0],q[1]);else ctx.moveTo(q[0],q[1]);prev=q;}ctx.stroke();}
   var a=frame.a,b=frame.b,f=Math.max(0,Math.min(1,(Date.now()-frame.time)/frame.step)),groups=[[],[],[],[],[]],countryGroups=Array.from({length:8},()=>[]),hiddenStations=[];picked=[];
@@ -508,10 +508,10 @@ window.rmEarthThematicPopupClose=function(scene){
 window.rmEarthThematicActive=()=>!!window.RMLayers.activeEntry();
 
 // // Use native geographic picking on Earth scenes, with one matching fallback for plain globes.
-window.rmEarthThematicPoint=function(g,e){
+window.rmEarthThematicPoint=function(g,e,wrap=false){
  if(!g)return null;
  const D=Math.PI/180;
- if(g._flatCenter){const v=g._pickPlane?.(e);if(!v||Math.abs(v.x)>180||Math.abs(v.z)>180)return null;return {lng:v.x,lat:Math.atan(Math.sinh(-v.z*D))/D};}
+ if(g._flatCenter){const v=g._pickPlane?.(e);if(!v||(!wrap&&Math.abs(v.x)>180)||Math.abs(v.z)>180)return null;return {lng:wrap?((v.x+180)%360+360)%360-180:v.x,lat:Math.atan(Math.sinh(-v.z*D))/D};}
  if(g._latLngFromEvent)return g._latLngFromEvent(e);
  if(!window.THREE||!g._renderer||!g._camera||!g._group)return null;
  const r=g._renderer.domElement.getBoundingClientRect();if(!r.width||!r.height)return null;
@@ -802,8 +802,9 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   c.restore();
  }
  function drawFlat(g,s){
-  const {w,h,r}=s,p=g._ppu(),cx=g._flatCenter.x,cy=g._flatCenter.z;
+  const {r}=s,p=g._ppu(),projection=g._earthProjection;
   if(!p)return;
+  projection.paint(ctx,(ctx,w,h,r,cx,cy)=>{
   ctx.save();ctx.setTransform(p*r,0,0,p*r,(w/2-cx*p)*r,(h/2-cy*p)*r);
   ctx.beginPath();ctx.rect(-180,-180,360,360);ctx.clip();
   const west=cx-w/(2*p),east=cx+w/(2*p),top=cy-h/(2*p),bottom=cy+h/(2*p);
@@ -814,10 +815,12 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   for(const z of polygons)paint(z);
   fadeFills(ctx,false);
   drawBoundaries(ctx,p,false);
-  g._drawCountryOutlines?.(ctx,p,r,w,h);
+  g._drawCountryOutlines?.(ctx,p,r,w,h,{x:cx,z:cy});
   if(selected){ctx.save();ctx.globalAlpha=1;ctx.strokeStyle=ACTIVE_COLOR;ctx.lineWidth=ACTIVE_WIDTH/p;ctx.lineJoin='round';ctx.lineCap='round';ctx.stroke(boundaryPaths().selectedFlat);ctx.restore();}
-  ctx.restore();ctx.setTransform(r,0,0,r,0,0);
-  parallelLabels(g,s,(x,y)=>{const lng=cx+(x-w/2)/p,lat=Math.atan(Math.sinh(-(cy+(y-h/2)/p)*DEG))/DEG;return lng>=-180&&lng<=180&&Math.abs(cy+(y-h/2)/p)<=180?{lng,lat}:null;},a=>({x:w/2+(wrap(a.lon)-cx)*p,y:h/2+(-merc(a.lat)-cy)*p,span:a.span*p}));
+  ctx.restore();
+  });
+  ctx.setTransform(r,0,0,r,0,0);
+  parallelLabels(g,s,(x,y)=>{const q=projection.pick(x,y);return q&&Math.abs(q.x)<=180&&Math.abs(q.z)<=180?{lng:q.x,lat:Math.atan(Math.sinh(-q.z*DEG))/DEG}:null;},a=>({...projection.screen(wrap(a.lon),-merc(a.lat)),span:a.span*p}));
  }
  function globeMesh(g){
   const api=window.rmEarthGlobeVectorTools;
@@ -927,8 +930,8 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    if(run&&run.m===m&&Math.hypot(p.x-run.last.x,p.y-run.last.y)<step*3){run.last=p;run.points.push(p);}
    else{run={m,last:p,points:[p]};runs.push(run);}
   }
-  if(globe(g)){
-   // Follow the actual 30° N parallel on the globe.
+  if(globe(g)||g._earthProjection.view().t){
+   // Sample the projected 30° N parallel.
    for(let lon=-180;lon<=180;lon+=.5)sample(project({lon,lat:LABEL_LAT,span:0}),{lng:lon,lat:LABEL_LAT});
   }else{
    const p=g._ppu(),y=h/2+(-merc(LABEL_LAT)-g._flatCenter.z)*p;
@@ -1200,7 +1203,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   attach(g);attribute(true);if(globe(g))globeMesh(g);showDetail(g);
   const countryFeatures=g.__rmCountryLODData?.__rmLand?.features||window.json_countries?.features;
   if(g.__rmTZCountryFeatures!==countryFeatures){g.__rmTZCountryFeatures=countryFeatures;frameKey='';}
-  const key=globe(g)?[canvas.clientWidth,canvas.clientHeight,devicePixelRatio,revision,minute,selected,...g._group.matrixWorld.elements,...g._camera.matrixWorld.elements,...g._camera.projectionMatrix.elements].join('|'):[canvas.clientWidth,canvas.clientHeight,devicePixelRatio,revision,minute,selected,g._flatCenter.x,g._flatCenter.z,g._ppu()].join('|');
+  const key=globe(g)?[canvas.clientWidth,canvas.clientHeight,devicePixelRatio,revision,minute,selected,...g._group.matrixWorld.elements,...g._camera.matrixWorld.elements,...g._camera.projectionMatrix.elements].join('|'):[canvas.clientWidth,canvas.clientHeight,devicePixelRatio,revision,minute,selected,g._earthProjection.revision,g._flatCenter.x,g._flatCenter.z,g._ppu()].join('|');
   if(key===frameKey)return;frameKey=key;const s=canvasSize();if(!s)return;
   if(globe(g))drawGlobe(g,s);else drawFlat(g,s);
  }
@@ -1333,7 +1336,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   }
   return path;
  }
- function drawFlatCountryBorders(p){
+ function drawFlatCountryBorders(p,ctx){
   if(!flatCountryPath)return;
   ctx.save();ctx.globalAlpha=1;ctx.strokeStyle='#303934';ctx.lineWidth=1.35/p;ctx.lineJoin='round';ctx.lineCap='round';ctx.stroke(flatCountryPath);ctx.restore();
  }
@@ -1617,7 +1620,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  }
  function fitFeature(){return byId.get(selected())?.f||null;}
  function navigate(dir){const z=byId.get(selected());if(!z||!features.length)return;const sorted=features.slice().sort((a,b)=>a.f.properties.name.localeCompare(b.f.properties.name));const i=sorted.indexOf(z),next=sorted[window.rmObjectNavigation.index(i,sorted.length,dir)];write(next.id);frame='';showPanel();window.rmMapViewStateIsolation?.cancelPendingProjection('earth');if(isPoint)window.rmFitEarthRegisteredPoint?.(owner,next.f,config.pointZoom);else window.rmFitEarthArrowPolygon?.(owner,next.f);}
- function point(e){return window.rmEarthThematicPoint(owner,e);}
+ function point(e){return window.rmEarthThematicPoint(owner,e,!!config.artwork&&owner._flatZoom>=6);}
  let pickGrid=null;
  function pick(lon,lat){
   if(pickGrid){
@@ -1630,13 +1633,13 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    return null;
   }
   for(let i=features.length-1;i>=0;i--){const z=features[i];for(const p of z.parts)if(lon>=p.left&&lon<=p.right&&hit.isPointInPath(p.q,lon,-lat,'evenodd'))return z;}return null;}
- function projectPoint(g,z,w,h){if(g._flatCenter){const p=g._ppu();return {x:w/2+(z.lon-g._flatCenter.x)*p,y:h/2+(-merc(z.lat)-g._flatCenter.z)*p};}return window.rmEarthThematicProject(g,z.lon,z.lat,w,h);}
+ function projectPoint(g,z,w,h){if(g._flatCenter)return g._earthProjection.screen(z.lon,-merc(z.lat));return window.rmEarthThematicProject(g,z.lon,z.lat,w,h);}
  function pickPoint(g,e){const rect=g._container.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top,w=g._container.clientWidth,h=g._container.clientHeight;let best=null,distance=Infinity;for(const z of features){if(!pointVisible(z))continue;const q=projectPoint(g,z,w,h);if(!q)continue;const d=(q.x-x)**2+(q.y-y)**2;if(d<=(pointRadius(z)+5)**2&&d<=distance){best=z;distance=d;}}return best;}
  function pickEvent(g,e){if(isPoint)return pickPoint(g,e);if(isLine)return pickLine(g,e);const ll=point(e);return ll&&pick(ll.lng,ll.lat);}
  function mapClick(g,e){if(!active()||g!==scene())return false;if(data){attach(g);const z=pickEvent(g,e);if(z){if(panel&&(!panel.isConnected||g._popup!==panel))hidePanel();write(z.id);frame='';showPanel();}else close();}return true;}
  function dispose(){leaveSurface?.();leaveSurface=null;const api=window.rmEarthGlobeVectorTools;if(rasterGlobe&&mesh)for(const m of mesh.children)m.material.map?.dispose();api?.release(mesh);api?.release(selection);mesh=selection=null;meshSelected='';countryMesh=null;countryMeshFeatures=null;flatCountryFeatures=null;flatCountryPath=null;if(owner)owner.__rmGlobeTilesDirty=true;}
  function detach(){leaveFrame?.();leaveFrame=null;if(canvas){canvas.width=1;canvas.height=1;}lineCache=null;hidePanel();dispose();if(owner){if(owner._container&&![...owner._container.querySelectorAll('canvas[data-rm-vector-layer]')].some(el=>el!==canvas))owner._container?.classList.remove('rm-marine-country-labels');owner.__rmLabelFrameState=null;owner.__rmGlobeTilesDirty=true;owner._dirty=true;}canvas?.remove();labelLayer?.remove();labelNodes.clear();labelLayer=null;canvas=ctx=owner=null;frame='';}
- function attach(g){if(owner===g&&canvas?.parentNode===g._container)return;detach();owner=g;g._container.classList.add('rm-marine-country-labels');g.__rmLabelFrameState=null;g.__rmGlobeTilesDirty=true;g._dirty=true;canvas=document.createElement('canvas');canvas.className='rm-earth-marine-canvas';canvas.setAttribute('aria-hidden','true');canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none';canvas.dataset.rmVectorLayer=KEY;const riverCanvas=(KEY==='river-basins'||config.riverUnderlay)&&g._container.querySelector('canvas[data-rm-vector-layer="rivers"]');if(riverCanvas)g._container.insertBefore(canvas,riverCanvas);else g._container.appendChild(canvas);ctx=canvas.getContext('2d');labelLayer=document.createElement('div');labelLayer.className='rm-countries-globe-label-layer rm-marine-label-layer';labelLayer.setAttribute('aria-hidden','true');g._container.appendChild(labelLayer);}
+ function attach(g){if(owner===g&&canvas?.parentNode===g._container)return;detach();owner=g;g._container.classList.add('rm-marine-country-labels');g.__rmLabelFrameState=null;g.__rmGlobeTilesDirty=true;g._dirty=true;canvas=document.createElement('canvas');canvas.className='rm-earth-marine-canvas';canvas.setAttribute('aria-hidden','true');canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none';canvas.dataset.rmVectorLayer=KEY;const riverCanvas=(KEY==='river-basins'||config.riverUnderlay)&&g._container.querySelector('canvas[data-rm-vector-layer="rivers"]');if(riverCanvas)g._container.insertBefore(canvas,riverCanvas);else g._container.appendChild(canvas);ctx=canvas.getContext('2d',{willReadFrequently:!!g._flatCenter&&(riverArea||KEY==='drainage-regions')});labelLayer=document.createElement('div');labelLayer.className='rm-countries-globe-label-layer rm-marine-label-layer';labelLayer.setAttribute('aria-hidden','true');g._container.appendChild(labelLayer);}
  // Large polygon datasets share the exact same GeoJSON, picking and popup
  // logic. Rasterize the static fills once instead of triangulating millions
  // of vertices on the globe; keep the active outline as a screen-space vector.
@@ -1660,11 +1663,46 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   const path=globe?part.q:part.p,image=config.artwork(z.f);
   if(!image){x.fillStyle=z.color;x.fill(path,'evenodd');return;}
   const top=globe?-part.north:part.top,bottom=globe?-part.south:part.bottom;
-  const scale=globe?Math.max(.1,Math.cos((part.north+part.south)*D/2)):1;
-  const size=Math.max((part.right-part.left)*scale,bottom-top);
+  const props=z.f.properties,anchor=props.anchor;
+  const scale=globe?Math.max(.1,Math.cos((anchor?anchor[1]:(part.north+part.south)/2)*D)):1;
+  let size=Math.max((part.right-part.left)*scale,bottom-top);
   if(!size)return;
   x.save();x.clip(path,'evenodd');
-  x.drawImage(image,(part.left+part.right-size/scale)/2,(top+bottom-size)/2,size/scale,size);
+  if(!anchor)x.drawImage(image,(part.left+part.right-size/scale)/2,(top+bottom-size)/2,size/scale,size);
+  else{
+   // Use one continuous crop across islands and across the antimeridian.
+   // The supplied radius is measured in Mercator at an interior point.
+   const [lon,lat,radius,span]=anchor,[fx,fy,diameter]=props.face;
+   const cx=lon+360*Math.round(((part.left+part.right)/2-lon)/360);
+   const cy=globe?-lat:-merc(lat);
+   size=Math.max(radius*1.54/diameter,span*.34);
+   const n=image.width/10,u=props.cell%10*n,v=Math.floor(props.cell/10)*n;
+   x.fillStyle=props.tone;x.fillRect(part.left,top,part.right-part.left,bottom-top);
+   x.translate(cx,cy);
+   if(globe)x.scale(1,scale);
+   else{
+    // Undo local shear of the shared Earth projection around the face.
+    const {forward,weight}=window.rmEarthProjection,t=weight(owner._flatZoom);
+    const h=.001,p=forward(lon,cy,t),q=forward(lon+h,cy,t),r=forward(lon,cy+h,t);
+    const a=(q.x-p.x)/h,b=(q.z-p.z)/h,c=(r.x-p.x)/h,d=(r.z-p.z)/h;
+    const det=a*d-b*c;
+    if(det>0){
+     const k=Math.min(1/Math.sqrt(det),1.04/Math.sqrt((a*a+b*b+c*c+d*d+Math.hypot(a*a+b*b-c*c-d*d,2*(a*c+b*d)))/2));
+     x.transform(d*k,-b*k,-c*k,a*k,0,0);
+    }
+   }
+   // Extend the softened photographic margins only. The central 240px
+   // remains isotropic even for long, narrow countries.
+   if(!z.reach){
+    const my=-merc(lat),distance=a=>Math.abs(((a-lon+540)%360)-180);
+    z.reach=z.parts.reduce((m,b)=>Math.max(m,distance(b.left),distance(b.right),Math.abs(b.top-my),Math.abs(b.bottom-my)),span/2);
+   }
+   const pad=n/8,margin=Math.max(size/6,z.reach*1.25-size*.3);
+   const slices=(o,f)=>[[o+1,pad-1,-f*size-margin,margin],[o+pad,n-2*pad,-f*size,size],[o+n-pad,pad-1,(1-f)*size,margin]];
+   const rows=slices(v,fy);
+   for(const [sx,sw,dx,dw] of slices(u,fx))
+    for(const [sy,sh,dy,dh] of rows)x.drawImage(image,sx,sy,sw,sh,dx,dy,dw,dh);
+  }
   x.restore();
  }
  function paintRiverTile(x,west,east,south,north,sx,sy,width){
@@ -1710,7 +1748,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   const map=tile.material.map,x=map.image.getContext('2d');
   x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,512,512);
   x.setTransform(sx,0,0,sy,2-west*sx,2+north*sy);
-  for(const key of ['rivers-basin-underlay','river-lakes','music']){
+  for(const key of ['rivers-basin-underlay','river-lakes','music','leaders']){
    layers.get(key)?.(x,west-2/sx,east+2/sx,south-2/sy,north+2/sy,sx,sy,width);
   }
   map.needsUpdate=true;
@@ -1918,6 +1956,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  }
  function projectLine(g,z,w,h,projectGlobe){
   const out=[],flat=!!g._flatCenter,ppu=flat?g._ppu():0;
+  const view=g._earthProjection?.view(),src=view?.source;
   const project=projectGlobe||(c=>projectPoint(g,{lon:c[0],lat:c[1]},w,h));
   const lod=KEY==='rivers'?riverLOD(g,w,h):null;
   const paths=lod?riverPaths(z,lod.tolerance):z.lines;
@@ -1931,14 +1970,15 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    if(pa&&pb&&!(Math.max(pa.x,pb.x)<-12||Math.min(pa.x,pb.x)>w+12||Math.max(pa.y,pb.y)<-12||Math.min(pa.y,pb.y)>h+12))out.push([pa,pb]);
   }
   for(const part of paths){
-   if(flat&&lod){const bounds=part.bounds;const cx=g._flatCenter.x,cy=g._flatCenter.z;
+   if(flat&&lod){const bounds=part.bounds;const cx=src?.x??view.x,cy=src?.z??view.z,w=src?.w??view.w,h=src?.h??view.h;
     if(bounds&&(bounds[0]>cx+(w/2+12)/ppu||bounds[2]<cx-(w/2+12)/ppu||bounds[1]>cy+(h/2+12)/ppu||bounds[3]<cy-(h/2+12)/ppu))continue;
     // Cache Mercator ordinates per detail level, sharing visible endpoints with hit testing.
     const ys=part.ys??=Float64Array.from(part,c=>-merc(c[1]));
-    let x=w/2+(part[0][0]-cx)*ppu,y=h/2+(ys[0]-cy)*ppu,prev=null;
+    const projectAt=i=>g._earthProjection.screen(part[i][0],ys[i],view);
+    let {x,y}=projectAt(0),prev=null;
     for(let i=1;i<part.length;i++){
-     const nx=w/2+(part[i][0]-cx)*ppu,ny=h/2+(ys[i]-cy)*ppu;
-     if(Math.max(x,nx)>=-12&&Math.min(x,nx)<=w+12&&Math.max(y,ny)>=-12&&Math.min(y,ny)<=h+12){
+     const {x:nx,y:ny}=projectAt(i);
+     if(Math.max(x,nx)>=-12&&Math.min(x,nx)<=view.w+12&&Math.max(y,ny)>=-12&&Math.min(y,ny)<=view.h+12){
       const next={x:nx,y:ny};
       out.push([prev||{x,y},next]);prev=next;
      }else prev=null;
@@ -1948,7 +1988,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    }
    let endpoint;
    for(let i=1;i<part.length;i++){
-   const a=part[i-1],b=part[i],n=g._flatCenter?1:Math.max(1,Math.ceil(Math.max(Math.abs(a[0]-b[0]),Math.abs(a[1]-b[1]))/2));
+   const a=part[i-1],b=part[i],n=flat&&!src?1:Math.max(1,Math.ceil(Math.max(Math.abs(a[0]-b[0]),Math.abs(a[1]-b[1]))/2));
    let prev=a,pa=projectGlobe&&i>1?endpoint:project(a);
    for(let j=1;j<=n;j++){const cur=projectGlobe&&j===n?b:interpolate(a,b,j/n),pb=project(cur);add(prev,cur,pa,pb);prev=cur;pa=pb;}
    endpoint=pa;
@@ -2034,9 +2074,16 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);
   if(isPoint||isLine){if(isLine)drawLines(g,w,h,r);else drawPoints(g,w,h,r);for(const item of labelNodes.values())item.el.style.display=item.visible?'':'none';return;}
   if(g._flatCenter){
-   const p=g._ppu(),cx=g._flatCenter.x,cy=g._flatCenter.z,west=cx-w/(2*p),east=cx+w/(2*p),top=cy-h/(2*p),bottom=cy+h/(2*p);
+   const p=g._ppu();let visible;
+   g._earthProjection.paint(ctx,(ctx,w,h,r,cx,cy)=>{
+   const wrap=config.artwork&&g._flatZoom>=6,center=cx;
+   const first=wrap?Math.floor((center-w/(2*p)+180)/360):0;
+   const last=wrap?Math.floor((center+w/(2*p)+180)/360):0;
+   for(let world=first;world<=last;world++){
+   cx=center-360*world;
+   const west=cx-w/(2*p),east=cx+w/(2*p),top=cy-h/(2*p),bottom=cy+h/(2*p);
    ctx.save();ctx.setTransform(p*r,0,0,p*r,(w/2-cx*p)*r,(h/2-cy*p)*r);ctx.beginPath();ctx.rect(-180,-180,360,360);ctx.clip();if(LAND){ctx.fillStyle=LAND;ctx.fillRect(-180,-180,360,360);}
-   const visible=features.filter(z=>z.min<=east&&z.max>=west&&z.top<=bottom&&z.bottom>=top);
+   visible=features.filter(z=>z.min<=east&&z.max>=west&&z.top<=bottom&&z.bottom>=top);
    if(landCoverage&&fillOpacity>0){
     ctx.fillStyle=landCoverage.color;ctx.globalAlpha=fillOpacity;
     ctx.fill(landCoverage.flat,'evenodd');ctx.globalAlpha=1;
@@ -2049,10 +2096,13 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    }
 
    for(const z of visible){ctx.fillStyle=z.color;if(fillOpacity>0){ctx.globalAlpha=fillOpacity;for(const part of z.parts)if(part.left<=east&&part.right>=west&&part.top<=bottom&&part.bottom>=top){if(config.artwork)paintCover(ctx,z,part,false);else ctx.fill(part.p,'evenodd');}ctx.globalAlpha=1;}ctx.strokeStyle=outline;ctx.lineWidth=(config.outlineWidth||(countryBorders()?.65:.85))/p;for(const part of z.parts)if(part.left<=east&&part.right>=west&&part.top<=bottom&&part.bottom>=top)ctx.stroke(part.edge);}
-   if(countryBorders())drawFlatCountryBorders(p);
+   if(countryBorders())drawFlatCountryBorders(p,ctx);
    const z=byId.get(selected());if(z){ctx.strokeStyle='#ffff00';ctx.lineWidth=5/p;ctx.lineJoin='round';for(const part of z.parts)if(part.left<=east&&part.right>=west&&part.top<=bottom&&part.bottom>=top)ctx.stroke(part.edge);}
-   ctx.restore();const occupied=[];
-   for(const z of visible){const a=z.best;if(!a||a.score*p*p<3000)continue;label(z,w/2+(a.lon-cx)*p,h/2+(-merc(a.lat)-cy)*p,w,h,occupied);}
+   ctx.restore();
+   }
+   });
+   const occupied=[];
+   for(const z of visible){const a=z.best;if(!a||a.score*p*p<3000)continue;const q=projectPoint(g,a,w,h);label(z,q.x,q.y,w,h,occupied);}
   }else{
    const occupied=[];
    if(!riverArea||(config.riverUnderlay&&Math.floor(g._zoom)===4))for(const z of features){const a=z.best;if(!a||a.score<=20)continue;const q=window.rmEarthThematicProject(g,a.lon,a.lat,w,h);if(q){label(z,q.x,q.y,w,h,occupied);}}
@@ -2084,7 +2134,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  function drawFrame(g,w,h,r){
   const source=countryBorders()&&g._flatCenter?countryFeatures(g):null;
   if(source!==flatCountryFeatures){flatCountryFeatures=source;flatCountryPath=buildFlatCountryPath(source);frame='';}
-  const key=g._flatCenter?[w,h,r,selected(),countryBorders(),fillOpacity,g._flatCenter.x,g._flatCenter.z,g._ppu()]:[w,h,r,selected(),countryBorders(),...g._group.matrixWorld.elements,...g._camera.matrixWorld.elements,...g._camera.projectionMatrix.elements];
+  const key=g._flatCenter?[w,h,r,selected(),countryBorders(),fillOpacity,g._earthProjection.revision,g._flatCenter.x,g._flatCenter.z,g._ppu()]:[w,h,r,selected(),countryBorders(),...g._group.matrixWorld.elements,...g._camera.matrixWorld.elements,...g._camera.projectionMatrix.elements];
   if(!g._flatCenter&&KEY==='rivers')key.push(mesh?.userData.style,window.rmEarthRiversBasinUnderlay?.stats().ready);
   const next=key.concat(basinUnderlay()).join('|');if(next===frame)return;if((config.fillOpacityControl||(KEY==='rivers'&&g._flatCenter))&&performance.now()-(canvas.__lastDraw||0)<(KEY==='rivers'?50:100))return;canvas.__lastDraw=performance.now();frame=next;draw(g,w,h,r);
  }
@@ -2195,18 +2245,12 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  const aiCategories=[{"value":"frontier","color":"#e44c80","name":"Model developers & AI platforms","nameCs":"Vývojáři modelů a AI platformy"},{"value":"hardware","color":"#f3a33c","name":"Chips & computing","nameCs":"Čipy a výpočetní infrastruktura"},{"value":"research","color":"#26a9ac","name":"Research & education","nameCs":"Výzkum a vzdělávání"},{"value":"applied","color":"#95b94d","name":"Applied AI","nameCs":"Aplikovaná AI"},{"value":"history","color":"#8d6bd1","name":"Historical milestones","nameCs":"Historické milníky"}];
  // One dated chart snapshot. Only the artwork is loaded from Apple, once per unique URL.
  const covers=new Map();
- const musicCountries=typeof Intl.DisplayNames==='function'?new Intl.DisplayNames(['cs'],{type:'region'}):null;
- const musicEscape=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- window.rmEarthMusic=window.rmRegisterLayer({
-  id:'73',key:'music',selectionParam:'music',geometry:'polygon',
-  data:'/data/music-20261216.geojson?v=108',fallback:'https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/music-20261216.geojson',
-  minFeatures:73,background:false,globeMode:'texture',color:()=>'#645688',outline:'rgba(49,44,55,.63)',outlineWidth:1,
-  featureName:f=>/^cs/i.test(document.documentElement.lang)&&musicCountries?musicCountries.of(f.properties.id.toUpperCase()):f.properties.name,
-  artwork:f=>covers.get(f.properties.art),
-  transformData:async d=>{
-   const urls=[...new Set(d.features.map(f=>f.properties.art))];
+ const artCountries=typeof Intl.DisplayNames==='function'?new Intl.DisplayNames(['cs'],{type:'region'}):null;
+ const artEscape=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ function loadArtwork(field,allowed){return async d=>{
+   const urls=[...new Set(d.features.map(f=>f.properties[field]))];
    await Promise.all(urls.map(async url=>{
-    if(!/^https:\/\/is[0-9]+-ssl\.mzstatic\.com\//.test(url))return;
+    if(!url||!allowed.test(url))return;
     const image=new Image();image.crossOrigin='anonymous';image.referrerPolicy='no-referrer';
     const timeout=setTimeout(()=>image.removeAttribute('src'),8000);
     try{image.src=url;await image.decode();covers.set(url,image);}
@@ -2214,19 +2258,50 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
     finally{clearTimeout(timeout);}
    }));
    return d;
-  },
+  };}
+ const countryName=f=>/^cs/i.test(document.documentElement.lang)&&artCountries?artCountries.of(f.properties.id.toUpperCase()):f.properties.name;
+ window.rmEarthMusic=window.rmRegisterLayer({
+  id:'73',key:'music',selectionParam:'music',geometry:'polygon',
+  data:'/data/music-20261216.geojson?v=108',fallback:'https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/music-20261216.geojson',
+  minFeatures:73,background:false,globeMode:'texture',color:()=>'#645688',outline:'rgba(49,44,55,.63)',outlineWidth:1,
+  featureName:countryName,
+  artwork:f=>covers.get(f.properties.art),
+  transformData:loadArtwork('art',/^https:\/\/is[0-9]+-ssl\.mzstatic\.com\//),
   popup:f=>{
    const p=f.properties,cs=/^cs/i.test(document.documentElement.lang);
-   const row=html=>'<div class="pop-row"><span>'+html+'</span></div>';
-   const img=covers.has(p.art)?'<div class="pop-row"><img alt="" referrerpolicy="no-referrer" crossorigin="anonymous" src="'+musicEscape(p.art)+'" style="display:block;width:100%;max-width:260px;aspect-ratio:1;object-fit:contain"></div>':'';
-   const play=/^https:\/\/music\.apple\.com\//.test(p.url)?row('<a href="'+musicEscape(p.url)+'" target="_blank" rel="noopener noreferrer">'+(cs?'Přehrát v Apple Music':'Listen on Apple Music')+' ↗</a>'):'';
-   const chart=p.chart?'<a href="'+musicEscape(p.chart)+'" target="_blank" rel="noopener noreferrer">Apple Music Top 100</a>':'<a href="https://www.soundborders.com/data" target="_blank" rel="noopener noreferrer">SoundBorders</a>';
-   return {__rm_facts_html:row('<strong>'+musicEscape(p.title)+'</strong>')+row(musicEscape(p.artist))+play+img+row('Apple Music № 1 · '+(cs?'16. 12. 2026':'16 Dec 2026'))+row(chart)};
+   const img=covers.has(p.art)?'<img alt="" referrerpolicy="no-referrer" crossorigin="anonymous" src="'+artEscape(p.art)+'" style="display:block;width:100%;max-width:260px;aspect-ratio:1;border-radius:8px;margin:12px 0">':'';
+   const text='<strong style="font-size:1.15em">'+artEscape(p.title)+'</strong><div>'+artEscape(p.artist)+'</div>';
+   const play=/^https:\/\/music\.apple\.com\//.test(p.url)?'<a href="'+artEscape(p.url)+'" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin:12px 0">'+(cs?'Přehrát v Apple Music':'Listen on Apple Music')+' ↗</a>':'';
+   return {__rm_facts_html:'<div style="overflow-wrap:anywhere;margin-top:8px">'+text+play+img+'<div>Apple Music № 1 · '+(cs?'16. 12. 2026':'16 Dec 2026')+'</div>' + (p.chart ? '<a href="'+artEscape(p.chart)+'" target="_blank" rel="noopener noreferrer">Apple Music Top 100</a>' : '<a href="https://www.soundborders.com/data" target="_blank" rel="noopener noreferrer">SoundBorders</a>') + '</div>'};
   },
   legend:'note',legendNote:'Apple Music № 1 · 16 Dec 2026. Select a country to see its top song. Covers are shown for 73 countries.',
   legendNoteCs:'Jedničky Apple Music ze 16. 12. 2026. Kliknutím na stát zobrazíte skladbu. Mapa zahrnuje 73 zemí.',
   credit:'<a href="https://www.soundborders.com/data">SoundBorders</a> · Apple Music charts · 16 Dec 2026'
  });
+ const leaderImage=/^\/data\/leaders\/[a-f0-9]{24}\.webp$/;
+ const officeCs={'Prime Minister':'Premiér','President':'Prezident','General Secretary':'Generální tajemník','First Secretary':'První tajemník','Federal Chancellor':'Spolkový kancléř','Supreme Leader':'Nejvyšší vůdce','Sultan':'Sultán','King':'Král','Prince':'Kníže','Emir':'Emír','Pope':'Papež','Head of Government':'Předseda vlády','Co-President':'Spoluprezident','Prime Minister and Crown Prince':'Premiér a korunní princ','President of the Confederation':'Prezident konfederace','Interim President':'Prozatímní prezident','Acting President':'Úřadující prezident','Chair of the Council of Ministers':'Předseda rady ministrů','President of the Council of Ministers':'Předseda rady ministrů','Secretary for Foreign and Political Affairs':'Ministr zahraničních a politických věcí','Chair of the Presidential Leadership Council':'Předseda prezidentské rady','Chair of the Transitional Sovereignty Council':'Předseda přechodné rady suverenity','Chair of the People’s Council':'Předseda lidové rady'};
+ window.rmEarthLeaders=window.rmRegisterLayer({
+  id:'74',key:'leaders',selectionParam:'leaders',geometry:'polygon',
+  data:'/data/leaders/current.geojson',minFeatures:195,validateData:d=>!!d.date,
+  background:false,globeMode:'texture',color:()=>'#a9b5b8',outline:'rgba(38,42,49,.7)',outlineWidth:1,
+  featureName:countryName,artwork:f=>covers.get(f.properties.atlas),
+  transformData:loadArtwork('atlas',leaderImage),
+  popup:f=>{
+   const p=f.properties,c=p.credit,cs=/^cs/i.test(document.documentElement.lang);
+   const esc=artEscape;
+   const link=(url,label)=>/^https?:\/\//.test(url)?'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(label)+'</a>':'';
+   const image=leaderImage.test(p.art)?'<img alt="'+esc(p.leader)+'" src="'+esc(p.art)+'" style="display:block;width:100%;aspect-ratio:3/2;object-fit:cover;margin:8px 0">':'';
+   const date=new Date(p.since+'T00:00:00Z').toLocaleDateString(cs?'cs-CZ':'en-GB',{dateStyle:'long',timeZone:'UTC'});
+   const rows=[[cs?'Stát':'Country',p.name],[cs?'Funkce':'Office',cs?officeCs[p.office]||p.office:p.office],[cs?'Politická strana':'Political party',p.party||'—'],[cs?'Ve funkci od':'In office since',date]];
+   const facts=rows.map(([k,v])=>'<div class="pop-row"><span>'+k+': '+esc(v)+'</span></div>').join('');
+   const credit=c?'<small>'+link(c.source,'Wikimedia Commons')+' · '+esc(c.author)+' · '+link(c.licenseUrl,c.license)+' · '+(cs?'výřez':'cropped')+'</small>':'';
+   return {name:p.leader,desc:'',__rm_facts_html:'<div style="overflow-wrap:anywhere">'+image+facts+'<p>'+esc(p.desc)+'</p><p>'+link(p.wiki,'Wikipedia')+' '+link('https://www.wikidata.org/wiki/'+p.wikidata,'Wikidata')+'</p>'+credit+'</div>'};
+  },
+  legend:'note',legendNote:'One leader per country. In shared or contested governments, the selection is representative. Select a country for details and photo credits.',
+  legendNoteCs:'Jeden představitel za stát. Při sdílené nebo sporné moci je výběr reprezentativní. Kliknutím zobrazíte podrobnosti a zdroj fotografie.',
+  credit:'<a href="https://www.wikidata.org/">Wikidata</a> · <a href="https://commons.wikimedia.org/">Wikimedia Commons</a> · <a href="https://en.wikipedia.org/wiki/List_of_current_heads_of_state_and_government">Wikipedia</a>'
+ });
+
  window.rmEarthAI=window.rmRegisterLayer({
   id:'68',key:'ai',selectionParam:'ai',geometry:'point',name:'AI',nameCs:'AI',
   data:'/data/ai-world.geojson?v=20261214-2',fallback:'https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/ai-world.geojson?v=20261214-2',minFeatures:58,
