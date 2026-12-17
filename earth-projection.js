@@ -68,16 +68,35 @@ function bounds(c,t,w,h,p){
   return {x:(l+r)/2,z:(u+b)/2,width,height,w:width*p,h:height*p};
 }
 function create(scene){
-  let cached,pass,overlay,target,cam,texture;
+  let cached,mainPass,overlayPass,overlay,target,cam,texture;
+  let mainLost=false,overlayLost=false;
   // Three resets its GPU state on restore. The old framebuffer's disposal
   // callbacks still refer to the lost context, so never resize/reuse it.
   const canvas=scene._renderer?.domElement;
   let revision=0;
-  function lost(){target=null;}
-  function restored(){
+  function invalidate(){
     revision++;
     scene._dirty=true;
     scene._earthVectorFrame=null;
+    scene._flagPaintCache=null;
+  }
+  // Drop stale GPU objects without invoking their disposal callbacks on a
+  // restored context. Each renderer owns its own projection pass.
+  function lost(e){
+    e?.preventDefault();
+    mainLost=true;target=null;mainPass=null;cam=null;
+  }
+  function restored(){
+    mainLost=false;
+    if(scene._vectorTexture)scene._vectorTexture.needsUpdate=true;
+    invalidate();
+  }
+  function lostOverlay(e){
+    e?.preventDefault();
+    overlayLost=true;overlayPass=null;texture=null;
+  }
+  function restoredOverlay(){
+    overlayLost=false;invalidate();
   }
   canvas?.addEventListener('webglcontextlost',lost);
   canvas?.addEventListener('webglcontextrestored',restored);
@@ -119,6 +138,9 @@ function create(scene){
   // One continuous grid across tile boundaries. The GPU projects vertices
   // and samples the original composited map, preserving each source shader.
   function warp(renderer,map,v){
+    const secondary=renderer===overlay;
+    if((secondary?overlayLost:mainLost)||renderer.getContext().isContextLost())return;
+    let pass=secondary?overlayPass:mainPass;
     if(!pass){
       const material=new THREE.ShaderMaterial({
         uniforms:{src:{value:null},rect:{value:new THREE.Vector4()},origin:{value:new THREE.Vector2()},scale:{value:new THREE.Vector2()},blend:{value:0}},
@@ -130,6 +152,7 @@ function create(scene){
         fragmentShader:'uniform sampler2D src;varying vec2 tex;void main(){gl_FragColor=texture2D(src,tex);}'
       });
       pass=new THREE.Mesh(new THREE.PlaneGeometry(1,1,240,240),material);pass.frustumCulled=false;
+      if(secondary)overlayPass=pass;else mainPass=pass;
     }
     const s=v.source,u=pass.material.uniforms;
     u.src.value=map;u.rect.value.set(s.x,s.z,s.width,-s.height);u.origin.value.set(v.c.x,v.c.z);
@@ -138,18 +161,21 @@ function create(scene){
   }
   function render(){
     const v=view(),s=v.source,r=scene._renderer;
-    if(r.getContext().isContextLost())return;
+    if(mainLost||r.getContext().isContextLost())return;
     if(!s){
       if(target){target.dispose();target=null;}
       r.render(scene._scene,scene._camera);return;
     }
     if(!target)target=new THREE.WebGLRenderTarget(1,1,{depthBuffer:false,minFilter:THREE.LinearFilter});
-    target.setSize(Math.max(1,Math.round(s.w*v.ratio)),Math.max(1,Math.round(s.h*v.ratio)));
+    const tw=Math.max(1,Math.round(s.w*v.ratio)),th=Math.max(1,Math.round(s.h*v.ratio));
+    if(target.width!==tw||target.height!==th)target.setSize(tw,th);
+    if(mainLost||r.getContext().isContextLost()||!target)return;
     cam=cam||scene._camera.clone();
     cam.left=-s.width/2;cam.right=-cam.left;cam.top=s.height/2;cam.bottom=-cam.top;
     cam.position.set(s.x,500,s.z);cam.updateProjectionMatrix();cam.updateMatrixWorld();
     r.setRenderTarget(target);
-    try{r.render(scene._scene,cam);}finally{r.setRenderTarget(null);}
+    try{r.render(scene._scene,cam);}finally{if(!mainLost&&!r.getContext().isContextLost())r.setRenderTarget(null);}
+    if(mainLost||r.getContext().isContextLost()||!target)return;
     const color=r.getClearColor(new THREE.Color()),alpha=r.getClearAlpha();
     r.setClearColor(0x071a2b,1);
     try{warp(r,target.texture,v);}finally{r.setClearColor(color,alpha);}
@@ -159,14 +185,17 @@ function create(scene){
   function composite(ctx,image,v=view()){
     if(!overlay){
       overlay=new THREE.WebGLRenderer({alpha:true,antialias:false});
-      overlay.domElement.addEventListener('webglcontextrestored',restored);
-      texture=new THREE.Texture();texture.minFilter=THREE.LinearFilter;texture.generateMipmaps=false;
-      texture.premultiplyAlpha=true;
+      overlay.domElement.addEventListener('webglcontextlost',lostOverlay);
+      overlay.domElement.addEventListener('webglcontextrestored',restoredOverlay);
     }
-    if(overlay.getContext().isContextLost())return;
+    if(overlayLost||overlay.getContext().isContextLost())return;
+    if(!texture){texture=new THREE.Texture();texture.minFilter=THREE.LinearFilter;texture.generateMipmaps=false;
+      texture.premultiplyAlpha=true;}
     const {width,height}=ctx.canvas;
     if(overlay.domElement.width!==width||overlay.domElement.height!==height)overlay.setSize(width,height,false);
+    if(overlayLost||overlay.getContext().isContextLost()||!texture)return;
     texture.image=image;texture.needsUpdate=true;warp(overlay,texture,v);
+    if(overlayLost||overlay.getContext().isContextLost()||!texture)return;
     ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,width,height);ctx.drawImage(overlay.domElement,0,0);ctx.restore();
     texture.image=null;
   }
@@ -175,11 +204,14 @@ function create(scene){
     const v=view(),s=v.source;
     if(!s)return draw(ctx,v.w,v.h,ctx.canvas.width/v.w,v.x,v.z);
     scratch=scratch||document.createElement('canvas');
-    scratch.width=Math.round(s.w*v.ratio);scratch.height=Math.round(s.h*v.ratio);
+    const sw=Math.max(1,Math.round(s.w*v.ratio)),sh=Math.max(1,Math.round(s.h*v.ratio));
+    if(scratch.width!==sw||scratch.height!==sh){scratch.width=sw;scratch.height=sh;}
     // Like riverTile, rasterize dense paths in software. Chrome can lose
     // both GL contexts when tessellating these polygon fills on the GPU.
     // The projected texture is still sampled by the shared WebGL pass.
-    draw(scratch.getContext('2d',{willReadFrequently:true}),s.w,s.h,v.ratio,s.x,s.z);
+    const sc=scratch.getContext('2d',{willReadFrequently:true});
+    sc.setTransform(1,0,0,1,0,0);sc.clearRect(0,0,sw,sh);
+    draw(sc,s.w,s.h,v.ratio,s.x,s.z);
     composite(ctx,scratch,v);
   }
 
@@ -206,8 +238,10 @@ function create(scene){
   function dispose(){
     canvas?.removeEventListener('webglcontextlost',lost);
     canvas?.removeEventListener('webglcontextrestored',restored);
-    overlay?.domElement.removeEventListener('webglcontextrestored',restored);
-    target?.dispose();pass?.geometry.dispose();pass?.material.dispose();texture?.dispose();
+    overlay?.domElement.removeEventListener('webglcontextlost',lostOverlay);
+    overlay?.domElement.removeEventListener('webglcontextrestored',restoredOverlay);
+    if(!mainLost&&!scene._renderer?.getContext().isContextLost()){target?.dispose();mainPass?.geometry.dispose();mainPass?.material.dispose();}
+    if(overlay&&!overlayLost&&!overlay.getContext().isContextLost()){overlayPass?.geometry.dispose();overlayPass?.material.dispose();texture?.dispose();}
     overlay?.dispose();overlay?.forceContextLoss();
   }
   return {get revision(){return revision;},normalize,fit,view,screen,pick,center,pan,zoomAt,render,paint,composite,dispose};
