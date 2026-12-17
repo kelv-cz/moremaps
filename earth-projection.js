@@ -61,7 +61,7 @@ function bounds(c,t,w,h,p){
 }
 function create(scene){
   let cached,pass,overlay,target,cam,texture,fullGrid,fastGrid;
-  let moving=false,settleTimer=0;
+  let moving=false,settleTimer=0,logicalSize;
   // Three resets its GPU state on restore. The old framebuffer's disposal
   // callbacks still refer to the lost context, so never resize/reuse it.
   const canvas=scene._renderer?.domElement;
@@ -89,13 +89,16 @@ function create(scene){
     },160);
   }
   function view(){
-    const w=scene._container.clientWidth,h=scene._container.clientHeight,p=scene._ppu(),
+    // Renderer size is stored by Three, not read from DOM after marker writes.
+    const r=scene._renderer;
+    const size=r?.getSize?r.getSize(logicalSize||(logicalSize=new THREE.Vector2())):null;
+    const w=size?size.x:scene._container.clientWidth,h=size?size.y:scene._container.clientHeight,p=scene._ppu(),
       zoom=scene._flatZoom,{x,z}=scene._flatCenter;
     if(cached&&cached.x===x&&cached.z===z&&cached.zoom===zoom&&cached.w===w&&cached.h===h)return cached;
     const t=weight(zoom),c=forward(x,z,t);
     if(cached&&(t||cached.t)&&(cached.x!==x||cached.z!==z||cached.zoom!==zoom))motion();
-    let source=t?bounds(c,t,w,h,p):null;
-    if(source&&moving){
+    let source=t?(moving&&zoom<=4?{x:0,z:0,width:360,height:360,w:360*p,h:360*p}:bounds(c,t,w,h,p)):null;
+    if(source&&moving&&zoom>4){
       const prev=cached&&cached.p===p&&cached.source;
       const l=source.x-source.width/2,r=source.x+source.width/2,u=source.z-source.height/2,b=source.z+source.height/2;
       if(prev&&l>=prev.x-prev.width/2-1e-8&&r<=prev.x+prev.width/2+1e-8&&u>=prev.z-prev.height/2-1e-8&&b<=prev.z+prev.height/2+1e-8)source=prev;
@@ -104,8 +107,8 @@ function create(scene){
         source={x:(x0+x1)/2,z:(z0+z1)/2,width:x1-x0,height:z1-z0,w:(x1-x0)*p,h:(z1-z0)*p};
       }
     }
-    const ratio=source?Math.min(devicePixelRatio||1,moving?1:2,4096/Math.max(source.w,source.h),Math.sqrt((moving?1200000:6000000)/(source.w*source.h))):1;
-    return cached={x,z,w,h,p,t,c,zoom,source,ratio};
+    const ratio=source?Math.min(devicePixelRatio||1,moving?1:2,4096/Math.max(source.w,source.h),Math.sqrt((moving?1048576:6000000)/(source.w*source.h))):1;
+    return cached={x,z,w,h,p,t,c,zoom,source,ratio,moving};
   }
   function screen(x,z,v=view()){
     const q=forward(x,z,v.t);
@@ -160,7 +163,9 @@ function create(scene){
       r.render(scene._scene,scene._camera);return;
     }
     if(!target)target=new THREE.WebGLRenderTarget(1,1,{depthBuffer:false,minFilter:THREE.LinearFilter});
-    target.setSize(Math.max(1,Math.round(s.w*v.ratio)),Math.max(1,Math.round(s.h*v.ratio)));
+    // Do not reallocate the framebuffer at each fractional zoom step.
+    const tw=moving?1024:Math.max(1,Math.round(s.w*v.ratio)),th=moving?1024:Math.max(1,Math.round(s.h*v.ratio));
+    if(target.width!==tw||target.height!==th)target.setSize(tw,th);
     cam=cam||scene._camera.clone();
     cam.left=-s.width/2;cam.right=-cam.left;cam.top=s.height/2;cam.bottom=-cam.top;
     cam.position.set(s.x,500,s.z);cam.updateProjectionMatrix();cam.updateMatrixWorld();
