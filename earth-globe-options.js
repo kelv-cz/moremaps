@@ -2269,11 +2269,10 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   transformData:loadArtwork('art',/^https:\/\/is[0-9]+-ssl\.mzstatic\.com\//),
   popup:f=>{
    const p=f.properties,cs=/^cs/i.test(document.documentElement.lang);
-   const row=html=>'<div class="pop-row"><span>'+html+'</span></div>';
-   const img=covers.has(p.art)?'<div class="pop-row"><img alt="" referrerpolicy="no-referrer" crossorigin="anonymous" src="'+artEscape(p.art)+'" style="display:block;width:100%;max-width:260px;aspect-ratio:1;object-fit:contain"></div>':'';
-   const play=/^https:\/\/music\.apple\.com\//.test(p.url)?row('<a href="'+artEscape(p.url)+'" target="_blank" rel="noopener noreferrer">'+(cs?'Přehrát v Apple Music':'Listen on Apple Music')+' ↗</a>'):'';
-   const chart=p.chart?'<a href="'+artEscape(p.chart)+'" target="_blank" rel="noopener noreferrer">Apple Music Top 100</a>':'<a href="https://www.soundborders.com/data" target="_blank" rel="noopener noreferrer">SoundBorders</a>';
-   return {__rm_facts_html:row('<strong>'+artEscape(p.title)+'</strong>')+row(artEscape(p.artist))+play+img+row('Apple Music № 1 · '+(cs?'16. 12. 2026':'16 Dec 2026'))+row(chart)};
+   const img=covers.has(p.art)?'<img alt="" referrerpolicy="no-referrer" crossorigin="anonymous" src="'+artEscape(p.art)+'" style="display:block;width:100%;max-width:260px;aspect-ratio:1;border-radius:8px;margin:12px 0">':'';
+   const text='<strong style="font-size:1.15em">'+artEscape(p.title)+'</strong><div>'+artEscape(p.artist)+'</div>';
+   const play=/^https:\/\/music\.apple\.com\//.test(p.url)?'<a href="'+artEscape(p.url)+'" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin:12px 0">'+(cs?'Přehrát v Apple Music':'Listen on Apple Music')+' ↗</a>':'';
+   return {__rm_facts_html:'<div style="overflow-wrap:anywhere;margin-top:8px">'+text+play+img+'<div>Apple Music № 1 · '+(cs?'16. 12. 2026':'16 Dec 2026')+'</div>' + (p.chart ? '<a href="'+artEscape(p.chart)+'" target="_blank" rel="noopener noreferrer">Apple Music Top 100</a>' : '<a href="https://www.soundborders.com/data" target="_blank" rel="noopener noreferrer">SoundBorders</a>') + '</div>'};
   },
   legend:'note',legendNote:'Apple Music № 1 · 16 Dec 2026. Select a country to see its top song. Covers are shown for 73 countries.',
   legendNoteCs:'Jedničky Apple Music ze 16. 12. 2026. Kliknutím na stát zobrazíte skladbu. Mapa zahrnuje 73 zemí.',
@@ -2291,13 +2290,12 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    const p=f.properties,c=p.credit,cs=/^cs/i.test(document.documentElement.lang);
    const esc=artEscape;
    const link=(url,label)=>/^https?:\/\//.test(url)?'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(label)+'</a>':'';
-   const image=leaderImage.test(p.art)?'<div class="rm-pop-inline-image"><img class="rm-pop-photo" data-rm-kind="img" alt="'+esc(p.leader)+'" src="'+esc(p.art)+'" data-rm-full="'+esc(p.art)+'" loading="lazy"></div>':'';
+   const image=leaderImage.test(p.art)?'<img alt="'+esc(p.leader)+'" src="'+esc(p.art)+'" style="display:block;width:100%;aspect-ratio:3/2;object-fit:cover;margin:8px 0">':'';
    const date=new Date(p.since+'T00:00:00Z').toLocaleDateString(cs?'cs-CZ':'en-GB',{dateStyle:'long',timeZone:'UTC'});
    const rows=[[cs?'Stát':'Country',p.name],[cs?'Funkce':'Office',cs?officeCs[p.office]||p.office:p.office],[cs?'Politická strana':'Political party',p.party||'—'],[cs?'Ve funkci od':'In office since',date]];
    const facts=rows.map(([k,v])=>'<div class="pop-row"><span>'+k+': '+esc(v)+'</span></div>').join('');
    const credit=c?'<small>'+link(c.source,'Wikimedia Commons')+' · '+esc(c.author)+' · '+link(c.licenseUrl,c.license)+' · '+(cs?'výřez':'cropped')+'</small>':'';
-   const description='<p>'+esc(p.desc)+'</p><p>'+link(p.wiki,'Wikipedia')+' · '+link('https://www.wikidata.org/wiki/'+p.wikidata,'Wikidata')+'</p>'+(credit?'<p>'+credit+'</p>':'');
-   return {name:p.leader,desc:description,__rm_facts_html:facts,__rm_media_html:image};
+   return {name:p.leader,desc:'',__rm_facts_html:'<div style="overflow-wrap:anywhere">'+image+facts+'<p>'+esc(p.desc)+'</p><p>'+link(p.wiki,'Wikipedia')+' '+link('https://www.wikidata.org/wiki/'+p.wikidata,'Wikidata')+'</p>'+credit+'</div>'};
   },
   legend:'note',legendNote:'One leader per country. In shared or contested governments, the selection is representative. Select a country for details and photo credits.',
   legendNoteCs:'Jeden představitel za stát. Při sdílené nebo sporné moci je výběr reprezentativní. Kliknutím zobrazíte podrobnosti a zdroj fotografie.',
