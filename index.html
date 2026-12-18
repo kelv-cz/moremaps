@@ -606,6 +606,12 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
     point:overviewPoint(p.anchor||polygons[0][0][0]),area};
   }).sort((a,b)=>b.area-a.area);
   const biggest=entries[0]?.area||1,placed=[];
+  function fits(label,gap,ignore){
+   const {id,x,y,width,height}=label;
+   if(x-width/2<9||x+width/2>paperWidth-9||y-height/2<9||y+height/2>paperHeight-9)return false;
+   if(waterGaps.some(sea=>!sea.exceptions.has(id)&&x+width/2>sea.left&&x-width/2<sea.right&&y+height/2>sea.top&&y-height/2<sea.bottom))return false;
+   return !placed.some(p=>p!==ignore&&Math.abs(p.x-x)<(p.width+width)/2+gap&&Math.abs(p.y-y)<(p.height+height)/2+gap);
+  }
   function place(entry,point,size,rotated,distance,compact=false){
    const lines=entry.words.length;
    for(let scale=1;scale>=.43;scale-=.14){
@@ -618,11 +624,8 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
      for(let step=0;step<count;step++){
       const angle=Math.PI*2*step/count;
       const x=grid(point[0]+radius*Math.cos(angle)),y=grid(point[1]+radius*Math.sin(angle));
-      if(x-width/2<9||x+width/2>paperWidth-9||y-height/2<9||y+height/2>paperHeight-9)continue;
-      if(waterGaps.some(gap=>!gap.exceptions.has(entry.id)&&x+width/2>gap.left&&x-width/2<gap.right&&y+height/2>gap.top&&y-height/2<gap.bottom))continue;
-      const gap=compact?1.25:2.25;
-      if(placed.some(p=>Math.abs(p.x-x)<(p.width+width)/2+gap&&Math.abs(p.y-y)<(p.height+height)/2+gap))continue;
       const label={id:entry.id,words:entry.words,x,y,width,height,font,widths,rotated};
+      if(!fits(label,compact?1.25:2.25))continue;
       placed.push(label);return label;
      }
     }
@@ -661,6 +664,16 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
    const item=place(entry,point,size,rotated,24,true)||
     place(entry,point,3.5,rotated,38,true);
    if(item)main.set(entry.id,item);
+  }
+  // Enlarge from the final grid position, so neither neighbors nor sea gaps move.
+  for(const label of [...placed].sort((a,b)=>b.font-a.font)){
+   const max=label.font>=18?1.18:1.24;
+   for(let factor=max;factor>=1.035;factor-=.03){
+    const paddingX=label.rotated?1:2,paddingY=label.rotated?2:1;
+    const candidate={...label,font:label.font*factor,widths:label.widths.map(width=>width*factor),
+     width:(label.width-paddingX)*factor+paddingX,height:(label.height-paddingY)*factor+paddingY};
+    if(fits(candidate,1.25,label)){Object.assign(label,candidate);break;}
+   }
   }
   return placed;
  }
