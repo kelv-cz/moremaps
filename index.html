@@ -511,7 +511,6 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
  const nameOf=f=>czech()?(regions.of(f.properties.id.toUpperCase())||f.properties.name):f.properties.name;
  const escapeXml=value=>String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
  const vertical=new Set(['ar','cl','gr','gl','in','it','jp','mg','no','nz','pt','se','vn']);
- const repeat=new Set(['au','br','ca','cn','ru','us']);
  const letterStyle='font-family="Georgia, serif" font-weight="700" fill="#14110d" text-anchor="middle" dominant-baseline="central"';
  let labels=[],paper=null,view=null,shapes=[],wordHits=[];
  let lastQuery,globeView;
@@ -542,17 +541,25 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
   }
   return [words.slice(0,mid).join(' '),words.slice(mid).join(' ')];
  }
+ function overviewPoint([lon,lat]){
+  let [x,y]=coordinates([lon,lat]);
+  if(lon<-32)x-=15;
+  if(lon>-21&&lon<42&&lat>=35&&lat<68)y-=8;
+  if(lon>-28&&lon<56&&lat>=-39&&lat<37&&(lon<34||lat<16))y+=17;
+  if(lon>94&&lat<-10)y+=12;
+  return [x,y];
+ }
  function pack(features){
   const entries=features.map(f=>{
    const polygons=rings(f),p=f.properties;
    const area=polygons.reduce((sum,polygon)=>sum+ringArea(polygon[0]),0);
    return {id:p.id,words:splitName(nameOf(f).toLocaleUpperCase(czech()?'cs':'en')),
-    point:coordinates(p.anchor||polygons[0][0][0]),area};
+    point:overviewPoint(p.anchor||polygons[0][0][0]),area};
   }).sort((a,b)=>b.area-a.area);
   const biggest=entries[0]?.area||1,placed=[];
-  function place(entry,point,size,rotated,distance,mayShrink=true){
+  function place(entry,point,size,rotated,distance){
    const lines=entry.words.length;
-   for(let scale=1;scale>=(mayShrink?.43:1);scale-=.14){
+   for(let scale=1;scale>=.43;scale-=.14){
     const font=Math.max(2.4,size*scale);
     const widths=entry.words.map(word=>Math.max(font,word.length*font*.53));
     const textWidth=Math.max(...widths)+2,textHeight=font*(lines*.99+.1)+1;
@@ -563,7 +570,7 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
       const angle=Math.PI*2*step/count;
       const x=point[0]+radius*Math.cos(angle),y=point[1]+radius*Math.sin(angle);
       if(x-width/2<9||x+width/2>paperWidth-9||y-height/2<9||y+height/2>paperHeight-9)continue;
-      if(placed.some(p=>Math.abs(p.x-x)<(p.width+width)/2+1&&Math.abs(p.y-y)<(p.height+height)/2+1))continue;
+      if(placed.some(p=>Math.abs(p.x-x)<(p.width+width)/2+2.25&&Math.abs(p.y-y)<(p.height+height)/2+2.25))continue;
       const label={id:entry.id,words:entry.words,x,y,width,height,font,widths,rotated};
       placed.push(label);return label;
      }
@@ -577,9 +584,6 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
    const item=place(entry,entry.point,font,vertical.has(entry.id),font>27?42:36);
    if(!item)continue;
    main.set(entry.id,item);
-   if(repeat.has(entry.id)){
-    place(entry,[item.x+item.width*.25,item.y+item.height*.8],item.font*.36,false,20,false);
-   }
   }
   for(const entry of entries){
    if(main.has(entry.id))continue;
