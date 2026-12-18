@@ -5,7 +5,6 @@ import cv2,numpy as np,hashlib
 
 from PIL import Image,ImageOps
 cv2.setNumThreads(1)
-cascade=cv2.CascadeClassifier(cv2.data.haarcascades+'haarcascade_frontalface_default.xml')
 def asset(root,im):
  out=cv2.imencode('.webp',im,[cv2.IMWRITE_WEBP_QUALITY,84])[1].tobytes()
  name=hashlib.sha256(out).hexdigest()[:24]+'.webp'
@@ -29,11 +28,6 @@ def portrait(m,root,manual):
    im=im[:,left:right]
    w=right-left
    x-=left
- else:
-  boxes=cascade.detectMultiScale(cv2.cvtColor(im,cv2.COLOR_BGR2GRAY),1.08,5,minSize=(22,22))
-  if len(boxes)!=1:raise ValueError('Needs crop review')
-  a,b,s,_=boxes[0]
-  x,y,r=a+s/2,b+s/2,s
  # Largest available 3:2 window, keeping the face centred where possible.
  def crop(width,height,size):
   scale=min(size/width,w/width,h/height)

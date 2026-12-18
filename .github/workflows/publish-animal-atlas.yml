@@ -14,7 +14,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: python3 -m pip install numpy opencv-python-headless pillow requests paramiko
+      - run: python3 -m pip install numpy==2.2.6 opencv-python-headless==4.12.0.88 pillow requests paramiko
       - name: Prepare WebP files before opening the SFTP connection
         run: python3 .github/animals/build.py
       - name: Upload and verify only animal WebP files and their manifest
