@@ -2193,8 +2193,9 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    const mapBounds=canvas.getBoundingClientRect();
    const available=panelBounds&&panelBounds.height>h*.55&&panelBounds.left>mapBounds.left+w*.45
     ?panelBounds.left-mapBounds.left:w;
-   const key=[w,h,r,available,selected()].join('|');
-   if(key!==frame){frame=key;config.poster.draw(ctx,w,h,r,available,selected());}
+   const camera=config.poster.camera(g);
+   const key=[w,h,r,available,selected(),camera.lng,camera.lat,camera.zoom].join('|');
+   if(key!==frame){frame=key;config.poster.draw(ctx,w,h,r,available,selected(),camera);}
    return;
   }
   if(!isPoint&&!isLine&&!g._flatCenter)drawGlobe(g,w,h,r);

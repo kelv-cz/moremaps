@@ -272,7 +272,7 @@ if(typeof json_coats==='undefined'){var json_coats={type:'FeatureCollection',nam
 function gtag(){dataLayer.push(arguments)}window.dataLayer=window.dataLayer||[],gtag("js",new Date),gtag("config","G-KDYRXM7D01");
 </script>
 <script defer src="support.js?v=20261018-native-host-1"></script>
-<script defer id="earth-thematic-script" src="earth-globe-options.js?v=20261218-typography-poster"></script>
+<script defer id="earth-thematic-script" src="earth-globe-options.js?v=20261218-typography-zoom"></script>
 <script>
 document.getElementById('earth-thematic-script').addEventListener('load',function(){
  if(window.RMLayers.get('national-animals'))return;
@@ -513,7 +513,9 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
  const vertical=new Set(['ar','cl','gr','gl','in','it','jp','mg','no','nz','pt','se','vn']);
  const repeat=new Set(['au','br','ca','cn','ru','us']);
  const letterStyle='font-family="Georgia, serif" font-weight="700" fill="#14110d" text-anchor="middle" dominant-baseline="central"';
- let labels=[],paper=null,view=null;
+ let labels=[],paper=null,view=null,shapes=[],wordHits=[];
+ let lastQuery,globeView;
+ const mask=document.createElement('canvas').getContext('2d');
  function rings(f){
   return f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.coordinates;
  }
@@ -598,15 +600,107 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
   return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="'+width+
    '" height="'+height+'" viewBox="0 0 '+width+' '+height+'"><g '+letterStyle+'>'+body+'</g></svg>');
  }
- function draw(context,w,h,r,available,selected){
+ function shapeOf(f){
+  const polygons=[];
+  for(const polygon of rings(f)){
+   const path=new Path2D();
+   let left=Infinity,top=Infinity,right=-Infinity,bottom=-Infinity;
+   for(const ring of polygon){
+    ring.forEach((point,i)=>{
+     const [x,y]=coordinates(point);
+     if(i)path.lineTo(x,y);else path.moveTo(x,y);
+     left=Math.min(x,left);right=Math.max(x,right);top=Math.min(y,top);bottom=Math.max(y,bottom);
+    });
+    path.closePath();
+   }
+   polygons.push({path,left,top,right,bottom});
+  }
+  const p=f.properties;
+  return {id:p.id,name:nameOf(f).toLocaleUpperCase(czech()?'cs':'en'),anchor:coordinates(p.anchor||rings(f)[0][0][0]),polygons};
+ }
+ function camera(scene){
+  if(scene._flatCenter){
+   const {x,z}=scene._flatCenter;
+   const lat=Math.atan(Math.sinh(-z*radians))/radians;
+   return {lng:x,lat,zoom:scene._flatZoom};
+  }
+  const search=location.search;
+  if(search!==lastQuery){
+   lastQuery=search;
+   const params=new URLSearchParams(search);
+   globeView={lng:Number(params.get('lng')||0),lat:Number(params.get('lat')||20),zoom:Number(params.get('z')||2.7)};
+  }
+  return globeView;
+ }
+ function containsWord(x,y,halfWidth,halfHeight,polygon){
+  if(x-halfWidth<polygon.left||x+halfWidth>polygon.right||y-halfHeight<polygon.top||y+halfHeight>polygon.bottom)return false;
+  for(const dy of [-halfHeight,0,halfHeight])
+   for(const dx of [-halfWidth,0,halfWidth])
+    if(!mask.isPointInPath(polygon.path,x+dx,y+dy,'evenodd'))return false;
+  return true;
+ }
+ function drawDetail(context,w,h,available,selected,view){
+  const {x,y,scale}=view;
+  const left=-x/scale,right=(available-x)/scale,top=-y/scale,bottom=(h-y)/scale;
+  const font=11+Math.min(3,Math.max(0,view.zoom-4.1)*.55),lineStep=(font+7)/scale;
+  context.font='700 '+font+'px Georgia, serif';
+  context.textAlign='center';context.textBaseline='middle';
+  const fallback=[];
+  function write(shape,px,py,width){
+   const sx=x+px*scale,sy=y+py*scale;
+   if(sx-width/2<1||sx+width/2>available-1||sy-font/2<1||sy+font/2>h-1)return false;
+   context.fillStyle=shape.id===selected?'#345726':'#14110d';
+   context.fillText(shape.name,sx,sy,width);
+   wordHits.push({id:shape.id,x:sx,y:sy,width,height:font+3});
+   return true;
+  }
+  for(const shape of shapes){
+   const active=shape.polygons.filter(p=>p.left<right&&p.right>left&&p.top<bottom&&p.bottom>top);
+   if(!active.length)continue;
+   const width=Math.min(145,context.measureText(shape.name).width);
+   const halfWidth=width/(2*scale),halfHeight=font/(2*scale);
+   const colStep=(width+7)/scale;
+   const before=wordHits.length;
+   for(const polygon of active){
+    let start=Math.max(polygon.top+halfHeight,top+halfHeight);
+    let end=Math.min(polygon.bottom-halfHeight,bottom-halfHeight);
+    for(let row=Math.ceil(start/lineStep);row<=Math.floor(end/lineStep);row++){
+     const py=row*lineStep;
+     const offset=(row%2)*colStep/2;
+     const from=Math.max(polygon.left+halfWidth,left+halfWidth);
+     const to=Math.min(polygon.right-halfWidth,right-halfWidth);
+     for(let col=Math.ceil((from-offset)/colStep);col<=Math.floor((to-offset)/colStep);col++){
+      const px=col*colStep+offset;
+      if(containsWord(px,py,halfWidth,halfHeight,polygon))write(shape,px,py,width);
+     }
+    }
+   }
+   if(wordHits.length===before)fallback.push({shape,width});
+  }
+  // Small islands and microstates keep a clickable name even when a whole
+  // word cannot fit inside their geometry at this magnification.
+  for(const {shape,width} of fallback){
+   const [px,py]=shape.anchor,sx=x+px*scale,sy=y+py*scale;
+   if(!wordHits.some(p=>Math.abs(p.x-sx)<(p.width+width)/2+2&&Math.abs(p.y-sy)<font+3))write(shape,px,py,width);
+  }
+ }
+ function draw(context,w,h,r,available,selected,current){
   context.setTransform(r,0,0,r,0,0);
   context.fillStyle='#fff';context.fillRect(0,0,w,h);
+  wordHits=[];
   const gutter=available>720?116:54, padding=18;
-  const scale=Math.min((available-gutter-padding)/paperWidth,(h-100)/paperHeight);
-  if(!paper||scale<=0){view=null;return;}
-  const x=gutter+(available-gutter-padding-paperWidth*scale)/2;
-  const y=52+(h-100-paperHeight*scale)/2;
-  view={x,y,scale};
+  const base=Math.min((available-gutter-padding)/paperWidth,(h-100)/paperHeight);
+  if(!paper||base<=0){view=null;return;}
+  const zoom=Number.isFinite(current.zoom)?current.zoom:2.7;
+  const scale=base*Math.pow(2,Math.max(-1,Math.min(11,zoom-2.7)));
+  const [px,py]=coordinates([current.lng,current.lat]);
+  const transition=Math.max(0,Math.min(1,(zoom-2.7)/1.4));
+  const mapX=paperWidth/2+(px-paperWidth/2)*transition;
+  const mapY=paperHeight/2+(py-paperHeight/2)*transition;
+  const x=gutter+(available-gutter-padding)/2-mapX*scale;
+  const y=52+(h-100)/2-mapY*scale;
+  view={x,y,scale,zoom};
+  if(zoom>=4.1){drawDetail(context,w,h,available,selected,view);return;}
   const item=labels.find(label=>label.id===selected);
   if(item){
    context.fillStyle='#e6eddd';
@@ -616,6 +710,7 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
  }
  function hit(x,y){
   if(!view)return null;
+  if(view.zoom>=4.1)return wordHits.find(p=>Math.abs(x-p.x)<p.width/2+1&&Math.abs(y-p.y)<p.height/2+1)?.id??null;
   x=(x-view.x)/view.scale;y=(y-view.y)/view.scale;
   return labels.find(p=>Math.abs(x-p.x)<p.width/2+1&&Math.abs(y-p.y)<p.height/2+1)?.id??null;
  }
@@ -637,9 +732,10 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
   id:layerId,key:'country-typography',selectionParam:'typography',geometry:'polygon',
   name:'Country Typography',nameCs:'Typografie států',priority:50,
   data:'/data/leaders/current.geojson',minFeatures:195,validateData:d=>!!d.date,
-  background:false,poster:{draw,hit},featureName:nameOf,
+  background:false,poster:{draw,hit,camera},featureName:nameOf,
   async transformData(data){
    labels=pack(data.features);
+   shapes=data.features.map(shapeOf);
    const image=new Image();
    image.src=svgUrl(paperWidth,paperHeight,labels.map(labelSvg).join(''));
    await image.decode();paper=image;
