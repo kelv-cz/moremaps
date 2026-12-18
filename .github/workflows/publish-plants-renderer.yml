@@ -1,0 +1,126 @@
+name: Deploy National Plants renderer
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-plants-renderer.yml']
+permissions:
+  contents: read
+concurrency: moremaps-data-sftp
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -m pip install requests paramiko
+      - name: Back up, replace and verify the live thematic script
+        shell: bash
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.MOREMAPS }}
+        run: |
+          set -euo pipefail
+          umask 077
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          test -n "$SSH_PRIVATE_KEY"
+          printf '%s' "$SSH_PRIVATE_KEY" | base64 --decode > "$work/key"
+          unset SSH_PRIVATE_KEY
+          printf '%s\n' '37.205.8.44 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICiDksZ3wdz8PV2mYhxNGqta/WuqeiExkHZF4DsYtgEl' > "$work/known_hosts"
+          export SFTP_WORK="$work"
+          python3 - <<'PY'
+          import hashlib, os, posixpath, stat, subprocess, uuid
+          from pathlib import Path, PurePosixPath
+          import paramiko
+
+          dry = os.environ.get("DRY_RUN") == "true"
+          ephemeris_ok = os.environ.get("EPHEMERIS_OK") == "true"
+          source = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+          print("Data deploy source:", source, flush=True)
+          work = Path(os.environ["SFTP_WORK"])
+          root = "/web/data"
+          client = paramiko.SSHClient()
+          client.load_host_keys(str(work / "known_hosts"))
+          client.set_missing_host_key_policy(paramiko.RejectPolicy())
+          client.connect("37.205.8.44", username="moremaps-deploy", port=22,
+                         key_filename=str(work / "key"), allow_agent=False,
+                         look_for_keys=False, timeout=20, auth_timeout=20,
+                         banner_timeout=20)
+          import io, re, requests
+          from urllib.parse import urljoin
+
+          site = 'https://www.moremaps.org/'
+          page = requests.get(site+'?rev='+source, timeout=30)
+          page.raise_for_status()
+          match = re.search(r'id="earth-thematic-script"\s+src="([^"]+)"', page.text)
+          if not match:
+              raise RuntimeError('The live page has no thematic script tag')
+          script_url = urljoin(site, match.group(1))
+          def public_script():
+              response = requests.get(script_url, params={'rev': uuid.uuid4().hex}, timeout=30)
+              response.raise_for_status()
+              return response.content
+
+          desired = Path('earth-globe-options.js').read_bytes()
+          assert b'const plantPhotoRects=' in desired
+          try:
+              with client.open_sftp() as sftp:
+                  sftp.get_channel().settimeout(60)
+                  def read(path):
+                      output = io.BytesIO()
+                      sftp.getfo(path, output)
+                      return output.getvalue()
+
+                  def replace(path, body, mode):
+                      temp = posixpath.join(posixpath.dirname(path), '.plant-script-'+uuid.uuid4().hex)
+                      try:
+                          sftp.putfo(io.BytesIO(body), temp)
+                          sftp.chmod(temp, mode)
+                          assert read(temp) == body
+                          sftp.posix_rename(temp, path)
+                      finally:
+                          try:
+                              sftp.remove(temp)
+                          except FileNotFoundError:
+                              pass
+
+                  live = public_script()
+                  if live == desired:
+                      print('The public script already matches the fixed renderer.')
+                  else:
+                      candidates = []
+                      for path in ('/web/data/earth-globe-options.js', '/web/earth-globe-options.js'):
+                          try:
+                              info = sftp.lstat(path)
+                              if stat.S_ISREG(info.st_mode) and read(path) == live:
+                                  candidates.append((path, stat.S_IMODE(info.st_mode)))
+                          except FileNotFoundError:
+                              pass
+
+                      backup = root + '/.before-plants-renderer-' + source + '.js'
+                      try:
+                          assert read(backup) == live
+                      except FileNotFoundError:
+                          replace(backup, live, 0o600)
+                      for path, mode in candidates:
+                          print('Matched live script:', path, flush=True)
+                          assert read(path) == live
+                          try:
+                              replace(path, desired, mode)
+                          except PermissionError:
+                              print('No write permission:', path, flush=True)
+                              continue
+                          try:
+                              if public_script() == desired:
+                                  print('Verified updated bytes at the public thematic script URL.')
+                                  break
+                          except Exception:
+                              replace(path, live, mode)
+                              raise
+                          replace(path, live, mode)
+                      else:
+                          raise RuntimeError('Could not update the script served at '+script_url)
+          finally:
+              client.close()
+          PY
