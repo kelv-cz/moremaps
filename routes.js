@@ -7394,7 +7394,13 @@ window.rmPersistSpaceYears=function(min,max,from,to){
     if(lightList){
      var lightingInList=lightList.querySelector('.rm-earth-lighting-controls');
      var choices=lightList.querySelector('.rm-earth-layer-choices');
-     if(!choices){choices=document.createElement('div');choices.className='rm-earth-layer-choices';lightList.insertBefore(choices,lightingInList||lightList.firstChild);}
+     if(!choices){
+      choices=document.createElement('div');choices.className='rm-earth-layer-choices';
+      choices.addEventListener('wheel',function(event){
+       if(choices.scrollHeight>choices.clientHeight)event.stopPropagation();
+      },{passive:true});
+      lightList.insertBefore(choices,lightingInList||lightList.firstChild);
+     }
      else if(choices.parentElement!==lightList)lightList.insertBefore(choices,lightingInList||lightList.firstChild);
      else if(lightingInList&&choices.nextElementSibling!==lightingInList)lightList.insertBefore(choices,lightingInList);
      ['.rm-countries-base-row','.rm-eez-options','.rm-countries-capitals-row','.rm-countries-flags-row','.rm-countries-coats-row',...window.RMLayers.all().map(e=>'.'+e.rowClass)].forEach(function(sel){

@@ -158,7 +158,7 @@
 })();
 </script>
 <style id="rm-earth-lighting-startup-hide">#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-countries-overlay-control .rm-earth-lighting-controls,#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-planet-lighting-control .rm-earth-lighting-controls,#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-integrated-earth-layers .rm-earth-lighting-controls,#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-planet-lighting-control .rm-planet-options .rm-planet-lighting-controls{display:none!important}</style>
-<link rel="stylesheet" href="css.css?v=20261218-native-typography" />
+<link rel="stylesheet" href="css.css?v=20261218-country-names-scroll" />
 <link rel="stylesheet" href="astro-labels.css?v=20261210-solar-no-ring-1">
 <link rel="stylesheet" href="search.css?v=20261210-search-over-detail-1" />
 <style id="rm-map-menu-stacking">
@@ -261,7 +261,7 @@ if(typeof json_coats==='undefined'){var json_coats={type:'FeatureCollection',nam
 <script defer src="independent-space-views.js?v=20261212-shared-layer-state-1-state-core"></script>
 <script defer src="earth-projection.js?v=20261217-context-recovery-4"></script>
 <script defer src="lazy.js?v=20261218-earth-home-entry-4"></script>
-<script defer src="routes.js?v=20261216-plate-tectonics-1"></script>
+<script defer src="routes.js?v=20261218-country-names-scroll"></script>
 
 <script defer src="titles.js?v=20261118-visible-universe-domain-1"></script>
 <script defer src="six-maps-state.js?v=20261212-localgroup3d-collision-5-audit-core"></script>
@@ -890,7 +890,7 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
  }
  window.rmRegisterLayer({
   id:layerId,key:'country-typography',selectionParam:'typography',geometry:'polygon',
-  name:'Country Typography',nameCs:'Typografie států',priority:50,
+  name:'Country Names',nameCs:'Názvy států',priority:50,
   data:'/data/leaders/current.geojson',minFeatures:195,validateData:d=>!!d.date,
   background:false,poster:{draw,hit,camera,syncControl:syncNameButton},featureName:nameOf,
   async transformData(data){

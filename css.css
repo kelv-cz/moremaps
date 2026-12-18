@@ -2120,7 +2120,7 @@ body:not(.earth) #map .rm-earth-layer-choices{display:none!important}
 body.earth #map#map#map#map#map#map{
  & .rm-planet-lighting-control{
   &>.mm-control-layers-list{display:flex!important;flex-direction:column!important;align-items:stretch!important;width:210px!important;min-width:210px!important;max-width:210px!important;height:auto!important;min-height:0!important;max-height:none!important;margin:0!important;box-sizing:border-box!important;overflow:visible!important}
-  & .rm-earth-layer-choices{position:static!important;flex:0 0 auto!important;order:0!important;height:auto!important;min-height:0!important;max-height:none!important;margin:0 0 8px!important;padding:0!important;overflow:visible!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;
+  & .rm-earth-layer-choices{position:static!important;flex:0 0 auto!important;order:0!important;height:auto!important;min-height:0!important;max-height:min(600px,max(120px,calc(100dvh - 270px)))!important;margin:0 0 8px!important;padding:0 4px 0 0!important;overflow-y:auto!important;overscroll-behavior-y:contain;scrollbar-width:thin;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;
    &{display:flex!important;flex-direction:column!important}
   }
  }
@@ -2919,7 +2919,7 @@ img.mm-marker-icon.rm-earth-point-icon.rm-selected[src*="markers/gold.svg"]{back
    &[hidden]{display:none!important}
    &:not([hidden]){position:absolute!important;left:38px!important;bottom:0!important;right:auto!important;top:auto!important;width:min(270px,calc(100vw - var(--rm-mobile-dock-left,5px) - 48px))!important;max-height:calc(100dvh - var(--rm-mobile-dock-bottom,57px) - 62px)!important;overflow:auto!important;overscroll-behavior:contain!important;box-sizing:border-box!important;padding:7px!important;border:1px solid rgba(54,65,51,.34)!important;border-radius:10px!important;background:#f5f2e9!important;box-shadow:0 2px 8px rgba(0,0,0,.28)!important;pointer-events:auto!important;touch-action:pan-y!important}
   }
-  & .rm-mobile-earth-drawer-layers:not([hidden]){width:min(185px,calc(100vw - var(--rm-mobile-dock-left,5px) - 48px))!important;
+  & .rm-mobile-earth-drawer-layers:not([hidden]){width:min(185px,calc(100vw - var(--rm-mobile-dock-left,5px) - 48px))!important;max-height:min(600px,calc(100dvh - var(--rm-mobile-dock-bottom,57px) - 62px))!important;
    &:has(.rm-basin-opacity-slider:not([hidden])){padding-bottom:21px!important}
   }
  }
@@ -2927,7 +2927,7 @@ img.mm-marker-icon.rm-earth-point-icon.rm-selected[src*="markers/gold.svg"]{back
   &,&>.mm-control-layers-list{position:static!important;inset:auto!important;transform:none!important;display:block!important;width:100%!important;min-width:0!important;max-width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;margin:0!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important;overflow:visible!important;pointer-events:auto!important;float:none!important}
  }
  #map .rm-mobile-earth-drawer>.rm-mobile-earth-docked-control>:is(.mm-control-layers-toggle,.rm-ctl-close){display:none!important}
- body.earth #map#map#map#map#map#map#map#map .rm-mobile-earth-drawer .rm-earth-layer-choices{width:100%!important;max-width:none!important;margin:0!important;gap:5px!important;
+ body.earth #map#map#map#map#map#map#map#map .rm-mobile-earth-drawer .rm-earth-layer-choices{width:100%!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;overflow:visible!important;gap:5px!important;
   &>:is(.rm-countries-base-row,.rm-countries-eez-row,.rm-countries-capitals-row,.rm-countries-flags-row,.rm-countries-coats-row,.rm-registered-theme-row){width:100%!important;max-width:none!important;margin:0!important;box-sizing:border-box!important;box-shadow:none!important;
    &:not(:has(input:checked)){background:#e8e5dc!important;
     & .rm-lbl{background:transparent!important}
