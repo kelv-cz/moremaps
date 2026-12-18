@@ -1,0 +1,1402 @@
+{
+  "af": {
+    "name": "Afghan pine",
+    "taxon": "Pinus eldarica",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Pinus eldarica Medw.jpg"
+  },
+  "al": {
+    "name": "Olive",
+    "taxon": "Olea europaea",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Olea-europaea.jpg"
+  },
+  "ag": {
+    "name": "Whitewood",
+    "taxon": "Bucida buceras",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Bucida Buceras (Shady Lady, Black Olive) (28772098942).jpg"
+  },
+  "ao": {
+    "name": "Baobab",
+    "taxon": "Adansonia digitata",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Baobab tree.jpg"
+  },
+  "ar": {
+    "name": "Ceibo",
+    "taxon": "Erythrina crista-galli",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Erythrina crista-galli.jpg"
+  },
+  "au": {
+    "name": "Golden wattle",
+    "taxon": "Acacia pycnantha",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Acacia pycnantha 2.jpg"
+  },
+  "bs": {
+    "name": "Lignum Vitae",
+    "taxon": "Guaiacum sanctum",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Guaiacum sanctum.jpg"
+  },
+  "bd": {
+    "name": "Mango",
+    "taxon": "Mangifera indica",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Huge mango tree.jpg"
+  },
+  "by": {
+    "name": "Oak",
+    "taxon": "Quercus robur",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Quercus robur tree.jpg"
+  },
+  "bz": {
+    "name": "Honduras mahogany",
+    "taxon": "Swietenia macrophylla",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Young tree I IMG 8665.jpg"
+  },
+  "bt": {
+    "name": "Bhutan cypress",
+    "taxon": "Cupressus cashmeriana",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "CupressusCashmerianaSochi.JPG"
+  },
+  "br": {
+    "name": "Brazilwood",
+    "taxon": "Paubrasilia echinata",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "PAUBRASILjbsp.jpg"
+  },
+  "kh": {
+    "name": "Palmyra palm",
+    "taxon": "Borassus flabellifer",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Tree I IMG 1497.jpg"
+  },
+  "ca": {
+    "name": "Maple",
+    "taxon": "Acer",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Acer saccharum.jpg"
+  },
+  "cl": {
+    "name": "Araucaria",
+    "taxon": "Araucaria araucana",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Araucaria-araucana.jpg"
+  },
+  "cn": {
+    "name": "Ginkgo",
+    "taxon": "Ginkgo biloba",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Ginko biloba tree.jpg"
+  },
+  "co": {
+    "name": "Quindio wax palm",
+    "taxon": "Ceroxylon quindiuense",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Cocora Valley.jpg"
+  },
+  "cr": {
+    "name": "Guanacaste",
+    "taxon": "Enterolobium cyclocarpum",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Guanacaste.jpg"
+  },
+  "hr": {
+    "name": "Oak",
+    "taxon": "Quercus robur",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Quercus robur tree.jpg"
+  },
+  "cu": {
+    "name": "Cuban royal palm",
+    "taxon": "Roystonea regia",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Roystonea regia.jpg"
+  },
+  "cy": {
+    "name": "Golden oak",
+    "taxon": "Quercus alnifolia",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Golden oak.JPG"
+  },
+  "cz": {
+    "name": "Small-leaved lime",
+    "taxon": "Tilia cordata",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Tilia cordata (small-leaved lime), tree with a dense, rounded green crown in a park (SaatPilot).jpg"
+  },
+  "dk": {
+    "name": "European beech",
+    "taxon": "Fagus sylvatica",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Tree-IMG 4754.JPG"
+  },
+  "do": {
+    "name": "West Indian mahogany",
+    "taxon": "Swietenia mahagoni",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Swietenia mahagoni (Meliaceae).jpg"
+  },
+  "ec": {
+    "name": "Cinchona pubescens",
+    "taxon": "Cinchona pubescens",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Cinchona pubescens 2zz.jpg"
+  },
+  "sv": {
+    "name": "Maquilishuat",
+    "taxon": "Tabebuia rosea",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "4 Tabebuia rosea.jpg"
+  },
+  "ee": {
+    "name": "Oak",
+    "taxon": "Quercus robur",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Quercus robur tree.jpg"
+  },
+  "fi": {
+    "name": "Silver birch",
+    "taxon": "Betula pendula",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Betula pendula tree.jpg"
+  },
+  "de": {
+    "name": "Oak",
+    "taxon": "Quercus robur",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Quercus robur tree.jpg"
+  },
+  "gr": {
+    "name": "Olive",
+    "taxon": "Olea europaea",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Olea-europaea.jpg"
+  },
+  "gt": {
+    "name": "Ceiba",
+    "taxon": "Ceiba pentandra",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Kapok Tree Rio.jpg"
+  },
+  "ht": {
+    "name": "Royal palm",
+    "taxon": "Roystonea",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Roystonea Regia 02.jpg"
+  },
+  "hu": {
+    "name": "Elm",
+    "taxon": "Ulmus",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Ulmus Elm.jpg"
+  },
+  "hn": {
+    "name": "Ocote",
+    "taxon": "Pinus oocarpa",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Pino Ocarpa.JPG"
+  },
+  "in": {
+    "name": "Indian banyan",
+    "taxon": "Ficus benghalensis",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Ficus benghalensis fig tree.jpg"
+  },
+  "id": {
+    "name": "Teak",
+    "taxon": "Tectona",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Tectona grandis (Teak Tree).jpg"
+  },
+  "ie": {
+    "name": "Sessile oak",
+    "taxon": "Quercus petraea",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Quercus petraea 01.jpg"
+  },
+  "ir": {
+    "name": "Mediterranean cypress",
+    "taxon": "Cupressus sempervirens",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Starr 080103-1202 Cupressus sempervirens.jpg"
+  },
+  "il": {
+    "name": "Olive",
+    "taxon": "Olea europaea",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Olea-europaea.jpg"
+  },
+  "it": {
+    "name": "Strawberry tree",
+    "taxon": "Arbutus unedo",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Arbutusunedo01.jpg"
+  },
+  "jm": {
+    "name": "Blue mahoe",
+    "taxon": "Hibiscus elatus",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Hibiscus elatus.JPG"
+  },
+  "jp": {
+    "name": "Japanese cherry blossom",
+    "taxon": "Prunus serrulata",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "- Prunus serrulata 01 -.jpg"
+  },
+  "la": {
+    "name": "Frangipani",
+    "taxon": "Plumeria",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Temple tree.jpg"
+  },
+  "lv": {
+    "name": "Oak",
+    "taxon": "Quercus robur",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Quercus robur tree.jpg"
+  },
+  "lb": {
+    "name": "Lebanon cedar",
+    "taxon": "Cedrus libani",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Cedrus libani 5191.JPG"
+  },
+  "lt": {
+    "name": "Oak",
+    "taxon": "Quercus robur",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Quercus robur tree.jpg"
+  },
+  "mk": {
+    "name": "Macedonian pine",
+    "taxon": "Pinus peuce",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Forest Pelister.jpg"
+  },
+  "mg": {
+    "name": "Baobab",
+    "taxon": "Adansonia",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Adansonia.jpg"
+  },
+  "my": {
+    "name": "Merbau",
+    "taxon": "Intsia palembanica",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Intsia palembanica, XT, L19031.jpg"
+  },
+  "mv": {
+    "name": "Coconut palm",
+    "taxon": "Cocos nucifera",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Cocosnucifera.jpg"
+  },
+  "mt": {
+    "name": "Sandarac",
+    "taxon": "Tetraclinis articulata",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Cabezo del Sabinar.JPG"
+  },
+  "mx": {
+    "name": "Ahuehuete",
+    "taxon": "Taxodium mucronatum",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Tule2.jpg"
+  },
+  "md": {
+    "name": "Oak",
+    "taxon": "Quercus robur",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Quercus robur tree.jpg"
+  },
+  "np": {
+    "name": "Rhododendron",
+    "taxon": "Rhododendron",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Rhododendron, 2.jpg"
+  },
+  "nz": {
+    "name": "Silver fern",
+    "taxon": "Cyathea dealbata",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Silver-fern.jpg"
+  },
+  "ni": {
+    "name": "Lemonwood",
+    "taxon": "Calycophyllum candidissimum",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Calycophyllum candidissimum.JPG"
+  },
+  "kp": {
+    "name": "Pine",
+    "taxon": "Pinus",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Pine Tree.jpg"
+  },
+  "pk": {
+    "name": "Deodar",
+    "taxon": "Cedrus deodara",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Cedrus deodara 1233.jpg"
+  },
+  "ps": {
+    "name": "Olive",
+    "taxon": "Olea europaea",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Olea-europaea.jpg"
+  },
+  "pa": {
+    "name": "Panama tree",
+    "taxon": "Sterculia apetala",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Sterculia apetala 241529143.jpg"
+  },
+  "py": {
+    "name": "Lapacho",
+    "taxon": "Handroanthus",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Handroanthus ochraceus.jpg"
+  },
+  "pe": {
+    "name": "Cinchona officinalis",
+    "taxon": "Cinchona officinalis",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Quina-1024x768.jpg"
+  },
+  "ph": {
+    "name": "Narra",
+    "taxon": "Pterocarpus indicus",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Angsana tree.jpg"
+  },
+  "pl": {
+    "name": "Oak",
+    "taxon": "Quercus robur",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Quercus robur tree.jpg"
+  },
+  "pt": {
+    "name": "Cork oak",
+    "taxon": "Quercus suber",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Foret de chene-liège.jpg"
+  },
+  "qa": {
+    "name": "Christ's thorn jujube",
+    "taxon": "Ziziphus spina-christi",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Christ's thorn jujube.jpg"
+  },
+  "ro": {
+    "name": "Oak",
+    "taxon": "Quercus robur",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Quercus robur tree.jpg"
+  },
+  "ru": {
+    "name": "Siberian larch",
+    "taxon": "Larix sibirica",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Larix sibirica Gorkhi-Terelj.jpg"
+  },
+  "sa": {
+    "name": "Date palm",
+    "taxon": "Phoenix dactylifera",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Palmera008.jpg"
+  },
+  "sn": {
+    "name": "Baobab",
+    "taxon": "Adansonia digitata",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Baobab tree.jpg"
+  },
+  "rs": {
+    "name": "Oak",
+    "taxon": "Quercus robur",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Quercus robur tree.jpg"
+  },
+  "sk": {
+    "name": "Small-leaved lime",
+    "taxon": "Tilia cordata",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Tilia cordata (small-leaved lime), tree with a dense, rounded green crown in a park (SaatPilot).jpg"
+  },
+  "si": {
+    "name": "Linden",
+    "taxon": "Tilia",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Tilia tree.jpg"
+  },
+  "es": {
+    "name": "Ballota oak",
+    "taxon": "Quercus rotundifolia",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Pan dehesa2.jpg"
+  },
+  "za": {
+    "name": "Real yellowwood",
+    "taxon": "Podocarpus latifolius",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Podocarpus latifolius.jpg"
+  },
+  "kr": {
+    "name": "Korean red pine",
+    "taxon": "Pinus densiflora",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Pinus densiflora Umbraculifera.jpg"
+  },
+  "lk": {
+    "name": "Sri Lankan ironwood",
+    "taxon": "Mesua ferrea",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Young Mesua ferrea tree.jpg"
+  },
+  "se": {
+    "name": "Ornäs birch",
+    "taxon": "Betula pendula 'Dalecarlica'",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Ornäsbjörk.jpg"
+  },
+  "tz": {
+    "name": "African blackwood",
+    "taxon": "Dalbergia melanoxylon",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Dalbergia melanoxylon.jpg"
+  },
+  "th": {
+    "name": "Ratchaphruek",
+    "taxon": "Cassia fistula",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Cassia fistula2.jpg"
+  },
+  "ua": {
+    "name": "Willow",
+    "taxon": "Salix",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Salix alba 007.jpg"
+  },
+  "ae": {
+    "name": "Ghaf tree",
+    "taxon": "Prosopis cineraria",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Prosopis cineraria.jpg"
+  },
+  "gb": {
+    "name": "Oak",
+    "taxon": "Quercus robur",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Quercus robur tree.jpg"
+  },
+  "us": {
+    "name": "Oak",
+    "taxon": "Quercus",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Quercus alba.jpg"
+  },
+  "uy": {
+    "name": "Ceibo",
+    "taxon": "Erythrina crista-galli",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Erythrina crista-galli.jpg"
+  },
+  "ve": {
+    "name": "Araguaney",
+    "taxon": "Tabebuia chrysantha",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Tabebuia chrysantha Flowers.jpg"
+  },
+  "ye": {
+    "name": "Dragon blood tree",
+    "taxon": "Dracaena cinnabari",
+    "kind": "tree",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_trees",
+    "file": "Socotra dragon tree.JPG"
+  },
+  "dz": {
+    "name": "Roof iris",
+    "taxon": "Iris tectorum",
+    "kind": "reported",
+    "source": "https://www.flagpictures.com/countries/national-flowers/",
+    "file": "Iris tectorum 002.JPG"
+  },
+  "ad": {
+    "name": "Poet's narcissus",
+    "taxon": "Narcissus poeticus",
+    "kind": "flower",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_flowers",
+    "file": "Poet's Daffodil.jpg"
+  },
+  "am": {
+    "name": "Apricot",
+    "taxon": "Prunus armeniaca",
+    "kind": "symbol",
+    "source": "https://armenia.travel/articles/national-symbols-of-armenia/",
+    "file": "Prunus armeniaca.jpg"
+  },
+  "at": {
+    "name": "Edelweiss",
+    "taxon": "Leontopodium nivale",
+    "kind": "flower",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_flowers",
+    "file": "Leontopodium nivale (52493711223).jpg"
+  },
+  "ch": {
+    "name": "Edelweiss",
+    "taxon": "Leontopodium nivale",
+    "kind": "flower",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_flowers",
+    "file": "Leontopodium nivale (52493711223).jpg"
+  },
+  "az": {
+    "name": "Khari-bulbul",
+    "taxon": "Ophrys caucasica",
+    "kind": "symbol",
+    "source": "https://president.az/en/articles/view/33860",
+    "file": "Офрис кавказская.JPG"
+  },
+  "bh": {
+    "name": "Sunflower",
+    "taxon": "Helianthus annuus",
+    "kind": "reported",
+    "source": "https://www.flagpictures.com/countries/national-flowers/",
+    "file": "Helianthus annuus.jpg"
+  },
+  "bb": {
+    "name": "Pride of Barbados",
+    "taxon": "Caesalpinia pulcherrima",
+    "kind": "flower",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_flowers",
+    "file": "CaesalpiniaPulcherrima1.jpg"
+  },
+  "be": {
+    "name": "Corn poppy",
+    "taxon": "Papaver rhoeas",
+    "kind": "flower",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_flowers",
+    "file": "Papaver rhoeas RF.jpg"
+  },
+  "bj": {
+    "name": "Palm",
+    "taxon": "Arecaceae",
+    "kind": "arms",
+    "source": "https://en.wikipedia.org/wiki/Coat_of_arms_of_Benin",
+    "file": "A Palm tree.jpg"
+  },
+  "ci": {
+    "name": "Palm",
+    "taxon": "Arecaceae",
+    "kind": "arms",
+    "source": "https://en.wikipedia.org/wiki/Coat_of_arms_of_Ivory_Coast",
+    "file": "A Palm tree.jpg"
+  },
+  "cd": {
+    "name": "Palm",
+    "taxon": "Arecaceae",
+    "kind": "arms",
+    "source": "https://en.wikipedia.org/wiki/Emblem_of_the_Democratic_Republic_of_the_Congo",
+    "file": "A Palm tree.jpg"
+  },
+  "gm": {
+    "name": "Palm",
+    "taxon": "Arecaceae",
+    "kind": "arms",
+    "source": "https://en.wikipedia.org/wiki/Coat_of_arms_of_the_Gambia",
+    "file": "A Palm tree.jpg"
+  },
+  "cg": {
+    "name": "Palm",
+    "taxon": "Arecaceae",
+    "kind": "historic",
+    "source": "https://en.wikipedia.org/wiki/Flag_of_the_Republic_of_the_Congo",
+    "file": "A Palm tree.jpg"
+  },
+  "sl": {
+    "name": "Palm",
+    "taxon": "Arecaceae",
+    "kind": "arms",
+    "source": "https://en.wikipedia.org/wiki/Coat_of_arms_of_Sierra_Leone",
+    "file": "A Palm tree.jpg"
+  },
+  "so": {
+    "name": "Palm",
+    "taxon": "Arecaceae",
+    "kind": "arms",
+    "source": "https://en.wikipedia.org/wiki/Coat_of_arms_of_Somalia",
+    "file": "A Palm tree.jpg"
+  },
+  "bo": {
+    "name": "Kantuta",
+    "taxon": "Cantua buxifolia",
+    "kind": "flower",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_flowers",
+    "file": "Kantuta Bolivia.jpg"
+  },
+  "ba": {
+    "name": "Bosnian lily",
+    "taxon": "Lilium bosniacum",
+    "kind": "reported",
+    "source": "https://www.flagpictures.com/countries/national-flowers/",
+    "file": "Lilium bosniacum.JPG"
+  },
+  "bw": {
+    "name": "Marula",
+    "taxon": "Sclerocarya birrea",
+    "kind": "tree",
+    "source": "https://dailynews.gov.bw/news-detail/11294",
+    "file": "MARULA TREE (SCLEROCARYA BIRREA).jpg"
+  },
+  "bn": {
+    "name": "Simpoh ayer",
+    "taxon": "Dillenia suffruticosa",
+    "kind": "flower",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_flowers",
+    "file": "Simpor Bini (2207114502).jpg"
+  },
+  "bg": {
+    "name": "Rose",
+    "taxon": "Rosa",
+    "kind": "flower",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_flowers",
+    "file": "Rosa rubiginosa.jpg"
+  },
+  "bf": {
+    "name": "Rose",
+    "taxon": "Rosa",
+    "kind": "reported",
+    "source": "https://www.flagpictures.com/countries/national-flowers/",
+    "file": "Rosa rubiginosa.jpg"
+  },
+  "iq": {
+    "name": "Rose",
+    "taxon": "Rosa",
+    "kind": "reported",
+    "source": "https://www.flagpictures.com/countries/national-flowers/",
+    "file": "Rosa rubiginosa.jpg"
+  },
+  "lu": {
+    "name": "Rose",
+    "taxon": "Rosa",
+    "kind": "reported",
+    "source": "https://www.flagpictures.com/countries/national-flowers/",
+    "file": "Rosa rubiginosa.jpg"
+  },
+  "ma": {
+    "name": "Rose",
+    "taxon": "Rosa",
+    "kind": "reported",
+    "source": "https://www.flagpictures.com/countries/national-flowers/",
+    "file": "Rosa rubiginosa.jpg"
+  },
+  "rw": {
+    "name": "Rose",
+    "taxon": "Rosa",
+    "kind": "reported",
+    "source": "https://www.flagpictures.com/countries/national-flowers/",
+    "file": "Rosa rubiginosa.jpg"
+  },
+  "lc": {
+    "name": "Rose",
+    "taxon": "Rosa",
+    "kind": "reported",
+    "source": "https://www.flagpictures.com/countries/national-flowers/",
+    "file": "Rosa rubiginosa.jpg"
+  },
+  "tg": {
+    "name": "Rose",
+    "taxon": "Rosa",
+    "kind": "reported",
+    "source": "https://www.flagpictures.com/countries/national-flowers/",
+    "file": "Rosa rubiginosa.jpg"
+  },
+  "tm": {
+    "name": "Rose",
+    "taxon": "Rosa",
+    "kind": "reported",
+    "source": "https://www.flagpictures.com/countries/national-flowers/",
+    "file": "Rosa rubiginosa.jpg"
+  },
+  "bi": {
+    "name": "Sorghum",
+    "taxon": "Sorghum bicolor",
+    "kind": "historic",
+    "source": "https://en.wikipedia.org/wiki/Flag_of_Burundi",
+    "file": "Sorghum bicolor plant.jpg"
+  },
+  "cm": {
+    "name": "African cherry",
+    "taxon": "Prunus africana",
+    "kind": "reported",
+    "source": "https://www.flagpictures.com/countries/national-flowers/",
+    "file": "Prunus africana 1zz.jpg"
+  },
+  "cv": {
+    "name": "Gerbera daisy",
+    "taxon": "Gerbera",
+    "kind": "reported",
+    "source": "https://www.flagpictures.com/countries/national-flowers/",
+    "file": "Gerbera flower.jpg"
+  },
+  "td": {
+    "name": "Gerbera daisy",
+    "taxon": "Gerbera",
+    "kind": "reported",
+    "source": "https://www.flagpictures.com/countries/national-flowers/",
+    "file": "Gerbera flower.jpg"
+  },
+  "cf": {
+    "name": "Baobab",
+    "taxon": "Adansonia digitata",
+    "kind": "arms",
+    "source": "https://en.wikipedia.org/wiki/Coat_of_arms_of_the_Central_African_Republic",
+    "file": "BaobabART.jpg"
+  },
+  "km": {
+    "name": "Ylang-ylang",
+    "taxon": "Cananga odorata",
+    "kind": "reported",
+    "source": "https://www.flagpictures.com/countries/national-flowers/",
+    "file": "Cananga odorata.jpg"
+  },
+  "dj": {
+    "name": "Bay laurel",
+    "taxon": "Laurus nobilis",
+    "kind": "arms",
+    "source": "https://diplomatie.gouv.dj/djibouti-symboles",
+    "file": "Laurus nobilis g3.jpg"
+  },
+  "dm": {
+    "name": "Bwa kwaib",
+    "taxon": "Sabinea carinalis",
+    "kind": "flower",
+    "source": "https://dominica.gov.dm/about-dominica/national-symbols/national-flower",
+    "file": "Poitea carinalis 977801.jpg"
+  },
+  "eg": {
+    "name": "Blue water lily",
+    "taxon": "Nymphaea caerulea",
+    "kind": "reported",
+    "source": "https://www.flagpictures.com/countries/national-flowers/",
+    "file": "Nymphaea Caerula.jpg"
+  },
+  "er": {
+    "name": "Olive",
+    "taxon": "Olea europaea",
+    "kind": "flag",
+    "source": "https://en.wikipedia.org/wiki/Flag_of_Eritrea",
+    "file": "Olea-europaea.jpg"
+  },
+  "gn": {
+    "name": "Olive",
+    "taxon": "Olea europaea",
+    "kind": "arms",
+    "source": "https://en.wikipedia.org/wiki/Coat_of_arms_of_Guinea",
+    "file": "Olea-europaea.jpg"
+  },
+  "sz": {
+    "name": "Sickle bush",
+    "taxon": "Dichrostachys cinerea",
+    "kind": "symbol",
+    "source": "https://eswatinikualalumpur.org/culture/",
+    "file": "DicCin DSC0154.jpg"
+  },
+  "et": {
+    "name": "Calla lily",
+    "taxon": "Zantedeschia aethiopica",
+    "kind": "flower",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_flowers",
+    "file": "Zantedeschia aethiopica01.jpg"
+  },
+  "fj": {
+    "name": "Tagimoucia",
+    "taxon": "Medinilla waterhousei",
+    "kind": "flower",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_flowers",
+    "file": "Tagimoucia plant in Taveuni.jpg"
+  },
+  "fr": {
+    "name": "Iris",
+    "taxon": "Iris",
+    "kind": "symbol",
+    "source": "https://en.wikipedia.org/wiki/Fleur-de-lis",
+    "file": "Irisflower.jpg"
+  },
+  "ga": {
+    "name": "Flame tree",
+    "taxon": "Delonix regia",
+    "kind": "reported",
+    "source": "https://www.flagpictures.com/countries/national-flowers/",
+    "file": "Delonix Regia 01.jpg"
+  },
+  "ge": {
+    "name": "Cherokee rose",
+    "taxon": "Rosa laevigata",
+    "kind": "reported",
+    "source": "https://www.flagpictures.com/countries/national-flowers/",
+    "file": "Cherokee rose.jpg"
+  },
+  "gh": {
+    "name": "Cocoa tree",
+    "taxon": "Theobroma cacao",
+    "kind": "arms",
+    "source": "https://london.mfa.gov.gh/ghana/coat-of-arms?lang=en",
+    "file": "Theobroma cacao 001.JPG"
+  },
+  "gd": {
+    "name": "Bougainvillea",
+    "taxon": "Bougainvillea",
+    "kind": "reported",
+    "source": "https://www.flagpictures.com/countries/national-flowers/",
+    "file": "Bougainvillea-flower.jpg"
+  },
+  "mz": {
+    "name": "Bougainvillea",
+    "taxon": "Bougainvillea",
+    "kind": "reported",
+    "source": "https://www.flagpictures.com/countries/national-flowers/",
+    "file": "Bougainvillea-flower.jpg"
+  },
+  "zm": {
+    "name": "Bougainvillea",
+    "taxon": "Bougainvillea",
+    "kind": "reported",
+    "source": "https://www.flagpictures.com/countries/national-flowers/",
+    "file": "Bougainvillea-flower.jpg"
+  },
+  "gq": {
+    "name": "Silk cotton tree",
+    "taxon": "Ceiba pentandra",
+    "kind": "flag",
+    "source": "https://en.wikipedia.org/wiki/Flag_of_Equatorial_Guinea",
+    "file": "Kapok Tree Rio.jpg"
+  },
+  "gw": {
+    "name": "Vernonia",
+    "taxon": "Vernonia",
+    "kind": "reported",
+    "source": "https://www.flagpictures.com/countries/national-flowers/",
+    "file": "Vernonia.jpg"
+  },
+  "gy": {
+    "name": "Giant water lily",
+    "taxon": "Victoria amazonica",
+    "kind": "flower",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_flowers",
+    "file": "Victoria amazonica.jpg"
+  },
+  "is": {
+    "name": "Mountain avens",
+    "taxon": "Dryas octopetala",
+    "kind": "flower",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_flowers",
+    "file": "Dryas-octopetala.JPG"
+  },
+  "jo": {
+    "name": "Black iris",
+    "taxon": "Iris nigricans",
+    "kind": "flower",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_flowers",
+    "file": "BlacIris.jpg"
+  },
+  "kz": {
+    "name": "Lily",
+    "taxon": "Lilium",
+    "kind": "reported",
+    "source": "https://www.flagpictures.com/countries/national-flowers/",
+    "file": "Lilium.JPG"
+  },
+  "ke": {
+    "name": "Orchid",
+    "taxon": "Orchidaceae",
+    "kind": "reported",
+    "source": "https://www.flagpictures.com/countries/national-flowers/",
+    "file": "Orquídeas 1.jpg"
+  },
+  "va": {
+    "name": "Orchid",
+    "taxon": "Orchidaceae",
+    "kind": "reported",
+    "source": "https://www.flagpictures.com/countries/national-flowers/",
+    "file": "Orquídeas 1.jpg"
+  },
+  "ki": {
+    "name": "Frangipani",
+    "taxon": "Plumeria",
+    "kind": "reported",
+    "source": "https://www.flagpictures.com/countries/national-flowers/",
+    "file": "Temple tree.jpg"
+  },
+  "mh": {
+    "name": "Frangipani",
+    "taxon": "Plumeria",
+    "kind": "reported",
+    "source": "https://www.flagpictures.com/countries/national-flowers/",
+    "file": "Temple tree.jpg"
+  },
+  "pw": {
+    "name": "Frangipani",
+    "taxon": "Plumeria",
+    "kind": "reported",
+    "source": "https://www.flagpictures.com/countries/national-flowers/",
+    "file": "Temple tree.jpg"
+  },
+  "tv": {
+    "name": "Frangipani",
+    "taxon": "Plumeria",
+    "kind": "reported",
+    "source": "https://www.flagpictures.com/countries/national-flowers/",
+    "file": "Temple tree.jpg"
+  },
+  "kw": {
+    "name": "Arfaj",
+    "taxon": "Rhanterium epapposum",
+    "kind": "flower",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_flowers",
+    "file": "Rhanterium epapposum — Guru Hegde 001.jpg"
+  },
+  "kg": {
+    "name": "Tulip",
+    "taxon": "Tulipa",
+    "kind": "reported",
+    "source": "https://www.flagpictures.com/countries/national-flowers/",
+    "file": "Tulipa qtl1.jpg"
+  },
+  "tj": {
+    "name": "Tulip",
+    "taxon": "Tulipa",
+    "kind": "flower",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_flowers",
+    "file": "Tulipa qtl1.jpg"
+  },
+  "tr": {
+    "name": "Tulip",
+    "taxon": "Tulipa",
+    "kind": "flower",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_flowers",
+    "file": "Tulipa qtl1.jpg"
+  },
+  "ls": {
+    "name": "Spiral aloe",
+    "taxon": "Aloe polyphylla",
+    "kind": "reported",
+    "source": "https://www.flagpictures.com/countries/national-flowers/",
+    "file": "Aloe polyphylla.jpg"
+  },
+  "lr": {
+    "name": "Pepper",
+    "taxon": "Capsicum",
+    "kind": "reported",
+    "source": "https://www.flagpictures.com/countries/national-flowers/",
+    "file": "Capsicum plant.jpg"
+  },
+  "ly": {
+    "name": "Pomegranate",
+    "taxon": "Punica granatum",
+    "kind": "reported",
+    "source": "https://www.flagpictures.com/countries/national-flowers/",
+    "file": "Punica granatum flower.jpg"
+  },
+  "li": {
+    "name": "Yellow lily",
+    "taxon": "Lilium",
+    "kind": "reported",
+    "source": "https://www.flagpictures.com/countries/national-flowers/",
+    "file": "Lilium.JPG"
+  },
+  "mw": {
+    "name": "Sacred lotus",
+    "taxon": "Nelumbo nucifera",
+    "kind": "reported",
+    "source": "https://www.flagpictures.com/countries/national-flowers/",
+    "file": "Nelumbo nucifera.jpg"
+  },
+  "vn": {
+    "name": "Sacred lotus",
+    "taxon": "Nelumbo nucifera",
+    "kind": "flower",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_flowers",
+    "file": "Nelumbo nucifera.jpg"
+  },
+  "ml": {
+    "name": "Jasmine",
+    "taxon": "Jasminum",
+    "kind": "reported",
+    "source": "https://www.ggbadges.rtwilson.com/data/challenge_files/to_be_catalogued/National%20Flowers%20Challenge%20Badge%20%282%29.pdf#page=13",
+    "file": "Jasmim.jpg"
+  },
+  "sy": {
+    "name": "Jasmine",
+    "taxon": "Jasminum",
+    "kind": "reported",
+    "source": "https://www.flagpictures.com/countries/national-flowers/",
+    "file": "Jasmim.jpg"
+  },
+  "tn": {
+    "name": "Jasmine",
+    "taxon": "Jasminum",
+    "kind": "flower",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_flowers",
+    "file": "Jasmim.jpg"
+  },
+  "mr": {
+    "name": "Mallow",
+    "taxon": "Malva sylvestris",
+    "kind": "reported",
+    "source": "https://www.flagpictures.com/countries/national-flowers/",
+    "file": "Malva sylvestris - flower.JPG"
+  },
+  "mu": {
+    "name": "Boucle d'oreille",
+    "taxon": "Trochetia boutoniana",
+    "kind": "flower",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_flowers",
+    "file": "Trochetia boutoniana flower.jpg"
+  },
+  "fm": {
+    "name": "Hibiscus",
+    "taxon": "Hibiscus",
+    "kind": "reported",
+    "source": "https://www.flagpictures.com/countries/national-flowers/",
+    "file": "Hibiscus 7021.jpg"
+  },
+  "sb": {
+    "name": "Hibiscus",
+    "taxon": "Hibiscus",
+    "kind": "reported",
+    "source": "https://www.flagpictures.com/countries/national-flowers/",
+    "file": "Hibiscus 7021.jpg"
+  },
+  "tl": {
+    "name": "Hibiscus",
+    "taxon": "Hibiscus",
+    "kind": "reported",
+    "source": "https://www.flagpictures.com/countries/national-flowers/",
+    "file": "Hibiscus 7021.jpg"
+  },
+  "vu": {
+    "name": "Hibiscus",
+    "taxon": "Hibiscus",
+    "kind": "reported",
+    "source": "https://www.flagpictures.com/countries/national-flowers/",
+    "file": "Hibiscus 7021.jpg"
+  },
+  "mc": {
+    "name": "Carnation",
+    "taxon": "Dianthus caryophyllus",
+    "kind": "reported",
+    "source": "https://www.flagpictures.com/countries/national-flowers/",
+    "file": "Dianthus Caryophyllus.jpg"
+  },
+  "me": {
+    "name": "Carnation",
+    "taxon": "Dianthus caryophyllus",
+    "kind": "reported",
+    "source": "https://www.flagpictures.com/countries/national-flowers/",
+    "file": "Dianthus Caryophyllus.jpg"
+  },
+  "mn": {
+    "name": "Mongolian scabious",
+    "taxon": "Scabiosa comosa",
+    "kind": "flower",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_flowers",
+    "file": "Scabiosa comosa 58515197.jpg"
+  },
+  "mm": {
+    "name": "Padauk",
+    "taxon": "Pterocarpus indicus",
+    "kind": "flower",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_flowers",
+    "file": "Angsana tree.jpg"
+  },
+  "na": {
+    "name": "Welwitschia",
+    "taxon": "Welwitschia mirabilis",
+    "kind": "reported",
+    "source": "https://www.flagpictures.com/countries/national-flowers/",
+    "file": "Welwitschia mirabilis.jpg"
+  },
+  "nr": {
+    "name": "Calophyllum",
+    "taxon": "Calophyllum",
+    "kind": "reported",
+    "source": "https://www.flagpictures.com/countries/national-flowers/",
+    "file": "Calophyllum sil.jpg"
+  },
+  "nl": {
+    "name": "Common daisy",
+    "taxon": "Bellis perennis",
+    "kind": "flower",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_flowers",
+    "file": "Bellis-perennis.JPG"
+  },
+  "ne": {
+    "name": "Yellow trumpet",
+    "taxon": "Costus spectabilis",
+    "kind": "reported",
+    "source": "https://www.flagpictures.com/countries/national-flowers/",
+    "file": "Costus spectabilis.jpg"
+  },
+  "ng": {
+    "name": "Yellow trumpet",
+    "taxon": "Costus spectabilis",
+    "kind": "flower",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_flowers",
+    "file": "Costus spectabilis.jpg"
+  },
+  "no": {
+    "name": "Heather",
+    "taxon": "Calluna vulgaris",
+    "kind": "reported",
+    "source": "https://www.flagpictures.com/countries/national-flowers/",
+    "file": "Calluna vulgaris 1.jpg"
+  },
+  "om": {
+    "name": "Desert rose",
+    "taxon": "Adenium obesum",
+    "kind": "reported",
+    "source": "https://www.flagpictures.com/countries/national-flowers/",
+    "file": "Adenium obesum flower.jpg"
+  },
+  "pg": {
+    "name": "Dendrobium orchid",
+    "taxon": "Dendrobium",
+    "kind": "reported",
+    "source": "https://www.flagpictures.com/countries/national-flowers/",
+    "file": "Dendrobium flower.jpg"
+  },
+  "kn": {
+    "name": "Royal poinciana",
+    "taxon": "Delonix regia",
+    "kind": "reported",
+    "source": "https://www.flagpictures.com/countries/national-flowers/",
+    "file": "Delonix Regia 01.jpg"
+  },
+  "vc": {
+    "name": "Olive",
+    "taxon": "Olea europaea",
+    "kind": "arms",
+    "source": "https://en.wikipedia.org/wiki/Coat_of_arms_of_Saint_Vincent_and_the_Grenadines",
+    "file": "Olea-europaea.jpg"
+  },
+  "ws": {
+    "name": "Red ginger",
+    "taxon": "Alpinia purpurata",
+    "kind": "reported",
+    "source": "https://www.flagpictures.com/countries/national-flowers/",
+    "file": "AlpiniaPurpurata 01.jpg"
+  },
+  "sm": {
+    "name": "Cyclamen",
+    "taxon": "Cyclamen",
+    "kind": "reported",
+    "source": "https://www.flagpictures.com/countries/national-flowers/",
+    "file": "Cyclamen1.JPG"
+  },
+  "st": {
+    "name": "Torch ginger",
+    "taxon": "Etlingera elatior",
+    "kind": "reported",
+    "source": "https://www.flagpictures.com/countries/national-flowers/",
+    "file": "E. elatior.JPG"
+  },
+  "sc": {
+    "name": "Tropicbird orchid",
+    "taxon": "Angraecum eburneum",
+    "kind": "flower",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_flowers",
+    "file": "Eburneum1.jpg"
+  },
+  "sg": {
+    "name": "Vanda Miss Joaquim",
+    "taxon": "Vanda Miss Joaquim",
+    "kind": "flower",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_flowers",
+    "file": "Vanda Miss Joaquim - 20080212.jpg"
+  },
+  "ss": {
+    "name": "Roselle",
+    "taxon": "Hibiscus sabdariffa",
+    "kind": "reported",
+    "source": "https://www.flagpictures.com/countries/national-flowers/",
+    "file": "Byam Sorrel hibiscus.jpg"
+  },
+  "sd": {
+    "name": "Roselle",
+    "taxon": "Hibiscus sabdariffa",
+    "kind": "reported",
+    "source": "https://www.flagpictures.com/countries/national-flowers/",
+    "file": "Byam Sorrel hibiscus.jpg"
+  },
+  "sr": {
+    "name": "Jungle geranium",
+    "taxon": "Ixora coccinea",
+    "kind": "flower",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_flowers",
+    "file": "Ixora coccinea.jpg"
+  },
+  "to": {
+    "name": "Heilala",
+    "taxon": "Garcinia sessilis",
+    "kind": "flower",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_flowers",
+    "file": "Garcinia sessilis.jpg"
+  },
+  "tt": {
+    "name": "Chaconia",
+    "taxon": "Warszewiczia coccinea",
+    "kind": "flower",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_flowers",
+    "file": "Warszewiczia coccinea1.jpg"
+  },
+  "ug": {
+    "name": "Coffee",
+    "taxon": "Coffea",
+    "kind": "arms",
+    "source": "https://en.wikipedia.org/wiki/Coat_of_arms_of_Uganda",
+    "file": "Coffe flower.jpg"
+  },
+  "uz": {
+    "name": "Cotton",
+    "taxon": "Gossypium",
+    "kind": "arms",
+    "source": "https://en.wikipedia.org/wiki/Emblem_of_Uzbekistan",
+    "file": "Gossypium herbaceum flower.JPG"
+  },
+  "zw": {
+    "name": "Flame lily",
+    "taxon": "Gloriosa superba",
+    "kind": "flower",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_flowers",
+    "file": "Gloriosa Superba.jpg"
+  },
+  "ck": {
+    "name": "Tiare Māori",
+    "taxon": "Gardenia taitensis",
+    "kind": "reported",
+    "source": "https://www.flagpictures.com/countries/national-flowers/",
+    "file": "Gardenia Tahitensis Tiare Tahiti.jpg"
+  },
+  "nu": {
+    "name": "Pua kenikeni",
+    "taxon": "Fagraea berteroana",
+    "kind": "reported",
+    "source": "https://www.flagpictures.com/countries/national-flowers/",
+    "file": "Puakenikeni flower.jpg"
+  },
+  "xk": {
+    "name": "Peony",
+    "taxon": "Paeonia peregrina",
+    "kind": "symbol",
+    "source": "https://www.raajrani.com/country/kosovo/symbols",
+    "file": "Paeonia peregrina.jpg"
+  },
+  "tw": {
+    "name": "Plum blossom",
+    "taxon": "Prunus mume",
+    "kind": "flower",
+    "source": "https://en.wikipedia.org/wiki/List_of_national_flowers",
+    "file": "Prunus mume.JPG"
+  },
+  "gl": {
+    "name": "Dwarf fireweed",
+    "taxon": "Chamaenerion latifolium",
+    "kind": "reported",
+    "source": "https://www.flagpictures.com/countries/national-flowers/",
+    "file": "Dwarf Fireweed Herbert 73 (4765184995).jpg"
+  }
+}
