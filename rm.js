@@ -176,7 +176,18 @@ function updateZoom() {
         }));
     } catch (t) {}
   })());
-var map = RMCore.map("map", { popupPanPadding: [60, 60], attributionControl: !1, zoomControl: !1 }).setView([26, 11], 3);
+var map = (function(){
+  var host=RMCore.map("map", { popupPanPadding: [60, 60], attributionControl: !1, zoomControl: !1 });
+  var route=window.RMRouteIdentity&&window.RMRouteIdentity.resolve(location.href);
+  if(route&&route.key==='earth'&&route.projection==='2d'){
+    var size=host.getSize(),view=window.rmEarthHomeView(size.x,size.y),q=new URLSearchParams(location.search);
+    if(!window.__rmEarthEntryHomePending&&['lat','lng','z'].every(function(k){return q.has(k)&&q.get(k)!==''&&Number.isFinite(Number(q.get(k)));}))
+      view={center:[Number(q.get('lat')),Number(q.get('lng'))],zoom:Number(q.get('z'))};
+    var snap=host.options.zoomSnap;host.options.zoomSnap=0;
+    try{return host.setView(view.center,view.zoom);}finally{host.options.zoomSnap=snap;}
+  }
+  return host.setView([26,11],3);
+})();
 try {
   var __rmMapEl = map && map.getContainer ? map.getContainer() : null;
   __rmMapEl && ((__rmMapEl.tabIndex = -1), __rmMapEl.focus({ preventScroll: !0 }));
@@ -732,6 +743,13 @@ try {
         t.setView(globeHome.center, globeHome.zoom, { animate: false });
         r(homeEntry[2]);
         if (homeEntry[0]._syncUrl) homeEntry[0]._syncUrl(true);
+        return true;
+      }
+      var activeRoute=window.RMRouteIdentity&&window.RMRouteIdentity.resolve(location.href);
+      if(activeRoute&&activeRoute.key==='earth'&&activeRoute.projection==='2d'){
+        var size=t.getSize(),earthHome=window.rmEarthHomeView(size.x,size.y),snap=t.options.zoomSnap;
+        t.options.zoomSnap=0;
+        try{t.setView(earthHome.center,earthHome.zoom,{animate:false});}finally{t.options.zoomSnap=snap;}
         return true;
       }
       var flatHome = window.rmDefaultViewForBasemap(e);

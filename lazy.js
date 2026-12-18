@@ -170,7 +170,7 @@ function rmEnsureBasemapData(a, r) {
 var rmFeatureCodeForBasemap = (function() {
   var version = '?v=20261129-earth-horizontal-wrap-1';
   var tileVersion = '?v=20261209-switch-cache-2';
-  var flat = ['universe3d.js?v=20261213-popup-lifecycle-1-shared-labels-audit-unified-routes-tooltip-core-nav-core-selection-core-state-core', 'universe2d.js?v=20261218-earth-home-fit-1'];
+  var flat = ['universe3d.js?v=20261213-popup-lifecycle-1-shared-labels-audit-unified-routes-tooltip-core-nav-core-selection-core-state-core', 'universe2d.js?v=20261218-earth-home-entry-2'];
   var planet = flat.concat(['native-tiles.js' + tileVersion, 'planet-flat2d.js?v=20261210-space-arrow-center-1-nav-core']);
   var earth = flat.concat(['native-tiles.js' + tileVersion, 'earth-flat2d.js?v=20261217-context-recovery-4']);
   var plans = {
@@ -183,7 +183,7 @@ var rmFeatureCodeForBasemap = (function() {
     'Milky Way': ['milkyway3d.js?v=20261213-popup-lifecycle-1-shared-labels-audit-unified-routes-tooltip-core-nav-core-selection-core-state-core'].concat(flat, ['milkyway2d.js?v=20261212-shared-layer-state-1']),
     'Local Galaxies': ['localgroup3d.js?v=20261213-popup-lifecycle-1-shared-labels-audit-unified-routes-tooltip-core-nav-core-selection-core-state-core'].concat(flat, ['localgroup2d.js?v=20261212-shared-layer-state-1']),
     'Laniakea Supercluster': ['laniakea3d.js?v=20261213-popup-lifecycle-1-shared-labels-audit-unified-routes-tooltip-core-nav-core-selection-core-state-core'].concat(flat, ['laniakea2d.js?v=20261210-wide-active-1']),
-    'Universe': ['universe3d.js?v=20261213-popup-lifecycle-1-shared-labels-audit-unified-routes-tooltip-core-nav-core-selection-core-state-core', 'universe2d.js?v=20261218-earth-home-fit-1', 'hyperion-explorer.js?v=20261213-popup-lifecycle-1', 'saraswati-explorer.js?v=20261213-popup-lifecycle-1', 'shapley-explorer.js?v=20261213-popup-lifecycle-1', 'sloan-explorer.js?v=20261213-popup-lifecycle-1', 'coma-explorer.js?v=20261213-popup-lifecycle-1', 'perseus-pisces-explorer.js?v=20261213-popup-lifecycle-1', 'universe-catalog-explorer.js?v=20261213-popup-lifecycle-1']
+    'Universe': ['universe3d.js?v=20261213-popup-lifecycle-1-shared-labels-audit-unified-routes-tooltip-core-nav-core-selection-core-state-core', 'universe2d.js?v=20261218-earth-home-entry-2', 'hyperion-explorer.js?v=20261213-popup-lifecycle-1', 'saraswati-explorer.js?v=20261213-popup-lifecycle-1', 'shapley-explorer.js?v=20261213-popup-lifecycle-1', 'sloan-explorer.js?v=20261213-popup-lifecycle-1', 'coma-explorer.js?v=20261213-popup-lifecycle-1', 'perseus-pisces-explorer.js?v=20261213-popup-lifecycle-1', 'universe-catalog-explorer.js?v=20261213-popup-lifecycle-1']
   };
   return function(name) {
     var urls = Object.prototype.hasOwnProperty.call(plans, name) ? plans[name] : null;

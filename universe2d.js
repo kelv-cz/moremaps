@@ -514,7 +514,7 @@
   // Existing projection buttons emit layer events, which also cover direct URLs.
   window.rmObjectNavigation.register(routeKey,flatName,function(){return wanted()&&window.rmObjectNavigation.activeScene(window[flatName]);},function(id,dir){return window[flatName].navFrom(id,dir);},20);
   var home=window.rmZoomHomeReset;
-  if(home)window.rmZoomHomeReset=function(){if(wanted()&&window[flatName]){window[flatName].resetHome();return true;}return home.apply(this,arguments);};
+  if(home)window.rmZoomHomeReset=function(){var scene=window[flatName];if(wanted()&&scene&&(key!=='earth'||scene._earthProjection)){scene.resetHome();return true;}return home.apply(this,arguments);};
   var lc=window.lc;if(lc&&lc._onClick){var locate=lc._onClick;lc._onClick=function(){if(wanted()&&window[flatName]){var on=window[flatName].locateToggle();if(on&&lc._setClasses)lc._setClasses('active');else if(lc._cleanClasses)lc._cleanClasses();return;}return locate.apply(this,arguments);};}
   ['rmMeasureClearAll','rmMeasureTopEnable','rmCoordsTopEnable'].forEach(function(name){var original=window[name];if(!original)return;window[name]=function(){var s=window[flatName];if(s&&s._container){if(name==='rmMeasureClearAll')s._measureClear();else if(name==='rmCoordsTopEnable'&&!arguments[0])s._coordsClear();else if(name==='rmMeasureTopEnable')s._container.classList.toggle('rm-universe-measure-off',!arguments[0]);}return original.apply(this,arguments);};});
   window[api+'View']=function(){var s=window[flatName];if(!s||!s._container||!wanted())return null;var ll=toGeo(s._flatCenter);return{lat:ll.lat,lng:ll.lng,z:s._flatZoom};};

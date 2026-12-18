@@ -1109,6 +1109,14 @@
     var urlSearchAtStart = String(location.search || "");
     var p = parsePath(location.pathname);
     var q = parseQuery(urlSearchAtStart);
+    if(window.__rmEarthEntryHomePending){
+      window.__rmEarthEntryHomePending=false;
+      var entryRoute=window.RMRouteIdentity.resolve(location.href);
+      if(entryRoute&&entryRoute.key==='earth'&&entryRoute.projection==='2d'&&!entryRoute.slug){
+        var entrySize=map.getSize(),entryHome=window.rmEarthHomeView(entrySize.x,entrySize.y);
+        q.lat=entryHome.center[0];q.lng=entryHome.center[1];q.z=entryHome.zoom;
+      }
+    }
     try {
       window.__rmLbRouteRestorePending = !!(q && q.lb_key);
       if (window.__rmLbRouteRestorePending) {
