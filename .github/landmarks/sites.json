@@ -1,0 +1,802 @@
+{
+  "af": {
+    "name": "Minaret of Jam",
+    "file": "Minaret Jam ghor Afghanistan.jpg"
+  },
+  "al": {
+    "name": "Berat Castle",
+    "file": "Berat Castle in Berat, Albania.jpg"
+  },
+  "dz": {
+    "name": "Martyrs' Memorial, Algiers",
+    "file": "Martyrs Memorial. Algiers, Algeria.jpg"
+  },
+  "ad": {
+    "name": "Església de Sant Joan de Caselles",
+    "file": "Esglèsia de Sant Joan de Caselles,Canillo, Andorra.jpg"
+  },
+  "ao": {
+    "name": "Fortress of São Miguel",
+    "file": "Luanda-SMiguelFort1.jpg"
+  },
+  "ag": {
+    "name": "Nelson's Dockyard",
+    "file": "Nelson's Dockyard Antigua.jpg"
+  },
+  "ar": {
+    "name": "Obelisco de Buenos Aires",
+    "file": "Obelisco de Buenos Aires, Argentina.jpg"
+  },
+  "am": {
+    "name": "Khor Virap",
+    "file": "Khor Virap.jpg"
+  },
+  "au": {
+    "name": "Sydney Opera House",
+    "file": "The Sydney Opera House. Australia.jpg"
+  },
+  "at": {
+    "name": "Schönbrunn Palace",
+    "file": "Schonbrunn Palace.jpg"
+  },
+  "az": {
+    "name": "Maiden Tower (Baku)",
+    "file": "Maiden Tower, Baku, Azerbaijan.jpg"
+  },
+  "bs": {
+    "name": "Queen's Staircase",
+    "file": "Queen's staircase, Nassau, Bahamas.jpg"
+  },
+  "bh": {
+    "name": "Bahrain World Trade Center",
+    "file": "Bahrain World trade Center .jpg"
+  },
+  "bd": {
+    "name": "Jatiya Sangsad Bhaban",
+    "file": "Jatiya Sangsad Bhaban.jpg"
+  },
+  "bb": {
+    "name": "St Nicholas Abbey",
+    "file": "St Nicholas Abbey, Barbados.jpg"
+  },
+  "by": {
+    "name": "Mir Castle Complex",
+    "file": "Mir-Castle.jpg"
+  },
+  "be": {
+    "name": "Atomium",
+    "file": "Atomium, Brussels, Belgium.jpg"
+  },
+  "bz": {
+    "name": "Xunantunich",
+    "file": "Xunantunich Belize.jpg"
+  },
+  "bj": {
+    "name": "Door of No Return, Ouidah",
+    "file": "La porte du non retour, Ouidah Bénin.jpg"
+  },
+  "bt": {
+    "name": "Paro Taktsang",
+    "file": "Paro Taktsang.jpg"
+  },
+  "bo": {
+    "name": "Tiwanaku",
+    "file": "Tiwanaku Bolivia.jpg"
+  },
+  "ba": {
+    "name": "Stari Most",
+    "file": "Stari most.jpg"
+  },
+  "bw": {
+    "name": "Tsodilo",
+    "file": "Tsodilo Hills in Botswana.jpg"
+  },
+  "br": {
+    "name": "Christ the Redeemer (statue)",
+    "file": "Brazil-00979 - Christ the Redeemer (48978647678).jpg"
+  },
+  "bn": {
+    "name": "Omar Ali Saifuddien Mosque",
+    "file": "Omar Ali Saifuddien Mosque Brunei.jpg"
+  },
+  "bg": {
+    "name": "Rila Monastery",
+    "file": "Rila Monastery.jpg"
+  },
+  "bf": {
+    "name": "Grand Mosque of Bobo-Dioulasso",
+    "file": "La Grande Mosquée de Dioulasso-Bâ à Bobo-Dioulasso.jpg"
+  },
+  "bi": {
+    "name": "Gishora Drum Sanctuary",
+    "file": "Gishora sanctuary-Burundi Tour.jpg"
+  },
+  "kh": {
+    "name": "Angkor Wat",
+    "file": "Angkor Wat in Cambodia.jpg"
+  },
+  "cm": {
+    "name": "Reunification Monument",
+    "file": "Monument Reunification 4.JPG"
+  },
+  "ca": {
+    "name": "CN Tower",
+    "file": "CN Tower Canada.jpg"
+  },
+  "cv": {
+    "name": "Fort Real de São Filipe",
+    "file": "Fort Real de Sao Felipe, Cape Verde.jpg"
+  },
+  "cf": {
+    "name": "Cathédrale Notre-Dame (Bangui)",
+    "file": "Une foule devant la Cathédrale de Bangui, le 7 mai 2018 crop.jpg"
+  },
+  "td": {
+    "name": "Ennedi Plateau",
+    "file": "Ennedi Plateau (39815457451).jpg"
+  },
+  "cl": {
+    "name": "Ahu Tongariki",
+    "file": "AhuTongariki.JPG"
+  },
+  "cn": {
+    "name": "Great Wall of China",
+    "file": "Great wall of china.jpg"
+  },
+  "co": {
+    "name": "Las Lajas Shrine",
+    "file": "Santuario Las Lajas.jpg"
+  },
+  "km": {
+    "name": "Old Friday Mosque, Moroni",
+    "file": "Ancienne Mosquee du Vendredi (10886895544).jpg"
+  },
+  "cd": {
+    "name": "Palais de la Nation (Kinshasa)",
+    "file": "Kinshasa - Palais de la Nation (cropped).jpg"
+  },
+  "cg": {
+    "name": "Basilique Sainte-Anne-du-Congo",
+    "file": "Brazzaville - Basilique Sainte-Anne-du-Congo.jpg"
+  },
+  "cr": {
+    "name": "National Theatre of Costa Rica",
+    "file": "National Theater of Costa Rica.jpg"
+  },
+  "hr": {
+    "name": "Walls of Dubrovnik",
+    "file": "Walls of Dubrovnik.jpg"
+  },
+  "cu": {
+    "name": "El Capitolio",
+    "file": "El Capitolio.jpg"
+  },
+  "cy": {
+    "name": "Kourion",
+    "file": "Kourion, Episkopí, Cyprus.jpg"
+  },
+  "cz": {
+    "name": "Prague Castle",
+    "file": "PragueCastle.jpg"
+  },
+  "dk": {
+    "name": "The Little Mermaid (statue)",
+    "file": "Copenhagen Mermaid DSC05694.jpg"
+  },
+  "dj": {
+    "name": "Lake Assal (Djibouti)",
+    "file": "DjiboutiLacAssal.jpg"
+  },
+  "dm": {
+    "name": "Fort Shirley (Dominica)",
+    "file": "Fort Shirley, Dominica, 2026.jpg"
+  },
+  "do": {
+    "name": "Catedral Primada de América",
+    "file": "Catedral primada de América 1.jpg"
+  },
+  "ec": {
+    "name": "Ciudad Mitad del Mundo",
+    "file": "Ciudad Mitad del Mundo 2014.jpg"
+  },
+  "eg": {
+    "name": "Great Sphinx of Giza",
+    "file": "Great Sphinx of Giza, Giza, Egypt1.jpg"
+  },
+  "sv": {
+    "name": "Tazumal",
+    "file": "Tazumal (7185454230).jpg"
+  },
+  "gq": {
+    "name": "Cathedral of Santa Isabel",
+    "file": "Kathedrale Santa Isabel.jpg"
+  },
+  "er": {
+    "name": "Fiat Tagliero Building",
+    "file": "Fiat Tagliero Building.jpg"
+  },
+  "ee": {
+    "name": "Alexander Nevsky Cathedral, Tallinn",
+    "file": "Alexander Nevsky Cathedral, Tallinn Estonia.jpg"
+  },
+  "sz": {
+    "name": "Sibebe Rock",
+    "file": "Sibebe.jpg"
+  },
+  "et": {
+    "name": "Church of Saint George, Lalibela",
+    "file": "Bete Giyorgis Lalibela Ethiopia.jpg"
+  },
+  "fj": {
+    "name": "Sri Siva Subramaniya Temple",
+    "file": "Sri Siva Subramaniya Temple.jpg"
+  },
+  "fi": {
+    "name": "Helsinki Cathedral",
+    "file": "Finland - Helsinki - Cathedral.jpg"
+  },
+  "fr": {
+    "name": "Eiffel Tower",
+    "file": "Eiffel Tower France.jpg"
+  },
+  "ga": {
+    "name": "St. Michael's Church, Nkembo",
+    "file": "Lbv-StMichel-de-NKembo.jpg"
+  },
+  "gm": {
+    "name": "Arch 22",
+    "file": "Gambia, Banjul, Arch 22.jpg"
+  },
+  "ge": {
+    "name": "Gergeti Trinity Church",
+    "file": "Gergeti Trinity Church in Georgia.jpg"
+  },
+  "de": {
+    "name": "Brandenburg Gate",
+    "file": "Germany-04352 - Brandenburg Gate (30335563015).jpg"
+  },
+  "gh": {
+    "name": "Cape Coast Castle",
+    "file": "Cape Coast Castle Ghana.JPG"
+  },
+  "gr": {
+    "name": "Parthenon",
+    "file": "Parthenon in Greece.jpg"
+  },
+  "gd": {
+    "name": "Fort George, Grenada",
+    "file": "Fort George (46935084811).jpg"
+  },
+  "gt": {
+    "name": "Tikal Temple I",
+    "file": "Tikal Temple I.jpg"
+  },
+  "gn": {
+    "name": "Grand Mosque of Conakry",
+    "file": "Grande Mosquée Fayçal de Conakry 1.jpg"
+  },
+  "gw": {
+    "name": "Fortaleza de São José da Amura",
+    "file": "Na Fortaleza de São José de Amura, Bissau.jpg"
+  },
+  "gy": {
+    "name": "St. George's Cathedral, Georgetown",
+    "file": "St. Georges Cathedral Georgetown, Guyana.jpg"
+  },
+  "ht": {
+    "name": "Citadelle Laferrière",
+    "file": "Citadelle Laferrière.jpg"
+  },
+  "hn": {
+    "name": "Copán",
+    "file": "Copan St H.jpg"
+  },
+  "hu": {
+    "name": "Hungarian Parliament Building",
+    "file": "Hungarian Parliament Building.jpg"
+  },
+  "is": {
+    "name": "Hallgrímskirkja",
+    "file": "Hallgrímskirkja.JPG"
+  },
+  "in": {
+    "name": "Taj Mahal",
+    "file": "Taj Mahal India.jpg"
+  },
+  "id": {
+    "name": "Borobudur",
+    "file": "Borobudur, Java, Indonesia, 20220817 1018 8779.jpg"
+  },
+  "ir": {
+    "name": "Persepolis",
+    "file": "Persepolis of IRAN.jpg"
+  },
+  "iq": {
+    "name": "Great Mosque of Samarra",
+    "file": "Great Mosque of Samarra.jpg"
+  },
+  "ie": {
+    "name": "Rock of Cashel",
+    "file": "Rock Of Cashel.jpg"
+  },
+  "il": {
+    "name": "Western Wall",
+    "file": "126891 western wall jerusalem PikiWiki Israel.jpg"
+  },
+  "it": {
+    "name": "Colosseum",
+    "file": "Colosseum italy.jpg"
+  },
+  "ci": {
+    "name": "Basilica of Our Lady of Peace, Yamoussoukro",
+    "file": "Yakro basilique05.jpg"
+  },
+  "jm": {
+    "name": "Devon House",
+    "file": "Devonhouse.jpg"
+  },
+  "jp": {
+    "name": "Himeji Castle",
+    "file": "Himeji Castle Japan.jpg"
+  },
+  "jo": {
+    "name": "Al-Khazneh",
+    "file": "Al-Khazneh, Petra, Jordan.jpg"
+  },
+  "kz": {
+    "name": "Baiterek (monument)",
+    "file": "Baiterek.jpg"
+  },
+  "ke": {
+    "name": "Kenyatta International Convention Centre",
+    "file": "Kenyatta International Convention Centre.jpg"
+  },
+  "ki": {
+    "name": "Kiribati Parliament House",
+    "file": "KiribatiParliamentHouse.jpg"
+  },
+  "kw": {
+    "name": "Kuwait Towers",
+    "file": "Kuwait towers.jpg"
+  },
+  "kg": {
+    "name": "Burana Tower",
+    "file": "BuranaTower.jpg"
+  },
+  "la": {
+    "name": "Pha That Luang",
+    "file": "Pha that Luang.jpg"
+  },
+  "lv": {
+    "name": "Freedom Monument",
+    "file": "Freedom Monument Riga.jpg"
+  },
+  "lb": {
+    "name": "Temple of Bacchus",
+    "file": "Temple of Bacchus.jpg"
+  },
+  "ls": {
+    "name": "Thaba Bosiu",
+    "file": "Thaba Bosiu.jpg"
+  },
+  "lr": {
+    "name": "Providence Island, Liberia",
+    "file": "Providence Island.jpg"
+  },
+  "ly": {
+    "name": "Leptis Magna",
+    "file": "Leptis Magn.jpg"
+  },
+  "li": {
+    "name": "Vaduz Castle",
+    "file": "Schlossvaduz.jpg"
+  },
+  "lt": {
+    "name": "Trakai Island Castle",
+    "file": "Trakai Island Castle.jpg"
+  },
+  "lu": {
+    "name": "Vianden Castle",
+    "file": "Castillo de Vianden.jpg"
+  },
+  "mg": {
+    "name": "Avenue of the Baobabs",
+    "file": "Allée des baobabs, Monument Naturel , Madagascar.jpg"
+  },
+  "mw": {
+    "name": "Chongoni Rock Art Area",
+    "file": "Chongoni Rock-Art Area-110134.jpg"
+  },
+  "my": {
+    "name": "Petronas Towers",
+    "file": "Petronas Towers KL.JPG"
+  },
+  "mv": {
+    "name": "Malé Friday Mosque",
+    "file": "Male' Hukuru Miskiy 1.jpg"
+  },
+  "ml": {
+    "name": "Great Mosque of Djenné",
+    "file": "Great Mosque of Djenne.jpg"
+  },
+  "mt": {
+    "name": "Saint John's Co-Cathedral",
+    "file": "Saint John's Co-Cathedral.jpg"
+  },
+  "mh": {
+    "name": "Bikini Atoll",
+    "file": "BikiniAtoll.jpg"
+  },
+  "mr": {
+    "name": "Chinguetti Mosque",
+    "file": "Chinguetti Mosque.jpg"
+  },
+  "mu": {
+    "name": "Le Morne Brabant",
+    "file": "Le Morne Brabant.jpg"
+  },
+  "mx": {
+    "name": "El Castillo, Chichen Itza",
+    "file": "Chichen Itza-El Castillo.jpg"
+  },
+  "fm": {
+    "name": "Nan Madol",
+    "file": "Nan madol.jpg"
+  },
+  "md": {
+    "name": "Orheiul Vechi",
+    "file": "Orhei Moldova Orheiul Vechi.jpg"
+  },
+  "mc": {
+    "name": "Prince's Palace of Monaco",
+    "file": "PrincePalace of Monaco.jpg"
+  },
+  "mn": {
+    "name": "Genghis Khan Equestrian Statue",
+    "file": "GenghisKhanEquestrianStatue.jpg"
+  },
+  "me": {
+    "name": "Ostrog Monastery",
+    "file": "Montenegro - Ostrog monastery.JPG"
+  },
+  "ma": {
+    "name": "Hassan II Mosque",
+    "file": "مسجد الحسن الثاني.jpg"
+  },
+  "mz": {
+    "name": "Maputo Central Railway Station",
+    "file": "Maputo Central Railway Station (CFM) 01.jpg"
+  },
+  "mm": {
+    "name": "Shwedagon Pagoda",
+    "file": "Shwedagon-pagoda.jpg"
+  },
+  "na": {
+    "name": "Christ Church, Windhoek",
+    "file": "Windhoek Christ Church.jpg"
+  },
+  "nr": {
+    "name": "Buada Lagoon",
+    "file": "Buada Lagoon, Nauru 2007.jpg"
+  },
+  "np": {
+    "name": "Boudhanath",
+    "file": "Boudhanath, Nepal.JPG"
+  },
+  "nl": {
+    "name": "Kinderdijk",
+    "file": "Kinderdijk, Nederland.jpg"
+  },
+  "nz": {
+    "name": "Sky Tower (Auckland)",
+    "file": "Sky Tower, Auckland.jpg"
+  },
+  "ni": {
+    "name": "León Cathedral, Nicaragua",
+    "file": "Catedral Leon Nicaragua.jpg"
+  },
+  "ne": {
+    "name": "Grand Mosque of Niamey",
+    "file": "Niamey Grande Mosquée (4832863260).jpg"
+  },
+  "ng": {
+    "name": "Zuma Rock",
+    "file": "ZumaRock.jpg"
+  },
+  "kp": {
+    "name": "Juche Tower",
+    "file": "Juche Tower, Pyongyang.jpg"
+  },
+  "mk": {
+    "name": "Church of St. John at Kaneo",
+    "file": "Church of St. John at Kaneo.jpg"
+  },
+  "no": {
+    "name": "Nidaros Cathedral",
+    "file": "Nidaros cathedral.jpg"
+  },
+  "om": {
+    "name": "Sultan Qaboos Grand Mosque",
+    "file": "SultanQaboosGrandMosque 01.JPG"
+  },
+  "pk": {
+    "name": "Badshahi Mosque",
+    "file": "Badshahi MOSQUE.jpg"
+  },
+  "pw": {
+    "name": "Rock Islands",
+    "file": "Rock Islands, Palau.jpg"
+  },
+  "ps": {
+    "name": "Church of the Nativity",
+    "file": "Church of Nativity.jpg"
+  },
+  "pa": {
+    "name": "Panama Canal",
+    "file": "The Panama Canal.jpg"
+  },
+  "pg": {
+    "name": "National Parliament House, Port Moresby",
+    "file": "Papua New Guinea 1991-039 Parliament House, Port Moresby (33351725760).jpg"
+  },
+  "py": {
+    "name": "Palacio de los López",
+    "file": "Palacio de los López.jpg"
+  },
+  "pe": {
+    "name": "Machu Picchu",
+    "file": "MachuPicchuPeru.jpg"
+  },
+  "ph": {
+    "name": "Rizal Monument",
+    "file": "Rizal Monument.jpg"
+  },
+  "pl": {
+    "name": "Wawel Castle",
+    "file": "Wawel Castle.jpg"
+  },
+  "pt": {
+    "name": "Belém Tower",
+    "file": "Belem Tower.jpg"
+  },
+  "qa": {
+    "name": "Museum of Islamic Art, Doha",
+    "file": "Doha - Museum of Islamic Art.jpg"
+  },
+  "ro": {
+    "name": "Bran Castle",
+    "file": "Bran Castle.jpg"
+  },
+  "ru": {
+    "name": "Saint Basil's Cathedral",
+    "file": "St Basil's Cathedral.jpg"
+  },
+  "rw": {
+    "name": "Kigali Genocide Memorial",
+    "file": "Kigali Genocide Memorial, Rwanda.jpg"
+  },
+  "kn": {
+    "name": "Brimstone Hill Fortress National Park",
+    "file": "Brimstone Hill Fortress National Park.jpg"
+  },
+  "lc": {
+    "name": "Pitons",
+    "file": "191228 Pitons St Lucia.jpg"
+  },
+  "vc": {
+    "name": "St. Mary's Cathedral, Kingstown",
+    "file": "St. Vincent, Karibik - St. Mary's R.C. Cathedral – Garden Courtyard - panoramio.jpg"
+  },
+  "ws": {
+    "name": "Immaculate Conception Cathedral, Apia",
+    "file": "Immaculate Conception Cathedral, Apia, 2026.jpg"
+  },
+  "sm": {
+    "name": "Guaita",
+    "file": "San Marino Guaita.jpg"
+  },
+  "st": {
+    "name": "São Sebastião Museum",
+    "file": "Entrée du fort-musée São Sebastião à São Tomé (1).jpg"
+  },
+  "sa": {
+    "name": "Kaaba",
+    "file": "Kaaba.JPG"
+  },
+  "sn": {
+    "name": "African Renaissance Monument",
+    "file": "African Renaissance Monument.jpg"
+  },
+  "rs": {
+    "name": "Church of Saint Sava",
+    "file": "Church of Saint Sava (13807900093).jpg"
+  },
+  "sc": {
+    "name": "Anse Source d'Argent",
+    "file": "Anse Source d'Argent.jpg"
+  },
+  "sl": {
+    "name": "St. George’s Cathedral, Freetown",
+    "file": "St. George's Cathedral Freetown.jpg"
+  },
+  "sg": {
+    "name": "Marina Bay Sands",
+    "file": "Marina Bay Sands Singapore by day.jpg"
+  },
+  "sk": {
+    "name": "Spiš Castle",
+    "file": "Spis Castle.jpg"
+  },
+  "si": {
+    "name": "Bled Castle",
+    "file": "Bled Castle.jpg"
+  },
+  "sb": {
+    "name": "National Parliament of Solomon Islands",
+    "file": "The National Parliament Building, Honiara, Solomon Islands1.jpg"
+  },
+  "so": {
+    "name": "Mosque of Islamic Solidarity",
+    "file": "Mosque of Islamic Solidarity (cropped).jpeg"
+  },
+  "za": {
+    "name": "Castle of Good Hope",
+    "file": "Castle of Good Hope Cape Town.jpg"
+  },
+  "kr": {
+    "name": "Gyeongbokgung",
+    "file": "GyeongbokgungPalace.JPG"
+  },
+  "ss": {
+    "name": "John Garang Mausoleum",
+    "file": "John Garang Mausoleum Square in Juba.JPG"
+  },
+  "es": {
+    "name": "Sagrada Família",
+    "file": "Sagrada Familia (Barcelona).JPG"
+  },
+  "lk": {
+    "name": "Sigiriya",
+    "file": "Sigiriya Sri Lanka.jpg"
+  },
+  "sd": {
+    "name": "Meroë",
+    "file": "Meroe Sudan.jpg"
+  },
+  "sr": {
+    "name": "Saint Peter and Paul Cathedral, Paramaribo",
+    "file": "Saints Peter and Paul Cathedral Paramaribo.jpg"
+  },
+  "se": {
+    "name": "Stockholm City Hall",
+    "file": "Stockholm city hall.JPG"
+  },
+  "ch": {
+    "name": "Chillon Castle",
+    "file": "Chillon Castle Switzerland.jpg"
+  },
+  "sy": {
+    "name": "Krak des Chevaliers",
+    "file": "Krak des Chevaliers, Syria.jpg"
+  },
+  "tj": {
+    "name": "Ismoil Somoni Monument",
+    "file": "Ismoili Somoni monument Dushanbe 2026.jpg"
+  },
+  "tz": {
+    "name": "House of Wonders",
+    "file": "House of Wonders (33977169183).jpg"
+  },
+  "th": {
+    "name": "Wat Arun",
+    "file": "ThaiBangkokWatArun.jpg"
+  },
+  "tl": {
+    "name": "Cristo Rei of Dili",
+    "file": "Cristo Rei of Dili.jpg"
+  },
+  "tg": {
+    "name": "Independence Monument (Togo)",
+    "file": "Monument de l'indépendance du Togo.jpg"
+  },
+  "to": {
+    "name": "Haʻamonga ʻa Maui",
+    "file": "Haʻamonga.jpg"
+  },
+  "tt": {
+    "name": "Temple in the Sea",
+    "file": "The Temple In The Sea.jpg"
+  },
+  "tn": {
+    "name": "Amphitheatre of El Jem",
+    "file": "Amphitheatre of El Jem.jpg"
+  },
+  "tr": {
+    "name": "Hagia Sophia",
+    "file": "Hagia Sophie Turkey.jpg"
+  },
+  "tm": {
+    "name": "Darvaza gas crater",
+    "file": "Darvaza Gas Crater.jpg"
+  },
+  "tv": {
+    "name": "Funafuti Atoll",
+    "file": "Tuvalu Funafuti Atoll.JPG"
+  },
+  "ug": {
+    "name": "Kasubi Tombs",
+    "file": "Kasubi tombs.JPG"
+  },
+  "ua": {
+    "name": "Saint Sophia Cathedral, Kyiv",
+    "file": "Софійський собор Київ.jpg"
+  },
+  "ae": {
+    "name": "Burj Khalifa",
+    "file": "Burj Khalifa, Dubai, United Arab Emirates (49785874568).jpg"
+  },
+  "gb": {
+    "name": "Big Ben",
+    "file": "Big Ben, London, UK.JPG"
+  },
+  "us": {
+    "name": "Statue of Liberty",
+    "file": "Statue of Liberty United States of America - USA (9897946896).jpg"
+  },
+  "uy": {
+    "name": "Palacio Salvo",
+    "file": "Palacio Salvo.jpg"
+  },
+  "uz": {
+    "name": "Registan",
+    "file": "The Registan.jpg"
+  },
+  "vu": {
+    "name": "Mount Yasur",
+    "file": "Yasur 1.jpg"
+  },
+  "va": {
+    "name": "St. Peter's Basilica",
+    "file": "St. Peter's Basilica @ Vatican City.JPG"
+  },
+  "ve": {
+    "name": "Angel Falls",
+    "file": "Angel Falls Venezuela.jpg"
+  },
+  "vn": {
+    "name": "Hạ Long Bay",
+    "file": "Hạ Long Bay, Vietnam.jpg"
+  },
+  "ye": {
+    "name": "Dar al-Hajar",
+    "file": "Dar al-Hajar.jpg"
+  },
+  "zm": {
+    "name": "Victoria Falls",
+    "file": "VicFalls.jpg"
+  },
+  "zw": {
+    "name": "Great Zimbabwe",
+    "file": "Great Zimbabwe (Donjon).jpg"
+  },
+  "ck": {
+    "name": "Te Rua Manga",
+    "file": "Rarotonga, Te Rua Manga (The Needle).jpg"
+  },
+  "nu": {
+    "name": "Talava Arches",
+    "file": "Talava arches.jpg"
+  },
+  "xk": {
+    "name": "Visoki Dečani",
+    "file": "Visoki Dečani.jpg"
+  },
+  "tw": {
+    "name": "Taipei 101",
+    "file": "Taipei 101 - Taiwan.jpg"
+  },
+  "gl": {
+    "name": "Ilulissat Icefjord",
+    "file": "Ilulissat icefjord.jpg"
+  }
+}

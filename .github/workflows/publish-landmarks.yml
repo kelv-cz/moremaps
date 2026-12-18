@@ -1,0 +1,226 @@
+name: Publish Landmarks atlas
+on:
+  push:
+    branches: [main]
+    paths: ['.github/landmarks/**']
+permissions:
+  contents: read
+concurrency: moremaps-data-sftp
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -m pip install numpy==2.2.6 opencv-python-headless==4.12.0.88 pillow requests paramiko
+      - name: Prepare WebP files before opening the SFTP connection
+        run: python3 .github/landmarks/build.py
+      - name: Upload and verify only landmark WebP files and their manifest
+        shell: bash
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.MOREMAPS }}
+        run: |
+          set -euo pipefail
+          umask 077
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          test -n "$SSH_PRIVATE_KEY"
+          printf '%s' "$SSH_PRIVATE_KEY" | base64 --decode > "$work/key"
+          unset SSH_PRIVATE_KEY
+          printf '%s\n' '37.205.8.44 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICiDksZ3wdz8PV2mYhxNGqta/WuqeiExkHZF4DsYtgEl' > "$work/known_hosts"
+          export SFTP_WORK="$work"
+          python3 - <<'PY'
+          import hashlib, os, posixpath, stat, subprocess, uuid
+          from pathlib import Path, PurePosixPath
+          import paramiko
+
+          dry = os.environ.get("DRY_RUN") == "true"
+          ephemeris_ok = os.environ.get("EPHEMERIS_OK") == "true"
+          source = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+          print("Data deploy source:", source, flush=True)
+          work = Path(os.environ["SFTP_WORK"])
+          root = "/web/data"
+          client = paramiko.SSHClient()
+          client.load_host_keys(str(work / "known_hosts"))
+          client.set_missing_host_key_policy(paramiko.RejectPolicy())
+          client.connect("37.205.8.44", username="moremaps-deploy", port=22,
+                         key_filename=str(work / "key"), allow_agent=False,
+                         look_for_keys=False, timeout=20, auth_timeout=20,
+                         banner_timeout=20)
+          try:
+              with client.open_sftp() as sftp:
+                  sftp.get_channel().settimeout(120)
+                  if not stat.S_ISDIR(sftp.lstat(root).st_mode):
+                      raise RuntimeError("Data root must be a real directory")
+
+                  def digest(f):
+                      h = hashlib.sha256()
+                      for block in iter(lambda: f.read(1024 * 1024), b""):
+                          h.update(block)
+                      return h.hexdigest()
+
+                  # Pipeline remote reads: a sequential SFTP read per packet is
+                  # particularly slow for large GeoJSON files over a WAN.
+                  def remote_digest(path):
+                      h = hashlib.sha256()
+                      class HashSink:
+                          def write(self, block):
+                              h.update(block)
+                              return len(block)
+                      sftp.getfo(path, HashSink(), prefetch=True,
+                                 max_concurrent_prefetch_requests=32)
+                      return h.hexdigest()
+
+                  def existing(path):
+                      try:
+                          return sftp.lstat(path)
+                      except FileNotFoundError:
+                          return None
+
+                  # A unique, temporary permission probe only; never remove user data.
+                  if not dry:
+                      probe = root + "/.moremaps-deploy-probe-" + uuid.uuid4().hex
+                      created = False
+                      try:
+                          with sftp.open(probe, "wx") as f:
+                              created = True
+                              f.write(b"moremaps data permission check")
+                          with sftp.open(probe, "rb") as f:
+                              if f.read() != b"moremaps data permission check":
+                                  raise RuntimeError("Data write verification failed")
+                      finally:
+                          if created:
+                              sftp.remove(probe)
+                      print("Data directory write/read verified.")
+
+                  folder = Path("data/landmarks")
+                  tracked = sorted(folder.glob("*.webp")) + [folder / "current.geojson"]
+                  tracked = [os.fsencode(f) for f in tracked]
+                  checked_dirs = {root: True}
+                  changed = uploaded = unchanged = 0
+
+                  def ensure_parent(relative):
+                      current = root
+                      for part in relative.parts[:-1]:
+                          current = posixpath.join(current, part)
+                          if current not in checked_dirs:
+                              parent_exists = checked_dirs[posixpath.dirname(current)]
+                              entry = existing(current) if parent_exists else None
+                              if entry is None:
+                                  if not dry:
+                                      sftp.mkdir(current, mode=0o755)
+                                  checked_dirs[current] = not dry
+                              elif not stat.S_ISDIR(entry.st_mode):
+                                  raise RuntimeError("Unsafe non-directory path: " + current)
+                              else:
+                                  checked_dirs[current] = True
+                      return checked_dirs[current]
+
+                  for raw in tracked:
+                      if not raw:
+                          continue
+                      name = os.fsdecode(raw)
+                      local = Path(name)
+                      relative = PurePosixPath(name).relative_to("data")
+                      if not relative.parts or any(p in (".", "..") for p in relative.parts):
+                          raise RuntimeError("Unsafe data path: " + name)
+                      if not stat.S_ISREG(local.lstat().st_mode):
+                          raise RuntimeError("Non-regular tracked data file: " + name)
+                      # Refuse local symlink parents as well.
+                      if local.resolve() != (Path.cwd() / local).absolute():
+                          raise RuntimeError("Unsafe local data path: " + name)
+                      parent_exists = ensure_parent(relative)
+                      target = root + "/" + relative.as_posix()
+                      remote_stat = existing(target) if parent_exists else None
+                      if remote_stat is not None and not stat.S_ISREG(remote_stat.st_mode):
+                          raise RuntimeError("Unsafe remote data file: " + target)
+                      with local.open("rb") as f:
+                          expected = digest(f)
+                      if remote_stat is not None and remote_stat.st_size == local.stat().st_size:
+                          if remote_digest(target) == expected:
+                              unchanged += 1
+                              continue
+                      if remote_stat is not None:
+                          raise RuntimeError("Preserving existing file with different content: " + name)
+                      changed += 1
+                      print("Changed:", name, flush=True)
+                      if dry:
+                          continue
+                      temporary = posixpath.dirname(target) + "/.moremaps-deploy-" + uuid.uuid4().hex
+                      created = False
+                      try:
+                          with sftp.open(temporary, "wx") as dst, local.open("rb") as src:
+                              created = True
+                              dst.set_pipelined(True)
+                              for block in iter(lambda: src.read(1024 * 1024), b""):
+                                  dst.write(block)
+                          sftp.chmod(temporary, 0o644 if remote_stat is None else stat.S_IMODE(remote_stat.st_mode))
+                          if remote_digest(temporary) != expected:
+                              raise RuntimeError("Upload verification failed: " + name)
+                          if remote_stat is None:
+                              sftp.rename(temporary, target)
+                          else:
+                              sftp.posix_rename(temporary, target)
+                          created = False
+                          if remote_digest(target) != expected:
+                              raise RuntimeError("Final verification failed: " + name)
+                          uploaded += 1
+                      finally:
+                          if created:
+                              sftp.remove(temporary)
+                  print(f"Unchanged: {unchanged}; changed: {changed}; uploaded: {uploaded}; dry run: {dry}")
+                  print("No existing untracked server files are deleted.")
+                  with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+                      summary.write(f"### MoreMaps data deployment\\n\\nSource: `{source}`\\n\\nUnchanged: {unchanged}; changed: {changed}; uploaded: {uploaded}; dry run: {dry}\\n".replace("\\n", "\n"))
+          finally:
+              client.close()
+          PY
+
+      - name: Verify the two public map images and manifest
+        run: |
+          python3 - <<'PY'
+          import json, requests
+          from pathlib import Path
+          manifest='/data/landmarks/current.geojson'
+          rows=json.loads(Path(manifest[1:]).read_text())['features']
+          urls={f['properties']['atlas'] for f in rows}
+          assert len(urls)==2 and len(rows)==200
+          for url in [manifest,*urls]:
+              r=requests.get('https://www.moremaps.org'+url,timeout=30)
+              r.raise_for_status()
+              assert r.content==Path(url[1:]).read_bytes()
+          PY
+  activate:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Activate only if the existing index is unchanged
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import subprocess
+          p=Path('index.html')
+          s=p.read_bytes()
+          start=s.index(b"document.getElementById('earth-thematic-script').addEventListener")
+          end=s.index(b'</script>',start)
+          assert subprocess.check_output(['git','hash-object','--no-filters','index.html']).strip()==b'454d7a64c21bb98f08dca5bc9e7dd689c6abe8bb'
+          p.write_bytes(s[:end]+b'\n'+Path('.github/landmarks/layer.js').read_bytes()+s[end:])
+          PY
+          node --check .github/landmarks/layer.js
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add index.html
+          git commit -m 'Load two verified local WebP atlases for Landmarks'
+          git push origin HEAD:main
+      - name: Run existing site deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run deploy.yml --ref main -f dry_run=false
