@@ -1,0 +1,107 @@
+name: Update oak artwork
+on:
+  push:
+    branches: [main]
+    paths: ['.github/oak/oak.jpg']
+permissions:
+  contents: read
+concurrency: moremaps-data-sftp
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -m pip install numpy==2.2.6 opencv-python-headless==4.12.0.88 pillow requests paramiko
+      - name: Prepare WebP files before opening the SFTP connection
+        run: python3 .github/oak/prepare.py
+      - name: Upload and verify oak artwork and plant manifest
+        shell: bash
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.MOREMAPS }}
+        run: |
+          set -euo pipefail
+          umask 077
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          test -n "$SSH_PRIVATE_KEY"
+          printf '%s' "$SSH_PRIVATE_KEY" | base64 --decode > "$work/key"
+          unset SSH_PRIVATE_KEY
+          printf '%s\n' '37.205.8.44 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICiDksZ3wdz8PV2mYhxNGqta/WuqeiExkHZF4DsYtgEl' > "$work/known_hosts"
+          export SFTP_WORK="$work"
+          python3 - <<'PY'
+          import hashlib, os, posixpath, stat, subprocess, uuid
+          from pathlib import Path, PurePosixPath
+          import paramiko
+
+          dry = os.environ.get("DRY_RUN") == "true"
+          ephemeris_ok = os.environ.get("EPHEMERIS_OK") == "true"
+          source = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+          print("Data deploy source:", source, flush=True)
+          work = Path(os.environ["SFTP_WORK"])
+          root = "/web/data"
+          client = paramiko.SSHClient()
+          client.load_host_keys(str(work / "known_hosts"))
+          client.set_missing_host_key_policy(paramiko.RejectPolicy())
+          client.connect("37.205.8.44", username="moremaps-deploy", port=22,
+                         key_filename=str(work / "key"), allow_agent=False,
+                         look_for_keys=False, timeout=20, auth_timeout=20,
+                         banner_timeout=20)
+          try:
+              with client.open_sftp() as sftp:
+                  sftp.get_channel().settimeout(120)
+                  if not stat.S_ISDIR(sftp.lstat(root).st_mode):
+                      raise RuntimeError("Data root must be a real directory")
+
+                  import io, json, requests
+                  base=root+'/national-plants/'
+                  manifest=base+'current.geojson'
+                  def read(path):
+                      buf=io.BytesIO()
+                      sftp.getfo(path,buf)
+                      return buf.getvalue()
+                  original=read(manifest)
+                  data=json.loads(original)
+                  rows=[f['properties'] for f in data['features']]
+                  targets={p['id'] for p in rows if p.get('taxon')=='Quercus robur'}
+                  assert len(rows)==len({p['id'] for p in rows})==200
+                  assert targets=={'by','hr','ee','de','lv','lt','md','pl','ro','rs','gb'}
+                  patch=json.loads(Path('oak.json').read_text())
+                  for p in rows:
+                      if p['id'] in targets:
+                          p.update(patch)
+                  def put(path,body):
+                      tmp=base+'.oak-'+uuid.uuid4().hex
+                      sftp.putfo(io.BytesIO(body),tmp)
+                      sftp.chmod(tmp,0o644)
+                      assert read(tmp)==body
+                      sftp.posix_rename(tmp,path)
+                  backup=base+'.before-oak-'+source+'.geojson'
+                  try:
+                      assert len(json.loads(read(backup))['features'])==200
+                  except FileNotFoundError:
+                      put(backup,original)
+                  for field in ('art','atlas'):
+                      url=patch[field]
+                      body=Path(url[1:]).read_bytes()
+                      assert url=='/data/national-plants/'+hashlib.sha256(body).hexdigest()[:24]+'.webp'
+                      try:
+                          assert read('/web'+url)==body
+                      except FileNotFoundError:
+                          put('/web'+url,body)
+                      assert requests.get('https://www.moremaps.org'+url,timeout=30).content==body
+                  updated=json.dumps(data,ensure_ascii=False,separators=(',',':')).encode()
+                  assert read(manifest)==original
+                  put(manifest,updated)
+                  try:
+                      assert read(manifest)==updated
+                      assert requests.get('https://www.moremaps.org/data/national-plants/current.geojson?rev='+source,timeout=30).content==updated
+                  except Exception:
+                      if read(manifest)==updated:
+                          put(manifest,original)
+                      raise
+          finally:
+              client.close()
+          PY
