@@ -297,19 +297,21 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
   const filename=media.split('/').pop();
   return 'https://upload.wikimedia.org/wikipedia/commons/thumb/'+media+'/330px-'+filename+(/\.svg$/i.test(filename)?'.png':'');
  }
+ // Head centre (% width, % height), diameter (% of longer side).
+ const animalHeads={"af":[50,36,38],"al":[22,32,22],"dz":[21,33,36],"ao":[25,37,44],"ar":[61,29,25],"am":[52,44,40],"au":[67,25,26],"az":[79,29,27],"bd":[28,21,24],"by":[21,57,25],"bw":[34,28,21],"br":[85,40,25],"ca":[48,25,39],"cn":[31,42,37],"cd":[83,19,25],"co":[57,58,18],"cu":[61,23,29],"dk":[69,37,37],"eg":[44,16,24],"et":[40,45,41],"ee":[51,46,57],"fi":[62,41,57],"fr":[31,23,23],"ga":[26,39,39],"gt":[56,27,30],"hn":[31,32,25],"hu":[50,50,45],"in":[28,21,24],"ir":[28,35,32],"iq":[21,20,28],"ie":[38,33,36],"it":[49,29,42],"jp":[16,28,21],"la":[63,36,33],"lv":[76,35,23],"lt":[57,27,26],"mg":[75,23,19],"mx":[46,14,19],"md":[21,46,34],"mn":[65,27,23],"ng":[59,30,22],"kp":[56,38,40],"no":[76,41,24],"pk":[59,35,42],"pe":[76,25,20],"ph":[47,50,49],"qa":[68,40,35],"ro":[50,38,47],"rw":[58,27,36],"sa":[31,30,47],"rs":[66,29,32],"za":[21,26,30],"kr":[51,47,63],"ss":[66,22,20],"es":[36,46,30],"sd":[46,44,54],"ch":[66,38,32],"tz":[23,19,25],"th":[54,36,34],"tr":[52,40,54],"ua":[58,14,26],"gb":[57,49,66],"us":[54,25,37],"ve":[68,29,22],"vn":[32,51,29],"zw":[64,32,27],"uz":[34,36,28],"sy":[23,29,33],"gl":[28,39,35],"py":[26,38,34],"bo":[30,24,24],"mm":[39,60,28],"kz":[21,32,22],"na":[37,35,25],"tm":[77,21,20],"mz":[32,34,32],"ni":[53,32,28],"kh":[67,44,33],"pg":[57,53,43],"ma":[47,45,47],"my":[31,37,36],"ge":[66,29,32],"se":[76,41,24],"ru":[62,41,57],"sk":[62,41,57],"ke":[40,45,41]};
  async function loadAnimalArt(data){
   const records=data.features.map(f=>f.properties);
   const photos=new Map(records.map(p=>[p.id,p.image]));
-  const tasks=new Set();
+  const tasks=new Map();
   for(const p of records){
    const media=imagePath(photos.get(animalPhotos[p.id])||p.image);
    if(!media)continue;
    p.image=media;
    const [lon,lat,radius,span]=animalAnchors[p.id];
-   p.anchor=[lon,lat,radius,Math.min(span,radius*6)];
-   p.face=[.5,.5,.75];
+   p.anchor=[lon,lat,radius,Math.min(span,radius*4)];
+
    p.tone='#dedfd8';
-   if(!animalArt.has(media))tasks.add(media);
+   if(!animalArt.has(media)&&(animalHeads[p.id]||!tasks.has(media)))tasks.set(media,animalHeads[p.id]||[50,50,0]);
   }
   const sheets=[];
   const tile=256;
@@ -322,7 +324,7 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
   const pending=new Set();
   let deadline;
   const timeout=new Promise(resolve=>{deadline=setTimeout(resolve,6500);});
-  const loaded=Promise.all([...tasks].map(async (media,i)=>{
+  const loaded=Promise.all([...tasks].map(async ([media,[x,y,d]],i)=>{
    const image=new Image();
    image.crossOrigin='anonymous';
    pending.add(image);
@@ -334,18 +336,27 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
     const canvas=sheets[page]??=sheet(page);
     const ctx=canvas.getContext('2d');
     const w=image.naturalWidth,h=image.naturalHeight;
-    ctx.save();
-    ctx.translate(cell%10*tile,Math.floor(cell/10)*tile);
-    ctx.beginPath();ctx.rect(0,0,tile,tile);ctx.clip();
-    // The renderer stretches the outer eighth of each tile into the margins.
-    const cover=tile/Math.min(w,h);
-    ctx.filter='blur(12px)';
-    ctx.drawImage(image,(tile-w*cover)/2,(tile-h*cover)/2,w*cover,h*cover);
-    ctx.filter='none';
-    const fit=tile*.72/Math.max(w,h);
-    ctx.drawImage(image,(tile-w*fit)/2,(tile-h*fit)/2,w*fit,h*fit);
-    ctx.restore();
-    animalArt.set(media,{canvas,cell});
+    // One continuous photograph. Keep the head in the undistorted centre
+    // of the Leaders tile and sample its own edges for distant territories.
+    const side=d?Math.min(w,h):Math.max(w,h),cx=w*x/100,cy=h*y/100;
+    const left=Math.max(0,Math.min(w-side,cx-side/2));
+    const top=Math.max(0,Math.min(h-side,cy-side/2));
+    const face=d?[(cx-left)/side,(cy-top)/side,Math.max(w,h)*d/100/side]:[.5,.5,1.05];
+    const pad=tile/8,u=cell%10*tile,v=Math.floor(cell/10)*tile;
+    function strips(a,o,length){
+     const extent=Math.min(side,length),edge=extent*.035;
+     const margin=pad+(tile-2*pad)*(1-extent/side)/2;
+     return [[a,edge,o,margin],[a+edge,extent-2*edge,o+margin,tile-2*margin],[a+extent-edge,edge,o+tile-margin,margin]];
+    }
+    for(const [sx,sw,dx,dw] of strips(left,u,w))
+     for(const [sy,sh,dy,dh] of strips(top,v,h))
+      ctx.drawImage(image,sx,sy,sw,sh,dx,dy,dw,dh);
+    if(d){
+     face[0]=(face[0]-.035)/.93;
+     face[1]=(face[1]-.035)/.93;
+     face[2]/=.93;
+    }
+    animalArt.set(media,{canvas,cell,face});
    }catch{
     // Geometry and the detail remain available if a source image fails.
    }finally{pending.delete(image);}
@@ -354,7 +365,10 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
   clearTimeout(deadline);
   for(const image of pending)image.removeAttribute('src');
   pending.clear();
-  for(const p of records)p.cell=animalArt.get(p.image)?.cell;
+  for(const p of records){
+   const art=animalArt.get(p.image);
+   if(art){p.cell=art.cell;p.face=art.face;}
+  }
   return data;
  }
  window.rmEarthNationalAnimals=window.rmRegisterLayer({
