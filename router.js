@@ -11,7 +11,7 @@
         var route = window.RMRouteIdentity && window.RMRouteIdentity.resolve(location.href);
         if (!route || route.projection !== "2d") return view;
       }
-      return Object.assign({}, view, {center:[8.757613814, 0]});
+      return Object.assign({}, view, {center:[14, 0]});
     };
   }
   function isInitialEarth3dCapitalsRoute() {
