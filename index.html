@@ -14,7 +14,7 @@
   // Fit the 1920 × 1080 Earth Home without cropping on smaller viewports.
   window.rmEarthHomeView=function(width,height){
     var scale=Math.min(1,Math.max(1,width)/1920,Math.max(1,height)/1080);
-    return {center:[14,0],zoom:Math.max(0,Math.floor((3+Math.log2(scale))*10+1e-8)/10)};
+    return {center:[14,0],zoom:Math.max(0,Math.floor((3.8+Math.log2(scale))*10+1e-8)/10)};
   };
   var seen=Object.create(null);
   window.rmPreloadPlanetScripts=function(urls){
