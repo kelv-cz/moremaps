@@ -1,4 +1,25 @@
 (function () {
+  // Earth Home is the same responsive camera even when the deployed routes.js
+  // is older; preserve every non-Earth and 3D default.
+  var originalDefaultView=window.rmDefaultViewForBasemap;
+  if(typeof originalDefaultView==='function'){
+    window.rmDefaultViewForBasemap=function(name,mode){
+      var route=window.RMRouteIdentity&&window.RMRouteIdentity.resolve(location.href);
+      if(/^(Earth|Countries|Territories|Countries & Sea Zones|Countries and Seas|National Flags|Coats of Arms)$/.test(String(name))&&
+          mode!=='globe'&&(mode==='map'||(route&&route.key==='earth'&&route.projection==='2d'))){
+        var size=map.getSize();return window.rmEarthHomeView(size.x,size.y);
+      }
+      return originalDefaultView.apply(this,arguments);
+    };
+  }
+  // Old routes.js uses whole zoom CSS classes. Keep them valid for Earth tenths.
+  function syncEarthZoomClass(){
+    var route=window.RMRouteIdentity&&window.RMRouteIdentity.resolve(location.href);
+    if(!route||route.key!=='earth'||route.projection!=='2d')return;
+    Array.from(document.body.classList).filter(function(c){return /^z-?\d+(?:\.\d+)?$|^\.\d+$/.test(c);}).forEach(function(c){document.body.classList.remove(c);});
+    document.body.classList.add('z'+Math.floor(Number(map.getZoom())+1e-8));
+  }
+  syncEarthZoomClass();map.on('zoomend',syncEarthZoomClass);
   function isInitialEarth3dCapitalsRoute() {
     try {
       var path = String(location.pathname || "").split("/").filter(Boolean);

@@ -179,8 +179,22 @@ jobs:
             echo "All allowlisted files already match."
             exit 0
           fi
-          transfer put.batch
+          # An existing target can be read-only on the VPS. Preserve the
+          # allowlist and verification, but don't block unrelated file updates.
+          # The workflow still fails if any target cannot be uploaded/verified.
+          : > failed_uploads
           while IFS= read -r name; do
-            cmp "desired/$name" "verified/$name"
+            printf 'put desired/%s /web/%s\nget /web/%s verified/%s\n' "$name" "$name" "$name" "$name" > one.batch
+            if transfer one.batch && cmp -s "desired/$name" "verified/$name"; then
+              echo "Verified: $name"
+            else
+              echo "Upload or verification failed: $name"
+              echo "$name" >> failed_uploads
+            fi
           done < changed
+          if [[ -s failed_uploads ]]; then
+            echo "Targets not reconciled:"
+            cat failed_uploads
+            exit 1
+          fi
           echo "All uploaded files verified byte for byte."

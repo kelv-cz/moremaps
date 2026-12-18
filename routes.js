@@ -150,12 +150,12 @@ function rmMergeEarthLayerIds(current, owned, selected) {
     ((window.baseMaps = o), (window.baseMapSections = a));
   } catch (p) {}
   try {
-    var i = Math.floor(map.getZoom());
+    var i = map.getZoom();
     (document.body.classList.add("z" + i),
       map.on("zoomend", function () {
-        var e = Math.floor(map.getZoom());
-        Array.from(document.body.classList).filter(function(c){return /^z-?\d+(?:\.\d+)?$/.test(c);}).forEach(function(c){document.body.classList.remove(c);});
-        document.body.classList.add("z" + e);
+        var e = map.getZoom();
+        ((document.body.className = document.body.className.replace(/\bz\d+\b/g, "")),
+          document.body.classList.add("z" + e));
       }));
   } catch (f) {}
   function c(e) {
@@ -253,9 +253,10 @@ function rmMergeEarthLayerIds(current, owned, selected) {
       if (t === "Moon" && (mode === "globe" || (!mode && window.layer_moon_globe && map.hasLayer(window.layer_moon_globe))))
         return { center: moonHomeCenter.slice(), zoom: 3 };
       var size=map.getSize();
-      if(!space3d&&!globe&&/^(Earth|Countries|Territories|Countries & Sea Zones|Countries and Seas|National Flags|Coats of Arms)$/.test(t))
-        return window.rmEarthHomeView(size.x,size.y);
       var narrowFlatViews={
+        Earth:{center:[0,0],zoom:1},Countries:{center:[0,0],zoom:1},Territories:{center:[0,0],zoom:1},
+        "Countries & Sea Zones":{center:[0,0],zoom:1},"Countries and Seas":{center:[0,0],zoom:1},
+        "National Flags":{center:[0,0],zoom:1},"Coats of Arms":{center:[0,0],zoom:1},
         Moon:{center:moonHomeCenter,zoom:1},Mars:{center:[0,0],zoom:1},
         "Solar System":{center:[39.859155,1.450195],zoom:3},
         "Nearest Stars":{center:[1.6448,7.7822],zoom:1},
