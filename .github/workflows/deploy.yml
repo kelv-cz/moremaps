@@ -64,7 +64,6 @@ jobs:
           earth-country-detail.js
           earth-day-night.js
           earth-flat2d.js
-          earth-globe-options.js
           earth-graticule.js
           earth-lighting-buttons.js
           earth-night-detail.js
@@ -146,6 +145,24 @@ jobs:
           transfer() {
             sftp -q -b "$1" -i "$work/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$work/known_hosts" -o GlobalKnownHostsFile=/dev/null -o ConnectTimeout=20 -o Port=22 moremaps-deploy@37.205.8.44
           }
+          # Keep the canonical repo source and deploy it under the writable data directory.
+          thematic=earth-globe-options.js
+          git show "FETCH_HEAD:$thematic" > "desired/$thematic"
+          printf -- '-get /web/data/%s before/%s\n' "$thematic" "$thematic" > thematic.batch
+          transfer thematic.batch
+          if ! cmp -s "before/$thematic" "desired/$thematic"; then
+            echo "Different thematic script: $thematic"
+            if [[ "$DRY_RUN" != "true" ]]; then
+              remote="/web/data/.${thematic}.${GITHUB_RUN_ID}.${GITHUB_RUN_ATTEMPT}.tmp"
+              printf 'put desired/%s %s\nget %s verified/%s\n' "$thematic" "$remote" "$remote" "$thematic" > thematic.batch
+              transfer thematic.batch
+              cmp -s "desired/$thematic" "verified/$thematic"
+              printf 'rename %s /web/data/%s\nget /web/data/%s verified/%s\n' "$remote" "$thematic" "$thematic" "$thematic" > thematic.batch
+              transfer thematic.batch
+              cmp -s "desired/$thematic" "verified/$thematic"
+              echo "Verified: data/$thematic"
+            fi
+          fi
           # Compare all existing targets in parallel, preserving the full
           # reconciliation safety net. No upload starts unless every read succeeds.
           split -n l/4 -d get.batch get.part.
