@@ -5368,7 +5368,7 @@ window.rmOpenAstroDetail=function(space,id,centerForNavigation){
     return type === "country" || type === "eez" || (registered&&registered.geometry!=="point") ? !!geometryOf(feature) : !!pointOf(feature);
   }
   function featureForPopup(root, popup, type) {
-    var thematic=window.RMLayers.get(type);if(thematic)return thematic.api?.fitFeature();
+    var thematic=window.RMLayers.popupEntry(root)||window.RMLayers.get(type);if(thematic)return thematic.api?.fitFeature();
     var source = popup && popup._source;
     if (source && supportedFeature(source.feature, type)) return source.feature;
     var globe = type === "eez" ? window.layer_eez_globe : window.layer_countries_globe;

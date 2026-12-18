@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <style>.mm-control-scale::after{content:"__RM_DEPLOY_TIME__";position:absolute;left:100%;bottom:0;margin-left:6px;white-space:nowrap;font:9px/1.1 Arial,sans-serif;font-variant-numeric:tabular-nums;color:#333;background:rgba(255,255,255,.82);padding:2px 4px;pointer-events:none}</style>
 <link rel="preload" as="script" href="route-identity.js?v=20261216-music-1">
-<link rel="preload" as="script" href="view-state-isolation.js?v=20261214-drainage-regions-1">
+<link rel="preload" as="script" href="view-state-isolation.js?v=20261218-typography-country-detail">
 <link rel="preload" as="style" href="app-core.css?v=20261209-planet-dock-1">
 <script>
 (function(){
@@ -138,7 +138,7 @@
   history.replaceState(history.state,'',path+'?'+q.toString()+location.hash);
 })();
 </script>
-<script src="view-state-isolation.js?v=20261214-drainage-regions-1"></script>
+<script src="view-state-isolation.js?v=20261218-typography-country-detail"></script>
 <script>(function(){try{var route=window.RMRouteIdentity&&window.RMRouteIdentity.resolve(location.href),q=new URLSearchParams(location.search||'');if(route&&route.key==='laniakea'&&route.projection==='2d'&&q.get('z')==='3'&&q.get('lat')==='-10.268999'&&q.get('lng')==='-10.445313'){q.set('lat','-10.2');q.set('lng','-70');q.set('z','3.2');history.replaceState(history.state,'',location.pathname+'?'+q.toString()+location.hash)}}catch(e){}})();</script>
 <script>if(/^\/(?:universe|laniakea|local-group|milkyway|stars|solar|mars|moon)(?:\/|$)/.test(location.pathname))document.documentElement.setAttribute('data-rm-universe-loading','');</script>
 <style>html[data-rm-universe-loading],html[data-rm-universe-loading] body,html[data-rm-universe-loading] #map,body.universe #map{background:#000!important}</style>
@@ -241,7 +241,7 @@ window.__rmCountriesDataReady=false;
 </defs>
 </svg>
 <script defer src="rm.js?v=20261218-earth-home-entry-2"></script>
-<script defer src="ui.js?v=20261218-photo-detail"></script>
+<script defer src="ui.js?v=20261218-typography-country-detail"></script>
 <script defer src="scene-contract.js?v=20261212-deep-state-1"></script>
 <script defer src="data/austria-country.js?v=20261107-wikidata-q40-1"></script>
 <script defer src="country-explorer.js?v=20261107-austria-tabs-1"></script>
@@ -249,7 +249,7 @@ window.__rmCountriesDataReady=false;
 if(typeof json_coats==='undefined'){var json_coats={type:'FeatureCollection',name:'coats',features:[]};}
 </script>
 <script defer src="earth2d.js?v=20261209-vector-cache-1"></script>
-<script defer src="world.js?v=20261213-popup-lifecycle-1-shared-labels-audit-unified-routes-tooltip-core-nav-core-selection-core-state-core-layer-registry-line-renderer"></script>
+<script defer src="world.js?v=20261218-typography-country-detail"></script>
 <script defer src="earth-country-detail.js?v=20261213-timezones-country-outlines-1-revert-basin-outline-2"></script>
 <script defer src="space.js?v=20261213-popup-lifecycle-1-shared-labels-audit-unified-routes-nav-core-selection-core-state-core-audit-core"></script>
 <script defer src="planet2d.js?v=20261018-native-host-1"></script>
@@ -272,7 +272,7 @@ if(typeof json_coats==='undefined'){var json_coats={type:'FeatureCollection',nam
 function gtag(){dataLayer.push(arguments)}window.dataLayer=window.dataLayer||[],gtag("js",new Date),gtag("config","G-KDYRXM7D01");
 </script>
 <script defer src="support.js?v=20261018-native-host-1"></script>
-<script defer id="earth-thematic-script" src="earth-globe-options.js?v=20261218-native-typography"></script>
+<script defer id="earth-thematic-script" src="earth-globe-options.js?v=20261218-typography-country-detail"></script>
 <script>
 document.getElementById('earth-thematic-script').addEventListener('load',function(){
  if(window.RMLayers.get('national-animals'))return;
@@ -503,8 +503,8 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
 </script>
 <script>
 document.getElementById('earth-thematic-script').addEventListener('load',function(){
- const layerId='78';
- const countryInk=new Map();
+ const layerId='78',nativeLayerId='79';
+ const countryInk=new Map(),countryById=new Map();
  const localeGroups={
   es:'ar bo cl co cr cu do ec sv gq gt hn mx ni pa py pe es uy ve',
   fr:'bj bf cd cg ci fr ga gn mc ne sn tg',
@@ -529,8 +529,7 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
   za:'iNingizimu Afrika'
  };
  const displayNames=new Map();
- let nativeMode=false,nameRevision=0,sourceFeatures=[];
- try{nativeMode=localStorage.getItem('rmTypographyNative')==='1';}catch(_error){}
+ let nativeMode=window.RMRouteIdentity.activeLayer(nativeLayerId),nameRevision=0,sourceFeatures=[];
  const rtlText=/[\u0590-\u08ff]/u;
  function localName(f){
   const {id,name}=f.properties;
@@ -853,7 +852,14 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
   shapes.forEach((shape,i)=>{shape.name=labelName(sourceFeatures[i],local);});
   nameRevision++;
  }
+ function syncNativeMode(){
+  const next=window.RMRouteIdentity.activeLayer(nativeLayerId);
+  if(next===nativeMode)return;
+  nativeMode=next;
+  rebuildNames().catch(error=>console.warn('Country typography unavailable:',error));
+ }
  function syncNameButton(row,active){
+  if(active)syncNativeMode();
   if(!row?.parentNode)return;
   let wrap=row.parentElement;
   if(!wrap.classList.contains('rm-typography-options')){
@@ -872,30 +878,15 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
    button.addEventListener('click',event=>{
     event.stopPropagation();
     if(button.hidden)return;
-    nativeMode=!nativeMode;
-    try{localStorage.setItem('rmTypographyNative',nativeMode?'1':'0');}catch(_error){}
+    window.RMRouteIdentity.writeLayer(nativeLayerId,!window.RMRouteIdentity.activeLayer(nativeLayerId));
+    syncNativeMode();
     button.setAttribute('aria-pressed',String(nativeMode));
-    rebuildNames().catch(error=>console.warn('Country typography unavailable:',error));
    });
    wrap.appendChild(button);
   }
   button.hidden=!active;
   wrap.classList.toggle('rm-typography-options-active',active);
   button.setAttribute('aria-pressed',String(nativeMode));
- }
- function countryLink(f){
-  const id=f.properties.id;
-  const country=window.json_countries?.features?.find(({properties:p})=>
-   String(p.code2||p.iso2||p.iso_a2||p.flag||'').toLowerCase()===id||p.name===f.properties.name);
-  const slug=(country&&window.rmSlugForFeature?.('countries',country.properties))||id;
-  if(!slug)return null;
-  const url=new URL(location.href);
-  url.pathname=(/^\/cz(?:\/|$)/.test(url.pathname)?'/cz':'')+'/earth/'+encodeURIComponent(slug);
-  const state=url.searchParams;
-  for(const key of ['typography','lb','lbf','lbc'])state.delete(key);
-  for(const id of window.RMLayers.choiceIds())window.RMRouteIdentity.setLayer(state,id,false);
-  window.RMRouteIdentity.setLayer(state,'37',true);
-  return url.href;
  }
  window.rmRegisterLayer({
   id:layerId,key:'country-typography',selectionParam:'typography',geometry:'polygon',
@@ -910,14 +901,17 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
    const byCode=new Map(countries.map(f=>[String(f.properties.code2||'').toLowerCase(),f]));
    const byName=new Map(countries.map(f=>[f.properties.name,f]));
    countryInk.clear();
+   countryById.clear();
    for(const {properties:{id,name}} of data.features){
     const country=byCode.get(id)||byName.get(name);
+    if(country)countryById.set(id,country.properties);
     if(country&&typeof window.rmSolidColorFromFeature==='function'){
      countryInk.set(id,darkInk(window.rmSolidColorFromFeature(country,'color')));
     }
    }
    sourceFeatures=data.features.map(f=>({...f,properties:{...f.properties}}));
    shapes=sourceFeatures.map(shapeOf);
+   nativeMode=window.RMRouteIdentity.activeLayer(nativeLayerId);
    await rebuildNames();
    for(const f of data.features){
     const {id,name}=f.properties;
@@ -925,11 +919,12 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
    }
    return data;
   },
-  popup:f=>{
-   const name=nativeMode?localName(f):nameOf(f),link=countryLink(f);
-   return window.rmEarthPhotoDetail({name,
-    rows:[[czech()?'Kód země':'Country code',f.properties.id.toUpperCase()]],
-    links:link?[[link,czech()?'Otevřít detail státu':'Open country details']]:[]});
+  popupHtml:f=>window.rmCountryPopupHtml(countryById.get(f.properties.id)||f.properties,false,true,'country-typography'),
+  sortNavigation:entries=>{
+   const byCountry=new Map(entries.map(entry=>[{
+    properties:countryById.get(entry.id)||entry.f.properties
+   },entry]));
+   return window.rmSortCountryNav([...byCountry.keys()],false).map(country=>byCountry.get(country));
   },
   legend:'note',legendNote:'A world composed of country names. Select a name to open its details.',
   legendNoteCs:'Svět poskládaný z názvů států. Kliknutím na název otevřete podrobnosti.'

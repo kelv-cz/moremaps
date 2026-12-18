@@ -917,12 +917,12 @@ function rmSortCountryNav(items, isEez) {
   rows.sort((a,b) => b.value - a.value || a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
   return rows.map(row => row.item);
 }
-function rmCountryPopupHtml(p, withEEZ, withLinks) {
+function rmCountryPopupHtml(p, withEEZ, withLinks, navigation) {
   p = p || {};
   try {
     var q = { id: p.id != null ? String(p.id) : "", name: p.name != null ? String(p.name) : "" };
     q.type = withEEZ ? "eez" : "country";
-    q.__rm_nav = "countries";
+    q.__rm_nav = navigation || "countries";
     q.__rm_skip_nav_arrows = !!(withEEZ && /^\s*(?:overlapping\s+claim|joint\s+regime)\b/i.test(String(p.name || "")));
     q.code2 = p.code2 != null ? String(p.code2) : p.s_kod != null ? String(p.s_kod) : "";
     q.code3 = p.code3 != null ? String(p.code3) : p.s_kod3 != null ? String(p.s_kod3) : "";
