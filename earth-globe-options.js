@@ -1297,7 +1297,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  let data=null,features=[],byId=new Map(),load=null,error='',retry=0,owner=null,canvas=null,ctx=null,labelLayer=null,labelNodes=new Map(),raf=0,frame='',mesh=null,selection=null,meshSelected='',panel=null,panelId='',credit=false;
  const riverArea=config.riverUnderlay||KEY==='river-lakes';
  const tiledArea=riverArea||!!config.artwork;
- let leaveSurface=null,leaveFrame=null;
+ let leaveSurface=null,leaveFrame=null,posterPanelRevision;
  const basinUnderlay=()=>!!config.riverUnderlay&&window.RMLayers.isActive('rivers');
  const visualActive=()=>active()||basinUnderlay();
  const selected=()=>active()?(window.RMMapState.params().get(PARAM)||''):'';
@@ -1341,7 +1341,12 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   ctx.save();ctx.globalAlpha=1;ctx.strokeStyle='#303934';ctx.lineWidth=1.35/p;ctx.lineJoin='round';ctx.lineCap='round';ctx.stroke(flatCountryPath);ctx.restore();
  }
  function syncControls(row){
+  if(config.poster?.syncControl){
+   const posterRow=row||document.querySelector('.rm-earth-layer-choices .'+config.rowClass)||document.querySelector('.'+config.rowClass);
+   config.poster.syncControl(posterRow,active());
+  }
   if(!countryOption||config.sharedControls)return;
+
   row=row||document.querySelector('.rm-earth-layer-choices .'+config.rowClass)||document.querySelector('.'+config.rowClass);
   if(!row?.parentNode)return;
   if(!countryButton){
@@ -2188,13 +2193,17 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   const cw=globeOnly?1:Math.round(w*r),ch=globeOnly?1:Math.round(h*r);
   if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch;frame='';}
   if(config.poster){
+   const camera=config.poster.camera(g);
+   if(camera.revision!==posterPanelRevision){
+    posterPanelRevision=camera.revision;
+    hidePanel();
+   }
    showPanel();
    const panelBounds=panel?.getBoundingClientRect();
    const mapBounds=canvas.getBoundingClientRect();
    const available=panelBounds&&panelBounds.height>h*.55&&panelBounds.left>mapBounds.left+w*.45
     ?panelBounds.left-mapBounds.left:w;
-   const camera=config.poster.camera(g);
-   const key=[w,h,r,available,selected(),camera.lng,camera.lat,camera.zoom].join('|');
+   const key=[w,h,r,available,selected(),camera.lng,camera.lat,camera.zoom,camera.revision].join('|');
    if(key!==frame){frame=key;config.poster.draw(ctx,w,h,r,available,selected(),camera);}
    return;
   }

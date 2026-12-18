@@ -3759,3 +3759,13 @@ body.earth #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#
 #map#map#map .pop-wrap .rm-pop-col-text>.rm-photo-detail>img{width:100%!important;aspect-ratio:3/2!important;object-fit:cover!important;border-radius:0!important}
 
 #map#map#map .pop-wrap .rm-pop-col-text>.rm-photo-detail>img.rm-photo-detail-contain{object-fit:contain!important}
+
+/* Local-language button beside the Typography layer. */
+body.earth #map .rm-typography-options{display:contents}
+body.earth #map .rm-typography-options-active{display:flex;align-items:center;gap:5px;width:max-content;max-width:100%}
+body.earth #map .rm-typography-native{display:inline-flex;flex:none;align-items:center;justify-content:center;min-height:28px;padding:4px 8px;border:0;border-radius:16px;background:#f4f1e8;color:#202020;cursor:pointer}
+body.earth #map .rm-typography-native[hidden]{display:none}
+body.earth #map .rm-typography-native[aria-pressed=true]{background:#a8e69a}
+body.earth #map .rm-typography-native:focus-visible{outline:2px solid #527f50;outline-offset:2px}
+#map#map#map#map#map .rm-mobile-earth-drawer .rm-earth-layer-choices .rm-typography-options-active{width:100%!important}
+#map#map#map#map#map .rm-mobile-earth-drawer .rm-earth-layer-choices .rm-typography-options-active>.rm-registered-theme-row{flex:1 1 auto!important;min-width:0!important;width:auto!important}
