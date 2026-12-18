@@ -2278,37 +2278,14 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   legendNoteCs:'Jedničky Apple Music ze 16. 12. 2026. Kliknutím na stát zobrazíte skladbu. Mapa zahrnuje 73 zemí.',
   credit:'<a href="https://www.soundborders.com/data">SoundBorders</a> · Apple Music charts · 16 Dec 2026'
  });
- const leadersExtraPath='/data/leaders-extra/';
- const leadersExtraRaw='https://raw.githubusercontent.com/kelv-cz/moremaps/main';
- const leaderImage=/^(?:\/data\/leaders\/|(?:https:\/\/raw\.githubusercontent\.com\/kelv-cz\/moremaps\/main)?\/data\/leaders-extra\/)[a-f0-9]{24}\.webp$/;
- const loadLeaderArtwork=loadArtwork('atlas',leaderImage);
- async function loadLeaders(data){
-  // The main dataset is replaced by the nightly updater.
-  for(const origin of ['',leadersExtraRaw]){
-   try{
-    const response=await fetch(origin+leadersExtraPath+'territories.geojson',{cache:'no-cache'});
-    if(!response.ok)continue;
-    const extra=await response.json();
-    if(extra.type!=='FeatureCollection'||!Array.isArray(extra.features))continue;
-    const byId=new Map(data.features.map(feature=>[feature.properties.id,feature]));
-    for(const feature of extra.features){
-     const p=feature.properties;
-     if(!p||!['af','gl'].includes(p.id)||!feature.geometry||byId.get(p.id)?.properties.art)continue;
-     byId.set(p.id,{...feature,properties:{...p,art:origin+p.art,atlas:origin+p.atlas}});
-    }
-    data.features=[...byId.values()];
-    break;
-   }catch{ /* The main dataset remains available if the supplemental data cannot load. */ }
-  }
-  return loadLeaderArtwork(data);
- }
+ const leaderImage=/^\/data\/leaders\/[a-f0-9]{24}\.webp$/;
  const officeCs={'Prime Minister':'Premiér','Acting Prime Minister':'Úřadující premiér','President':'Prezident','General Secretary':'Generální tajemník','First Secretary':'První tajemník','Federal Chancellor':'Spolkový kancléř','Supreme Leader':'Nejvyšší vůdce','Sultan':'Sultán','King':'Král','Prince':'Kníže','Emir':'Emír','Pope':'Papež','Head of Government':'Předseda vlády','Co-President':'Spoluprezident','Prime Minister and Crown Prince':'Premiér a korunní princ','President of the Confederation':'Prezident konfederace','Interim President':'Prozatímní prezident','Acting President':'Úřadující prezident','Chair of the Council of Ministers':'Předseda rady ministrů','President of the Council of Ministers':'Předseda rady ministrů','Secretary for Foreign and Political Affairs':'Ministr zahraničních a politických věcí','Chair of the Presidential Leadership Council':'Předseda prezidentské rady','Chair of the Transitional Sovereignty Council':'Předseda přechodné rady suverenity','Chair of the People’s Council':'Předseda lidové rady'};
  window.rmEarthLeaders=window.rmRegisterLayer({
   id:'74',key:'leaders',selectionParam:'leaders',geometry:'polygon',
   data:'/data/leaders/current.geojson',minFeatures:195,validateData:d=>!!d.date,
   background:false,globeMode:'texture',color:()=>'#a9b5b8',outline:'rgba(38,42,49,.7)',outlineWidth:1,
   featureName:countryName,artwork:f=>covers.get(f.properties.atlas),
-  transformData:loadLeaders,
+  transformData:loadArtwork('atlas',leaderImage),
   popup:f=>{
    const p=f.properties,c=p.credit,cs=/^cs/i.test(document.documentElement.lang);
    const esc=artEscape;
