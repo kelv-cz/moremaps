@@ -30,10 +30,10 @@ def soften(pic):
 root=Path('data/national-plants')
 root.mkdir(exist_ok=True,parents=True)
 im=cv2.imread('.github/linden/linden.png')
-assert im.shape==(332,498,3)
-pic=cv2.copyMakeBorder(cv2.resize(im,(240,160),interpolation=cv2.INTER_AREA),40,40,0,0,cv2.BORDER_REPLICATE)
+assert im.shape==(342,498,3)
+pic=cv2.copyMakeBorder(cv2.resize(im,(240,164),interpolation=cv2.INTER_AREA),38,38,0,0,cv2.BORDER_REPLICATE)
 tile,tone=soften(pic)
 sheet=np.full((320,3200,3),tile[0,0],np.uint8)
 sheet[:,:320]=tile
-patch=dict(art=asset(root,im),atlas=asset(root,sheet),tone=tone,cell=0,credit={'generated':True})
+patch=dict(art=asset(root,im),atlas=asset(root,sheet),tone=tone,cell=0,credit={'generated':True,'tightLinden':True})
 Path('linden.json').write_text(json.dumps(patch))

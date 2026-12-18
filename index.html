@@ -388,7 +388,9 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
    // Align the leaf and flowers with each country's outline in the shared atlas renderer.
    const linden={cz:[.41,.49,.204],sk:[.47,.515,.165],si:[.51,.49,.187]};
    for(const {properties:p} of d.features){
-    if(p.credit?.generated && p.taxon?.startsWith('Tilia') && linden[p.id])p.face=linden[p.id];
+    if(p.credit?.generated && p.taxon?.startsWith('Tilia') && linden[p.id])p.face=p.credit.tightLinden
+     ? {cz:[.345,.51,.375],sk:[.44,.55,.31],si:[.515,.51,.34]}[p.id]
+     : linden[p.id];
    }
    const urls=[...new Set(d.features.map(f=>f.properties[field]))];
    await Promise.all(urls.map(async url=>{
@@ -411,7 +413,7 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
   popup:f=>{
    const p=f.properties,c=p.credit,cs=/^cs/i.test(document.documentElement.lang);
    const link=(url,label)=>/^https?:\/\//.test(url)?'<a href="'+artEscape(url)+'" target="_blank" rel="noopener noreferrer">'+artEscape(label)+'</a>':artEscape(label);
-   const image=plantImage.test(p.art)?'<img alt="'+artEscape(p.plant)+'" src="'+artEscape(p.art)+'" style="display:block;width:100%;aspect-ratio:3/2;object-fit:cover;margin:8px 0">':'';
+   const image=plantImage.test(p.art)?'<img alt="'+artEscape(p.plant)+'" src="'+artEscape(p.art)+'" style="display:block;width:100%;'+(c.tightLinden?'height:auto;':'aspect-ratio:3/2;object-fit:cover;')+'margin:8px 0">':'';
    const credit=c.generated?(cs?'Ilustrace vytvořená pomocí AI':'AI-generated illustration'):[link(c.source,'Wikimedia Commons'),artEscape(c.author||''),link(c.licenseUrl,c.license||''),cs?'výřez':'cropped'].filter(Boolean).join(' · ');
    const rows=[[cs?'Stát':'Country',countryName(f)],[cs?'Typ symbolu':'Type',kinds[p.kind][cs?1:0]],[cs?'Botanický název':'Botanical name',p.taxon]];
    const facts=rows.map(([k,v])=>'<div class="pop-row"><span>'+artEscape(k)+': '+artEscape(v)+'</span></div>').join('')+'<p>'+link(p.source,cs?'Zdroj údaje':'Data source')+'</p>';
