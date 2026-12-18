@@ -1658,6 +1658,59 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   x.strokeStyle=outline;x.lineWidth=(config.outlineWidth||.8)/Math.min(sx,sy);x.lineJoin='round';
   for(const z of features){if(!z.geo||!z.geoEdge)continue;if(mode!=='edges'){x.fillStyle=z.color;x.fill(z.geo,'evenodd');}if(mode!=='fill')x.stroke(z.geoEdge);}
  }
+ const plantPhotoRects=new WeakMap();
+ function plantPhotoRect(image,cell){
+  let cells=plantPhotoRects.get(image);
+  if(!cells){cells=new Map();plantPhotoRects.set(image,cells);}
+  if(cells.has(cell))return cells.get(cell);
+  const tile=image.width/10,core=tile*3/4;
+  const left=(cell%10)*tile+tile/8,top=Math.floor(cell/10)*tile+tile/8;
+  const rect=[left,top,core,core];
+  const canvas=document.createElement('canvas');
+  canvas.width=canvas.height=core;
+  const context=canvas.getContext('2d',{willReadFrequently:true});
+  if(context){
+   context.drawImage(image,left,top,core,core,0,0,core,core);
+   try{
+    const pixels=context.getImageData(0,0,core,core).data;
+    // The atlas fitted each original photo into a square by duplicating
+    // pixels on two opposite sides. Find that symmetric padding once.
+    function padding(horizontal){
+     const score=offset=>{
+      let diff=0,count=0;
+      for(let cross=24;cross<core-24;cross+=4){
+       const index=(horizontal?cross*core+offset:offset*core+cross)*4;
+       const next=index+(horizontal?12:12*core);
+       for(let channel=0;channel<3;channel++){
+        diff+=Math.abs(pixels[index+channel]-pixels[next+channel]);
+        count++;
+       }
+      }
+      return diff/count;
+     };
+     const middle=[];
+     for(let offset=core*.4;offset<core*.6;offset+=3)middle.push(score(Math.floor(offset)));
+     middle.sort((a,b)=>a-b);
+     const interior=middle[Math.floor(middle.length/2)];
+     if(interior<3)return 0;
+     const limit=Math.max(1.7,interior*.23);
+     let margin=0;
+     for(let offset=17;offset<core*.44;offset+=3){
+      if(Math.max(score(offset),score(core-4-offset))>=limit)break;
+      margin=offset+3;
+     }
+     return margin;
+    }
+    const horizontal=padding(true),vertical=padding(false);
+    if(horizontal>vertical){rect[0]+=horizontal;rect[2]-=2*horizontal;}
+    else if(vertical){rect[1]+=vertical;rect[3]-=2*vertical;}
+   }catch(error){
+    if(error.name!=='SecurityError')throw error;
+   }
+  }
+  cells.set(cell,rect);
+  return rect;
+ }
  // Center-crop each island independently, with longitude compression on the globe.
  function paintCover(x,z,part,globe){
   const path=globe?part.q:part.p,image=config.artwork(z.f);
@@ -1668,6 +1721,14 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   let size=Math.max((part.right-part.left)*scale,bottom-top);
   if(!size)return;
   x.save();x.clip(path,'evenodd');
+  if(KEY==='national-plants'&&!props.credit?.tightLinden){
+   const [sx,sy,sw,sh]=plantPhotoRect(image,props.cell);
+   const ratio=Math.max((part.right-part.left)*scale/sw,(bottom-top)/sh);
+   const width=sw*ratio/scale,height=sh*ratio;
+   x.drawImage(image,sx,sy,sw,sh,(part.left+part.right-width)/2,(top+bottom-height)/2,width,height);
+   x.restore();
+   return;
+  }
   if(!anchor)x.drawImage(image,(part.left+part.right-size/scale)/2,(top+bottom-size)/2,size/scale,size);
   else{
    // Use one continuous crop across islands and across the antimeridian.
