@@ -143,3 +143,5 @@
  window.rmEarthThematicPopupClick=function(g,e){if(lake.active()&&!window.rmMeasureTopIsOn?.()&&!window.rmCoordsTopIsOn?.()){if(lake.hit(g,e)){parent.close();under.close();return lake.mapClick(g,e);}lake.close();}return click(g,e);};
  window.rmEarthThematicPopupHit=function(g,e){return (lake.active()&&lake.hit(g,e))||hit(g,e);};
 })();
+
+// GitHub write test: comment only.
