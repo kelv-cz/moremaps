@@ -272,7 +272,7 @@ if(typeof json_coats==='undefined'){var json_coats={type:'FeatureCollection',nam
 function gtag(){dataLayer.push(arguments)}window.dataLayer=window.dataLayer||[],gtag("js",new Date),gtag("config","G-KDYRXM7D01");
 </script>
 <script defer src="support.js?v=20261018-native-host-1"></script>
-<script defer id="earth-thematic-script" src="earth-globe-options.js?v=20261218-country-typography"></script>
+<script defer id="earth-thematic-script" src="earth-globe-options.js?v=20261218-typography-poster"></script>
 <script>
 document.getElementById('earth-thematic-script').addEventListener('load',function(){
  if(window.RMLayers.get('national-animals'))return;
@@ -504,35 +504,121 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
 <script>
 document.getElementById('earth-thematic-script').addEventListener('load',function(){
  const layerId='78';
- const artwork=new Map();
+ const paperWidth=1000,paperHeight=560;
+ const radians=Math.PI/180;
  const regions=new Intl.DisplayNames(['cs'],{type:'region'});
  const czech=()=>/^cs/i.test(document.documentElement.lang);
  const nameOf=f=>czech()?(regions.of(f.properties.id.toUpperCase())||f.properties.name):f.properties.name;
  const escapeXml=value=>String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
- function makeLabel(name,vertical){
-  const label=escapeXml(name.toLocaleUpperCase(czech()?'cs':'en'));
-  const line=(y,height,width,ink)=>'<text x="320" y="'+y+'" font-size="'+height+'" textLength="'+width+
-    '" lengthAdjust="spacingAndGlyphs" fill="'+ink+'">'+label+'</text>';
-  const content='<g font-family="Georgia, serif" font-weight="700" text-anchor="middle" dominant-baseline="central">'+
-   line(57,42,255,'#4e4b46')+line(122,64,412,'#25231f')+line(237,132,592,'#12100e')+
-   line(350,75,462,'#25231f')+line(427,35,214,'#4e4b46')+'</g>';
-  const [width,height]=vertical?[480,640]:[640,480];
-  const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+width+'" height="'+height+'" viewBox="0 0 '+width+' '+height+'">'+
-   (vertical?'<g transform="translate(480 0) rotate(90)">'+content+'</g>':content)+'</svg>';
-  return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+ const vertical=new Set(['ar','cl','gr','gl','in','it','jp','mg','no','nz','pt','se','vn']);
+ const repeat=new Set(['au','br','ca','cn','ru','us']);
+ const letterStyle='font-family="Georgia, serif" font-weight="700" fill="#14110d" text-anchor="middle" dominant-baseline="central"';
+ let labels=[],paper=null,view=null;
+ function rings(f){
+  return f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.coordinates;
  }
- const featureBounds=f=>{
-  const polys=f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.coordinates;
-  const ring=polys.reduce((largest,polygon)=>polygon[0].length>largest.length?polygon[0]:largest,[]);
-  let west=Infinity,east=-Infinity,north=-Infinity,south=Infinity;
-  const origin=f.properties.anchor?.[0]??ring[0]?.[0]??0;
-  for(const [lon,lat] of ring){
-   const relative=((lon-origin+540)%360)-180;
-   west=Math.min(west,relative);east=Math.max(east,relative);
-   north=Math.max(north,lat);south=Math.min(south,lat);
+ function ringArea(ring){
+  let area=0;
+  for(let i=1;i<ring.length;i++){
+   const [x0,y0]=ring[i-1],[x1,y1]=ring[i];
+   const delta=((x1-x0+540)%360)-180;
+   area+=delta*radians*(Math.sin(y0*radians)+Math.sin(y1*radians));
   }
-  return (east-west)*Math.cos((north+south)*Math.PI/360)<.85*(north-south);
- };
+  return Math.abs(area)/2;
+ }
+ function coordinates([lon,lat]){
+  const squeeze=.84+.16*Math.cos(lat*radians);
+  return [500+lon*2.7*squeeze,287-lat*3.35];
+ }
+ function splitName(name){
+  if(name.length<16||!name.includes(' '))return [name];
+  const words=name.split(' ');
+  let mid=1;
+  for(let i=2;i<words.length;i++){
+   if(Math.abs(words.slice(0,i).join(' ').length-name.length/2)<
+      Math.abs(words.slice(0,mid).join(' ').length-name.length/2))mid=i;
+  }
+  return [words.slice(0,mid).join(' '),words.slice(mid).join(' ')];
+ }
+ function pack(features){
+  const entries=features.map(f=>{
+   const polygons=rings(f),p=f.properties;
+   const area=polygons.reduce((sum,polygon)=>sum+ringArea(polygon[0]),0);
+   return {id:p.id,words:splitName(nameOf(f).toLocaleUpperCase(czech()?'cs':'en')),
+    point:coordinates(p.anchor||polygons[0][0][0]),area};
+  }).sort((a,b)=>b.area-a.area);
+  const biggest=entries[0]?.area||1,placed=[];
+  function place(entry,point,size,rotated,distance,mayShrink=true){
+   const lines=entry.words.length;
+   for(let scale=1;scale>=(mayShrink?.43:1);scale-=.14){
+    const font=Math.max(2.4,size*scale);
+    const widths=entry.words.map(word=>Math.max(font,word.length*font*.53));
+    const textWidth=Math.max(...widths)+2,textHeight=font*(lines*.99+.1)+1;
+    const [width,height]=rotated?[textHeight,textWidth]:[textWidth,textHeight];
+    for(let radius=0;radius<=distance;radius+=2.5){
+     const count=radius?Math.max(8,Math.ceil(radius*Math.PI/2)):1;
+     for(let step=0;step<count;step++){
+      const angle=Math.PI*2*step/count;
+      const x=point[0]+radius*Math.cos(angle),y=point[1]+radius*Math.sin(angle);
+      if(x-width/2<9||x+width/2>paperWidth-9||y-height/2<9||y+height/2>paperHeight-9)continue;
+      if(placed.some(p=>Math.abs(p.x-x)<(p.width+width)/2+1&&Math.abs(p.y-y)<(p.height+height)/2+1))continue;
+      const label={id:entry.id,words:entry.words,x,y,width,height,font,widths,rotated};
+      placed.push(label);return label;
+     }
+    }
+   }
+   return null;
+  }
+  const main=new Map();
+  for(const entry of entries){
+   const font=3.4+56*Math.pow(entry.area/biggest,.53);
+   const item=place(entry,entry.point,font,vertical.has(entry.id),font>27?42:36);
+   if(!item)continue;
+   main.set(entry.id,item);
+   if(repeat.has(entry.id)){
+    place(entry,[item.x+item.width*.25,item.y+item.height*.8],item.font*.36,false,20,false);
+   }
+  }
+  for(const entry of entries){
+   if(main.has(entry.id))continue;
+   const size=3.4+39*Math.pow(entry.area/biggest,.53);
+   const item=place(entry,entry.point,size,vertical.has(entry.id),86)||
+    place(entry,entry.point,3.8,vertical.has(entry.id),118);
+   if(item)main.set(entry.id,item);
+  }
+  return placed;
+ }
+ function labelSvg(label){
+  const {x,y,font,words,rotated,widths}=label;
+  const lines=words.map((word,i)=>'<text y="'+((i-(words.length-1)/2)*font*.99)+'" font-size="'+font+
+   '" textLength="'+widths[i]+'" lengthAdjust="spacingAndGlyphs">'+escapeXml(word)+'</text>').join('');
+  return '<g transform="translate('+x+' '+y+')'+(rotated?' rotate(90)':'')+'">'+lines+'</g>';
+ }
+ function svgUrl(width,height,body){
+  return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="'+width+
+   '" height="'+height+'" viewBox="0 0 '+width+' '+height+'"><g '+letterStyle+'>'+body+'</g></svg>');
+ }
+ function draw(context,w,h,r,available,selected){
+  context.setTransform(r,0,0,r,0,0);
+  context.fillStyle='#fff';context.fillRect(0,0,w,h);
+  const gutter=available>720?116:54, padding=18;
+  const scale=Math.min((available-gutter-padding)/paperWidth,(h-100)/paperHeight);
+  if(!paper||scale<=0){view=null;return;}
+  const x=gutter+(available-gutter-padding-paperWidth*scale)/2;
+  const y=52+(h-100-paperHeight*scale)/2;
+  view={x,y,scale};
+  const item=labels.find(label=>label.id===selected);
+  if(item){
+   context.fillStyle='#e6eddd';
+   context.fillRect(x+(item.x-item.width/2-2)*scale,y+(item.y-item.height/2-2)*scale,(item.width+4)*scale,(item.height+4)*scale);
+  }
+  context.drawImage(paper,x,y,paperWidth*scale,paperHeight*scale);
+ }
+ function hit(x,y){
+  if(!view)return null;
+  x=(x-view.x)/view.scale;y=(y-view.y)/view.scale;
+  return labels.find(p=>Math.abs(x-p.x)<p.width/2+1&&Math.abs(y-p.y)<p.height/2+1)?.id??null;
+ }
  function countryLink(f){
   const id=f.properties.id;
   const country=window.json_countries?.features?.find(({properties:p})=>
@@ -551,27 +637,26 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
   id:layerId,key:'country-typography',selectionParam:'typography',geometry:'polygon',
   name:'Country Typography',nameCs:'Typografie států',priority:50,
   data:'/data/leaders/current.geojson',minFeatures:195,validateData:d=>!!d.date,
-  background:false,globeMode:'texture',color:()=>'#fffdf7',
-  outline:'rgba(54,48,38,.44)',outlineWidth:.65,artworkFit:'typography',
-  artwork:f=>artwork.get(f.properties.id),featureName:nameOf,
+  background:false,poster:{draw,hit},featureName:nameOf,
   async transformData(data){
-   await Promise.all(data.features.map(async f=>{
-    const {id,name}=f.properties,src=makeLabel(nameOf(f),featureBounds(f));
-    f.properties={id,name,typographyImage:src};
-    const image=new Image();
-    image.src=src;
-    try{await image.decode();artwork.set(id,image);}catch(error){console.warn('Country typography unavailable:',id,error);}
-   }));
+   labels=pack(data.features);
+   const image=new Image();
+   image.src=svgUrl(paperWidth,paperHeight,labels.map(labelSvg).join(''));
+   await image.decode();paper=image;
+   for(const f of data.features){
+    const {id,name}=f.properties;
+    f.properties={id,name};
+   }
    return data;
   },
   popup:f=>{
    const name=nameOf(f),link=countryLink(f);
-   return window.rmEarthPhotoDetail({name,image:f.properties.typographyImage,contain:true,
+   return window.rmEarthPhotoDetail({name,
     rows:[[czech()?'Kód země':'Country code',f.properties.id.toUpperCase()]],
     links:link?[[link,czech()?'Otevřít detail státu':'Open country details']]:[]});
   },
-  legend:'note',legendNote:'Country names in type. Select a country to open its details.',
-  legendNoteCs:'Názvy států vysázené písmem. Kliknutím otevřete podrobnosti.'
+  legend:'note',legendNote:'A world composed of country names. Select a name to open its details.',
+  legendNoteCs:'Svět poskládaný z názvů států. Kliknutím na název otevřete podrobnosti.'
  });
 },{once:true});
 </script>

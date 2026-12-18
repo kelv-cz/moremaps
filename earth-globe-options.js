@@ -1635,7 +1635,11 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   for(let i=features.length-1;i>=0;i--){const z=features[i];for(const p of z.parts)if(lon>=p.left&&lon<=p.right&&hit.isPointInPath(p.q,lon,-lat,'evenodd'))return z;}return null;}
  function projectPoint(g,z,w,h){if(g._flatCenter)return g._earthProjection.screen(z.lon,-merc(z.lat));return window.rmEarthThematicProject(g,z.lon,z.lat,w,h);}
  function pickPoint(g,e){const rect=g._container.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top,w=g._container.clientWidth,h=g._container.clientHeight;let best=null,distance=Infinity;for(const z of features){if(!pointVisible(z))continue;const q=projectPoint(g,z,w,h);if(!q)continue;const d=(q.x-x)**2+(q.y-y)**2;if(d<=(pointRadius(z)+5)**2&&d<=distance){best=z;distance=d;}}return best;}
- function pickEvent(g,e){if(isPoint)return pickPoint(g,e);if(isLine)return pickLine(g,e);const ll=point(e);return ll&&pick(ll.lng,ll.lat);}
+ function pickEvent(g,e){if(config.poster){
+   const bounds=canvas.getBoundingClientRect();
+   const id=config.poster.hit(e.clientX-bounds.left,e.clientY-bounds.top);
+   return id==null?null:byId.get(id);
+  }if(isPoint)return pickPoint(g,e);if(isLine)return pickLine(g,e);const ll=point(e);return ll&&pick(ll.lng,ll.lat);}
  function mapClick(g,e){if(!active()||g!==scene())return false;if(data){attach(g);const z=pickEvent(g,e);if(z){if(panel&&(!panel.isConnected||g._popup!==panel))hidePanel();write(z.id);frame='';showPanel();}else close();}return true;}
  function dispose(){leaveSurface?.();leaveSurface=null;const api=window.rmEarthGlobeVectorTools;if(rasterGlobe&&mesh)for(const m of mesh.children)m.material.map?.dispose();api?.release(mesh);api?.release(selection);mesh=selection=null;meshSelected='';countryMesh=null;countryMeshFeatures=null;flatCountryFeatures=null;flatCountryPath=null;if(owner)owner.__rmGlobeTilesDirty=true;}
  function detach(){leaveFrame?.();leaveFrame=null;if(canvas){canvas.width=1;canvas.height=1;}lineCache=null;hidePanel();dispose();if(owner){if(owner._container&&![...owner._container.querySelectorAll('canvas[data-rm-vector-layer]')].some(el=>el!==canvas))owner._container?.classList.remove('rm-marine-country-labels');owner.__rmLabelFrameState=null;owner.__rmGlobeTilesDirty=true;owner._dirty=true;}canvas?.remove();labelLayer?.remove();labelNodes.clear();labelLayer=null;canvas=ctx=owner=null;frame='';}
@@ -1722,15 +1726,6 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   let size=Math.max((part.right-part.left)*scale,bottom-top);
   if(!size)return;
   x.save();x.clip(path,'evenodd');
-  if(config.artworkFit==='typography'){
-   const availableWidth=(part.right-part.left)*scale;
-   const ratio=Math.min(availableWidth/image.width,(bottom-top)/image.height);
-   const width=image.width*ratio/scale,height=image.height*ratio;
-   x.fillStyle=z.color;x.fillRect(part.left,top,part.right-part.left,bottom-top);
-   x.drawImage(image,(part.left+part.right-width)/2,(top+bottom-height)/2,width,height);
-   x.restore();
-   return;
-  }
   if(KEY==='national-plants'&&anchor&&!props.credit?.tightLinden){
    const [sx,sy,sw,sh]=plantPhotoRect(image,props.cell);
    const ratio=Math.max((part.right-part.left)*scale/sw,(bottom-top)/sh);
@@ -2192,6 +2187,16 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   const globeOnly=(tiledArea||globeRivers)&&!g._flatCenter;
   const cw=globeOnly?1:Math.round(w*r),ch=globeOnly?1:Math.round(h*r);
   if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch;frame='';}
+  if(config.poster){
+   showPanel();
+   const panelBounds=panel?.getBoundingClientRect();
+   const mapBounds=canvas.getBoundingClientRect();
+   const available=panelBounds&&panelBounds.height>h*.55&&panelBounds.left>mapBounds.left+w*.45
+    ?panelBounds.left-mapBounds.left:w;
+   const key=[w,h,r,available,selected()].join('|');
+   if(key!==frame){frame=key;config.poster.draw(ctx,w,h,r,available,selected());}
+   return;
+  }
   if(!isPoint&&!isLine&&!g._flatCenter)drawGlobe(g,w,h,r);
   if(globeRivers)syncRiverMesh(g,w,h);
   showPanel();
