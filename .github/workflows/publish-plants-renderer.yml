@@ -107,20 +107,28 @@ jobs:
                           print('Matched live script:', path, flush=True)
                           assert read(path) == live
                           try:
-                              replace(path, desired, mode)
+                              handle = sftp.open(path, 'r+b')
                           except PermissionError:
-                              print('No write permission:', path, flush=True)
+                              print('Existing file is also read-only:', path, flush=True)
                               continue
                           try:
-                              if public_script() == desired:
-                                  print('Verified updated bytes at the public thematic script URL.')
-                                  break
+                              with handle:
+                                  handle.write(desired)
+                                  handle.flush()
+                                  handle.truncate(len(desired))
+                              assert read(path) == desired
+                              assert public_script() == desired
                           except Exception:
-                              replace(path, live, mode)
+                              with sftp.open(path, 'r+b') as restore:
+                                  restore.write(live)
+                                  restore.flush()
+                                  restore.truncate(len(live))
+                              assert read(path) == live
                               raise
-                          replace(path, live, mode)
+                          print('Verified updated bytes at the public thematic script URL.')
+                          break
                       else:
-                          raise RuntimeError('Could not update the script served at '+script_url)
+                          raise RuntimeError('No write access to the existing script served at '+script_url)
           finally:
               client.close()
           PY
