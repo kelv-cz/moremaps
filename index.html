@@ -330,64 +330,11 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
  });
 },{once:true});
 
-document.getElementById('earth-thematic-script').addEventListener('load',function(){
- if(window.RMLayers.get('landmarks'))return;
- const artEscape=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const regions=new Intl.DisplayNames(['cs'],{type:'region'});
- const countryName=f=>/^cs/i.test(document.documentElement.lang)?regions.of(f.properties.id.toUpperCase()):f.properties.name;
- const covers=new Map();
- const landmarkImage=/^\/data\/landmarks\/[a-f0-9]{24}\.webp$/;
- function loadArtwork(field,allowed){return async d=>{
-   const urls=[...new Set(d.features.map(f=>f.properties[field]))];
-   await Promise.all(urls.map(async url=>{
-    if(!url||!allowed.test(url))return;
-    const image=new Image();image.crossOrigin='anonymous';image.referrerPolicy='no-referrer';
-    const timeout=setTimeout(()=>image.removeAttribute('src'),8000);
-    try{image.src=url;await image.decode();covers.set(url,image);}
-    catch{ /* Keep the country selectable even when artwork is unavailable. */ }
-    finally{clearTimeout(timeout);}
-   }));
-   return d;
-  };}
- window.rmEarthLandmarks=window.rmRegisterLayer({
-  id:'76',key:'landmarks',selectionParam:'landmark',geometry:'polygon',
-  name:'Landmarks',nameCs:'Památky',priority:48,
-  data:'/data/landmarks/current.geojson',minFeatures:200,validateData:d=>!!d.date,
-  background:false,globeMode:'texture',color:()=>'#a9b5b8',
-  artwork:f=>covers.get(f.properties.atlas),transformData:loadArtwork('atlas',landmarkImage),
-  outline:'rgba(38,42,49,.7)',outlineWidth:1,featureName:countryName,
-  popup:f=>{
-   const p=f.properties,cs=/^cs/i.test(document.documentElement.lang);
-   return window.rmEarthPhotoDetail({
-    name:p.landmark,image:landmarkImage.test(p.art)?p.art:null,
-    rows:[[cs?'Stát':'Country',countryName(f)]],
-    credit:p.credit&&{...p.credit,cropped:true}
-   });
-  },
-  legend:'note',legendNote:'One selected landmark per country or territory, including natural sites. Select a country for the name and photo credit.',
-  legendNoteCs:'Jedna vybraná památka nebo přírodní dominanta pro každou zemi či území. Kliknutím zobrazíte název a zdroj fotografie.',
-  credit:'<a href="https://commons.wikimedia.org/" target="_blank" rel="noopener noreferrer">Wikimedia Commons</a>'
- });
-},{once:true});
-
-document.getElementById('earth-thematic-script').addEventListener('load',function(){
- if(window.RMLayers.get('national-plants'))return;
- const artEscape=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const regions=new Intl.DisplayNames(['cs'],{type:'region'});
- const countryName=f=>/^cs/i.test(document.documentElement.lang)?regions.of(f.properties.id.toUpperCase()):f.properties.name;
- const kinds={
-  tree:['National tree','Národní strom'],flower:['National flower','Národní květina'],
-  reported:['Reported floral symbol','Uváděný květinový symbol'],symbol:['Cultural symbol','Kulturní symbol'],
-  arms:['Plant on the national emblem','Rostlina ve státním znaku'],flag:['Plant on the flag','Rostlina na vlajce'],
-  historic:['Plant on a former flag','Rostlina na dřívější vlajce']
- };
- const covers=new Map();
- const plantImage=/^\/data\/national-plants\/[a-f0-9]{24}\.webp$/;
- const plantPhotos=new Map();
- const plantPhotoRects=new WeakMap();
- function plantPhotoRect(image,cell){
-  let cells=plantPhotoRects.get(image);
-  if(!cells){cells=new Map();plantPhotoRects.set(image,cells);}
+const prepareEarthAtlasPhotos=(()=>{
+ const photoRects=new WeakMap();
+ function photoRect(image,cell){
+  let cells=photoRects.get(image);
+  if(!cells){cells=new Map();photoRects.set(image,cells);}
   if(cells.has(cell))return cells.get(cell);
   const tile=image.width/10,core=tile*3/4;
   const left=(cell%10)*tile+tile/8,top=Math.floor(cell/10)*tile+tile/8;
@@ -438,20 +385,78 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
   return rect;
  }
 
- function preparePlantPhotos(features){
+ function prepareAtlasPhotos(features,covers,photos,keepAnchor){
   for(const {properties:p} of features){
-   if(p.credit?.tightLinden)continue;
+   if(keepAnchor?.(p))continue;
    const atlas=covers.get(p.atlas);
    if(!atlas)continue;
-   const [left,top,width,height]=plantPhotoRect(atlas,p.cell);
+   const [left,top,width,height]=photoRect(atlas,p.cell);
    const size=Math.min(width,height);
    const photo=document.createElement('canvas');
    photo.width=photo.height=size;
    photo.getContext('2d').drawImage(atlas,left+(width-size)/2,top+(height-size)/2,size,size,0,0,size,size);
-   plantPhotos.set(p.id,photo);
+   photos.set(p.id,photo);
    delete p.anchor;
   }
  }
+ return prepareAtlasPhotos;
+})();
+document.getElementById('earth-thematic-script').addEventListener('load',function(){
+ if(window.RMLayers.get('landmarks'))return;
+ const artEscape=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const regions=new Intl.DisplayNames(['cs'],{type:'region'});
+ const countryName=f=>/^cs/i.test(document.documentElement.lang)?regions.of(f.properties.id.toUpperCase()):f.properties.name;
+ const covers=new Map();
+ const landmarkImage=/^\/data\/landmarks\/[a-f0-9]{24}\.webp$/;
+ const landmarkPhotos=new Map();
+ function loadArtwork(field,allowed){return async d=>{
+   const urls=[...new Set(d.features.map(f=>f.properties[field]))];
+   await Promise.all(urls.map(async url=>{
+    if(!url||!allowed.test(url))return;
+    const image=new Image();image.crossOrigin='anonymous';image.referrerPolicy='no-referrer';
+    const timeout=setTimeout(()=>image.removeAttribute('src'),8000);
+    try{image.src=url;await image.decode();covers.set(url,image);}
+    catch{ /* Keep the country selectable even when artwork is unavailable. */ }
+    finally{clearTimeout(timeout);}
+   }));
+   prepareEarthAtlasPhotos(d.features,covers,landmarkPhotos);
+   return d;
+  };}
+ window.rmEarthLandmarks=window.rmRegisterLayer({
+  id:'76',key:'landmarks',selectionParam:'landmark',geometry:'polygon',
+  name:'Landmarks',nameCs:'Památky',priority:48,
+  data:'/data/landmarks/current.geojson',minFeatures:200,validateData:d=>!!d.date,
+  background:false,globeMode:'texture',color:()=>'#a9b5b8',
+  artwork:f=>landmarkPhotos.get(f.properties.id)||covers.get(f.properties.atlas),transformData:loadArtwork('atlas',landmarkImage),
+  outline:'rgba(38,42,49,.7)',outlineWidth:1,featureName:countryName,
+  popup:f=>{
+   const p=f.properties,cs=/^cs/i.test(document.documentElement.lang);
+   return window.rmEarthPhotoDetail({
+    name:p.landmark,image:landmarkImage.test(p.art)?p.art:null,
+    rows:[[cs?'Stát':'Country',countryName(f)]],
+    credit:p.credit&&{...p.credit,cropped:true}
+   });
+  },
+  legend:'note',legendNote:'One selected landmark per country or territory, including natural sites. Select a country for the name and photo credit.',
+  legendNoteCs:'Jedna vybraná památka nebo přírodní dominanta pro každou zemi či území. Kliknutím zobrazíte název a zdroj fotografie.',
+  credit:'<a href="https://commons.wikimedia.org/" target="_blank" rel="noopener noreferrer">Wikimedia Commons</a>'
+ });
+},{once:true});
+
+document.getElementById('earth-thematic-script').addEventListener('load',function(){
+ if(window.RMLayers.get('national-plants'))return;
+ const artEscape=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const regions=new Intl.DisplayNames(['cs'],{type:'region'});
+ const countryName=f=>/^cs/i.test(document.documentElement.lang)?regions.of(f.properties.id.toUpperCase()):f.properties.name;
+ const kinds={
+  tree:['National tree','Národní strom'],flower:['National flower','Národní květina'],
+  reported:['Reported floral symbol','Uváděný květinový symbol'],symbol:['Cultural symbol','Kulturní symbol'],
+  arms:['Plant on the national emblem','Rostlina ve státním znaku'],flag:['Plant on the flag','Rostlina na vlajce'],
+  historic:['Plant on a former flag','Rostlina na dřívější vlajce']
+ };
+ const covers=new Map();
+ const plantImage=/^\/data\/national-plants\/[a-f0-9]{24}\.webp$/;
+ const plantPhotos=new Map();
  function loadArtwork(field,allowed){return async d=>{
    // Align the leaf and flowers with each country's outline in the shared atlas renderer.
    const linden={cz:[.41,.49,.204],sk:[.47,.515,.165],si:[.51,.49,.187]};
@@ -469,7 +474,7 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
     catch{ /* Keep the country selectable even when artwork is unavailable. */ }
     finally{clearTimeout(timeout);}
    }));
-   preparePlantPhotos(d.features);
+   prepareEarthAtlasPhotos(d.features,covers,plantPhotos,p=>p.credit?.tightLinden);
    return d;
   };}
  window.rmEarthNationalPlants=window.rmRegisterLayer({
