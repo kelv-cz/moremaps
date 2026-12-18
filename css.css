@@ -3224,7 +3224,8 @@ body.earth #map{
 #map .rm-country-facts-flow{
  &>.pop-links{margin:0;gap:0}
  &>:is(.pop-row,.pop-links) .pop-link,&>.pop-row,
- .pop-wrap:is([data-rm-type="music"],[data-rm-type="leaders"]) &>div[style*="overflow-wrap"]>.pop-row{display:flex;align-items:baseline;gap:5px!important;margin:0!important;padding:5px 0!important;min-height:0;line-height:1.5!important;overflow-wrap:anywhere;font-size:13px!important;border:0}
+ .pop-wrap[data-rm-type="music"] &>div[style*="overflow-wrap"]>.pop-row,
+ .pop-wrap &>.rm-photo-detail>.pop-row{display:flex;align-items:baseline;gap:5px!important;margin:0!important;padding:5px 0!important;min-height:0;line-height:1.5!important;overflow-wrap:anywhere;font-size:13px!important;border:0}
  & :is(.pop-row,.pop-link)>span{min-height:0;line-height:inherit;display:inline}
  &>.pop-row-country{align-items:center!important;flex-wrap:wrap;column-gap:6px!important;row-gap:2px!important;
   &>.pop-country-value{display:inline-flex!important;align-items:center!important;gap:6px!important;min-width:0}
@@ -3739,7 +3740,8 @@ body.earth #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#
 
 /* Legacy thematic popup markup: use the same fact and description typography.
    Scoped to the existing shared popup; no map or renderer styles. */
-#map#map#map .pop-wrap:is([data-rm-type="music"],[data-rm-type="leaders"]) .rm-pop-col-text>div[style*="overflow-wrap"]{
+#map#map#map .pop-wrap[data-rm-type="music"] .rm-pop-col-text>div[style*="overflow-wrap"],
+#map#map#map .pop-wrap .rm-pop-col-text>.rm-photo-detail{
  display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:0!important;min-width:0!important;margin:0!important;padding:0!important;font:400 13px/1.5 Arial,Helvetica,sans-serif!important;overflow-wrap:anywhere;
  &>.pop-row{display:flex!important;align-items:baseline!important;min-height:0!important;margin:0!important;padding:5px 0!important;line-height:1.5!important;font-size:13px!important;border:0!important}
  &>.pop-row>span{font:inherit!important}
@@ -3754,4 +3756,6 @@ body.earth #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#
  &>strong+div{padding-top:0!important}
  &>img{width:min(100%,260px)!important;aspect-ratio:1!important;object-fit:contain!important;border-radius:0!important}
 }
-#map#map#map .pop-wrap[data-rm-type="leaders"] .rm-pop-col-text>div[style*="overflow-wrap"]>img{width:100%!important;aspect-ratio:3/2!important;object-fit:cover!important;border-radius:0!important}
+#map#map#map .pop-wrap .rm-pop-col-text>.rm-photo-detail>img{width:100%!important;aspect-ratio:3/2!important;object-fit:cover!important;border-radius:0!important}
+
+#map#map#map .pop-wrap .rm-pop-col-text>.rm-photo-detail>img.rm-photo-detail-contain{object-fit:contain!important}

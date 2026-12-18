@@ -2346,6 +2346,21 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  });
  const leaderImage=/^\/data\/leaders\/[a-f0-9]{24}\.webp$/;
  const officeCs={'Prime Minister':'Premiér','Acting Prime Minister':'Úřadující premiér','President':'Prezident','General Secretary':'Generální tajemník','First Secretary':'První tajemník','Federal Chancellor':'Spolkový kancléř','Supreme Leader':'Nejvyšší vůdce','Sultan':'Sultán','King':'Král','Prince':'Kníže','Emir':'Emír','Pope':'Papež','Head of Government':'Předseda vlády','Co-President':'Spoluprezident','Prime Minister and Crown Prince':'Premiér a korunní princ','President of the Confederation':'Prezident konfederace','Interim President':'Prozatímní prezident','Acting President':'Úřadující prezident','Chair of the Council of Ministers':'Předseda rady ministrů','President of the Council of Ministers':'Předseda rady ministrů','Secretary for Foreign and Political Affairs':'Ministr zahraničních a politických věcí','Chair of the Presidential Leadership Council':'Předseda prezidentské rady','Chair of the Transitional Sovereignty Council':'Předseda přechodné rady suverenity','Chair of the People’s Council':'Předseda lidové rady'};
+ window.rmEarthPhotoDetail=function({name,image,rows,description,links,credit,creditNote,contain=false}){
+  const esc=artEscape,cs=/^cs/i.test(document.documentElement.lang);
+  const link=(url,label)=>/^https?:\/\//i.test(String(url||''))
+   ? '<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(label)+'</a>' : '';
+  const photo=image?'<img alt="'+esc(name)+'" src="'+esc(image)+'"'+(contain?' class="rm-photo-detail-contain"':'')+'>':'';
+  const facts=rows.filter(([,value])=>value!=null&&String(value).trim()).map(([label,value])=>
+   '<div class="pop-row"><span>'+esc(label)+': '+esc(value)+'</span></div>').join('');
+  const references=(links||[]).map(([url,label])=>link(url,label)).filter(Boolean).join(' · ');
+  const attribution=creditNote?esc(creditNote):credit
+   ? [link(credit.source,'Wikimedia Commons'),credit.author&&esc(credit.author),
+      link(credit.licenseUrl,credit.license),credit.cropped&&(cs?'výřez':'cropped')].filter(Boolean).join(' · ') : '';
+  return {name,desc:'',__rm_photo_detail:true,__rm_facts_html:'<div class="rm-photo-detail">'
+   +photo+facts+(description?'<p>'+esc(description)+'</p>':'')
+   +(references?'<p>'+references+'</p>':'')+(attribution?'<small>'+attribution+'</small>':'')+'</div>'};
+ };
  window.rmEarthLeaders=window.rmRegisterLayer({
   id:'74',key:'leaders',selectionParam:'leaders',geometry:'polygon',
   data:'/data/leaders/current.geojson',minFeatures:195,validateData:d=>!!d.date,
@@ -2353,15 +2368,16 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   featureName:countryName,artwork:f=>covers.get(f.properties.atlas),
   transformData:loadArtwork('atlas',leaderImage),
   popup:f=>{
-   const p=f.properties,c=p.credit,cs=/^cs/i.test(document.documentElement.lang);
-   const esc=artEscape;
-   const link=(url,label)=>/^https?:\/\//.test(url)?'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(label)+'</a>':'';
-   const image=leaderImage.test(p.art)?'<img alt="'+esc(p.leader)+'" src="'+esc(p.art)+'" style="display:block;width:100%;aspect-ratio:3/2;object-fit:cover;margin:8px 0">':'';
+   const p=f.properties,cs=/^cs/i.test(document.documentElement.lang);
    const date=new Date(p.since+'T00:00:00Z').toLocaleDateString(cs?'cs-CZ':'en-GB',{dateStyle:'long',timeZone:'UTC'});
-   const rows=[[cs?'Stát':'Country',p.name],[cs?'Funkce':'Office',cs?officeCs[p.office]||p.office:p.office],[cs?'Politická strana':'Political party',p.party||'—'],[cs?'Ve funkci od':'In office since',date]];
-   const facts=rows.map(([k,v])=>'<div class="pop-row"><span>'+k+': '+esc(v)+'</span></div>').join('');
-   const credit=c?'<small>'+link(c.source,'Wikimedia Commons')+' · '+esc(c.author)+' · '+link(c.licenseUrl,c.license)+' · '+(cs?'výřez':'cropped')+'</small>':'';
-   return {name:p.leader,desc:'',__rm_facts_html:'<div style="overflow-wrap:anywhere">'+image+facts+'<p>'+esc(cs&&p.descCs?p.descCs:p.desc)+'</p><p>'+link(p.wiki,'Wikipedia')+' '+link('https://www.wikidata.org/wiki/'+p.wikidata,'Wikidata')+'</p>'+credit+'</div>'};
+   return window.rmEarthPhotoDetail({
+    name:p.leader,image:leaderImage.test(p.art)?p.art:null,
+    rows:[[cs?'Stát':'Country',p.name],[cs?'Funkce':'Office',cs?officeCs[p.office]||p.office:p.office],
+     [cs?'Politická strana':'Political party',p.party||'—'],[cs?'Ve funkci od':'In office since',date]],
+    description:cs&&p.descCs?p.descCs:p.desc,
+    links:[[p.wiki,'Wikipedia'],['https://www.wikidata.org/wiki/'+p.wikidata,'Wikidata']],
+    credit:p.credit&&{...p.credit,cropped:true}
+   });
   },
   legend:'note',legendNote:'One leader per country. In shared or contested governments, the selection is representative. Select a country for details and photo credits.',
   legendNoteCs:'Jeden představitel za stát. Při sdílené nebo sporné moci je výběr reprezentativní. Kliknutím zobrazíte podrobnosti a zdroj fotografie.',

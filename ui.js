@@ -3946,7 +3946,8 @@ function createCustomIcon(e, t) {
       } catch (Be) {}
       for (var ke = 0; ke < a.length; ke++) {
         var Ce = a[ke];
-        "desc" !== Ce &&
+        (!l.__rm_photo_detail || Ce !== "type") &&
+          "desc" !== Ce &&
           "img" !== Ce &&
           "flag" !== Ce &&
           "coat" !== Ce &&

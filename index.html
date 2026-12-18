@@ -158,7 +158,7 @@
 })();
 </script>
 <style id="rm-earth-lighting-startup-hide">#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-countries-overlay-control .rm-earth-lighting-controls,#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-planet-lighting-control .rm-earth-lighting-controls,#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-integrated-earth-layers .rm-earth-lighting-controls,#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-planet-lighting-control .rm-planet-options .rm-planet-lighting-controls{display:none!important}</style>
-<link rel="stylesheet" href="css.css?v=20261217-shared-popup-typography-1" />
+<link rel="stylesheet" href="css.css?v=20261218-photo-detail" />
 <link rel="stylesheet" href="astro-labels.css?v=20261210-solar-no-ring-1">
 <link rel="stylesheet" href="search.css?v=20261210-search-over-detail-1" />
 <style id="rm-map-menu-stacking">
@@ -241,7 +241,7 @@ window.__rmCountriesDataReady=false;
 </defs>
 </svg>
 <script defer src="rm.js?v=20261218-earth-home-entry-2"></script>
-<script defer src="ui.js?v=20261213-popup-lifecycle-1-shared-labels-audit-unified-routes-timer-tooltip-core-nav-core-selection-core-state-core-audit-core-layer-registry-point-renderer-line-renderer"></script>
+<script defer src="ui.js?v=20261218-photo-detail"></script>
 <script defer src="scene-contract.js?v=20261212-deep-state-1"></script>
 <script defer src="data/austria-country.js?v=20261107-wikidata-q40-1"></script>
 <script defer src="country-explorer.js?v=20261107-austria-tabs-1"></script>
@@ -272,7 +272,7 @@ if(typeof json_coats==='undefined'){var json_coats={type:'FeatureCollection',nam
 function gtag(){dataLayer.push(arguments)}window.dataLayer=window.dataLayer||[],gtag("js",new Date),gtag("config","G-KDYRXM7D01");
 </script>
 <script defer src="support.js?v=20261018-native-host-1"></script>
-<script defer id="earth-thematic-script" src="earth-globe-options.js?v=20261218-globe-photo-layers"></script>
+<script defer id="earth-thematic-script" src="earth-globe-options.js?v=20261218-photo-detail"></script>
 <script>
 document.getElementById('earth-thematic-script').addEventListener('load',function(){
  if(window.RMLayers.get('national-animals'))return;
@@ -313,16 +313,15 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
   popup:f=>{
    const p=f.properties,cs=/^cs/i.test(document.documentElement.lang);
    const name=cs&&p.animalCs?p.animalCs:p.animal,role=animalRoles[p.role];
-   const rows=[[cs?'Stát':'Country',countryName(f)],[cs?'Typ symbolu':'Type',cs?role.nameCs:role.name]];
-   if(p.scientific)rows.push([cs?'Vědecký název':'Scientific name',p.scientific]);
-   const facts=rows.map(([key,value])=>'<div class="pop-row"><span>'+artEscape(key)+': '+artEscape(value)+'</span></div>').join('');
-   const media=/^[a-f0-9]\/[a-f0-9]{2}\/[A-Za-z0-9%_.,()'-]+$/.test(p.image)?p.image:null;
-   const file=media?.split('/').pop();
-   const image=animalImage.test(p.art)?'<img alt="'+artEscape(name)+'" src="'+artEscape(p.art)+'" style="display:block;width:100%;aspect-ratio:3/2;object-fit:cover;margin:8px 0">':'';
    const reference={wpr:'https://worldpopulationreview.com/country-rankings/national-animals',sz:'https://gov.sz/index.php/national-symbols'}[p.source]||animalSource;
-   const source='<a href="'+reference+'" target="_blank" rel="noopener noreferrer">'+(cs?'Zdroj údajů':'Data source')+'</a>';
-   const photoCredit=media?' · <a href="https://commons.wikimedia.org/wiki/File:'+artEscape(file)+'" target="_blank" rel="noopener noreferrer">Wikimedia Commons</a>':'';
-   return {name,desc:'',__rm_facts_html:'<div style="overflow-wrap:anywhere">'+image+facts+'<p>'+source+photoCredit+'</p></div>'};
+   const media=/^[a-f0-9]\/[a-f0-9]{2}\/[A-Za-z0-9%_.,()'-]+$/.test(p.image)?p.image:null;
+   return window.rmEarthPhotoDetail({
+    name,image:animalImage.test(p.art)?p.art:null,
+    rows:[[cs?'Stát':'Country',countryName(f)],[cs?'Typ symbolu':'Type',cs?role?.nameCs:role?.name],
+     [cs?'Vědecký název':'Scientific name',p.scientific]],
+    links:[[reference,cs?'Zdroj údajů':'Data source']],
+    credit:media?{source:'https://commons.wikimedia.org/wiki/File:'+media.split('/').pop()}:null
+   });
   },
   legend:'note',
   legendNote:'One documented animal symbol per country, including national birds and heraldic animals.',
@@ -358,12 +357,12 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
   artwork:f=>covers.get(f.properties.atlas),transformData:loadArtwork('atlas',landmarkImage),
   outline:'rgba(38,42,49,.7)',outlineWidth:1,featureName:countryName,
   popup:f=>{
-   const p=f.properties,c=p.credit,cs=/^cs/i.test(document.documentElement.lang);
-   const link=(url,label)=>/^https?:\/\//.test(url)?'<a href="'+artEscape(url)+'" target="_blank" rel="noopener noreferrer">'+artEscape(label)+'</a>':artEscape(label);
-   const image=landmarkImage.test(p.art)?'<img alt="'+artEscape(p.landmark)+'" src="'+artEscape(p.art)+'" style="display:block;width:100%;aspect-ratio:3/2;object-fit:cover;margin:8px 0">':'';
-   const credit=[link(c.source,'Wikimedia Commons'),artEscape(c.author||''),link(c.licenseUrl,c.license||''),cs?'výřez':'cropped'].filter(Boolean).join(' · ');
-   const facts='<div class="pop-row"><span>'+(cs?'Stát':'Country')+': '+artEscape(countryName(f))+'</span></div>';
-   return {name:p.landmark,desc:'',__rm_facts_html:'<div style="overflow-wrap:anywhere">'+image+facts+'<p><small>'+credit+'</small></p></div>'};
+   const p=f.properties,cs=/^cs/i.test(document.documentElement.lang);
+   return window.rmEarthPhotoDetail({
+    name:p.landmark,image:landmarkImage.test(p.art)?p.art:null,
+    rows:[[cs?'Stát':'Country',countryName(f)]],
+    credit:p.credit&&{...p.credit,cropped:true}
+   });
   },
   legend:'note',legendNote:'One selected landmark per country or territory, including natural sites. Select a country for the name and photo credit.',
   legendNoteCs:'Jedna vybraná památka nebo přírodní dominanta pro každou zemi či území. Kliknutím zobrazíte název a zdroj fotografie.',
@@ -481,13 +480,15 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
   artwork:f=>plantPhotos.get(f.properties.id)||covers.get(f.properties.atlas),transformData:loadArtwork('atlas',plantImage),
   outline:'rgba(38,42,49,.7)',outlineWidth:1,featureName:countryName,
   popup:f=>{
-   const p=f.properties,c=p.credit,cs=/^cs/i.test(document.documentElement.lang);
-   const link=(url,label)=>/^https?:\/\//.test(url)?'<a href="'+artEscape(url)+'" target="_blank" rel="noopener noreferrer">'+artEscape(label)+'</a>':artEscape(label);
-   const image=plantImage.test(p.art)?'<img alt="'+artEscape(p.plant)+'" src="'+artEscape(p.art)+'" style="display:block;width:100%;'+(c.tightLinden?'height:auto;':'aspect-ratio:3/2;object-fit:cover;')+'margin:8px 0">':'';
-   const credit=c.generated?(cs?'Ilustrace vytvořená pomocí AI':'AI-generated illustration'):[link(c.source,'Wikimedia Commons'),artEscape(c.author||''),link(c.licenseUrl,c.license||''),cs?'výřez':'cropped'].filter(Boolean).join(' · ');
-   const rows=[[cs?'Stát':'Country',countryName(f)],[cs?'Typ symbolu':'Type',kinds[p.kind][cs?1:0]],[cs?'Botanický název':'Botanical name',p.taxon]];
-   const facts=rows.map(([k,v])=>'<div class="pop-row"><span>'+artEscape(k)+': '+artEscape(v)+'</span></div>').join('')+'<p>'+link(p.source,cs?'Zdroj údaje':'Data source')+'</p>';
-   return {name:p.plant,desc:'',__rm_facts_html:'<div style="overflow-wrap:anywhere">'+image+facts+'<p><small>'+credit+'</small></p></div>'};
+   const p=f.properties,cs=/^cs/i.test(document.documentElement.lang),credit=p.credit;
+   return window.rmEarthPhotoDetail({
+    name:p.plant,image:plantImage.test(p.art)?p.art:null,contain:!!credit?.tightLinden,
+    rows:[[cs?'Stát':'Country',countryName(f)],[cs?'Typ symbolu':'Type',kinds[p.kind]?.[cs?1:0]],
+     [cs?'Botanický název':'Botanical name',p.taxon]],
+    links:[[p.source,cs?'Zdroj údajů':'Data source']],
+    credit:credit&&!credit.generated?{...credit,cropped:true}:null,
+    creditNote:credit?.generated?(cs?'Ilustrace vytvořená pomocí AI':'AI-generated illustration'):null
+   });
   },
   legend:'note',legendNote:'One plant per country or territory. Includes unofficial, cultural and historical symbols. Photos can illustrate a genus or family.',
   legendNoteCs:'Jedna rostlina pro každou zemi či území. Zahrnuje i neoficiální, kulturní a historické symboly. Fotografie mohou zastupovat celý rod nebo čeleď.',
