@@ -2302,41 +2302,6 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   credit:'<a href="https://www.wikidata.org/">Wikidata</a> · <a href="https://commons.wikimedia.org/">Wikimedia Commons</a> · <a href="https://en.wikipedia.org/wiki/List_of_current_heads_of_state_and_government">Wikipedia</a>'
  });
 
- const animalRoles={
-  n:{color:'#c7a667',name:'National animal',nameCs:'Národní zvíře'},
-  b:{color:'#7aafa1',name:'National bird',nameCs:'Národní pták'},
-  f:{color:'#82abc5',name:'National fish',nameCs:'Národní ryba'},
-  h:{color:'#ae9abf',name:'Heraldic or mythical animal',nameCs:'Heraldické či bájné zvíře'},
-  s:{color:'#c0b9a2',name:'Other animal symbol',nameCs:'Jiný zvířecí symbol'}
- };
- const animalSource='https://en.wikipedia.org/wiki/List_of_national_animals';
- window.rmEarthNationalAnimals=window.rmRegisterLayer({
-  id:'75',key:'national-animals',selectionParam:'animal',geometry:'polygon',
-  name:'National Animals',nameCs:'Národní zvířata',priority:47,
-  data:'/data/national-animals.geojson',minFeatures:100,
-  background:false,globeMode:'texture',color:f=>animalRoles[f.properties.role].color,
-  outline:'rgba(38,42,49,.7)',outlineWidth:1,
-  featureName:countryName,
-  popup:f=>{
-   const p=f.properties,cs=/^cs/i.test(document.documentElement.lang);
-   const name=cs&&p.animalCs?p.animalCs:p.animal,role=animalRoles[p.role];
-   const rows=[[cs?'Stát':'Country',countryName(f)],[cs?'Typ symbolu':'Type',cs?role.nameCs:role.name]];
-   if(p.scientific)rows.push([cs?'Vědecký název':'Scientific name',p.scientific]);
-   const facts=rows.map(([key,value])=>'<div class="pop-row"><span>'+artEscape(key)+': '+artEscape(value)+'</span></div>').join('');
-   const media=/^[a-f0-9]\/[a-f0-9]{2}\/[A-Za-z0-9%_.,()'-]+$/.test(p.image||'')?p.image:null;
-   const file=media?.split('/').pop();
-   const thumb=media&&'https://upload.wikimedia.org/wikipedia/commons/thumb/'+media+'/330px-'+file+(/\.svg$/i.test(file)?'.png':'');
-   const image=thumb?'<a href="https://commons.wikimedia.org/wiki/File:'+artEscape(file)+'" target="_blank" rel="noopener noreferrer"><img alt="'+artEscape(name)+'" src="'+artEscape(thumb)+'" style="display:block;width:100%;aspect-ratio:3/2;object-fit:'+(role===animalRoles.h?'contain':'cover')+';margin:8px 0"></a>':'';
-   const source='<a href="'+animalSource+'" target="_blank" rel="noopener noreferrer">'+(cs?'Zdroj údajů':'Data source')+'</a>';
-   const photoCredit=media?' · <a href="https://commons.wikimedia.org/wiki/File:'+artEscape(file)+'" target="_blank" rel="noopener noreferrer">Wikimedia Commons</a>':'';
-   return {name,desc:'',__rm_facts_html:'<div style="overflow-wrap:anywhere">'+image+facts+'<p>'+source+photoCredit+'</p></div>'};
-  },
-  legend:'note',legendRows:Object.values(animalRoles).map(role=>({...role,symbol:'area'})),
-  legendNote:'One documented animal symbol per country, including national birds and heraldic animals.',
-  legendNoteCs:'Jeden doložený zvířecí symbol na zemi, včetně národních ptáků a heraldických zvířat.',
-  credit:'<a href="'+animalSource+'" target="_blank" rel="noopener noreferrer">Wikipedia contributors · CC BY-SA 4.0</a>'
- });
-
  window.rmEarthAI=window.rmRegisterLayer({
   id:'68',key:'ai',selectionParam:'ai',geometry:'point',name:'AI',nameCs:'AI',
   data:'/data/ai-world.geojson?v=20261214-2',fallback:'https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/ai-world.geojson?v=20261214-2',minFeatures:58,

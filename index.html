@@ -272,7 +272,50 @@ if(typeof json_coats==='undefined'){var json_coats={type:'FeatureCollection',nam
 function gtag(){dataLayer.push(arguments)}window.dataLayer=window.dataLayer||[],gtag("js",new Date),gtag("config","G-KDYRXM7D01");
 </script>
 <script defer src="support.js?v=20261018-native-host-1"></script>
-<script defer src="/data/earth-globe-options.js?v=20261218-national-animals" onerror="const script=document.createElement('script');script.src='earth-globe-options.js?v=20261218-national-animals';document.head.append(script)"></script>
+<script defer id="earth-thematic-script" src="earth-globe-options.js?v=20261218-leaders-direct"></script>
+<script>
+document.getElementById('earth-thematic-script').addEventListener('load',function(){
+ if(window.RMLayers.get('national-animals'))return;
+ const artEscape=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const regions=new Intl.DisplayNames(['cs'],{type:'region'});
+ const countryName=f=>/^cs/i.test(document.documentElement.lang)?regions.of(f.properties.id.toUpperCase()):f.properties.name;
+ const animalRoles={
+  n:{color:'#c7a667',name:'National animal',nameCs:'Národní zvíře'},
+  b:{color:'#7aafa1',name:'National bird',nameCs:'Národní pták'},
+  f:{color:'#82abc5',name:'National fish',nameCs:'Národní ryba'},
+  h:{color:'#ae9abf',name:'Heraldic or mythical animal',nameCs:'Heraldické či bájné zvíře'},
+  s:{color:'#c0b9a2',name:'Other animal symbol',nameCs:'Jiný zvířecí symbol'}
+ };
+ const animalSource='https://en.wikipedia.org/wiki/List_of_national_animals';
+ window.rmEarthNationalAnimals=window.rmRegisterLayer({
+  id:'75',key:'national-animals',selectionParam:'animal',geometry:'polygon',
+  name:'National Animals',nameCs:'Národní zvířata',priority:47,
+  data:'/data/national-animals.geojson',minFeatures:100,
+  background:false,globeMode:'texture',color:f=>animalRoles[f.properties.role].color,
+  outline:'rgba(38,42,49,.7)',outlineWidth:1,
+  featureName:countryName,
+  popup:f=>{
+   const p=f.properties,cs=/^cs/i.test(document.documentElement.lang);
+   const name=cs&&p.animalCs?p.animalCs:p.animal,role=animalRoles[p.role];
+   const rows=[[cs?'Stát':'Country',countryName(f)],[cs?'Typ symbolu':'Type',cs?role.nameCs:role.name]];
+   if(p.scientific)rows.push([cs?'Vědecký název':'Scientific name',p.scientific]);
+   const facts=rows.map(([key,value])=>'<div class="pop-row"><span>'+artEscape(key)+': '+artEscape(value)+'</span></div>').join('');
+   const media=/^[a-f0-9]\/[a-f0-9]{2}\/[A-Za-z0-9%_.,()'-]+$/.test(p.image||'')?p.image:null;
+   const file=media?.split('/').pop();
+   const thumb=media&&'https://upload.wikimedia.org/wikipedia/commons/thumb/'+media+'/330px-'+file+(/\.svg$/i.test(file)?'.png':'');
+   const image=thumb?'<a href="https://commons.wikimedia.org/wiki/File:'+artEscape(file)+'" target="_blank" rel="noopener noreferrer"><img alt="'+artEscape(name)+'" src="'+artEscape(thumb)+'" style="display:block;width:100%;aspect-ratio:3/2;object-fit:'+(role===animalRoles.h?'contain':'cover')+';margin:8px 0"></a>':'';
+   const reference={wpr:'https://worldpopulationreview.com/country-rankings/national-animals',sz:'https://gov.sz/index.php/national-symbols'}[p.source]||animalSource;
+   const source='<a href="'+reference+'" target="_blank" rel="noopener noreferrer">'+(cs?'Zdroj údajů':'Data source')+'</a>';
+   const photoCredit=media?' · <a href="https://commons.wikimedia.org/wiki/File:'+artEscape(file)+'" target="_blank" rel="noopener noreferrer">Wikimedia Commons</a>':'';
+   return {name,desc:'',__rm_facts_html:'<div style="overflow-wrap:anywhere">'+image+facts+'<p>'+source+photoCredit+'</p></div>'};
+  },
+  legend:'note',legendRows:Object.values(animalRoles).map(role=>({...role,symbol:'area'})),
+  legendNote:'One documented animal symbol per country, including national birds and heraldic animals.',
+  legendNoteCs:'Jeden doložený zvířecí symbol na zemi, včetně národních ptáků a heraldických zvířat.',
+  credit:'<a href="'+animalSource+'" target="_blank" rel="noopener noreferrer">Wikipedia contributors · CC BY-SA 4.0</a>'
+ });
+},{once:true});
+</script>
 <script defer src="ai-atlas.js?v=20261214-ai-world-2"></script>
 <script defer src="earth-clouds.js?v=20261212-weather-continuity-1"></script>
 <script defer src="earth-precipitation.js?v=20261212-weather-continuity-1"></script>
