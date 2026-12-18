@@ -84,9 +84,9 @@ def fetch(media):
  for size in (500,330,960,0):
   suffix=f'thumb/{media}/{size}px-{filename}' if size else media
   try:
-   time.sleep(.85)
+   time.sleep(1.5)
    r=requests.get('https://upload.wikimedia.org/wikipedia/commons/'+suffix,headers=headers,timeout=18)
-   if r.status_code==429:time.sleep(min(90,int(r.headers.get('Retry-After','15'))))
+   if r.status_code==429:time.sleep(max(15,int(r.headers.get('Retry-After','15'))))
    r.raise_for_status()
    im=ImageOps.exif_transpose(Image.open(io.BytesIO(r.content)))
    w,h=im.size
@@ -96,7 +96,7 @@ def fetch(media):
   except Exception as e:print(filename,str(e)[:100],flush=True)
  return None
 media=list(dict.fromkeys(p['image'] for p in rows))
-with concurrent.futures.ThreadPoolExecutor(2) as pool:
+with concurrent.futures.ThreadPoolExecutor(1) as pool:
  files=dict(zip(media,pool.map(fetch,media)))
 missing=[m for m in files if not files[m]]
 if missing:raise RuntimeError(missing)
