@@ -2120,7 +2120,7 @@ body:not(.earth) #map .rm-earth-layer-choices{display:none!important}
 body.earth #map#map#map#map#map#map{
  & .rm-planet-lighting-control{
   &>.mm-control-layers-list{display:flex!important;flex-direction:column!important;align-items:stretch!important;width:210px!important;min-width:210px!important;max-width:210px!important;height:auto!important;min-height:0!important;max-height:none!important;margin:0!important;box-sizing:border-box!important;overflow:visible!important}
-  & .rm-earth-layer-choices{position:static!important;flex:0 0 auto!important;order:0!important;height:auto!important;min-height:0!important;max-height:min(600px,max(120px,calc(100dvh - 270px)))!important;margin:0 0 8px!important;padding:0 4px 0 0!important;overflow-y:auto!important;overscroll-behavior-y:contain;scrollbar-width:thin;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;
+  & .rm-earth-layer-choices{position:static!important;flex:0 0 auto!important;order:0!important;height:auto!important;min-height:0!important;max-height:clamp(120px,45dvh,600px)!important;margin:0 0 8px!important;padding:0 4px 0 0!important;overflow-y:auto!important;overscroll-behavior-y:contain;scrollbar-width:thin;scrollbar-color:#71766c #e9e7de;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;
    &{display:flex!important;flex-direction:column!important}
   }
  }
