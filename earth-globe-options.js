@@ -1722,7 +1722,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   let size=Math.max((part.right-part.left)*scale,bottom-top);
   if(!size)return;
   x.save();x.clip(path,'evenodd');
-  if(KEY==='national-plants'&&!props.credit?.tightLinden){
+  if(KEY==='national-plants'&&anchor&&!props.credit?.tightLinden){
    const [sx,sy,sw,sh]=plantPhotoRect(image,props.cell);
    const ratio=Math.max((part.right-part.left)*scale/sw,(bottom-top)/sh);
    const width=sw*ratio/scale,height=sh*ratio;

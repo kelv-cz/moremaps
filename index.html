@@ -384,6 +384,75 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
  };
  const covers=new Map();
  const plantImage=/^\/data\/national-plants\/[a-f0-9]{24}\.webp$/;
+ const plantPhotos=new Map();
+ const plantPhotoRects=new WeakMap();
+ function plantPhotoRect(image,cell){
+  let cells=plantPhotoRects.get(image);
+  if(!cells){cells=new Map();plantPhotoRects.set(image,cells);}
+  if(cells.has(cell))return cells.get(cell);
+  const tile=image.width/10,core=tile*3/4;
+  const left=(cell%10)*tile+tile/8,top=Math.floor(cell/10)*tile+tile/8;
+  const rect=[left,top,core,core];
+  const canvas=document.createElement('canvas');
+  canvas.width=canvas.height=core;
+  const context=canvas.getContext('2d',{willReadFrequently:true});
+  if(context){
+   context.drawImage(image,left,top,core,core,0,0,core,core);
+   try{
+    const pixels=context.getImageData(0,0,core,core).data;
+    // The atlas fitted each original photo into a square by duplicating
+    // pixels on two opposite sides. Find that symmetric padding once.
+    function padding(horizontal){
+     const score=offset=>{
+      let diff=0,count=0;
+      for(let cross=24;cross<core-24;cross+=4){
+       const index=(horizontal?cross*core+offset:offset*core+cross)*4;
+       const next=index+(horizontal?12:12*core);
+       for(let channel=0;channel<3;channel++){
+        diff+=Math.abs(pixels[index+channel]-pixels[next+channel]);
+        count++;
+       }
+      }
+      return diff/count;
+     };
+     const middle=[];
+     for(let offset=core*.4;offset<core*.6;offset+=3)middle.push(score(Math.floor(offset)));
+     middle.sort((a,b)=>a-b);
+     const interior=middle[Math.floor(middle.length/2)];
+     if(interior<3)return 0;
+     const limit=Math.max(1.7,interior*.23);
+     let margin=0;
+     for(let offset=17;offset<core*.44;offset+=3){
+      if(Math.max(score(offset),score(core-4-offset))>=limit)break;
+      margin=offset+3;
+     }
+     return margin;
+    }
+    const horizontal=padding(true),vertical=padding(false);
+    if(horizontal>vertical){rect[0]+=horizontal;rect[2]-=2*horizontal;}
+    else if(vertical){rect[1]+=vertical;rect[3]-=2*vertical;}
+   }catch(error){
+    if(error.name!=='SecurityError')throw error;
+   }
+  }
+  cells.set(cell,rect);
+  return rect;
+ }
+
+ function preparePlantPhotos(features){
+  for(const {properties:p} of features){
+   if(p.credit?.tightLinden)continue;
+   const atlas=covers.get(p.atlas);
+   if(!atlas)continue;
+   const [left,top,width,height]=plantPhotoRect(atlas,p.cell);
+   const size=Math.min(width,height);
+   const photo=document.createElement('canvas');
+   photo.width=photo.height=size;
+   photo.getContext('2d').drawImage(atlas,left+(width-size)/2,top+(height-size)/2,size,size,0,0,size,size);
+   plantPhotos.set(p.id,photo);
+   delete p.anchor;
+  }
+ }
  function loadArtwork(field,allowed){return async d=>{
    // Align the leaf and flowers with each country's outline in the shared atlas renderer.
    const linden={cz:[.41,.49,.204],sk:[.47,.515,.165],si:[.51,.49,.187]};
@@ -401,6 +470,7 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
     catch{ /* Keep the country selectable even when artwork is unavailable. */ }
     finally{clearTimeout(timeout);}
    }));
+   preparePlantPhotos(d.features);
    return d;
   };}
  window.rmEarthNationalPlants=window.rmRegisterLayer({
@@ -408,7 +478,7 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
   name:'National Plants',nameCs:'Národní rostliny',priority:49,
   data:'/data/national-plants/current.geojson',minFeatures:200,validateData:d=>!!d.date,
   background:false,globeMode:'texture',color:()=>'#a9b5b8',
-  artwork:f=>covers.get(f.properties.atlas),transformData:loadArtwork('atlas',plantImage),
+  artwork:f=>plantPhotos.get(f.properties.id)||covers.get(f.properties.atlas),transformData:loadArtwork('atlas',plantImage),
   outline:'rgba(38,42,49,.7)',outlineWidth:1,featureName:countryName,
   popup:f=>{
    const p=f.properties,c=p.credit,cs=/^cs/i.test(document.documentElement.lang);

@@ -5,7 +5,9 @@ on:
     paths: ['.github/workflows/publish-plants-renderer.yml']
 permissions:
   contents: read
-concurrency: moremaps-data-sftp
+concurrency:
+  group: moremaps-sftp
+  cancel-in-progress: false
 jobs:
   publish:
     runs-on: ubuntu-latest
@@ -15,7 +17,7 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 -m pip install requests paramiko
-      - name: Back up, replace and verify the live thematic script
+      - name: Back up and update the live National Plants registration
         shell: bash
         env:
           SSH_PRIVATE_KEY: ${{ secrets.MOREMAPS }}
@@ -51,84 +53,64 @@ jobs:
           from urllib.parse import urljoin
 
           site = 'https://www.moremaps.org/'
-          page = requests.get(site+'?rev='+source, timeout=30)
-          page.raise_for_status()
-          match = re.search(r'id="earth-thematic-script"\s+src="([^"]+)"', page.text)
-          if not match:
-              raise RuntimeError('The live page has no thematic script tag')
-          script_url = urljoin(site, match.group(1))
-          def public_script():
-              response = requests.get(script_url, params={'rev': uuid.uuid4().hex}, timeout=30)
+          def public(path, **kwargs):
+              response = requests.get(urljoin(site,path), params={'rev':uuid.uuid4().hex},
+                                      timeout=30, **kwargs)
               response.raise_for_status()
               return response.content
 
-          desired = Path('earth-globe-options.js').read_bytes()
-          assert b'const plantPhotoRects=' in desired
+          def plant_block(page):
+              marker = page.index(b' const plantImage=')
+              start = page.rindex(b'<script>', 0, marker) + len(b'<script>')
+              end = page.index(b'</script>', marker)
+              assert b"key:'national-plants'" in page[start:end]
+              return start,end
+
+          local_index = Path('index.html').read_bytes()
+          start,end = plant_block(local_index)
+          new_block = local_index[start:end]
+          assert b'function preparePlantPhotos' in new_block
           try:
               with client.open_sftp() as sftp:
                   sftp.get_channel().settimeout(60)
+                  index = '/web/index.html'
                   def read(path):
                       output = io.BytesIO()
                       sftp.getfo(path, output)
                       return output.getvalue()
 
-                  def replace(path, body, mode):
-                      temp = posixpath.join(posixpath.dirname(path), '.plant-script-'+uuid.uuid4().hex)
+                  original = read(index)
+                  Path('before-plants-index.html').write_bytes(original)
+                  start,end = plant_block(original)
+                  tag = re.search(rb'id="earth-thematic-script"\s+src="([^"]+)"', original)
+                  script = public(tag.group(1).decode())
+                  if b'plantPhotoRects' in script:
+                      assert b"KEY==='national-plants'&&anchor" in script, 'Live renderer requires the root JS compatibility change'
+                  updated = original[:start] + new_block + original[end:]
+                  def write(body):
+                      with sftp.open(index, 'r+b') as handle:
+                          handle.write(body)
+                          handle.flush()
+                          handle.truncate(len(body))
+                  if original != updated:
+                      assert read(index) == original
                       try:
-                          sftp.putfo(io.BytesIO(body), temp)
-                          sftp.chmod(temp, mode)
-                          assert read(temp) == body
-                          sftp.posix_rename(temp, path)
-                      finally:
-                          try:
-                              sftp.remove(temp)
-                          except FileNotFoundError:
-                              pass
-
-                  live = public_script()
-                  if live == desired:
-                      print('The public script already matches the fixed renderer.')
+                          write(updated)
+                          assert read(index) == updated
+                          assert new_block in public('earth')
+                      except Exception:
+                          write(original)
+                          assert read(index) == original
+                          raise
                   else:
-                      candidates = []
-                      for path in ('/web/data/earth-globe-options.js', '/web/earth-globe-options.js'):
-                          try:
-                              info = sftp.lstat(path)
-                              if stat.S_ISREG(info.st_mode) and read(path) == live:
-                                  candidates.append((path, stat.S_IMODE(info.st_mode)))
-                          except FileNotFoundError:
-                              pass
-
-                      backup = root + '/.before-plants-renderer-' + source + '.js'
-                      try:
-                          assert read(backup) == live
-                      except FileNotFoundError:
-                          replace(backup, live, 0o600)
-                      for path, mode in candidates:
-                          print('Matched live script:', path, flush=True)
-                          assert read(path) == live
-                          try:
-                              handle = sftp.open(path, 'r+b')
-                          except PermissionError:
-                              print('Existing file is also read-only:', path, flush=True)
-                              continue
-                          try:
-                              with handle:
-                                  handle.write(desired)
-                                  handle.flush()
-                                  handle.truncate(len(desired))
-                              assert read(path) == desired
-                              assert public_script() == desired
-                          except Exception:
-                              with sftp.open(path, 'r+b') as restore:
-                                  restore.write(live)
-                                  restore.flush()
-                                  restore.truncate(len(live))
-                              assert read(path) == live
-                              raise
-                          print('Verified updated bytes at the public thematic script URL.')
-                          break
-                      else:
-                          raise RuntimeError('No write access to the existing script served at '+script_url)
+                      assert new_block in public('earth')
+                  print('Verified the updated National Plants registration on the public Earth page.')
           finally:
               client.close()
           PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: before-plants-index
+          path: before-plants-index.html
+          if-no-files-found: ignore
