@@ -11,6 +11,11 @@
 <link rel="preload" as="style" href="app-core.css?v=20261209-planet-dock-1">
 <script>
 (function(){
+  // Fit the 1920 × 1080 Earth Home without cropping on smaller viewports.
+  window.rmEarthHomeView=function(width,height){
+    var scale=Math.min(1,Math.max(1,width)/1920,Math.max(1,height)/1080);
+    return {center:[14,0],zoom:Math.max(0,Math.floor((3+Math.log2(scale))*10+1e-8)/10)};
+  };
   var seen=Object.create(null);
   window.rmPreloadPlanetScripts=function(urls){
     urls.forEach(function(url){
@@ -27,7 +32,7 @@
     var globe=ids.includes('1')||ids.includes('8');
     var urls=['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js','data/countries.js?v=20261208-countries-en-1'];
     if(ids.includes('3'))urls.push('data/zones.js?v=20261130-eez-wiki-link-1');
-    if(!globe)urls=urls.concat(['space3d-measure.js?v=20261018-native-host-1','universe3d.js?v=20261213-popup-lifecycle-1-shared-labels-audit-unified-routes-tooltip-core-nav-core-selection-core-state-core','universe2d.js?v=20261217-winkel-original-1','native-tiles.js?v=20261209-switch-cache-2','earth-flat2d.js?v=20261217-context-recovery-4']);
+    if(!globe)urls=urls.concat(['space3d-measure.js?v=20261018-native-host-1','universe3d.js?v=20261213-popup-lifecycle-1-shared-labels-audit-unified-routes-tooltip-core-nav-core-selection-core-state-core','universe2d.js?v=20261218-earth-home-fit-1','native-tiles.js?v=20261209-switch-cache-2','earth-flat2d.js?v=20261217-context-recovery-4']);
     window.rmPreloadPlanetScripts(urls);
     // Start the first local Earth tiles in parallel with the renderer, not
     // after its script chain executes. Only use a known OSM camera/provider.
@@ -35,15 +40,15 @@
       (location.pathname==='/earth'&&location.search==='?v=33-37'));
     var otherBase=ids.some(function(id){return /^(31|32|34|35|36|39|41|42|43|44|45|46|47|48|49|50|51)$/.test(id);});
     var explicitView=['z','lat','lng'].every(function(k){return q.has(k)&&q.get(k)!==''&&Number.isFinite(Number(q.get(k)));});
+    var home=window.rmEarthHomeView(innerWidth,innerHeight);
     var homeView=cleanHome||(location.pathname==='/earth'&&!location.hash&&explicitView&&
-      /^(33-37|37-33)$/.test(q.get('v'))&&Number(q.get('z'))===3&&
-      Number(q.get('lat'))===14&&Number(q.get('lng'))===0);
+      /^(33-37|37-33)$/.test(q.get('v'))&&Number(q.get('z'))===home.zoom&&
+      Number(q.get('lat'))===home.center[0]&&Number(q.get('lng'))===home.center[1]);
     var tileLimit=homeView&&!navigator.connection?.saveData?8:4;
     if(!globe&&!otherBase&&(ids.includes('33')||cleanHome)&&(explicitView||cleanHome)){
-      var narrow=innerWidth<=1000;
-      var zoom=explicitView?Number(q.get('z')):(narrow?1:3);
-      var lat=explicitView?Number(q.get('lat')):(narrow?0:14);
-      var lng=explicitView?Number(q.get('lng')):0;
+      var zoom=explicitView?Number(q.get('z')):home.zoom;
+      var lat=explicitView?Number(q.get('lat')):home.center[0];
+      var lng=explicitView?Number(q.get('lng')):home.center[1];
       var z=Math.round(zoom);
       if(z>=0&&z<=3&&Math.abs(lat)<=85.05112878&&Math.abs(lng)<=180){
         var n=Math.pow(2,z),r=lat*Math.PI/180;
@@ -86,7 +91,7 @@
   if(Object.prototype.hasOwnProperty.call(space,key)){
     var is3d=String(q.get('v')||'').split('-').includes('2');
     if(is3d&&key==='laniakea')space[key]=space[key].filter(function(url){return !url.includes('laniakea2d-snapshot');}).concat('data/laniakea3d-cf4-basin.js?v=20261116-cf4-neighbor-basins-3');
-    window.rmPreloadPlanetScripts(['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js','space3d-measure.js?v=20261018-native-host-1','universe3d.js?v=20261213-popup-lifecycle-1-shared-labels-audit-unified-routes-tooltip-core-nav-core-selection-core-state-core','universe2d.js?v=20261217-winkel-original-1'].concat(space[key]));
+    window.rmPreloadPlanetScripts(['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js','space3d-measure.js?v=20261018-native-host-1','universe3d.js?v=20261213-popup-lifecycle-1-shared-labels-audit-unified-routes-tooltip-core-nav-core-selection-core-state-core','universe2d.js?v=20261218-earth-home-fit-1'].concat(space[key]));
     var backgrounds={solar:'/images/solar_background.jpg',stars:'/images/nearest-stars_backround.jpg',milkyway:'/images/milkyway.webp',universe:'/images/universe.svg?v=20261015-laniakea-size-1'};
     if(!is3d&&backgrounds[key]){var image=document.createElement('link');image.rel='preload';image.as='image';image.href=backgrounds[key];image.crossOrigin='anonymous';document.head.appendChild(image);}
     return;
@@ -98,7 +103,7 @@
     'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',
     'space3d-measure.js?v=20261018-native-host-1',
     'universe3d.js?v=20261213-popup-lifecycle-1-shared-labels-audit-unified-routes-tooltip-core-nav-core-selection-core-state-core',
-    'universe2d.js?v=20261217-winkel-original-1',
+    'universe2d.js?v=20261218-earth-home-fit-1',
     'native-tiles.js?v=20261209-switch-cache-2',
     'planet-flat2d.js?v=20261210-space-arrow-center-1-nav-core',
     key+'-flat2d.js?v=20261129-earth-horizontal-wrap-1',
@@ -151,12 +156,12 @@
 #map#map#map#map#map#map#map#map#map#map#map#map#map:has(.rm-maps-control.mm-control-layers-expanded) :is(.rm-lighting-icon-group,.rm-planet-lighting-control,.rm-countries-overlay-control,.rm-mobile-earth-dock,.rm-earth-layer-choices){visibility:hidden!important;pointer-events:none!important}
 </style>
 <script>
-(function(){var route=window.RMRouteIdentity&&window.RMRouteIdentity.resolve(location.href);if(route&&route.key!=="earth"&&route.projection==="2d"){var q=new URLSearchParams(location.search);if(route.key==="laniakea"&&Number(q.get("lat"))===0&&Number(q.get("lng"))===0&&Number(q.get("z"))===4){q.set("z","3");history.replaceState(history.state,"",location.pathname+"?"+q.toString()+location.hash);}window[route.key==="moon"?"__rmMoonFlatBoot":route.key==="mars"?"__rmMarsFlatBoot":route.key==="solar"?"__rmSolarFlatBoot":route.key==="stars"?"__rmStarsFlatBoot":route.key==="milkyway"?"__rmMilkyWayFlatBoot":route.key==="local-group"?"__rmLocalGroupFlatBoot":route.key==="laniakea"?"__rmLaniakeaFlatBoot":"__rmUniverseFlatBoot"]={lat:q.get("lat"),lng:q.get("lng"),z:q.get("z")};}})();
+(function(){var route=window.RMRouteIdentity&&window.RMRouteIdentity.resolve(location.href);if(route&&route.projection==="2d"){var q=new URLSearchParams(location.search);if(route.key==="earth"){if(['lat','lng','z'].every(function(k){return q.has(k)&&q.get(k)!==''&&Number.isFinite(Number(q.get(k)));}))window.__rmEarthFlatBoot={lat:q.get('lat'),lng:q.get('lng'),z:q.get('z')};return;}if(route.key==="laniakea"&&Number(q.get("lat"))===0&&Number(q.get("lng"))===0&&Number(q.get("z"))===4){q.set("z","3");history.replaceState(history.state,"",location.pathname+"?"+q.toString()+location.hash);}window[route.key==="moon"?"__rmMoonFlatBoot":route.key==="mars"?"__rmMarsFlatBoot":route.key==="solar"?"__rmSolarFlatBoot":route.key==="stars"?"__rmStarsFlatBoot":route.key==="milkyway"?"__rmMilkyWayFlatBoot":route.key==="local-group"?"__rmLocalGroupFlatBoot":route.key==="laniakea"?"__rmLaniakeaFlatBoot":"__rmUniverseFlatBoot"]={lat:q.get("lat"),lng:q.get("lng"),z:q.get("z")};}})();
 (function(){try{if((location.pathname==='/'||location.pathname==='')&&!location.search&&!location.hash){window.__rmCleanRootEntry=true;history.replaceState(null,'','/earth?v=33-37')}}catch(e){}})();
 (function(){try{var q=new URLSearchParams(location.search||''),v=q.get('v');if(v){var ids=v.split('-');if(ids.indexOf('37')!==-1&&ids.indexOf('3')!==-1){q.set('v',ids.filter(function(id){return id!=='3'}).join('-'));history.replaceState(history.state,'',location.pathname+'?'+q.toString()+location.hash)}}}catch(e){}})();
 (function(){try{var q=new URLSearchParams(location.search||''),ids=String(q.get('v')||'').split('-'),stored=localStorage.getItem('rm_countries_base_visible_v1');var on=ids.indexOf('37')!==-1?true:(q.has('v')||ids.indexOf('3')!==-1||ids.indexOf('5')!==-1||ids.indexOf('6')!==-1?false:stored!=='0');if(!on)document.documentElement.classList.add('rm-countries-base-hidden')}catch(e){}})();
 </script>
-<script defer src="app-core.js?v=20261018-native-host-1"></script>
+<script defer src="app-core.js?v=20261218-earth-home-fit-1"></script>
 <script defer src="marker-gestures.js?v=20261020-map-cursors-1"></script>
 
 <script>
@@ -217,7 +222,7 @@ window.__rmCountriesDataReady=false;
 </linearGradient>
 </defs>
 </svg>
-<script defer src="rm.js?v=20261209-point-share-1"></script>
+<script defer src="rm.js?v=20261218-earth-home-fit-1"></script>
 <script defer src="ui.js?v=20261213-popup-lifecycle-1-shared-labels-audit-unified-routes-timer-tooltip-core-nav-core-selection-core-state-core-audit-core-layer-registry-point-renderer-line-renderer"></script>
 <script defer src="scene-contract.js?v=20261212-deep-state-1"></script>
 <script defer src="data/austria-country.js?v=20261107-wikidata-q40-1"></script>
@@ -237,12 +242,12 @@ if(typeof json_coats==='undefined'){var json_coats={type:'FeatureCollection',nam
 <script defer src="measure.js?v=20261118-visible-universe-domain-1"></script>
 <script defer src="independent-space-views.js?v=20261212-shared-layer-state-1-state-core"></script>
 <script defer src="earth-projection.js?v=20261217-context-recovery-4"></script>
-<script defer src="lazy.js?v=20261217-context-recovery-4"></script>
-<script defer src="routes.js?v=20261216-plate-tectonics-1"></script>
+<script defer src="lazy.js?v=20261218-earth-home-fit-1"></script>
+<script defer src="routes.js?v=20261218-earth-home-fit-1"></script>
 
 <script defer src="titles.js?v=20261118-visible-universe-domain-1"></script>
 <script defer src="six-maps-state.js?v=20261212-localgroup3d-collision-5-audit-core"></script>
-<script defer src="router.js?v=20261218-earth-home-lat-14"></script>
+<script defer src="router.js?v=20261218-earth-home-fit-1"></script>
 <script defer src="search.js?v=20261212-solar-search-1"></script>
 
 <script>

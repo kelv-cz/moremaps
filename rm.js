@@ -43,7 +43,12 @@ function updateZoom() {
       )
         return void (window.__rmUserZoomed = !0);
     } catch (t) {}
-    ((window.__rmInAutoZoom = !0), map.setZoom(e), (window.__rmAutoZoomLast = e), (window.__rmInAutoZoom = !1));
+    var route=window.RMRouteIdentity&&window.RMRouteIdentity.resolve(location.href);
+    if(route&&route.key==='earth'&&route.projection==='2d'){
+      var size=map.getSize(),home=window.rmEarthHomeView(size.x,size.y),snap=map.options.zoomSnap;
+      window.__rmInAutoZoom=true;map.options.zoomSnap=0;
+      try{map.setView(home.center,home.zoom);window.__rmAutoZoomLast=home.zoom;}finally{map.options.zoomSnap=snap;window.__rmInAutoZoom=false;}
+    }else ((window.__rmInAutoZoom = !0), map.setZoom(e), (window.__rmAutoZoomLast = e), (window.__rmInAutoZoom = !1));
   } catch (t) {
     try {
       window.__rmInAutoZoom = !1;

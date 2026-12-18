@@ -1,19 +1,4 @@
 (function () {
-  // Adjust only the wide 2D Earth home; preserve every existing responsive and 3D default.
-  var originalDefaultView = window.rmDefaultViewForBasemap;
-  if (typeof originalDefaultView === "function") {
-    window.rmDefaultViewForBasemap = function (name, mode) {
-      var view = originalDefaultView.apply(this, arguments);
-      if (!/^(Earth|Countries|Territories|Countries & Sea Zones|Countries and Seas|National Flags|Coats of Arms)$/.test(String(name)) ||
-          mode === "globe" || !view || view.zoom !== 3 || !view.center ||
-          view.center[0] !== 26 || view.center[1] !== 11) return view;
-      if (mode !== "map") {
-        var route = window.RMRouteIdentity && window.RMRouteIdentity.resolve(location.href);
-        if (!route || route.projection !== "2d") return view;
-      }
-      return Object.assign({}, view, {center:[14, 0]});
-    };
-  }
   function isInitialEarth3dCapitalsRoute() {
     try {
       var path = String(location.pathname || "").split("/").filter(Boolean);
@@ -57,7 +42,7 @@
   function parseQuery(search) {
     var sp = new URLSearchParams(search || "");
     var identityUrl=new URL(location.href);identityUrl.search=sp.toString();var identity=window.RMRouteIdentity.resolve(identityUrl);
-    var z=identity&&identity.key!=='earth'&&identity.projection==='2d'?num(sp.get('z')):int(sp.get('z'));
+    var z=identity&&identity.projection==='2d'?num(sp.get('z')):int(sp.get('z'));
     var lat = num(sp.get("lat"));
     var lng = num(sp.get("lng"));
     var p = String(sp.get("p") || "");
@@ -1262,7 +1247,7 @@
         history.replaceState(null, "", location.pathname + "?" + responsiveDefaultQuery.toString() + (location.hash || ""));
       }
       var oldFlatDefaults = {
-        earth:[26,11,3],moon:[26,11,3],mars:[26,11,3],solar:[39.859155,1.450195,5],
+        moon:[26,11,3],mars:[26,11,3],solar:[39.859155,1.450195,5],
         stars:[1.6448,7.7822,3],milkyway:[26,11,3],"local-group":[26,11,3],
         laniakea:[26,11,3],universe:[26,11,3]
       };
@@ -1291,7 +1276,10 @@
     } catch (_eResponsiveDefault) {}
     if (q.z != null && q.lat != null && q.lng != null) {
       rmLog("map.setView", { lat: q.lat, lng: q.lng, z: q.z });
-      map.setView([q.lat, q.lng], q.z, { animate: false });
+      var earthFlatCamera=p.key==='earth'&&window.RMRouteIdentity.resolve(location.href).projection==='2d';
+      var oldSnap=map.options.zoomSnap;
+      if(earthFlatCamera)map.options.zoomSnap=0;
+      try{map.setView([q.lat, q.lng], q.z, { animate: false });}finally{if(earthFlatCamera)map.options.zoomSnap=oldSnap;}
       if(p.key==='earth'&&String(new URLSearchParams(location.search).get('v')||'').split('-').indexOf('1')<0&&window.rmEarthFlatApplyView)rmEarthFlatApplyView(q.lat,q.lng,q.z);
       if((p.key === 'moon'||p.key === 'mars'||p.key === 'universe'||p.key === 'laniakea'||p.key === 'local-group'||p.key === 'milkyway'||p.key === 'stars'||p.key === 'solar') && (/^(moon|mars)$/.test(p.key)?new URLSearchParams(location.search).get('g')!=='1':!window.RMRouteIdentity.hasLayer(new URLSearchParams(location.search).get('v'),"2"))){var flatApply=window[p.key==='moon'?'rmMoonFlatApplyView':p.key==='mars'?'rmMarsFlatApplyView':p.key==='solar'?'rmSolarFlatApplyView':p.key==='stars'?'rmStarsFlatApplyView':p.key==='milkyway'?'rmMilkyWayFlatApplyView':p.key==='local-group'?'rmLocalGroupFlatApplyView':p.key==='universe'?'rmUniverseFlatApplyView':'rmLaniakeaFlatApplyView'];if(flatApply)flatApply(q.lat,q.lng,q.z);}
       try {
@@ -1323,7 +1311,10 @@
           var defView = window.rmDefaultViewForBasemap(name);
           if (defView && defView.center) {
             rmLog("map.setView.default", { name: name, view: defView });
-            map.setView(defView.center, defView.zoom, { animate: false });
+            var earthFlatDefault=p.key==='earth'&&window.RMRouteIdentity.resolve(location.href).projection==='2d';
+            var defaultSnap=map.options.zoomSnap;
+            if(earthFlatDefault)map.options.zoomSnap=0;
+            try{map.setView(defView.center, defView.zoom, { animate: false });}finally{if(earthFlatDefault)map.options.zoomSnap=defaultSnap;}
           }
         }
       } catch (_eDefView) {}
