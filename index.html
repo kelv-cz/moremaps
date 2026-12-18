@@ -561,8 +561,37 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
   hu:[579,145,6],ba:[566,166,4.4],rs:[590,162,5.2],me:[565,175,4],
   al:[577,174,4.4],xk:[590,171,3.7],mk:[598,181,4.2],gr:[582,182,6],
   bg:[614,166,5.4],ro:[613,151,7],md:[632,140,4.6],ua:[624,125,9],
-  by:[603,109,6],tr:[658,180,10],cy:[624,199,4.5],mt:[542,194,4],
-  ma:[469,219,10],dz:[519,229,13],tn:[550,217,6],ly:[575,230,12],eg:[617,224,10]
+  by:[594,109,6],tr:[618,179,9],cy:[622,196,4.4],mt:[542,194,4],
+  ge:[635,162,5],am:[645,173,4.5],az:[669,167,5],sy:[638,192,5.5],
+  lb:[625,204,3.8],il:[621,213,3.8],ps:[623,220,3.2],jo:[639,218,4.6],
+  iq:[660,204,8.5],ir:[699,197,11],kw:[670,218,4.3],sa:[651,240,9],
+  bh:[684,229,3.4],qa:[692,237,3.5],ae:[701,244,4.4],om:[720,250,6],ye:[650,266,6],
+  kz:[683,120,14],uz:[678,144,6.5],tm:[668,157,6],kg:[713,144,5.4],tj:[707,157,5],
+  af:[728,176,7],pk:[739,207,7,true],np:[769,187,4.8],bt:[787,193,4.1],
+  in:[765,225,14,true],bd:[794,215,5.5],lk:[768,272,4.8],mv:[742,275,4],
+  mm:[819,212,7,true],th:[829,235,6,true],la:[844,217,4.7,true],vn:[855,232,6,true],
+  kh:[844,252,4.5],my:[840,276,6],sg:[839,285,4],bn:[868,276,4],
+  id:[854,298,11],tl:[884,317,4.2],pg:[927,308,7],ph:[891,234,7,true],
+  cn:[814,173,25],mn:[807,131,8],kp:[872,150,4.7],kr:[877,164,5],
+  jp:[901,158,8,true],tw:[882,195,4.8],ru:[786,77,43],au:[900,366,24],nz:[968,435,7,true],
+  ma:[469,219,10],dz:[519,229,13],tn:[550,217,6],ly:[575,230,12],eg:[600,225,9],
+  mr:[471,248,8],ml:[500,253,9],ne:[537,254,9],td:[572,257,8],sd:[608,258,8],
+  sn:[460,269,5.5],gm:[452,278,3.5],gw:[457,287,3.5],gn:[475,290,5],
+  bf:[502,274,5.6],bj:[518,284,4,true],tg:[507,286,4,true],gh:[497,295,5,true],
+  ci:[483,303,5],lr:[468,310,4.5],sl:[459,299,4.2],ng:[534,287,8],
+  cm:[548,309,6,true],cf:[571,285,5.6],ss:[612,281,6],er:[632,274,4.5],
+  et:[634,298,7],dj:[651,284,3.7],so:[656,312,6,true],
+  gq:[532,316,3.8],ga:[538,328,5],cg:[553,336,5,true],cd:[578,326,11],
+  ug:[611,312,5],ke:[628,323,6],rw:[604,330,4],bi:[604,339,4],tz:[626,348,7.8],
+  ao:[552,362,9],zm:[579,375,7],mw:[603,375,4,true],mz:[620,391,6.5,true],
+  zw:[584,395,6],na:[539,397,7.5,true],bw:[561,405,6],za:[558,433,10],
+  ls:[573,442,3.5],sz:[589,426,3.5],mg:[650,401,7,true],km:[642,362,4],mu:[678,419,4.3],
+  ca:[199,90,32],us:[217,155,31],mx:[207,218,14],gt:[229,241,5],bz:[249,235,4.5],
+  sv:[234,253,4],hn:[254,248,5],ni:[266,261,5],cr:[268,275,4.8],pa:[286,283,4.7],
+  cu:[280,218,7],ht:[310,228,4],do:[326,227,4.3],jm:[291,233,4.5],bs:[297,202,5],
+  ve:[328,279,7],co:[300,298,8],gy:[354,287,4.2],sr:[373,290,4.2],
+  ec:[283,315,5.5],pe:[301,346,10],br:[363,342,22],bo:[327,369,8],
+  py:[351,391,7],uy:[357,424,6],ar:[327,425,14,true],cl:[302,420,9,true]
  };
  const waterGaps=[
   {left:461,right:617,top:193,bottom:208,exceptions:new Set(['mt','cy'])},
@@ -580,7 +609,7 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
   function place(entry,point,size,rotated,distance,compact=false){
    const lines=entry.words.length;
    for(let scale=1;scale>=.43;scale-=.14){
-    const font=Math.max(compact?1.8:2.4,size*scale);
+    const font=Math.max(compact?1.75:2.3,size*scale);
     const widths=entry.words.map(word=>Math.max(font,word.length*font*.53));
     const textWidth=Math.max(...widths)+2,textHeight=font*(lines*.99+.1)+1;
     const [width,height]=rotated?[textHeight,textWidth]:[textWidth,textHeight];
@@ -612,21 +641,25 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
    const slot=overviewSlots[entry.id];
    if(!slot||main.has(entry.id))continue;
    const [x,y,size,rotated=false]=slot;
-   const item=place(entry,[x,y],size,rotated,12,true);
+   const item=place(entry,[x,y],size,rotated,10,true);
    if(item)main.set(entry.id,item);
   }
   for(const entry of entries){
    if(main.has(entry.id))continue;
-   const font=3.4+56*Math.pow(entry.area/biggest,.53);
-   const item=place(entry,entry.point,font,vertical.has(entry.id),font>27?42:36);
+   const font=3.3+45*Math.pow(entry.area/biggest,.53);
+   const point=overviewSlots[entry.id]?.slice(0,2)||entry.point;
+   const rotated=overviewSlots[entry.id]?.[3]??vertical.has(entry.id);
+   const item=place(entry,point,font,rotated,18);
    if(!item)continue;
    main.set(entry.id,item);
   }
   for(const entry of entries){
    if(main.has(entry.id))continue;
-   const size=3.4+39*Math.pow(entry.area/biggest,.53);
-   const item=place(entry,entry.point,size,vertical.has(entry.id),86)||
-    place(entry,entry.point,3.8,vertical.has(entry.id),118);
+   const point=overviewSlots[entry.id]?.slice(0,2)||entry.point;
+   const rotated=overviewSlots[entry.id]?.[3]??vertical.has(entry.id);
+   const size=3+31*Math.pow(entry.area/biggest,.53);
+   const item=place(entry,point,size,rotated,24,true)||
+    place(entry,point,3.5,rotated,38,true);
    if(item)main.set(entry.id,item);
   }
   return placed;
