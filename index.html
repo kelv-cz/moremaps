@@ -549,6 +549,26 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
   if(lon>94&&lat<-10)y+=12;
   return [x,y];
  }
+ // A two-unit composition grid makes neighboring countries read as neighbors.
+ const overviewSlots={
+  is:[442,78,6],ie:[454,112,6],gb:[474,100,8],no:[514,70,7],se:[534,68,7],
+  fi:[558,67,7],dk:[518,90,6],ee:[562,82,5],lv:[564,91,5],lt:[562,100,5],
+  nl:[494,103,4,true],be:[501,119,4],lu:[506,132,3.3],de:[520,124,11,true],
+  pl:[556,111,8.5],cz:[546,125,7],sk:[573,134,6],at:[542,138,6],
+  ch:[510,152,5],fr:[474,142,10],ad:[471,157,3.5],es:[474,170,11],
+  pt:[452,168,7,true],it:[529,166,10,true],sm:[543,160,2.6],va:[544,170,2.6],
+  mc:[497,155,3.4],li:[532,148,2.4],si:[547,149,5],hr:[562,157,5.5],
+  hu:[579,145,6],ba:[566,166,4.4],rs:[590,162,5.2],me:[565,175,4],
+  al:[577,174,4.4],xk:[590,171,3.7],mk:[598,181,4.2],gr:[582,182,6],
+  bg:[614,166,5.4],ro:[613,151,7],md:[632,140,4.6],ua:[624,125,9],
+  by:[603,109,6],tr:[658,180,10],cy:[624,199,4.5],mt:[542,194,4],
+  ma:[469,219,10],dz:[519,229,13],tn:[550,217,6],ly:[575,230,12],eg:[617,224,10]
+ };
+ const waterGaps=[
+  {left:461,right:617,top:193,bottom:208,exceptions:new Set(['mt','cy'])},
+  {left:409,right:432,top:184,bottom:440,exceptions:new Set(['cv','bm','sh'])}
+ ];
+ const grid=value=>Math.round(value/2)*2;
  function pack(features){
   const entries=features.map(f=>{
    const polygons=rings(f),p=f.properties;
@@ -557,10 +577,10 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
     point:overviewPoint(p.anchor||polygons[0][0][0]),area};
   }).sort((a,b)=>b.area-a.area);
   const biggest=entries[0]?.area||1,placed=[];
-  function place(entry,point,size,rotated,distance){
+  function place(entry,point,size,rotated,distance,compact=false){
    const lines=entry.words.length;
    for(let scale=1;scale>=.43;scale-=.14){
-    const font=Math.max(2.4,size*scale);
+    const font=Math.max(compact?1.8:2.4,size*scale);
     const widths=entry.words.map(word=>Math.max(font,word.length*font*.53));
     const textWidth=Math.max(...widths)+2,textHeight=font*(lines*.99+.1)+1;
     const [width,height]=rotated?[textHeight,textWidth]:[textWidth,textHeight];
@@ -568,9 +588,11 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
      const count=radius?Math.max(8,Math.ceil(radius*Math.PI/2)):1;
      for(let step=0;step<count;step++){
       const angle=Math.PI*2*step/count;
-      const x=point[0]+radius*Math.cos(angle),y=point[1]+radius*Math.sin(angle);
+      const x=grid(point[0]+radius*Math.cos(angle)),y=grid(point[1]+radius*Math.sin(angle));
       if(x-width/2<9||x+width/2>paperWidth-9||y-height/2<9||y+height/2>paperHeight-9)continue;
-      if(placed.some(p=>Math.abs(p.x-x)<(p.width+width)/2+2.25&&Math.abs(p.y-y)<(p.height+height)/2+2.25))continue;
+      if(waterGaps.some(gap=>!gap.exceptions.has(entry.id)&&x+width/2>gap.left&&x-width/2<gap.right&&y+height/2>gap.top&&y-height/2<gap.bottom))continue;
+      const gap=compact?1.25:2.25;
+      if(placed.some(p=>Math.abs(p.x-x)<(p.width+width)/2+gap&&Math.abs(p.y-y)<(p.height+height)/2+gap))continue;
       const label={id:entry.id,words:entry.words,x,y,width,height,font,widths,rotated};
       placed.push(label);return label;
      }
@@ -580,6 +602,21 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
   }
   const main=new Map();
   for(const entry of entries){
+   const slot=overviewSlots[entry.id];
+   if(!slot)continue;
+   const [x,y,size,rotated=false]=slot;
+   const item=place(entry,[x,y],size,rotated,0,true);
+   if(item)main.set(entry.id,item);
+  }
+  for(const entry of entries){
+   const slot=overviewSlots[entry.id];
+   if(!slot||main.has(entry.id))continue;
+   const [x,y,size,rotated=false]=slot;
+   const item=place(entry,[x,y],size,rotated,12,true);
+   if(item)main.set(entry.id,item);
+  }
+  for(const entry of entries){
+   if(main.has(entry.id))continue;
    const font=3.4+56*Math.pow(entry.area/biggest,.53);
    const item=place(entry,entry.point,font,vertical.has(entry.id),font>27?42:36);
    if(!item)continue;
