@@ -64,6 +64,7 @@ jobs:
           earth-country-detail.js
           earth-day-night.js
           earth-flat2d.js
+          earth-globe-options.js
           earth-graticule.js
           earth-lighting-buttons.js
           earth-night-detail.js
