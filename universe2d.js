@@ -355,7 +355,21 @@
         }
         self._zoomAt(target,x,y);self._syncUrl();
       }
-      this._onWheel=function(e){if(e.target.closest('.rm-countries-globe-popup'))return;e.preventDefault();var r=el.getBoundingClientRect();stepZoom(e.deltaY>0?-1:1,e.clientX-r.left,e.clientY-r.top);};
+      let wheelTime=-Infinity,wheelDir=0,wheelSteps=1;
+      this._onWheel=function(e){
+        if(e.target.closest('.rm-countries-globe-popup')||!e.deltaY)return;
+        e.preventDefault();
+        const r=el.getBoundingClientRect(),dir=e.deltaY>0?-1:1;
+        if(key==='earth'){
+          const dt=e.timeStamp-wheelTime;
+          const fine=e.ctrlKey||(e.deltaMode===0&&Math.abs(e.deltaY)<40);
+          wheelSteps=!fine&&dir===wheelDir&&dt>=0&&dt<125
+            ?(dt<75?Math.min(5,wheelSteps+2):3):1;
+          wheelDir=fine?0:dir;
+          wheelTime=e.timeStamp;
+        }
+        stepZoom(dir*wheelSteps,e.clientX-r.left,e.clientY-r.top);
+      };
       this._onDoubleClick=function(e){
         if(e.target.closest('button,.rm-countries-globe-popup'))return;
         var r=el.getBoundingClientRect();stepZoom(e.shiftKey?-1:1,e.clientX-r.left,e.clientY-r.top);e.preventDefault();e.stopPropagation();
