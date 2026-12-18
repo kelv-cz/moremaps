@@ -504,6 +504,7 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
 <script>
 document.getElementById('earth-thematic-script').addEventListener('load',function(){
  const layerId='78';
+ const countryInk=new Map();
  const paperWidth=1000,paperHeight=560;
  const radians=Math.PI/180;
  const regions=new Intl.DisplayNames(['cs'],{type:'region'});
@@ -635,7 +636,8 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
   const {x,y,font,words,rotated,widths}=label;
   const lines=words.map((word,i)=>'<text y="'+((i-(words.length-1)/2)*font*.99)+'" font-size="'+font+
    '" textLength="'+widths[i]+'" lengthAdjust="spacingAndGlyphs">'+escapeXml(word)+'</text>').join('');
-  return '<g transform="translate('+x+' '+y+')'+(rotated?' rotate(90)':'')+'">'+lines+'</g>';
+  return '<g fill="'+escapeXml(countryInk.get(label.id)||'#14110d')+'" transform="translate('+x+' '+y+')'+
+   (rotated?' rotate(90)':'')+'">'+lines+'</g>';
  }
  function svgUrl(width,height,body){
   return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="'+width+
@@ -690,7 +692,10 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
   function write(shape,px,py,width){
    const sx=x+px*scale,sy=y+py*scale;
    if(sx-width/2<1||sx+width/2>available-1||sy-font/2<1||sy+font/2>h-1)return false;
-   context.fillStyle=shape.id===selected?'#345726':'#14110d';
+   if(shape.id===selected){
+    context.fillStyle='#eeeae3';context.fillRect(sx-width/2-2,sy-font/2,width+4,font);
+   }
+   context.fillStyle=countryInk.get(shape.id)||'#14110d';
    context.fillText(shape.name,sx,sy,width);
    wordHits.push({id:shape.id,x:sx,y:sy,width,height:font+3});
    return true;
@@ -775,6 +780,19 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
   data:'/data/leaders/current.geojson',minFeatures:195,validateData:d=>!!d.date,
   background:false,poster:{draw,hit,camera},featureName:nameOf,
   async transformData(data){
+   if(!window.json_countries?.features?.length&&typeof window.rmEnsureCountriesData==='function'){
+    await new Promise(resolve=>window.rmEnsureCountriesData(resolve));
+   }
+   const countries=window.json_countries?.features||[];
+   const byCode=new Map(countries.map(f=>[String(f.properties.code2||'').toLowerCase(),f]));
+   const byName=new Map(countries.map(f=>[f.properties.name,f]));
+   countryInk.clear();
+   for(const {properties:{id,name}} of data.features){
+    const country=byCode.get(id)||byName.get(name);
+    if(country&&typeof window.rmSolidColorFromFeature==='function'){
+     countryInk.set(id,window.rmSolidColorFromFeature(country,'color'));
+    }
+   }
    labels=pack(data.features);
    shapes=data.features.map(shapeOf);
    const image=new Image();
