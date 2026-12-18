@@ -1722,6 +1722,15 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   let size=Math.max((part.right-part.left)*scale,bottom-top);
   if(!size)return;
   x.save();x.clip(path,'evenodd');
+  if(config.artworkFit==='typography'){
+   const availableWidth=(part.right-part.left)*scale;
+   const ratio=Math.min(availableWidth/image.width,(bottom-top)/image.height);
+   const width=image.width*ratio/scale,height=image.height*ratio;
+   x.fillStyle=z.color;x.fillRect(part.left,top,part.right-part.left,bottom-top);
+   x.drawImage(image,(part.left+part.right-width)/2,(top+bottom-height)/2,width,height);
+   x.restore();
+   return;
+  }
   if(KEY==='national-plants'&&anchor&&!props.credit?.tightLinden){
    const [sx,sy,sw,sh]=plantPhotoRect(image,props.cell);
    const ratio=Math.max((part.right-part.left)*scale/sw,(bottom-top)/sh);

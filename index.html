@@ -272,7 +272,7 @@ if(typeof json_coats==='undefined'){var json_coats={type:'FeatureCollection',nam
 function gtag(){dataLayer.push(arguments)}window.dataLayer=window.dataLayer||[],gtag("js",new Date),gtag("config","G-KDYRXM7D01");
 </script>
 <script defer src="support.js?v=20261018-native-host-1"></script>
-<script defer id="earth-thematic-script" src="earth-globe-options.js?v=20261218-photo-detail"></script>
+<script defer id="earth-thematic-script" src="earth-globe-options.js?v=20261218-country-typography"></script>
 <script>
 document.getElementById('earth-thematic-script').addEventListener('load',function(){
  if(window.RMLayers.get('national-animals'))return;
@@ -498,6 +498,80 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
   legend:'note',legendNote:'One plant per country or territory. Includes unofficial, cultural and historical symbols. Photos can illustrate a genus or family.',
   legendNoteCs:'Jedna rostlina pro každou zemi či území. Zahrnuje i neoficiální, kulturní a historické symboly. Fotografie mohou zastupovat celý rod nebo čeleď.',
   credit:'<a href="https://commons.wikimedia.org/" target="_blank" rel="noopener noreferrer">Wikimedia Commons</a>'
+ });
+},{once:true});
+</script>
+<script>
+document.getElementById('earth-thematic-script').addEventListener('load',function(){
+ const layerId='78';
+ const artwork=new Map();
+ const regions=new Intl.DisplayNames(['cs'],{type:'region'});
+ const czech=()=>/^cs/i.test(document.documentElement.lang);
+ const nameOf=f=>czech()?(regions.of(f.properties.id.toUpperCase())||f.properties.name):f.properties.name;
+ const escapeXml=value=>String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+ function makeLabel(name,vertical){
+  const label=escapeXml(name.toLocaleUpperCase(czech()?'cs':'en'));
+  const line=(y,height,width,ink)=>'<text x="320" y="'+y+'" font-size="'+height+'" textLength="'+width+
+    '" lengthAdjust="spacingAndGlyphs" fill="'+ink+'">'+label+'</text>';
+  const content='<g font-family="Georgia, serif" font-weight="700" text-anchor="middle" dominant-baseline="central">'+
+   line(57,42,255,'#4e4b46')+line(122,64,412,'#25231f')+line(237,132,592,'#12100e')+
+   line(350,75,462,'#25231f')+line(427,35,214,'#4e4b46')+'</g>';
+  const [width,height]=vertical?[480,640]:[640,480];
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+width+'" height="'+height+'" viewBox="0 0 '+width+' '+height+'">'+
+   (vertical?'<g transform="translate(480 0) rotate(90)">'+content+'</g>':content)+'</svg>';
+  return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+ }
+ const featureBounds=f=>{
+  const polys=f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.coordinates;
+  const ring=polys.reduce((largest,polygon)=>polygon[0].length>largest.length?polygon[0]:largest,[]);
+  let west=Infinity,east=-Infinity,north=-Infinity,south=Infinity;
+  const origin=f.properties.anchor?.[0]??ring[0]?.[0]??0;
+  for(const [lon,lat] of ring){
+   const relative=((lon-origin+540)%360)-180;
+   west=Math.min(west,relative);east=Math.max(east,relative);
+   north=Math.max(north,lat);south=Math.min(south,lat);
+  }
+  return (east-west)*Math.cos((north+south)*Math.PI/360)<.85*(north-south);
+ };
+ function countryLink(f){
+  const id=f.properties.id;
+  const country=window.json_countries?.features?.find(({properties:p})=>
+   String(p.code2||p.iso2||p.iso_a2||p.flag||'').toLowerCase()===id||p.name===f.properties.name);
+  const slug=(country&&window.rmSlugForFeature?.('countries',country.properties))||id;
+  if(!slug)return null;
+  const url=new URL(location.href);
+  url.pathname=(/^\/cz(?:\/|$)/.test(url.pathname)?'/cz':'')+'/earth/'+encodeURIComponent(slug);
+  const state=url.searchParams;
+  for(const key of ['typography','lb','lbf','lbc'])state.delete(key);
+  for(const id of window.RMLayers.choiceIds())window.RMRouteIdentity.setLayer(state,id,false);
+  window.RMRouteIdentity.setLayer(state,'37',true);
+  return url.href;
+ }
+ window.rmRegisterLayer({
+  id:layerId,key:'country-typography',selectionParam:'typography',geometry:'polygon',
+  name:'Country Typography',nameCs:'Typografie států',priority:50,
+  data:'/data/leaders/current.geojson',minFeatures:195,validateData:d=>!!d.date,
+  background:false,globeMode:'texture',color:()=>'#fffdf7',
+  outline:'rgba(54,48,38,.44)',outlineWidth:.65,artworkFit:'typography',
+  artwork:f=>artwork.get(f.properties.id),featureName:nameOf,
+  async transformData(data){
+   await Promise.all(data.features.map(async f=>{
+    const {id,name}=f.properties,src=makeLabel(nameOf(f),featureBounds(f));
+    f.properties={id,name,typographyImage:src};
+    const image=new Image();
+    image.src=src;
+    try{await image.decode();artwork.set(id,image);}catch(error){console.warn('Country typography unavailable:',id,error);}
+   }));
+   return data;
+  },
+  popup:f=>{
+   const name=nameOf(f),link=countryLink(f);
+   return window.rmEarthPhotoDetail({name,image:f.properties.typographyImage,contain:true,
+    rows:[[czech()?'Kód země':'Country code',f.properties.id.toUpperCase()]],
+    links:link?[[link,czech()?'Otevřít detail státu':'Open country details']]:[]});
+  },
+  legend:'note',legendNote:'Country names in type. Select a country to open its details.',
+  legendNoteCs:'Názvy států vysázené písmem. Kliknutím otevřete podrobnosti.'
  });
 },{once:true});
 </script>
