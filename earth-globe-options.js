@@ -1658,6 +1658,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   x.strokeStyle=outline;x.lineWidth=(config.outlineWidth||.8)/Math.min(sx,sy);x.lineJoin='round';
   for(const z of features){if(!z.geo||!z.geoEdge)continue;if(mode!=='edges'){x.fillStyle=z.color;x.fill(z.geo,'evenodd');}if(mode!=='fill')x.stroke(z.geoEdge);}
  }
+ // Cache the photo rectangle for each plant atlas tile.
  const plantPhotoRects=new WeakMap();
  function plantPhotoRect(image,cell){
   let cells=plantPhotoRects.get(image);
