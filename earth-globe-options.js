@@ -1810,7 +1810,11 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   const map=tile.material.map,x=map.image.getContext('2d');
   x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,512,512);
   x.setTransform(sx,0,0,sy,2-west*sx,2+north*sy);
-  for(const key of ['rivers-basin-underlay','river-lakes','music','leaders']){
+  // Keep the existing compositing order and include every registered painter.
+  const paintOrder=['rivers-basin-underlay','river-lakes','music','leaders'];
+  const layerKeys=[...paintOrder.filter(key=>layers.has(key)),
+                   ...[...layers.keys()].filter(key=>!paintOrder.includes(key))];
+  for(const key of layerKeys){
    layers.get(key)?.(x,west-2/sx,east+2/sx,south-2/sy,north+2/sy,sx,sy,width);
   }
   map.needsUpdate=true;
