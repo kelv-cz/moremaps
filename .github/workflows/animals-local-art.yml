@@ -1,0 +1,21 @@
+name: Prepare National Animals WebP files
+on:
+  push:
+    branches: [animals-local-art]
+    paths: ['tools/animals/**']
+permissions:
+  contents: write
+jobs:
+  assets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m pip install numpy opencv-python-headless pillow requests beautifulsoup4
+      - run: python3 tools/animals/build.py
+      - run: |
+          git add data/national-animals/
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Prepare local animal images and two map atlases'
+          git push origin HEAD:animals-local-art
