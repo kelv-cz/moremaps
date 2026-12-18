@@ -385,6 +385,11 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
  const covers=new Map();
  const plantImage=/^\/data\/national-plants\/[a-f0-9]{24}\.webp$/;
  function loadArtwork(field,allowed){return async d=>{
+   // Align the leaf and flowers with each country's outline in the shared atlas renderer.
+   const linden={cz:[.41,.49,.204],sk:[.47,.515,.165],si:[.51,.49,.187]};
+   for(const {properties:p} of d.features){
+    if(p.credit?.generated && p.taxon?.startsWith('Tilia') && linden[p.id])p.face=linden[p.id];
+   }
    const urls=[...new Set(d.features.map(f=>f.properties[field]))];
    await Promise.all(urls.map(async url=>{
     if(!url||!allowed.test(url))return;
