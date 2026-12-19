@@ -1927,46 +1927,74 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   const mat=new THREE.MeshBasicMaterial({map:texture,transparent:true,alphaTest:.01,depthTest:false,depthWrite:false,side:THREE.FrontSide});
   const obj=new THREE.Mesh(geo,mat);obj.renderOrder=order;obj.frustumCulled=false;obj.raycast=function(){};return obj;
  }
- // Country relief uses the same spherical triangulation as the other polygon layers.
+ // One spherical plate per class. Adjacent plates share a single vertical face.
  function buildRelief(api){
-  const pos=[],rgb=[],rise=[],edges=[],edgeRise=[],ids=[],edgeIds=[];
+  const pos=[],rgb=[],rise=[],edges=[],edgeRise=[],ids=[],edgeIds=[],borders=new Map();
+  const step=.019;
   function xyz(lon,lat){const a=(lon+180)*D,b=lat*D,c=Math.cos(b);return [-Math.cos(a)*c,Math.sin(b),Math.sin(a)*c];}
+  function ink(color){return [1,3,5].map(i=>parseInt(color.slice(i,i+2),16)/255);}
   for(const z of features){
-   const h=config.relief(z.f)*.024, ink=[1,3,5].map(i=>parseInt(z.color.slice(i,i+2),16)/255);
+   const h=config.relief(z.f),color=ink(z.color);
    const top=api.polygonMask([z.f],1,3.55,z.color,true),v=top.geometry.attributes.position.array;
-   for(let j=0;j<v.length;j+=3){pos.push(v[j],v[j+1],v[j+2]);rgb.push(...ink);rise.push(h);ids.push(z.drawOrder);}
+   for(let j=0;j<v.length;j+=3){pos.push(v[j],v[j+1],v[j+2]);rgb.push(...color);rise.push(h);ids.push(z.drawOrder);}
    top.geometry.dispose();top.material.dispose();
    for(const poly of polygons(z.f))for(const ring of poly)for(let k=1;k<ring.length;k++){
     const [x,y]=ring[k-1],[u,v]=ring[k];
     if(Math.abs(x-u)>180||Math.abs(x)===180&&Math.abs(u)===180)continue;
-    const steps=Math.ceil(Math.max(Math.abs(x-u),Math.abs(y-v))/.5);
-    let a=xyz(x,y);
-    for(let i=1;i<=steps;i++){
-     const b=xyz(x+(u-x)*i/steps,y+(v-y)*i/steps);
-     edges.push(...a,...b);edgeRise.push(h,h);edgeIds.push(z.drawOrder,z.drawOrder);
-     if(h){
-      pos.push(...a,...b,...a,...b,...b,...a);rise.push(h,h,0,h,0,0);
-      for(let j=0;j<6;j++){rgb.push(ink[0]*.58,ink[1]*.58,ink[2]*.58);ids.push(z.drawOrder);}
-     }
-     a=b;
-    }
+    const p=x+','+y,q=u+','+v,key=p<q?p+';'+q:q+';'+p,other=borders.get(key);
+    if(other)other.neighbor=z;
+    else borders.set(key,{x,y,u,v,z});
    }
   }
+  const capCount=rise.length;
+  for(const {x,y,u,v,z,neighbor} of borders.values()){
+   const h=config.relief(z.f),n=neighbor?config.relief(neighbor.f):0;
+   const steps=Math.ceil(Math.max(Math.abs(x-u),Math.abs(y-v))/.5);
+   let a=xyz(x,y);
+   for(let i=1;i<=steps;i++){
+    const b=xyz(x+(u-x)*i/steps,y+(v-y)*i/steps);
+    edges.push(...a,...b);edgeRise.push(h,h);edgeIds.push(z.drawOrder,z.drawOrder);
+    if(h!==n){
+     edges.push(...a,...b);edgeRise.push(n,n);edgeIds.push(neighbor?.drawOrder??z.drawOrder,neighbor?.drawOrder??z.drawOrder);
+     pos.push(...a,...b,...a,...b,...b,...a);rise.push(h,h,n,h,n,n);
+     const id=neighbor&&n>h?neighbor.drawOrder:z.drawOrder;
+     for(let j=0;j<6;j++){rgb.push(-1,0,0);ids.push(id);}
+    }
+    a=b;
+   }
+  }
+  borders.clear();
+  // Mask out the actual country footprints so water hides only the seaward side of a recess.
+  const land=new THREE.BufferGeometry();
+  land.setAttribute('position',new THREE.Float32BufferAttribute(pos.slice(0,capCount*3),3));
+  const mask=new THREE.Mesh(land,new THREE.ShaderMaterial({transparent:true,side:THREE.DoubleSide,
+   vertexShader:'varying float facing;void main(){vec4 eye=modelViewMatrix*vec4(position,1.);facing=dot(mat3(modelViewMatrix)*position,-eye.xyz);gl_Position=projectionMatrix*eye;}',
+   fragmentShader:'varying float facing;void main(){if(facing<=0.)discard;gl_FragColor=vec4(0.);}',
+   colorWrite:false,depthTest:false,depthWrite:false,stencilWrite:true,stencilRef:128,stencilWriteMask:128,
+   stencilFunc:THREE.AlwaysStencilFunc,stencilZPass:THREE.ReplaceStencilOp}));
+  const sea=new THREE.Mesh(new THREE.SphereGeometry(1,256,160),new THREE.ShaderMaterial({
+   transparent:true,colorWrite:false,depthTest:true,depthWrite:true,stencilWrite:true,stencilRef:0,
+   stencilFuncMask:128,stencilWriteMask:0,stencilFunc:THREE.EqualStencilFunc,
+   vertexShader:'void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z=(-.65-.22*(mat3(modelViewMatrix)*position).z)*gl_Position.w;}',
+   fragmentShader:'void main(){gl_FragColor=vec4(0.);}'
+  }));
+  mask.renderOrder=3.53;sea.renderOrder=3.54;mask.frustumCulled=sea.frustumCulled=false;mesh.add(mask,sea);
   const picked={value:-1};
   function make(vertices,offsets,indices,line){
    const geo=new THREE.BufferGeometry(),attr=(a,n)=>new THREE.Float32BufferAttribute(a,n);
    geo.setAttribute('position',attr(vertices,3));geo.setAttribute('region',attr(indices,1));
+   geo.setAttribute('tier',attr(offsets,1));
    if(!line)geo.setAttribute('ink',attr(rgb,3));
    // Morph positions are shared by the GPU and Three's raycaster. Flatten at close zoom.
    const raised=geo.attributes.position.clone();
-   for(let i=0;i<offsets.length;i++)for(let j=0;j<3;j++)raised.array[3*i+j]*=1+offsets[i];
+   for(let i=0;i<offsets.length;i++)for(let j=0;j<3;j++)raised.array[3*i+j]*=1+step*offsets[i];
    geo.morphAttributes.position=[raised];
    const mat=new THREE.ShaderMaterial({transparent:true,side:THREE.DoubleSide,depthTest:true,depthWrite:true,
-    uniforms:{picked},morphTargets:true,
-    vertexShader:`uniform float morphTargetInfluences[8]; attribute float region; ${line?'':'attribute vec3 ink;'} uniform float picked;
+    extensions:{derivatives:true},uniforms:{picked,palette:{value:config.palette.map(c=>new THREE.Vector3(...ink(c)))}},morphTargets:true,
+    vertexShader:`uniform float morphTargetInfluences[8]; attribute float region; attribute float tier; varying float band; ${line?'':'attribute vec3 ink;'} uniform float picked;
      varying vec3 tint; varying vec3 eye; varying vec3 radial;
      void main(){
-      vec3 p=mix(position,morphTarget0,morphTargetInfluences[0]);
+      band=tier;vec3 p=mix(position,morphTarget0,morphTargetInfluences[0]);
       eye=(modelViewMatrix*vec4(p,1.)).xyz;
       radial=mat3(modelViewMatrix)*p;
       tint=${line?'abs(region-picked)<.5?vec3(1.,1.,0.):vec3(.23,.29,.34)':'ink'};
@@ -1974,15 +2002,28 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
       // Reserve a front depth range so recessed plates remain visible over base tiles.
       gl_Position.z=(-.65-.22*radial.z${line?'-.0001':''})*gl_Position.w;
      }`,
-    fragmentShader:`varying vec3 tint;varying vec3 eye;varying vec3 radial;
-     void main(){if(dot(radial,-eye)<=0.)discard;gl_FragColor=vec4(tint,1.);}`
+    fragmentShader:`varying float band;uniform vec3 palette[10];varying vec3 tint;varying vec3 eye;varying vec3 radial;
+     void main(){
+      vec3 normal=normalize(cross(dFdx(eye),dFdy(eye)));
+      float w=min(.35,fwidth(band));
+      if(dot(radial,-eye)<=0.)discard;
+      vec3 c=tint;
+      if(c.r<0.){
+       float k=floor(band);
+       c=palette[int(clamp(k+5.+step(0.,k),0.,9.))];
+       float t=fract(band);
+       float seam=1.-smoothstep(.025,.055+w,min(t,1.-t));
+       float light=.79+.23*dot(normal,normalize(vec3(-.6,.8,.35)));
+       c*=light*mix(.65,.97,t)*(1.-.62*seam);
+      }
+      gl_FragColor=vec4(c,1.);}`
    });
    const obj=line?new THREE.LineSegments(geo,mat):new THREE.Mesh(geo,mat);
    obj.frustumCulled=false;obj.renderOrder=line?3.56:3.55;mesh.add(obj);return obj;
   }
   const surface=make(pos,rise,ids,false),lines=make(edges,edgeRise,edgeIds,true);
   mesh.userData.update=(g,id)=>{
-   const scale=clamp((g._camera.position.length()-1)*.65,0,1),index=byId.get(id)?.drawOrder??-1;
+   const scale=clamp((g._camera.position.length()-1)*1.35,0,1),index=byId.get(id)?.drawOrder??-1;
    if(picked.value!==index||surface.morphTargetInfluences[0]!==scale){
     picked.value=index;surface.morphTargetInfluences[0]=lines.morphTargetInfluences[0]=scale;g.__rmGlobeTilesDirty=true;g._dirty=true;
    }
@@ -1992,6 +2033,9 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    ray.setFromCamera(new THREE.Vector2((e.clientX-r.left)/r.width*2-1,1-2*(e.clientY-r.top)/r.height),g._camera);
    const center=g._group.getWorldPosition(new THREE.Vector3());
    const hit=ray.intersectObject(surface).find(a=>a.point.clone().sub(center).dot(ray.ray.direction)<0);
+   if(hit&&hit.point.distanceTo(center)<.99995){
+    const ll=point(e);if(!ll||!pick(ll.lng,ll.lat))return null;
+   }
    return hit?features[surface.geometry.attributes.region.getX(hit.face.a)]:null;
   };
  }
@@ -2831,9 +2875,9 @@ document.currentScript.addEventListener('load', function () {
   id:'81',key:'fertility',name:'Fertility',nameCs:'Úhrnná plodnost',priority:52,geometry:'polygon',
   selectionParam:'fertility',data:countries,minFeatures:195,background:false,outline:'#52616d',outlineWidth:.65,
   color:f=>f.properties.rate==null?missing:colors[cuts.findIndex(c=>f.properties.rate<c)],
-  relief:f=>(f.properties.rate??level)-level,
-  legend:'note',legendRows:rows,legendNote:'Children per woman · 2025 or earlier (includes estimates). See country for year. Globe surface = 2.1 (approximate replacement level).',
-  legendNoteCs:'Dětí na ženu · 2025 nebo starší (včetně odhadů). Rok v detailu země. Povrch glóbu = 2,1 (orientační hranice prosté reprodukce).',
+  palette:colors,relief:f=>f.properties.rate==null?0:cuts.findIndex(c=>f.properties.rate<c)-5,
+  legend:'note',legendRows:rows,legendNote:'Children per woman · 2025 or earlier (includes estimates). See country for year. 3D: 2.1 – < 2.5 = sea level. One step per color.',
+  legendNoteCs:'Dětí na ženu · 2025 nebo starší (včetně odhadů). Rok v detailu země. 3D: 2,1 – < 2,5 = hladina moře. Každá barva je jeden stupeň.',
   fields:[{key:'year',name:'Year',nameCs:'Rok'},{key:'value',name:'Children per woman',nameCs:'Dětí na ženu'},{key:'delta',name:'Difference from 2.1',nameCs:'Odchylka od 2,1'}],
   credit:'National statistics, Wikipedia, World Bank, OWID, UN'
  });
