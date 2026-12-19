@@ -2608,12 +2608,11 @@ document.currentScript.addEventListener('load', function () {
       globe = new THREE.Group();
       globe.name = 'rmPopulationDensity';
       globe.userData.levels = new Map();
-      const sphere = new THREE.Mesh(new THREE.SphereGeometry(1.001, 96, 64), new THREE.ShaderMaterial({
-        vertexShader: 'varying vec3 n;void main(){n=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-        fragmentShader: 'varying vec3 n;void main(){float v=.27+.36*max(dot(normalize(n),normalize(vec3(-.5,.7,1.))),0.);gl_FragColor=vec4(vec3(v),1.);}'
-      }));
-      sphere.renderOrder = 20;
-      globe.add(sphere);
+      // Keep far-side columns behind the globe while leaving the basemap visible.
+      const depthMask = new THREE.Mesh(new THREE.SphereGeometry(0.999, 128, 96),
+        new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: true }));
+      depthMask.renderOrder = 20;
+      globe.add(depthMask);
       scene._group.add(globe);
     }
     const block = scene._camera.position.length() < 2.15 ? 1 : 2;
