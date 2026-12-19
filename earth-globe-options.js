@@ -1514,7 +1514,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
     flat.addPath(p);geo.addPath(q);const part={p,q,edge,left,right,north,south,top:-merc(north),bottom:-merc(south)};parts.push(part);min=Math.min(min,left);max=Math.max(max,right);top=Math.min(top,part.top);bottom=Math.max(bottom,part.bottom);
     const score=(right-left)*(north-south);if(!best||score>best.score)best={score,lon:(left+right)/2,lat:(north+south)/2};
    }
-   if(config.artwork||KEY==='river-lakes'||(config.riverUnderlay&&props.coverage))best=null; // Repeated category names would obscure basin labels.
+   if(config.relief||config.artwork||KEY==='river-lakes'||(config.riverUnderlay&&props.coverage))best=null; // Repeated category names would obscure basin labels.
    const z={f,id:f.properties.id,color:featureColor(f,i),flat,geo,geoEdge,parts,min,max,top,bottom,best,drawOrder:i};features.push(z);byId.set(z.id,z);
   });
   if(features.length<(config.minFeatures||1))throw Error('Insufficient supported features: '+KEY);
@@ -1591,7 +1591,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  function ensure(){
   if(data||load||Date.now()<retry)return;
   const landRequest=config.landCoverage&&loadLandCoverage();
-  load=(async()=>{if(DATA&&typeof DATA==='object')return DATA;for(const url of [DATA,FALLBACK].filter(Boolean))try{const r=await fetch(url,config.validateData&&!config.riverUnderlay?{cache:'no-store'}:undefined);if(r.ok){const d=await r.json();if(d.features?.length>=(config.minFeatures||1)&&(!config.validateData||config.validateData(d))){if(config.riverUnderlay&&d.prepared===1)return d;if(config.inlineMetadata){for(const f of d.features){const extra=config.inlineMetadata[String(f.properties.id)];if(!extra)throw Error('Missing basin metadata: '+f.properties.id);Object.assign(f.properties,extra);if(config.key==='river-basins'&&/^(?:victoria lake|lake victoria|kyoga|lake kyoga|kyoga lake|lake albert|albert lake|lake edward|edward lake)$/i.test(String(f.properties.name||'').trim()))Object.assign(f.properties,{ocean:'Atlantic Ocean',sea:'Mediterranean Sea',secondarySea:null,drainage:'Exorheic'});}}else if(config.metadata){let loaded=false;for(const metaUrl of [config.metadata,config.metadataFallback].filter(Boolean)){try{const mr=await fetch(metaUrl,{cache:'no-store'});if(!mr.ok)continue;const md=await mr.json();if(!md.features||typeof md.features!=='object')continue;for(const f of d.features){const extra=md.features[String(f.properties.id)];if(extra)Object.assign(f.properties,extra);}loaded=true;break;}catch(e){console.warn('Optional layer metadata unavailable',e);}}if(!loaded)console.warn('Layer metadata unavailable:',KEY);}if(config.grdcSupplement){const [sr,gaps,landMask]=await Promise.all([
+  load=(async()=>{if(typeof DATA==='function')return DATA();if(DATA&&typeof DATA==='object')return DATA;for(const url of [DATA,FALLBACK].filter(Boolean))try{const r=await fetch(url,config.validateData&&!config.riverUnderlay?{cache:'no-store'}:undefined);if(r.ok){const d=await r.json();if(d.features?.length>=(config.minFeatures||1)&&(!config.validateData||config.validateData(d))){if(config.riverUnderlay&&d.prepared===1)return d;if(config.inlineMetadata){for(const f of d.features){const extra=config.inlineMetadata[String(f.properties.id)];if(!extra)throw Error('Missing basin metadata: '+f.properties.id);Object.assign(f.properties,extra);if(config.key==='river-basins'&&/^(?:victoria lake|lake victoria|kyoga|lake kyoga|kyoga lake|lake albert|albert lake|lake edward|edward lake)$/i.test(String(f.properties.name||'').trim()))Object.assign(f.properties,{ocean:'Atlantic Ocean',sea:'Mediterranean Sea',secondarySea:null,drainage:'Exorheic'});}}else if(config.metadata){let loaded=false;for(const metaUrl of [config.metadata,config.metadataFallback].filter(Boolean)){try{const mr=await fetch(metaUrl,{cache:'no-store'});if(!mr.ok)continue;const md=await mr.json();if(!md.features||typeof md.features!=='object')continue;for(const f of d.features){const extra=md.features[String(f.properties.id)];if(extra)Object.assign(f.properties,extra);}loaded=true;break;}catch(e){console.warn('Optional layer metadata unavailable',e);}}if(!loaded)console.warn('Layer metadata unavailable:',KEY);}if(config.grdcSupplement){const [sr,gaps,landMask]=await Promise.all([
       fetch('/data/river-basins.geojson'),loadBasinGapFeatures(),landRequest
      ]);if(!sr.ok)throw Error('GRDC supplement unavailable');const sd=await sr.json(),wanted=new Set(config.grdcSupplement);const additions=sd.features.filter(f=>wanted.has(String(f.properties.id))).map(f=>{const p=f.properties, inland=p.ocean==='---';const name=p.name.toLowerCase().replace(/\b[a-z]/g,m=>m.toUpperCase()).replace(/\(Also /g,'(also ').replace(/, Also /g,', also ');return {...f,properties:{...p,id:'grdc-'+p.id,name,ocean:inland?'Endorheic':p.ocean,secondarySea:null,drainage:inland?'Endorheic':'Exorheic',source:'GRDC 2020'}};});if(additions.length!==wanted.size)throw Error('Incomplete GRDC supplement');const coverage=new Map(d.features.map(f=>[String(f.properties.id),f.properties]));
      for(const gap of gaps){
@@ -1626,7 +1626,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  }
  function fitFeature(){return byId.get(selected())?.f||null;}
  function navigate(dir){const z=byId.get(selected());if(!z||!features.length)return;const sorted=config.sortNavigation?.(features)||features.slice().sort((a,b)=>a.f.properties.name.localeCompare(b.f.properties.name));const i=sorted.indexOf(z),next=sorted[window.rmObjectNavigation.index(i,sorted.length,dir)];write(next.id);frame='';showPanel();window.rmMapViewStateIsolation?.cancelPendingProjection('earth');if(isPoint)window.rmFitEarthRegisteredPoint?.(owner,next.f,config.pointZoom);else window.rmFitEarthArrowPolygon?.(owner,next.f);}
- function point(e){return window.rmEarthThematicPoint(owner,e,!!config.artwork&&owner._flatZoom>=6);}
+ function point(e){return window.rmEarthThematicPoint(owner,e,!!(config.relief||config.artwork)&&owner._flatZoom>=6);}
  let pickGrid=null;
  function pick(lon,lat){
   if(pickGrid){
@@ -1641,7 +1641,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   for(let i=features.length-1;i>=0;i--){const z=features[i];for(const p of z.parts)if(lon>=p.left&&lon<=p.right&&hit.isPointInPath(p.q,lon,-lat,'evenodd'))return z;}return null;}
  function projectPoint(g,z,w,h){if(g._flatCenter)return g._earthProjection.screen(z.lon,-merc(z.lat));return window.rmEarthThematicProject(g,z.lon,z.lat,w,h);}
  function pickPoint(g,e){const rect=g._container.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top,w=g._container.clientWidth,h=g._container.clientHeight;let best=null,distance=Infinity;for(const z of features){if(!pointVisible(z))continue;const q=projectPoint(g,z,w,h);if(!q)continue;const d=(q.x-x)**2+(q.y-y)**2;if(d<=(pointRadius(z)+5)**2&&d<=distance){best=z;distance=d;}}return best;}
- function pickEvent(g,e){if(config.poster){
+ function pickEvent(g,e){if(config.relief&&!g._flatCenter)return mesh?.userData.pick?.(g,e)||null;if(config.poster){
    const bounds=canvas.getBoundingClientRect();
    const id=config.poster.hit(e.clientX-bounds.left,e.clientY-bounds.top);
    return id==null?null:byId.get(id);
@@ -1927,13 +1927,81 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   const mat=new THREE.MeshBasicMaterial({map:texture,transparent:true,alphaTest:.01,depthTest:false,depthWrite:false,side:THREE.FrontSide});
   const obj=new THREE.Mesh(geo,mat);obj.renderOrder=order;obj.frustumCulled=false;obj.raycast=function(){};return obj;
  }
+ // Country relief uses the same spherical triangulation as the other polygon layers.
+ function buildRelief(api){
+  const pos=[],rgb=[],rise=[],edges=[],edgeRise=[],ids=[],edgeIds=[];
+  function xyz(lon,lat){const a=(lon+180)*D,b=lat*D,c=Math.cos(b);return [-Math.cos(a)*c,Math.sin(b),Math.sin(a)*c];}
+  for(const z of features){
+   const h=config.relief(z.f)*.024, ink=[1,3,5].map(i=>parseInt(z.color.slice(i,i+2),16)/255);
+   const top=api.polygonMask([z.f],1,3.55,z.color,true),v=top.geometry.attributes.position.array;
+   for(let j=0;j<v.length;j+=3){pos.push(v[j],v[j+1],v[j+2]);rgb.push(...ink);rise.push(h);ids.push(z.drawOrder);}
+   top.geometry.dispose();top.material.dispose();
+   for(const poly of polygons(z.f))for(const ring of poly)for(let k=1;k<ring.length;k++){
+    const [x,y]=ring[k-1],[u,v]=ring[k];
+    if(Math.abs(x-u)>180||Math.abs(x)===180&&Math.abs(u)===180)continue;
+    const steps=Math.ceil(Math.max(Math.abs(x-u),Math.abs(y-v))/.5);
+    let a=xyz(x,y);
+    for(let i=1;i<=steps;i++){
+     const b=xyz(x+(u-x)*i/steps,y+(v-y)*i/steps);
+     edges.push(...a,...b);edgeRise.push(h,h);edgeIds.push(z.drawOrder,z.drawOrder);
+     if(h){
+      pos.push(...a,...b,...a,...b,...b,...a);rise.push(h,h,0,h,0,0);
+      for(let j=0;j<6;j++){rgb.push(ink[0]*.58,ink[1]*.58,ink[2]*.58);ids.push(z.drawOrder);}
+     }
+     a=b;
+    }
+   }
+  }
+  const picked={value:-1};
+  function make(vertices,offsets,indices,line){
+   const geo=new THREE.BufferGeometry(),attr=(a,n)=>new THREE.Float32BufferAttribute(a,n);
+   geo.setAttribute('position',attr(vertices,3));geo.setAttribute('region',attr(indices,1));
+   if(!line)geo.setAttribute('ink',attr(rgb,3));
+   // Morph positions are shared by the GPU and Three's raycaster. Flatten at close zoom.
+   const raised=geo.attributes.position.clone();
+   for(let i=0;i<offsets.length;i++)for(let j=0;j<3;j++)raised.array[3*i+j]*=1+offsets[i];
+   geo.morphAttributes.position=[raised];
+   const mat=new THREE.ShaderMaterial({transparent:true,side:THREE.DoubleSide,depthTest:true,depthWrite:true,
+    uniforms:{picked},morphTargets:true,
+    vertexShader:`uniform float morphTargetInfluences[8]; attribute float region; ${line?'':'attribute vec3 ink;'} uniform float picked;
+     varying vec3 tint; varying vec3 eye; varying vec3 radial;
+     void main(){
+      vec3 p=mix(position,morphTarget0,morphTargetInfluences[0]);
+      eye=(modelViewMatrix*vec4(p,1.)).xyz;
+      radial=mat3(modelViewMatrix)*p;
+      tint=${line?'abs(region-picked)<.5?vec3(1.,1.,0.):vec3(.23,.29,.34)':'ink'};
+      gl_Position=projectionMatrix*vec4(eye,1.);
+      // Reserve a front depth range so recessed plates remain visible over base tiles.
+      gl_Position.z=(-.65-.22*radial.z${line?'-.0001':''})*gl_Position.w;
+     }`,
+    fragmentShader:`varying vec3 tint;varying vec3 eye;varying vec3 radial;
+     void main(){if(dot(radial,-eye)<=0.)discard;gl_FragColor=vec4(tint,1.);}`
+   });
+   const obj=line?new THREE.LineSegments(geo,mat):new THREE.Mesh(geo,mat);
+   obj.frustumCulled=false;obj.renderOrder=line?3.56:3.55;mesh.add(obj);return obj;
+  }
+  const surface=make(pos,rise,ids,false),lines=make(edges,edgeRise,edgeIds,true);
+  mesh.userData.update=(g,id)=>{
+   const scale=clamp((g._camera.position.length()-1)*.65,0,1),index=byId.get(id)?.drawOrder??-1;
+   if(picked.value!==index||surface.morphTargetInfluences[0]!==scale){
+    picked.value=index;surface.morphTargetInfluences[0]=lines.morphTargetInfluences[0]=scale;g.__rmGlobeTilesDirty=true;g._dirty=true;
+   }
+  };
+  mesh.userData.pick=(g,e)=>{
+   const r=g._renderer.domElement.getBoundingClientRect(),ray=new THREE.Raycaster();
+   ray.setFromCamera(new THREE.Vector2((e.clientX-r.left)/r.width*2-1,1-2*(e.clientY-r.top)/r.height),g._camera);
+   const center=g._group.getWorldPosition(new THREE.Vector3());
+   const hit=ray.intersectObject(surface).find(a=>a.point.clone().sub(center).dot(ray.ray.direction)<0);
+   return hit?features[surface.geometry.attributes.region.getX(hit.face.a)]:null;
+  };
+ }
  function drawGlobe(g,w,h,r){
   const api=window.rmEarthGlobeVectorTools;if(!api||!window.THREE)return;
   if(!mesh||mesh.parent!==g._group){
    dispose();mesh=new THREE.Group();mesh.name='rmMarineVector';
    // Combine triangles into one vertex-colored mesh, keeping source
    // order (large ocean regions first, smaller seas/straits last).
-   if(config.globeMode==='solid'){
+   if(config.relief)buildRelief(api);else if(config.globeMode==='solid'){
     // One spherical mesh preserves polygon detail at any zoom without a stroke pass.
     // The Antarctic sheet spans 360°. Use its pre-cut tiles to avoid long polar triangles.
     const shapes=features.map(({f})=>f.globeParts?{geometry:{type:'MultiPolygon',coordinates:f.globeParts}}:f);
@@ -1981,6 +2049,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
     mesh.add(countryMesh);countryMeshFeatures=source;mesh.__w=0;g.__rmGlobeTilesDirty=true;
    }
   }
+  if(config.relief){mesh.userData.update(g,selected());return;}
   const id=selected();if(id!==meshSelected){api.release(selection);selection=null;meshSelected=id;const z=byId.get(id);if(z){selection=new THREE.Group();selection.name='rmMarineSelection';const line=api.countryOutlines([z.f]);line.material.uniforms.radius.value=2.5;line.material.uniforms.centerColor.value.set('#ffff00');line.renderOrder=5.2;selection.add(line);g._group.add(selection);}g.__rmGlobeTilesDirty=true;}
   for(const group of [mesh,selection])if(group&&(group.__w!==w||group.__h!==h)){group.__w=w;group.__h=h;for(const m of group.children)m.material.uniforms?.viewport?.value.set(w,h);g.__rmGlobeTilesDirty=true;}
  }
@@ -2152,7 +2221,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   if(g._flatCenter){
    const p=g._ppu();let visible;
    g._earthProjection.paint(ctx,(ctx,w,h,r,cx,cy)=>{
-   const wrap=config.artwork&&g._flatZoom>=6,center=cx;
+   const wrap=(config.relief||config.artwork)&&g._flatZoom>=6,center=cx;
    const first=wrap?Math.floor((center-w/(2*p)+180)/360):0;
    const last=wrap?Math.floor((center+w/(2*p)+180)/360):0;
    for(let world=first;world<=last;world++){
@@ -2728,3 +2797,37 @@ document.currentScript.addEventListener('load', function () {
   document.addEventListener('visibilitychange', sync);
   sync();
 }, { once: true });
+
+// Total fertility rate (children per woman), UN WPP 2024, 2026 projection.
+// https://population.un.org/wpp/ · tabulated at https://en.wikipedia.org/wiki/List_of_countries_by_total_fertility_rate
+document.currentScript.addEventListener('load', function () {
+ 'use strict';
+ const rates={"TD":5.84,"SO":5.81,"CD":5.8,"CF":5.69,"NE":5.64,"ML":5.33,"AO":4.89,"BI":4.57,"AF":4.56,"MZ":4.54,"MR":4.49,"YT":4.43,"TZ":4.41,"BJ":4.34,"YE":4.33,"NG":4.21,"SD":4.13,"CM":4.12,"CI":4.1,"TG":4.01,"CG":3.99,"UG":3.97,"GQ":3.96,"GN":3.96,"BF":3.92,"ZM":3.91,"MG":3.78,"ET":3.72,"KM":3.71,"LR":3.71,"GM":3.7,"WS":3.7,"SN":3.66,"SS":3.63,"GW":3.62,"ZW":3.57,"ER":3.55,"RW":3.54,"SL":3.53,"VU":3.5,"GA":3.49,"ST":3.47,"MW":3.45,"PK":3.44,"SB":3.42,"UZ":3.4,"GH":3.26,"GF":3.25,"NR":3.21,"IQ":3.13,"NA":3.13,"PS":3.13,"TV":3.1,"KE":3.07,"KI":3.06,"TO":3.04,"PG":2.99,"TJ":2.96,"KZ":2.92,"MH":2.77,"IL":2.73,"KG":2.72,"EG":2.68,"GU":2.68,"FM":2.67,"SZ":2.64,"BW":2.63,"DZ":2.62,"SY":2.62,"LS":2.61,"TM":2.6,"MF":2.59,"HT":2.55,"DJ":2.54,"JO":2.54,"MN":2.54,"TK":2.54,"TL":2.5,"KH":2.49,"BO":2.47,"NU":2.44,"OM":2.44,"HN":2.42,"PY":2.37,"GY":2.35,"LA":2.33,"SA":2.27,"MP":2.24,"FJ":2.23,"GT":2.23,"AS":2.22,"LY":2.21,"FO":2.19,"LB":2.19,"SR":2.19,"DO":2.17,"ZA":2.17,"MA":2.16,"NI":2.16,"EH":2.13,"RE":2.12,"BD":2.09,"MC":2.09,"ID":2.08,"PA":2.07,"MM":2.06,"SC":2.06,"VI":2.05,"GP":2.04,"VE":2.04,"BZ":1.99,"CK":1.98,"MQ":1.95,"IN":1.93,"NC":1.93,"PE":1.93,"LK":1.93,"NP":1.92,"GL":1.9,"GI":1.88,"PH":1.86,"VN":1.86,"MX":1.85,"PW":1.84,"ME":1.79,"TN":1.79,"EC":1.78,"GE":1.78,"BH":1.77,"KP":1.75,"BG":1.74,"SV":1.74,"VC":1.73,"MD":1.72,"AM":1.71,"BB":1.71,"RO":1.71,"BN":1.7,"FK":1.69,"QA":1.69,"AZ":1.66,"IR":1.66,"AU":1.64,"FR":1.64,"NZ":1.64,"SH":1.64,"US":1.63,"TR":1.62,"AW":1.61,"CO":1.61,"IE":1.6,"BR":1.59,"SI":1.58,"AG":1.57,"SK":1.57,"LI":1.54,"IM":1.53,"MV":1.53,"GB":1.53,"XK":1.52,"MY":1.52,"PT":1.52,"TT":1.52,"DK":1.52,"AR":1.51,"RS":1.51,"BA":1.5,"KY":1.5,"HU":1.5,"KN":1.5,"CV":1.49,"IS":1.49,"KW":1.49,"HR":1.47,"CZ":1.47,"PF":1.47,"MK":1.47,"RU":1.47,"CU":1.46,"DM":1.46,"DE":1.46,"GD":1.45,"MS":1.45,"SE":1.45,"CH":1.45,"BQ":1.44,"NL":1.44,"BT":1.43,"TC":1.43,"BM":1.42,"NO":1.42,"SX":1.42,"LU":1.41,"BE":1.4,"WF":1.39,"EE":1.38,"JE":1.38,"UY":1.38,"CY":1.37,"GG":1.37,"LC":1.37,"BS":1.36,"LV":1.35,"AI":1.34,"AT":1.34,"GR":1.34,"CA":1.33,"JM":1.33,"AL":1.32,"CR":1.31,"PL":1.31,"FI":1.3,"PM":1.29,"ES":1.24,"BY":1.23,"JP":1.23,"IT":1.22,"LT":1.22,"MU":1.21,"AE":1.21,"TH":1.19,"SM":1.17,"CL":1.12,"MT":1.12,"AD":1.11,"VG":1.07,"CW":1.07,"CN":1.03,"UA":1,"VA":1,"SG":0.87,"PR":0.94,"TW":0.86,"BL":0.84,"KR":0.76,"HK":0.75,"MO":0.7};
+ const level=2.1, cuts=[1,1.3,1.6,1.9,level,2.5,3,4,5,Infinity];
+ const colors=['#783880','#ce3649','#f38040','#f8c64d','#fff0a3','#bee489','#56b66c','#32b9b6','#428bda','#2549a4'];
+ const missing='#bbc2cb';
+ const fmt=v=>v.toFixed(1);
+ const rows=cuts.map((x,i)=>{
+  const name=i===0?'< 1.0':i===9?'≥ 5.0':fmt(cuts[i-1])+' – < '+fmt(x);
+  return {name,nameCs:name.replaceAll('.',','),color:colors[i]};
+ });
+ rows.push({name:'No data',nameCs:'Bez dat',color:missing});
+ async function countries(){
+  if(!window.json_countries?.features?.length)await new Promise(resolve=>window.rmEnsureCountriesData(resolve));
+  return {type:'FeatureCollection',features:window.json_countries.features.map(({geometry,properties:p})=>{
+   const code=String(p.code2||'').toUpperCase(),id=code.toLowerCase()||p.name.toLowerCase().replace(/[^a-z]+/g,'-').replace(/-$/,'');
+   const rate=rates[code]??null;
+   return {type:'Feature',geometry,properties:{id,name:p.name,rate,value:rate==null?'—':rate.toFixed(2),delta:rate==null?'—':(rate>level?'+':'')+(rate-level).toFixed(2)}};
+  })};
+ }
+ window.rmRegisterLayer({
+  id:'81',key:'fertility',name:'Fertility',nameCs:'Úhrnná plodnost',priority:52,geometry:'polygon',
+  selectionParam:'fertility',data:countries,minFeatures:195,background:false,outline:'#52616d',outlineWidth:.65,
+  color:f=>f.properties.rate==null?missing:colors[cuts.findIndex(c=>f.properties.rate<c)],
+  relief:f=>(f.properties.rate??level)-level,
+  legend:'note',legendRows:rows,legendNote:'Children per woman · UN WPP 2024, projection for 2026. Globe surface = 2.1 (approximate replacement level).',
+  legendNoteCs:'Dětí na ženu · OSN WPP 2024, projekce pro rok 2026. Povrch glóbu = 2,1 (orientační hranice prosté reprodukce).',
+  fields:[{key:'value',name:'Children per woman (2026 projection)',nameCs:'Dětí na ženu (projekce 2026)'},{key:'delta',name:'Difference from 2.1',nameCs:'Odchylka od 2,1'}],
+  credit:'UN World Population Prospects 2024'
+ });
+},{once:true});
