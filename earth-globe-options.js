@@ -2586,10 +2586,10 @@ document.currentScript.addEventListener('load', function () {
       east.set(Math.sin(theta), 0, Math.cos(theta));
       south.crossVectors(east, radial);
       basis.makeBasis(east, radial, south);
-      const height = 0.002 + 0.18 * Math.pow(Math.log1p(value) / Math.log1p(30631), 2.45);
+      const height = 0.0008 + 0.072 * Math.pow(Math.log1p(value) / Math.log1p(30631), 2.45);
       transform.position.copy(radial).multiplyScalar(1.002 + height / 2);
       transform.quaternion.setFromRotationMatrix(basis);
-      transform.scale.set(Math.max(pitch * Math.sin(phi), pitch * 0.08) * 0.91, height, pitch * 0.91);
+      transform.scale.set(Math.max(pitch * Math.sin(phi), pitch * 0.08) * 0.84, height, pitch * 0.84);
       transform.updateMatrix();
       mesh.setMatrixAt(i, transform.matrix);
       mesh.setColorAt(i, color.setHex(bandOf(value).hex));
