@@ -2573,7 +2573,12 @@ document.currentScript.addEventListener('load', function () {
     });
     geometry.setAttribute('color', new THREE.BufferAttribute(vertexColors, 3));
     const cells = Array.from(globeCells(block));
-    const mesh = new THREE.InstancedMesh(geometry, new THREE.MeshBasicMaterial({ vertexColors: true }), cells.length);
+    // Night Lights uses the transparent pass. Draw the columns after it,
+    // keeping their colors opaque and their depth test against the globe mask.
+    const material = new THREE.MeshBasicMaterial({
+      vertexColors: true, transparent: true, blending: THREE.NoBlending
+    });
+    const mesh = new THREE.InstancedMesh(geometry, material, cells.length);
     const transform = new THREE.Object3D();
     const radial = new THREE.Vector3(), east = new THREE.Vector3(), south = new THREE.Vector3();
     const basis = new THREE.Matrix4(), color = new THREE.Color();
