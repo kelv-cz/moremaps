@@ -1930,15 +1930,80 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  // One spherical plate per class. Adjacent plates share a single vertical face.
  function buildRelief(api){
   const pos=[],rgb=[],rise=[],edges=[],edgeRise=[],ids=[],edgeIds=[],borders=new Map();
-  const step=.019;
+  const step=.0095;
+  // Match simplified arcs between shared vertices before building either caps or walls.
+  // Never join opposing coastlines around an island or a bay.
+  function joinedRings(){
+   const owners=new Map(),arcs=new Map(),changed=new Set(),rings=new Map();
+   for(const z of features)for(const poly of polygons(z.f))for(const ring of poly)for(const p of ring){
+    const key=p.join();
+    if(!owners.has(key))owners.set(key,z);
+    else if(owners.get(key)!==z)owners.set(key,null);
+   }
+   for(const z of features)for(const poly of polygons(z.f))for(const ring of poly){
+    const end=ring.length-1,first=ring.findIndex(p=>owners.get(p.join())===null);
+    if(first<0||ring[0].join()!==ring[end].join())continue;
+    const parts=[];
+    for(let i=1,start=0;i<=end;i++){
+     const p=ring[(first+i)%end];
+     if(owners.get(p.join())!==null)continue;
+     const a=ring[(first+start)%end].join(),b=p.join();
+     const arc={z,ring,points:[],reverse:a>b};parts.push(arc);
+     for(let j=start;j<=i;j++)arc.points.push(ring[(first+j)%end]);
+     start=i;
+     if(a===b)continue;
+     const key=a<b?a+';'+b:b+';'+a;
+     if(!arcs.has(key))arcs.set(key,[]);
+     arc.group=arcs.get(key);arc.group.push(arc);
+    }
+    rings.set(ring,parts);
+   }
+   // A third country can split one side of a common boundary at a junction.
+   // Preserve the junction vertex when the opposite arc skips it.
+   for(const parts of rings.values())for(let i=0;i<parts.length;i++){
+    const a=parts[i],b=parts[(i+1)%parts.length];
+    if(a.group?.length!==1||b.group?.length!==1)continue;
+    const start=a.points[0].join(),end=b.points[b.points.length-1].join();
+    const group=arcs.get(start<end?start+';'+end:end+';'+start);
+    if(group?.length!==1||group[0].z===a.z)continue;
+    group.push({z:a.z,points:a.points.slice(0,-1).concat(b.points),reverse:start>end,junction:true});
+   }
+   for(const pair of arcs.values()){
+    if(pair.length!==2)continue;
+    let [a,b]=pair;
+    if(a.z===b.z||a.points.length===2&&b.points.length===2)continue;
+    if(b.junction||a.points.length<b.points.length)[a,b]=[b,a];
+    const [x,y]=a.points[0],[u,v]=a.points[a.points.length-1];
+    const limit=Math.min(.125,.60*Math.hypot(x-u,y-v));
+    if(!near(a.points,b.points,limit)||!near(b.points,a.points,limit))continue;
+    b.points=a.reverse===b.reverse?a.points:a.points.slice().reverse();
+    changed.add(b.ring);
+   }
+   const result=new Map();
+   for(const ring of changed){
+    const points=rings.get(ring).flatMap(a=>a.points.slice(0,-1));
+    points.push(points[0]);result.set(ring,points);
+   }
+   return result;
+  }
+  function near(a,b,limit){
+   return a.every(([x,y])=>b.some(([u,v],i)=>{
+    if(!i)return false;
+    const dx=b[i-1][0]-u,dy=b[i-1][1]-v,t=Math.max(0,Math.min(1,((x-u)*dx+(y-v)*dy)/(dx*dx+dy*dy||1)));
+    return (x-u-t*dx)**2+(y-v-t*dy)**2<limit**2;
+   }));
+  }
+  const joined=joinedRings();
   function xyz(lon,lat){const a=(lon+180)*D,b=lat*D,c=Math.cos(b);return [-Math.cos(a)*c,Math.sin(b),Math.sin(a)*c];}
   function ink(color){return [1,3,5].map(i=>parseInt(color.slice(i,i+2),16)/255);}
   for(const z of features){
    const h=config.relief(z.f),color=ink(z.color);
-   const top=api.polygonMask([z.f],1,3.55,z.color,true),v=top.geometry.attributes.position.array;
+   const plates=polygons(z.f).map(poly=>poly.map(ring=>joined.get(ring)||ring));
+   const shape={geometry:{type:'MultiPolygon',coordinates:plates}};
+   const top=api.polygonMask([shape],1,3.55,z.color,true),v=top.geometry.attributes.position.array;
    for(let j=0;j<v.length;j+=3){pos.push(v[j],v[j+1],v[j+2]);rgb.push(...color);rise.push(h);ids.push(z.drawOrder);}
    top.geometry.dispose();top.material.dispose();
-   for(const poly of polygons(z.f))for(const ring of poly)for(let k=1;k<ring.length;k++){
+   for(const poly of plates)for(const ring of poly)for(let k=1;k<ring.length;k++){
     const [x,y]=ring[k-1],[u,v]=ring[k];
     if(Math.abs(x-u)>180||Math.abs(x)===180&&Math.abs(u)===180)continue;
     const p=x+','+y,q=u+','+v,key=p<q?p+';'+q:q+';'+p,other=borders.get(key);
