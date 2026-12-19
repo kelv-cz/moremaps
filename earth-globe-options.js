@@ -2067,7 +2067,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
       band=tier;vec3 p=mix(position,morphTarget0,morphTargetInfluences[0]);
       eye=(modelViewMatrix*vec4(p,1.)).xyz;
       radial=mat3(modelViewMatrix)*p;
-      tint=${line?'abs(region-picked)<.5?vec3(1.,1.,0.):vec3(.23,.29,.34)':'ink'};
+      tint=${line?'vec3(.23,.29,.34)':'ink.r>=0. && abs(region-picked)<.5 ? vec3(1.,1.,0.) : ink'};
       gl_Position=projectionMatrix*vec4(eye,1.);
       // Reserve a front depth range so recessed plates remain visible over base tiles.
       gl_Position.z=(-.65-.22*radial.z${line?'-.0001':''})*gl_Position.w;
