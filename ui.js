@@ -4370,24 +4370,40 @@ function createCustomIcon(e, t) {
     dock.style.display = "";
   }
   function normalizeProjection3dLabels() {
-    qsa(".rm-projection-docked .rm-moon-mode-btn:last-child").forEach(function (button) {
-      try {
-        var viewLabel = document.documentElement.lang === "cs" || /^\/cz(?:\/|$)/.test(location.pathname) ? "3D pohled" : "3D View";
-        button.setAttribute("title", viewLabel);
-        button.setAttribute("aria-label", viewLabel);
-        button.setAttribute("aria-pressed", String(button.classList.contains("is-active")));
-        if (!button.__rmToggle3dBound) {
-          button.__rmToggle3dBound = true;
-          button.addEventListener("click", function (event) {
-            if (!button.classList.contains("is-active")) return;
-            var mapButton = button.parentNode.querySelector(".rm-moon-mode-btn:first-child");
-            if (!mapButton || mapButton === button) return;
-            event.preventDefault();
-            event.stopImmediatePropagation();
-            mapButton.click();
-          }, true);
+    qsa(".rm-projection-docked > .rm-moon-mode").forEach(function (group) {
+      var buttons = group.querySelectorAll(":scope > .rm-moon-mode-btn");
+      if (buttons.length !== 2 || group.__rmViewBound) return;
+      group.__rmViewBound = true;
+      group.setAttribute("role", "group");
+      var pending = window.RMRouteIdentity?.resolve(location.href)?.projection;
+      function syncView() {
+        var mode = buttons[1].classList.contains("is-active") ? "3d" :
+          buttons[0].classList.contains("is-active") ? "2d" : null;
+        if (mode === pending) pending = null;
+        var selected = pending || mode;
+        if (!selected) return;
+        group.dataset.viewMode = selected;
+        buttons.forEach(function (btn, i) {
+          btn.setAttribute("aria-pressed", String(selected === (i ? "3d" : "2d")));
+        });
+      }
+      var observer = new MutationObserver(syncView);
+      buttons.forEach(function (btn, i) {
+        btn.setAttribute("aria-label", i ? "3D" : "2D");
+        observer.observe(btn, {attributes:true, attributeFilter:["class"]});
+      });
+      group.addEventListener("click", function (event) {
+        var btn = event.target.closest(".rm-moon-mode-btn");
+        if (!btn) return;
+        if (btn.getAttribute("aria-pressed") === "true") {
+          event.preventDefault();
+          event.stopImmediatePropagation();
+          return;
         }
-      } catch (e) {}
+        pending = null;
+        group.classList.add("rm-view-animate");
+      }, true);
+      syncView();
     });
   }
   function syncEarthGlobeBaseLock() {
