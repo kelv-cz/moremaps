@@ -411,12 +411,20 @@
       row.classList.toggle('rm-lighting-lower-step',!next||Number(next.dataset.cells)<count);
     });
   }
+  var observedLayerList = null;
+  var layerListObserver = new ResizeObserver(sync);
   function positionGroup() {
     if (group.hidden) return false;
     var kind = mapKind();
+    var compact = compactMedia.matches;
+    var layerList = kind === 'earth' && !compact ? root.querySelector('.rm-earth-layer-choices') : null;
+    if (layerList !== observedLayerList) {
+      layerListObserver.disconnect();
+      observedLayerList = layerList;
+      if (layerList) layerListObserver.observe(layerList);
+    }
     if (group.parentNode !== root) root.appendChild(group);
     group.classList.remove('rm-lighting-icon-menu-row');
-    var compact = compactMedia.matches;
     var mobileStyles = {display:'flex', 'flex-direction':'column', 'flex-wrap':'nowrap', 'align-items':mobileExpanded?'flex-start':'center', width:mobileExpanded&&((kind==='earth'&&!weatherBlock.hidden)||((kind==='moon'||kind==='mars')&&satelliteApi()?.available()))?'56px':'30px', 'min-width':'0', 'max-width':'none', gap:'0', padding:'1px', top:'auto', bottom:'57px', left:'5px', right:'auto', 'z-index':'1000'};
     Object.keys(mobileStyles).forEach(function (key) {
       if (compact) group.style.setProperty(key, mobileStyles[key], 'important');
@@ -442,11 +450,12 @@
     mobileToggle.setAttribute('aria-expanded', String(compact && mobileExpanded));
     if (compact) {
       var scale = root.querySelector('.mm-control-scale'), left=5, bottom=57;
+      var earthDock=kind==='earth'&&root.classList.contains('rm-mobile-earth-dock-active');
+      if (kind==='earth' && !earthDock) return false;
       if (scale && scale.getClientRects().length) {
         var sr = scale.getBoundingClientRect();
         left=Math.round(sr.left);bottom=Math.round(innerHeight-sr.top+8);
       }
-      var earthDock=kind==='earth'&&root.classList.contains('rm-mobile-earth-dock-active');
       root.style.setProperty('--rm-mobile-dock-left',left+'px');
       root.style.setProperty('--rm-mobile-dock-bottom',bottom+'px');
       group.style.setProperty('left',left+'px','important');
@@ -455,11 +464,12 @@
     }
     mobileExpanded = false;
     var anchor = kind === 'earth'
-      ? document.querySelector('.rm-earth-layer-choices .rm-countries-base-row')
+      ? layerList
       : document.querySelector(kind === 'moon' ? '.rm-country-codes-control .rm-moon-toprow' : '.rm-mars-type-control .rm-moon-toprow');
+    if (kind === 'earth' && (!layerList?.querySelector('.rm-countries-base-row') ||
+        root.querySelector('.rm-countries-overlay-control .rm-registered-theme-row'))) return false;
     if (!anchor || !anchor.getClientRects().length) {
-      // A missing theme-row anchor must not disable independent layers.
-      if(kind==='earth'&&group.style.top&&group.style.top!=='auto')return true;
+      if (kind === 'earth') return false;
       var fallbackHeight = group.getBoundingClientRect().height || 120;
       group.style.top = Math.round(Math.max(8, innerHeight - fallbackHeight - 92)) + 'px';
       group.style.left = '10px';
@@ -468,7 +478,7 @@
     }
     var rect = anchor.getBoundingClientRect();
     var height = group.getBoundingClientRect().height || 120;
-    var top = Math.max(8, rect.top - height - (kind==='earth'?22:7));
+    var top = Math.max(8, rect.top - height - (kind==='earth'?12:7));
     if (document.body.classList.contains('rm-ui-right')) {
       group.style.left = 'auto';
       group.style.right = Math.max(8, innerWidth - rect.right) + 'px';
