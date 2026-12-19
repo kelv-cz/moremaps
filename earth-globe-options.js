@@ -1496,7 +1496,6 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   if(d?.type!=='FeatureCollection'||!Array.isArray(d.features)||d.features.length<(config.minFeatures||1))throw Error('Incomplete vector dataset: '+KEY);
   data=d;features=[];byId=new Map();
   const joined=config.relief?joinedRings(d.features.map(f=>({f}))):null;
-  flatRelief=null;
   d.features.forEach((source,i)=>{
    if(isPoint?source.geometry?.type!=='Point':isLine?!['LineString','MultiLineString'].includes(source.geometry?.type):!['Polygon','MultiPolygon'].includes(source.geometry?.type))return;
    const props=source.properties||{},rawId=config.featureId?config.featureId(source):props.id??source.id;if(rawId==null||rawId==='')throw Error('Missing feature ID: '+KEY);const fid=String(rawId);if(byId.has(fid))throw Error('Duplicate feature ID: '+fid);
@@ -1646,7 +1645,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   for(let i=features.length-1;i>=0;i--){const z=features[i];for(const p of z.parts)if(lon>=p.left&&lon<=p.right&&hit.isPointInPath(p.q,lon,-lat,'evenodd'))return z;}return null;}
  function projectPoint(g,z,w,h){if(g._flatCenter)return g._earthProjection.screen(z.lon,-merc(z.lat));return window.rmEarthThematicProject(g,z.lon,z.lat,w,h);}
  function pickPoint(g,e){const rect=g._container.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top,w=g._container.clientWidth,h=g._container.clientHeight;let best=null,distance=Infinity;for(const z of features){if(!pointVisible(z))continue;const q=projectPoint(g,z,w,h);if(!q)continue;const d=(q.x-x)**2+(q.y-y)**2;if(d<=(pointRadius(z)+5)**2&&d<=distance){best=z;distance=d;}}return best;}
- function pickEvent(g,e){if(config.relief)return g._flatCenter?pickFlatSteps(g,e): mesh?.userData.pick?.(g,e)||null;if(config.poster){
+ function pickEvent(g,e){if(config.relief&&!g._flatCenter)return mesh?.userData.pick?.(g,e)||null;if(config.poster){
    const bounds=canvas.getBoundingClientRect();
    const id=config.poster.hit(e.clientX-bounds.left,e.clientY-bounds.top);
    return id==null?null:byId.get(id);
@@ -1994,7 +1993,6 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
     return (x-u-t*dx)**2+(y-v-t*dy)**2<limit**2;
    }));
   }
- let flatRelief=null;
  function reliefBorders(){
   const borders=new Map();
   for(const z of features)for(const poly of polygons(z.f))for(const ring of poly)for(let k=1;k<ring.length;k++){
@@ -2005,68 +2003,6 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
     else borders.set(key,{x,y,u,v,z});
    }
   return borders;
- }
- // Oblique projection in Mercator space. Paint from the lowest floor up,
- // clipping the submerged levels to the original coastline at zero.
- function flatSteps(p){
-  const dy=clamp(.32*p,1.25,6)/p,dx=-.45*dy;
-  if(flatRelief?.dy===dy)return flatRelief;
-  const land=new Path2D(),tiers=Array.from({length:10},(_,i)=>({k:i-5,caps:[],walls:new Map()}));
-  for(const z of features){
-   tiers[config.relief(z.f)+5].caps.push(z);land.addPath(z.flat);
-  }
-  for(const {x,y,u,v,z,neighbor} of reliefBorders().values()){
-   const h=config.relief(z.f),n=neighbor?config.relief(neighbor.f):0;
-   if(h===n)continue;
-   const owner=n>h&&neighbor?neighbor:z;
-   let a=x,b=-merc(y),c=u,d=-merc(v);
-   // Consistent winding prevents adjacent wall fragments from cancelling.
-   if((c-a)*dy-(d-b)*dx<0){[a,c]=[c,a];[b,d]=[d,b];}
-   for(let k=Math.min(h,n);k<Math.max(h,n);k++){
-    const walls=tiers[k+5].walls;
-    if(!walls.has(owner))walls.set(owner,{side:new Path2D(),rim:new Path2D()});
-    const {side,rim}=walls.get(owner);
-    side.moveTo(a,b);side.lineTo(c,d);side.lineTo(c+dx,d+dy);side.lineTo(a+dx,b+dy);side.closePath();
-    rim.moveTo(a,b);rim.lineTo(c,d);
-   }
-  }
-  return flatRelief={land,tiers,dx,dy};
- }
- function drawFlatSteps(ctx,p,west,east,top,bottom){
-  const {land,tiers,dx,dy}=flatSteps(p),id=selected(),pad=6*dy;
-  const inView=z=>z.min<=east+pad&&z.max>=west-pad&&z.top<=bottom+pad&&z.bottom>=top-pad;
-  ctx.lineJoin='round';ctx.save();ctx.clip(land,'evenodd');
-  for(const {k,caps,walls} of tiers){
-   if(k===0)ctx.restore();
-   ctx.save();ctx.translate(k*dx,k*dy);
-   for(const z of caps)if(inView(z)){
-    ctx.fillStyle=z.color;ctx.fill(z.flat,'evenodd');
-    ctx.strokeStyle=z.id===id?'#ffff00':outline;ctx.lineWidth=(z.id===id?4:.7)/p;
-    for(const part of z.parts)ctx.stroke(part.edge);
-   }
-   if(walls.size){
-    const hex=config.palette[k+5+(k>=0?1:0)];
-    const rgb=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));
-    ctx.fillStyle='rgb('+rgb.map(v=>Math.round(v*.72)).join(',')+')';
-    ctx.strokeStyle='rgba(12,26,38,.68)';ctx.lineWidth=.72/p;
-    for(const [z,{side,rim}] of walls)if(inView(z)){ctx.fill(side);ctx.stroke(rim);}
-   }
-   ctx.restore();
-  }
- }
- function pickFlatSteps(g,e){
-  const ll=point(e);if(!ll)return null;
-  const {land,tiers,dx,dy}=flatSteps(g._ppu()),x=ll.lng,y=-merc(ll.lat);
-  for(let i=tiers.length-1;i>=0;i--){
-   const {k,caps,walls}=tiers[i],u=x-k*dx,v=y-k*dy;
-   if(k===-1&&!hit.isPointInPath(land,x,y,'evenodd'))return null;
-   for(const [z,{side}] of walls)if(u>=z.min+dx&&u<=z.max&&v>=z.top&&v<=z.bottom+dy&&hit.isPointInPath(side,u,v))return z;
-   for(let j=caps.length-1;j>=0;j--){
-    const z=caps[j];
-    if(u>=z.min&&u<=z.max&&v>=z.top&&v<=z.bottom&&hit.isPointInPath(z.flat,u,v,'evenodd'))return z;
-   }
-  }
-  return null;
  }
  // One spherical plate per class. Adjacent plates share a single vertical face.
  function buildRelief(api){
@@ -2406,7 +2342,6 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    cx=center-360*world;
    const west=cx-w/(2*p),east=cx+w/(2*p),top=cy-h/(2*p),bottom=cy+h/(2*p);
    ctx.save();ctx.setTransform(p*r,0,0,p*r,(w/2-cx*p)*r,(h/2-cy*p)*r);ctx.beginPath();ctx.rect(-180,-180,360,360);ctx.clip();if(LAND){ctx.fillStyle=LAND;ctx.fillRect(-180,-180,360,360);}
-   if(config.relief){drawFlatSteps(ctx,p,west,east,top,bottom);ctx.restore();visible=[];continue;}
    visible=features.filter(z=>z.min<=east&&z.max>=west&&z.top<=bottom&&z.bottom>=top);
    if(landCoverage&&fillOpacity>0){
     ctx.fillStyle=landCoverage.color;ctx.globalAlpha=fillOpacity;
@@ -3011,8 +2946,8 @@ document.currentScript.addEventListener('load', function () {
   selectionParam:'fertility',data:countries,minFeatures:195,background:false,outline:'#52616d',outlineWidth:.65,
   color:f=>f.properties.rate==null?missing:colors[cuts.findIndex(c=>f.properties.rate<c)],
   palette:colors,relief:f=>f.properties.rate==null?0:cuts.findIndex(c=>f.properties.rate<c)-5,
-  legend:'note',legendRows:rows,legendNote:'Children per woman · 2025 or earlier (includes estimates). See country for year. 2.1 – < 2.5 = sea level. One step per color.',
-  legendNoteCs:'Dětí na ženu · 2025 nebo starší (včetně odhadů). Rok v detailu země. 2,1 – < 2,5 = hladina moře. Každá barva je jeden stupeň.',
+  legend:'note',legendRows:rows,legendNote:'Children per woman · 2025 or earlier (includes estimates). See country for year. 3D: 2.1 – < 2.5 = sea level. One step per color.',
+  legendNoteCs:'Dětí na ženu · 2025 nebo starší (včetně odhadů). Rok v detailu země. 3D: 2,1 – < 2,5 = hladina moře. Každá barva je jeden stupeň.',
   fields:[{key:'year',name:'Year',nameCs:'Rok'},{key:'value',name:'Children per woman',nameCs:'Dětí na ženu'},{key:'delta',name:'Difference from 2.1',nameCs:'Odchylka od 2,1'}],
   credit:'National statistics, Wikipedia, World Bank, OWID, UN'
  });
