@@ -2797,12 +2797,18 @@ document.currentScript.addEventListener('load', function () {
   document.addEventListener('visibilitychange', sync);
   sync();
 }, { once: true });
-
-// Total fertility rate (children per woman), UN WPP 2024, 2026 projection.
+// Children per woman. 2025: national statistics and estimates, including
+// https://www150.statcan.gc.ca/n1/daily-quotidien/260923/cg-e002-eng.htm
+// https://www.insee.fr/fr/statistiques/4313999 and https://csu.gov.cz/narozeni
+// https://en.wikipedia.org/wiki/Total_fertility_rate and individual country demographics tables.
+// 2024 World Bank SP.DYN.TFRT.IN, 2023 OWID (Tokelau: UN), via
+// https://en.wikipedia.org/wiki/List_of_countries_by_total_fertility_rate
 // https://population.un.org/wpp/ · tabulated at https://en.wikipedia.org/wiki/List_of_countries_by_total_fertility_rate
 document.currentScript.addEventListener('load', function () {
  'use strict';
- const rates={"TD":5.84,"SO":5.81,"CD":5.8,"CF":5.69,"NE":5.64,"ML":5.33,"AO":4.89,"BI":4.57,"AF":4.56,"MZ":4.54,"MR":4.49,"YT":4.43,"TZ":4.41,"BJ":4.34,"YE":4.33,"NG":4.21,"SD":4.13,"CM":4.12,"CI":4.1,"TG":4.01,"CG":3.99,"UG":3.97,"GQ":3.96,"GN":3.96,"BF":3.92,"ZM":3.91,"MG":3.78,"ET":3.72,"KM":3.71,"LR":3.71,"GM":3.7,"WS":3.7,"SN":3.66,"SS":3.63,"GW":3.62,"ZW":3.57,"ER":3.55,"RW":3.54,"SL":3.53,"VU":3.5,"GA":3.49,"ST":3.47,"MW":3.45,"PK":3.44,"SB":3.42,"UZ":3.4,"GH":3.26,"GF":3.25,"NR":3.21,"IQ":3.13,"NA":3.13,"PS":3.13,"TV":3.1,"KE":3.07,"KI":3.06,"TO":3.04,"PG":2.99,"TJ":2.96,"KZ":2.92,"MH":2.77,"IL":2.73,"KG":2.72,"EG":2.68,"GU":2.68,"FM":2.67,"SZ":2.64,"BW":2.63,"DZ":2.62,"SY":2.62,"LS":2.61,"TM":2.6,"MF":2.59,"HT":2.55,"DJ":2.54,"JO":2.54,"MN":2.54,"TK":2.54,"TL":2.5,"KH":2.49,"BO":2.47,"NU":2.44,"OM":2.44,"HN":2.42,"PY":2.37,"GY":2.35,"LA":2.33,"SA":2.27,"MP":2.24,"FJ":2.23,"GT":2.23,"AS":2.22,"LY":2.21,"FO":2.19,"LB":2.19,"SR":2.19,"DO":2.17,"ZA":2.17,"MA":2.16,"NI":2.16,"EH":2.13,"RE":2.12,"BD":2.09,"MC":2.09,"ID":2.08,"PA":2.07,"MM":2.06,"SC":2.06,"VI":2.05,"GP":2.04,"VE":2.04,"BZ":1.99,"CK":1.98,"MQ":1.95,"IN":1.93,"NC":1.93,"PE":1.93,"LK":1.93,"NP":1.92,"GL":1.9,"GI":1.88,"PH":1.86,"VN":1.86,"MX":1.85,"PW":1.84,"ME":1.79,"TN":1.79,"EC":1.78,"GE":1.78,"BH":1.77,"KP":1.75,"BG":1.74,"SV":1.74,"VC":1.73,"MD":1.72,"AM":1.71,"BB":1.71,"RO":1.71,"BN":1.7,"FK":1.69,"QA":1.69,"AZ":1.66,"IR":1.66,"AU":1.64,"FR":1.64,"NZ":1.64,"SH":1.64,"US":1.63,"TR":1.62,"AW":1.61,"CO":1.61,"IE":1.6,"BR":1.59,"SI":1.58,"AG":1.57,"SK":1.57,"LI":1.54,"IM":1.53,"MV":1.53,"GB":1.53,"XK":1.52,"MY":1.52,"PT":1.52,"TT":1.52,"DK":1.52,"AR":1.51,"RS":1.51,"BA":1.5,"KY":1.5,"HU":1.5,"KN":1.5,"CV":1.49,"IS":1.49,"KW":1.49,"HR":1.47,"CZ":1.47,"PF":1.47,"MK":1.47,"RU":1.47,"CU":1.46,"DM":1.46,"DE":1.46,"GD":1.45,"MS":1.45,"SE":1.45,"CH":1.45,"BQ":1.44,"NL":1.44,"BT":1.43,"TC":1.43,"BM":1.42,"NO":1.42,"SX":1.42,"LU":1.41,"BE":1.4,"WF":1.39,"EE":1.38,"JE":1.38,"UY":1.38,"CY":1.37,"GG":1.37,"LC":1.37,"BS":1.36,"LV":1.35,"AI":1.34,"AT":1.34,"GR":1.34,"CA":1.33,"JM":1.33,"AL":1.32,"CR":1.31,"PL":1.31,"FI":1.3,"PM":1.29,"ES":1.24,"BY":1.23,"JP":1.23,"IT":1.22,"LT":1.22,"MU":1.21,"AE":1.21,"TH":1.19,"SM":1.17,"CL":1.12,"MT":1.12,"AD":1.11,"VG":1.07,"CW":1.07,"CN":1.03,"UA":1,"VA":1,"SG":0.87,"PR":0.94,"TW":0.86,"BL":0.84,"KR":0.76,"HK":0.75,"MO":0.7};
+ const rates2025={"AD":0.83,"AM":1.63,"AR":1.04,"AT":1.3,"AU":1.5,"AZ":1.35,"BA":1.26,"BE":1.44,"BG":1.63,"BN":1.5,"BR":1.52,"BY":1.03,"CA":1.26,"CH":1.28,"CL":0.99,"CN":0.93,"CO":1.01,"CR":1.12,"CU":1.28,"CY":1.4,"CZ":1.28,"DE":1.32,"DK":1.51,"EE":1.16,"EG":2.34,"ES":1.11,"FI":1.3,"FR":1.56,"GB":1.39,"GE":1.57,"GF":3.04,"GP":1.65,"GR":1.23,"HK":0.71,"HR":1.49,"HU":1.31,"ID":2.13,"IE":1.5,"IL":2.86,"IR":1.35,"IS":1.56,"IT":1.14,"JM":1.22,"JO":2.11,"JP":1.14,"KR":0.8,"KZ":2.57,"LT":1.04,"LU":1.23,"LV":1.16,"MA":1.9,"MD":1.68,"ME":1.77,"MN":2.4,"MO":0.47,"MQ":1.56,"MT":0.98,"MY":1.5,"NL":1.42,"NO":1.48,"NZ":1.55,"PL":1.07,"PT":1.3,"PY":1.92,"RE":2.14,"RO":1.3,"RS":1.62,"RU":1.36,"SC":1.68,"SE":1.42,"SG":0.87,"SI":1.54,"SK":1.37,"SM":0.91,"TH":0.87,"TR":1.42,"TW":0.7,"UA":1.1,"US":1.57,"UY":1.15,"UZ":3.21,"VN":1.93,"YT":3.48,"ZA":2.21};
+ const rates2024={"AE":1.21,"AF":4.76,"AG":1.58,"AL":1.34,"AO":5.05,"AS":2.27,"AW":1.61,"BB":1.71,"BD":2.14,"BF":4.11,"BH":1.81,"BI":4.79,"BJ":4.48,"BM":1.41,"BO":2.52,"BS":1.37,"BT":1.45,"BW":2.7,"BZ":2.02,"CD":5.98,"CF":5.95,"CG":4.11,"CI":4.23,"CM":4.26,"CV":1.51,"CW":1.4,"DJ":2.62,"DM":1.48,"DO":2.22,"DZ":2.72,"EC":1.81,"ER":3.68,"ET":3.91,"FJ":2.27,"FM":2.74,"FO":1.91,"GA":3.59,"GD":1.47,"GG":1.37,"GH":3.34,"GI":1.89,"GL":1.71,"GM":3.91,"GN":4.13,"GQ":4.12,"GT":2.29,"GU":2.75,"GW":3.76,"GY":2.4,"HN":2.48,"HT":2.63,"IM":1.54,"IN":1.96,"IQ":3.22,"JE":1.37,"KE":3.17,"KG":2.6,"KH":2.55,"KI":3.12,"KM":3.82,"KN":1.53,"KP":1.78,"KW":1.56,"KY":1.53,"LA":2.4,"LB":2.23,"LC":1.39,"LI":1.37,"LK":1.95,"LR":3.86,"LS":2.66,"LY":2.3,"MC":2.1,"MF":2.67,"MG":3.91,"MH":2.86,"MK":1.4,"ML":5.51,"MM":2.1,"MP":2.32,"MR":4.63,"MU":1.44,"MV":1.56,"MW":3.59,"MX":1.89,"MZ":4.69,"NA":3.21,"NC":1.96,"NE":5.94,"NG":4.38,"NI":2.21,"NP":1.96,"NR":3.29,"OM":2.51,"PA":2.11,"PE":1.97,"PF":1.49,"PG":3.07,"PH":1.89,"PK":3.55,"PR":0.92,"PS":3.25,"PW":1.88,"QA":1.72,"RW":3.65,"SA":2.31,"SB":3.51,"SD":4.26,"SL":3.7,"SN":3.77,"SO":6.01,"SR":2.23,"SS":3.79,"ST":3.6,"SV":1.77,"SX":1.44,"SY":2.7,"SZ":2.72,"TC":1.45,"TD":6.03,"TG":4.12,"TJ":3.04,"TL":2.63,"TM":2.66,"TN":1.82,"TO":3.1,"TT":1.54,"TV":3.17,"TZ":4.54,"UG":4.17,"VC":1.76,"VE":2.08,"VG":1.05,"VI":1.97,"VU":3.57,"WS":3.8,"XK":1.54,"YE":4.5,"ZM":4.04,"ZW":3.67};
+ const rates2023={"AI":1.36,"BL":0.8,"BQ":1.47,"CK":2.04,"EH":2.16,"FK":1.69,"MS":1.44,"NU":2.51,"PM":1.27,"SH":1.64,"TK":2.61,"WF":1.41};
  const level=2.1, cuts=[1,1.3,1.6,1.9,level,2.5,3,4,5,Infinity];
  const colors=['#783880','#ce3649','#f38040','#f8c64d','#fff0a3','#bee489','#56b66c','#32b9b6','#428bda','#2549a4'];
  const missing='#bbc2cb';
@@ -2816,8 +2822,9 @@ document.currentScript.addEventListener('load', function () {
   if(!window.json_countries?.features?.length)await new Promise(resolve=>window.rmEnsureCountriesData(resolve));
   return {type:'FeatureCollection',features:window.json_countries.features.map(({geometry,properties:p})=>{
    const code=String(p.code2||'').toUpperCase(),id=code.toLowerCase()||p.name.toLowerCase().replace(/[^a-z]+/g,'-').replace(/-$/,'');
-   const rate=rates[code]??null;
-   return {type:'Feature',geometry,properties:{id,name:p.name,rate,value:rate==null?'—':rate.toFixed(2),delta:rate==null?'—':(rate>level?'+':'')+(rate-level).toFixed(2)}};
+   const rate=rates2025[code]??rates2024[code]??rates2023[code]??null;
+   const year=rates2025[code]!=null?'2025':rates2024[code]!=null?'2024':rates2023[code]!=null?'2023':'—';
+   return {type:'Feature',geometry,properties:{id,name:p.name,rate,year,value:rate==null?'—':rate.toFixed(2),delta:rate==null?'—':(rate>level?'+':'')+(rate-level).toFixed(2)}};
   })};
  }
  window.rmRegisterLayer({
@@ -2825,9 +2832,9 @@ document.currentScript.addEventListener('load', function () {
   selectionParam:'fertility',data:countries,minFeatures:195,background:false,outline:'#52616d',outlineWidth:.65,
   color:f=>f.properties.rate==null?missing:colors[cuts.findIndex(c=>f.properties.rate<c)],
   relief:f=>(f.properties.rate??level)-level,
-  legend:'note',legendRows:rows,legendNote:'Children per woman · UN WPP 2024, projection for 2026. Globe surface = 2.1 (approximate replacement level).',
-  legendNoteCs:'Dětí na ženu · OSN WPP 2024, projekce pro rok 2026. Povrch glóbu = 2,1 (orientační hranice prosté reprodukce).',
-  fields:[{key:'value',name:'Children per woman (2026 projection)',nameCs:'Dětí na ženu (projekce 2026)'},{key:'delta',name:'Difference from 2.1',nameCs:'Odchylka od 2,1'}],
-  credit:'UN World Population Prospects 2024'
+  legend:'note',legendRows:rows,legendNote:'Children per woman · 2025 or earlier (includes estimates). See country for year. Globe surface = 2.1 (approximate replacement level).',
+  legendNoteCs:'Dětí na ženu · 2025 nebo starší (včetně odhadů). Rok v detailu země. Povrch glóbu = 2,1 (orientační hranice prosté reprodukce).',
+  fields:[{key:'year',name:'Year',nameCs:'Rok'},{key:'value',name:'Children per woman',nameCs:'Dětí na ženu'},{key:'delta',name:'Difference from 2.1',nameCs:'Odchylka od 2,1'}],
+  credit:'National statistics, Wikipedia, World Bank, OWID, UN'
  });
 },{once:true});
