@@ -177,7 +177,13 @@ function create(scene){
     try{r.render(scene._scene,cam);}finally{if(!mainLost&&!r.getContext().isContextLost())r.setRenderTarget(null);}
     if(mainLost||r.getContext().isContextLost()||!target)return;
     const color=r.getClearColor(new THREE.Color()),alpha=r.getClearAlpha();
-    r.setClearColor(0x071a2b,1);
+    // Change the 2D surround after drawing the basemap texture.
+    const base=scene._earthBase;
+    const surround=base==='blank'?0x071a2b
+      :base==='light'?0xb5c4c9
+      :base==='dark'||base==='night'?0x435665
+      :0x849eaa;
+    r.setClearColor(surround,1);
     try{warp(r,target.texture,v);}finally{r.setClearColor(color,alpha);}
   }
   // Canvas-backed thematic fills use the same pass, with a transparent
