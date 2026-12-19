@@ -447,20 +447,6 @@ function rmMergeEarthLayerIds(current, owned, selected) {
           } catch (e) {}
         });
         try {
-          if (!e.__rmHoverExpandBound) {
-            e.__rmHoverExpandBound = !0;
-            RMCore.DomEvent.on(e, "pointerenter", function (t) {
-              try {
-                if ("mouse" !== t.pointerType || !e.classList.contains("rm-maps-control")) return;
-                if (e.classList.contains("mm-control-layers-collapsed")) {
-                  o(!1);
-                  /* Opening a control must not simulate a viewport resize. */
-                }
-              } catch (e) {}
-            });
-          }
-        } catch (h) {}
-        try {
           t && t.addEventListener ? t.addEventListener("change", i) : t && t.addListener && t.addListener(i);
           compactHeight && compactHeight.addEventListener
             ? compactHeight.addEventListener("change", i)
@@ -654,27 +640,6 @@ function rmMergeEarthLayerIds(current, owned, selected) {
       window && (window.__rmCustomMapsControl = y);
     } catch (g) {}
   } catch (b) {}
-  try {
-    if (!document.__rmMapsHoverDelegation) {
-      document.__rmMapsHoverDelegation = !0;
-      document.addEventListener("pointerover", function (event) {
-        try {
-          var panel = event.target && event.target.closest ? event.target.closest(".rm-maps-control") : null;
-          var target = panel && event.target.closest("a.mm-control-layers-toggle") ? event.target.closest("a.mm-control-layers-toggle") : null;
-          var desktopHover = window.matchMedia && window.matchMedia("(min-width: 701px) and (min-height: 481px)").matches;
-          if (!panel || event.pointerType !== "mouse" || !desktopHover) return;
-          if (panel.__rmHoverTimer) {
-            clearTimeout(panel.__rmHoverTimer);
-            panel.__rmHoverTimer = null;
-          }
-          if (!target || !panel.classList.contains("mm-control-layers-collapsed")) return;
-          panel.__rmHoverOpened = !0;
-          target.click();
-        } catch (e) {}
-      }, !0);
-      /* Hover opens More Maps; pointer movement alone does not dismiss it. */
-    }
-  } catch (e) {}
   try {
     function d() {
       try {
