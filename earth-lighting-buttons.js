@@ -383,7 +383,7 @@
       if(desktopRows.length){items.forEach(function(item){group.insertBefore(item,mobileToggle);});group.insertBefore(weatherBlock,group.querySelector('.rm-lighting-icon-graticule').parentNode);desktopRows.forEach(function(row){if(row!==weatherBlock)row.remove();});desktopRows=[];}
       weatherBlock.classList.remove('rm-lighting-real-row');
       if(!compactPair){compactPair=document.createElement('div');compactPair.className='rm-lighting-grid-satellite-pair';compactPair.style.cssText='display:flex;flex:none;gap:0;align-items:center;width:max-content;height:30px';group.insertBefore(compactPair,group.querySelector('.rm-lighting-icon-graticule').parentNode);['graticule','satellite'].forEach(function(key){compactPair.appendChild(group.querySelector('.rm-lighting-icon-'+key).parentNode);});}
-      if(!compactRotation){compactRotation=document.createElement('div');compactRotation.style.cssText='flex:none;width:max-content;height:30px';group.insertBefore(compactRotation,rotationItem);compactRotation.append(rotationItem,compass.parentNode);}
+      if(!compactRotation){compactRotation=document.createElement('div');compactRotation.style.cssText='flex:none;width:max-content;height:30px';group.insertBefore(compactRotation,rotationItem);compactRotation.append(compass.parentNode,rotationItem);}
       compactRotation.style.display=mobileExpanded&&(!rotationItem.hidden||!compass.parentNode.hidden)?'flex':'none';
       compactPair.style.display=mobileExpanded&&Array.from(compactPair.children).some(function(item){return !item.hidden;})?'flex':'none';
       group.classList.remove('rm-lighting-tetris','rm-lighting-real-rows');
@@ -394,7 +394,7 @@
     group.classList.add('rm-lighting-real-rows');
     group.style.removeProperty('height');
     if(!desktopRows.length){
-      [['night'],['weather'],['graticule','satellite'],['rotation','bearing']].forEach(function(keys){
+      [['night'],['weather'],['graticule','satellite'],['bearing','rotation']].forEach(function(keys){
         if(keys[0]==='weather'){weatherBlock.classList.add('rm-lighting-real-row');group.insertBefore(weatherBlock,mobileToggle);desktopRows.push(weatherBlock);return;}
         var row=document.createElement('div');row.className='rm-lighting-real-row'+(keys[0]==='night'?' rm-lighting-night-row':'');group.insertBefore(row,mobileToggle);
         keys.forEach(function(key){var item=group.querySelector('.rm-lighting-icon-'+key).parentNode;row.appendChild(item);});
@@ -554,12 +554,12 @@
         arrow.hidden=!hasOptions;arrow.setAttribute('aria-expanded',String(hasOptions&&rotationOptionsOpen));
         syncRotationProxy(button,input,hasOptions&&rotationOptionsOpen);
         const tray=button.parentNode.querySelector('.rm-lighting-icon-rotation-tray');
-        if(kind==='earth'&&!document.body.classList.contains('rm-ui-right')){
-          arrow.style.setProperty('left','calc(200% + 6px)','important');
-          tray?.style.setProperty('left','calc(200% + 30px)','important');
+        if(kind==='earth'&&document.body.classList.contains('rm-ui-right')){
+          arrow.style.setProperty('right','calc(200% + 6px)','important');
+          tray?.style.setProperty('right','calc(200% + 30px)','important');
         }else{
-          arrow.style.removeProperty('left');
-          tray?.style.removeProperty('left');
+          arrow.style.removeProperty('right');
+          tray?.style.removeProperty('right');
         }
       }
       if(key==='satellite'){
