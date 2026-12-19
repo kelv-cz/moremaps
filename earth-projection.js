@@ -73,7 +73,12 @@ function create(scene){
   // Three resets its GPU state on restore. The old framebuffer's disposal
   // callbacks still refer to the lost context, so never resize/reuse it.
   const canvas=scene._renderer?.domElement;
-  let revision=0;
+  let revision=0,angle=0,cos=1,sin=0;
+  function setBearing(degrees){
+    if(angle===degrees)return;
+    angle=degrees;cos=Math.cos(angle*D);sin=Math.sin(angle*D);
+    cached=null;invalidate();
+  }
   function invalidate(){
     revision++;
     scene._dirty=true;
@@ -109,22 +114,27 @@ function create(scene){
     const w=scene._container.clientWidth,h=scene._container.clientHeight,p=scene._ppu(),
       zoom=scene._flatZoom,{x,z}=scene._flatCenter;
     if(cached&&cached.x===x&&cached.z===z&&cached.zoom===zoom&&cached.w===w&&cached.h===h)return cached;
-    const t=weight(zoom),c=forward(x,z,t),source=t?bounds(c,t,w,h,p):null;
+    const t=weight(zoom),c=forward(x,z,t);
+    // Cover the corners of the turned viewport without changing the map scale.
+    const sw=Math.abs(cos)*w+Math.abs(sin)*h,sh=Math.abs(sin)*w+Math.abs(cos)*h;
+    const source=t?bounds(c,t,sw,sh,p):angle?{x,z,width:sw/p,height:sh/p,w:sw,h:sh}:null;
     const ratio=source?Math.min(devicePixelRatio||1,2,4096/Math.max(source.w,source.h),Math.sqrt(6000000/(source.w*source.h))):1;
     return cached={x,z,w,h,p,t,c,zoom,source,ratio};
   }
   function screen(x,z,v=view()){
     const q=forward(x,z,v.t);
-    return {x:v.w/2+(q.x-v.c.x)*v.p,y:v.h/2+(q.z-v.c.z)*v.p};
+    const a=(q.x-v.c.x)*v.p,b=(q.z-v.c.z)*v.p;
+    return {x:v.w/2+cos*a-sin*b,y:v.h/2+sin*a+cos*b};
   }
   function pick(x,y,v=view()){
-    return inverse(v.c.x+(x-v.w/2)/v.p,v.c.z+(y-v.h/2)/v.p,v.t);
+    const a=x-v.w/2,b=y-v.h/2;
+    return inverse(v.c.x+(cos*a+sin*b)/v.p,v.c.z+(cos*b-sin*a)/v.p,v.t);
   }
   function center(x,z,dx,dy,zoom){
     const t=weight(zoom);
     if(t&&Math.abs(x)>180)x=((x+180)%360+360)%360-180;
     const q=forward(x,z,t),p=256*2**zoom/360;
-    return inverse(q.x-dx/p,q.z-dy/p,t,true);
+    return inverse(q.x-(cos*dx+sin*dy)/p,q.z-(cos*dy-sin*dx)/p,t,true);
   }
   function pan(dx,dy){
     const c=scene._flatCenter,q=center(c.x,c.z,dx,dy,scene._flatZoom);
@@ -143,19 +153,19 @@ function create(scene){
     let pass=secondary?overlayPass:mainPass;
     if(!pass){
       const material=new THREE.ShaderMaterial({
-        uniforms:{src:{value:null},rect:{value:new THREE.Vector4()},origin:{value:new THREE.Vector2()},scale:{value:new THREE.Vector2()},blend:{value:0}},
+        uniforms:{src:{value:null},rect:{value:new THREE.Vector4()},origin:{value:new THREE.Vector2()},scale:{value:new THREE.Vector2()},turn:{value:new THREE.Vector2()},blend:{value:0}},
         depthTest:false,depthWrite:false,
         vertexShader:shader+`
-          uniform vec4 rect;uniform vec2 origin,scale;uniform float blend;varying vec2 tex;
+          uniform vec4 rect;uniform vec2 origin,scale,turn;uniform float blend;varying vec2 tex;
           void main(){tex=uv;vec2 m=rect.xy+(uv-.5)*rect.zw;
-          gl_Position=vec4((earthPlane(m,blend)-origin)*scale,0.,1.);}`,
+          gl_Position=vec4((mat2(turn.x,turn.y,-turn.y,turn.x)*(earthPlane(m,blend)-origin))*scale,0.,1.);}`,
         fragmentShader:'uniform sampler2D src;varying vec2 tex;void main(){gl_FragColor=texture2D(src,tex);}'
       });
       pass=new THREE.Mesh(new THREE.PlaneGeometry(1,1,240,240),material);pass.frustumCulled=false;
       if(secondary)overlayPass=pass;else mainPass=pass;
     }
     const s=v.source,u=pass.material.uniforms;
-    u.src.value=map;u.rect.value.set(s.x,s.z,s.width,-s.height);u.origin.value.set(v.c.x,v.c.z);
+    u.turn.value.set(cos,sin);u.src.value=map;u.rect.value.set(s.x,s.z,s.width,-s.height);u.origin.value.set(v.c.x,v.c.z);
     u.scale.value.set(2*v.p/v.w,-2*v.p/v.h);u.blend.value=v.t;
     renderer.render(pass,scene._camera);
   }
@@ -232,9 +242,11 @@ function create(scene){
       const mid=(lo+hi)>>1,zoom=mid/10,p=256*2**zoom/360,t=weight(zoom);
       let l=Infinity,r=-Infinity,a=Infinity,b=-Infinity;
       for(const [x,z,dx,dz] of samples){
-        l=Math.min(l,x+t*dx);r=Math.max(r,x+t*dx);a=Math.min(a,z+t*dz);b=Math.max(b,z+t*dz);
+        const X=x+t*dx,Z=z+t*dz,u=cos*X-sin*Z,w=sin*X+cos*Z;
+        l=Math.min(l,u);r=Math.max(r,u);a=Math.min(a,w);b=Math.max(b,w);
       }
-      const c=inverse((l+r)/2-(area.cx-v.w/2)/p,(a+b)/2-(area.cy-v.h/2)/p,t,true);
+      const U=(l+r)/2-(area.cx-v.w/2)/p,V=(a+b)/2-(area.cy-v.h/2)/p;
+      const c=inverse(cos*U+sin*V,cos*V-sin*U,t,true);
       if(mid===Math.ceil(min*10)||((r-l)*p<=area.width&&(b-a)*p<=area.height)){
         result={zoom,x:c.x,y:c.z};lo=mid+1;
       }else hi=mid-1;
@@ -250,7 +262,7 @@ function create(scene){
     if(overlay&&!overlayLost&&!overlay.getContext().isContextLost()){overlayPass?.geometry.dispose();overlayPass?.material.dispose();texture?.dispose();}
     overlay?.dispose();overlay?.forceContextLoss();
   }
-  return {get revision(){return revision;},normalize,fit,view,screen,pick,center,pan,zoomAt,render,paint,composite,dispose};
+  return {get revision(){return revision;},setBearing,normalize,fit,view,screen,pick,center,pan,zoomAt,render,paint,composite,dispose};
 }
 window.rmEarthProjection={create,forward,inverse,weight,shader};
 })();

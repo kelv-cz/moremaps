@@ -134,6 +134,7 @@
     target.set("v",Array.from(new Set((mode==="3d"?["1"]:[]).concat(base,themes,extra,rest))).join("-"));
     if(extra.includes("56")&&source.has("sat")){target.set("sat",source.get("sat"));if(source.has("lb"))target.set("lb","");}
     else {target.delete("sat");}
+    if(source.has("bearing"))target.set("bearing",source.get("bearing"));else target.delete("bearing");
     window.RMLayers.mergeSelections(source,target,themes);
     return target;
   }

@@ -7,6 +7,7 @@
 
   var icons = {
     temperature: '<path d="M10 14.5V5a2 2 0 0 1 4 0v9.5a4 4 0 1 1-4 0Z"/><path d="M12 9v8m0 0v1"/>',
+    bearing: '<circle cx="12" cy="12" r="9"/><path d="M12 5l3 9-3-1-3 1z" fill="currentColor"/><path d="M10 15l2 4 2-4"/>',
     night: '<path d="M19.2 15.1A7.8 7.8 0 0 1 8.9 4.8 8 8 0 1 0 19.2 15.1Z"/><path d="m17.1 4.3.5 1.3 1.4.5-1.4.5-.5 1.4-.5-1.4-1.4-.5 1.4-.5.5-1.3ZM20.1 10.1l.35.9 1 .35-1 .35-.35 1-.35-1-1-.35 1-.35.35-.9Z"/>',
     satellite: '<g transform="rotate(-25 12 12)"><path d="M7.5 3.5h9a4.5 4.5 0 0 1-9 0ZM12 8v2"/><rect x="9" y="10" width="6" height="9" rx="1"/><path d="M7 14.5h2m6 0h2"/><rect x="1.5" y="10.5" width="5.5" height="8" rx=".5"/><rect x="17" y="10.5" width="5.5" height="8" rx=".5"/><path d="M1.5 14.5H7m10 0h5.5"/></g>',
     wind: '<path d="M3 8h13a2.5 2.5 0 1 0-2.5-2.5M2 12h18a2.5 2.5 0 1 1-2.5 2.5M4 16h9a2.5 2.5 0 1 1-2.5 2.5"/>',
@@ -17,7 +18,7 @@
     day: '<circle cx="8.5" cy="12" r="3"/><path d="M8.5 4v1.6m0 12.8V20M2 12h1.6m9.8 0H15m-11.1-5.1L5 8m7 8 1.1 1.1m0-10.2L12 8m-7 8-1.1 1.1M17 9.5l4 2.5-4 2.5z"/>',
     dayPause: '<circle cx="8.5" cy="12" r="3"/><path d="M8.5 4v1.6m0 12.8V20M2 12h1.6m9.8 0H15m-11.1-5.1L5 8m7 8 1.1 1.1m0-10.2L12 8m-7 8-1.1 1.1M17 9v6m3-6v6"/>'
   };
-  var labels = { night: 'Night', clouds: 'Clouds', precipitation: document.documentElement.lang === 'cs' ? 'Srážky' : 'Precipitation', wind: document.documentElement.lang === 'cs' ? 'Vítr' : 'Wind', temperature: document.documentElement.lang === 'cs' ? 'Teplota' : 'Temperature', graticule: document.documentElement.lang === 'cs' ? 'Zeměpisná síť' : 'Graticule', rotation: 'Rotation', satellite: document.documentElement.lang === 'cs' ? 'Družice' : 'Satellites' };
+  var labels = { night: 'Night', bearing: document.documentElement.lang==='cs'?'Otáčení mapy tažením · vypnout pro sever nahoře':'Rotate map by dragging · turn off for north up', clouds: 'Clouds', precipitation: document.documentElement.lang === 'cs' ? 'Srážky' : 'Precipitation', wind: document.documentElement.lang === 'cs' ? 'Vítr' : 'Wind', temperature: document.documentElement.lang === 'cs' ? 'Teplota' : 'Temperature', graticule: document.documentElement.lang === 'cs' ? 'Zeměpisná síť' : 'Graticule', rotation: 'Rotation', satellite: document.documentElement.lang === 'cs' ? 'Družice' : 'Satellites' };
   var group = document.createElement('div');
   group.className = 'rm-lighting-icon-group';
   group.setAttribute('role', 'group');
@@ -38,6 +39,7 @@
     button.title = labels[key];
     button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + icons[key] + '</svg>';
     button.addEventListener('click', function () {
+      if(key==='bearing'){toggleBearing();return;}
       var input = findInput(key);
       if (!button.disabled && (input || key === 'graticule' || key === 'wind' || key === 'satellite' || key === 'temperature')) {
         if(key==='temperature')window.rmEarthTemperature.toggle();else if(key==='satellite')satelliteApi()?.toggle();
@@ -181,6 +183,7 @@
     });
   }
   function isAvailable(input, key) {
+    if(key==='bearing')return mapKind()==='earth';
     if(key==='satellite')return (['earth','moon','mars'].includes(mapKind()))&&!!satelliteApi()?.available();
     if(key==='temperature')return mapKind()==='earth'&&!!window.rmEarthTemperature?.available();
     if(key==='wind')return mapKind()==='earth'&&!!window.rmEarthWind?.available();
@@ -373,13 +376,15 @@
   }
   // Lay out controls in real rows, with their own backgrounds. No absolute
   // icon coordinates or separate SVG silhouette that can drift from the icons.
-  var desktopRows=[],compactPair=null;
+  var desktopRows=[],compactPair=null,compactNight=null;
   function layoutDesktopIcons(compact) {
     var items=Array.from(group.querySelectorAll('.rm-lighting-icon-item')).filter(function(item){return !weatherBlock.contains(item);});
     if(compact){
       if(desktopRows.length){items.forEach(function(item){group.insertBefore(item,mobileToggle);});group.insertBefore(weatherBlock,group.querySelector('.rm-lighting-icon-graticule').parentNode);desktopRows.forEach(function(row){if(row!==weatherBlock)row.remove();});desktopRows=[];}
       weatherBlock.classList.remove('rm-lighting-real-row');
       if(!compactPair){compactPair=document.createElement('div');compactPair.className='rm-lighting-grid-satellite-pair';compactPair.style.cssText='display:flex;flex:none;gap:0;align-items:center;width:max-content;height:30px';group.insertBefore(compactPair,group.querySelector('.rm-lighting-icon-graticule').parentNode);['graticule','satellite'].forEach(function(key){compactPair.appendChild(group.querySelector('.rm-lighting-icon-'+key).parentNode);});}
+      if(!compactNight){compactNight=document.createElement('div');compactNight.style.cssText='flex:none;width:max-content;height:30px';group.insertBefore(compactNight,nightItem);compactNight.append(nightItem,compass.parentNode);}
+      compactNight.style.display=mobileExpanded?'flex':'none';
       compactPair.style.display=mobileExpanded&&Array.from(compactPair.children).some(function(item){return !item.hidden;})?'flex':'none';
       group.classList.remove('rm-lighting-tetris','rm-lighting-real-rows');
       group.style.removeProperty('height');
@@ -389,12 +394,13 @@
     group.classList.add('rm-lighting-real-rows');
     group.style.removeProperty('height');
     if(!desktopRows.length){
-      [['night'],['weather'],['graticule','satellite'],['rotation']].forEach(function(keys){
+      [['night','bearing'],['weather'],['graticule','satellite'],['rotation']].forEach(function(keys){
         if(keys[0]==='weather'){weatherBlock.classList.add('rm-lighting-real-row');group.insertBefore(weatherBlock,mobileToggle);desktopRows.push(weatherBlock);return;}
         var row=document.createElement('div');row.className='rm-lighting-real-row'+(keys[0]==='night'?' rm-lighting-night-row':'');group.insertBefore(row,mobileToggle);
         keys.forEach(function(key){var item=group.querySelector('.rm-lighting-icon-'+key).parentNode;row.appendChild(item);});
         desktopRows.push(row);
       });
+      if(compactNight){compactNight.remove();compactNight=null;}
       if(compactPair){compactPair.remove();compactPair=null;}
     }
     var visibleRows=desktopRows.filter(function(row){
@@ -451,7 +457,7 @@
       else item.style.removeProperty('display');
       if (compact) {
         item.style.setProperty('width', '26px', 'important');
-        item.style.setProperty('flex', compactPair&&compactPair.contains(item)?'0 0 26px':'0 0 30px', 'important');
+        item.style.setProperty('flex', (compactPair?.contains(item)||compactNight?.contains(item))?'0 0 26px':'0 0 30px', 'important');
         item.style.setProperty('position', 'relative', 'important');
       } else {
         item.style.removeProperty('width');
@@ -507,6 +513,10 @@
   function sync() {
     if(document.hidden)return;
     var kind = mapKind();
+    if(bearing!=null&&kind!=='earth'){bearing=null;applyBearing();}
+    if(bearing!=null&&controlled!==earthScene())applyBearing();
+    const host=kind==='earth'&&!document.body.classList.contains('rm-ui-right')?compass.parentNode:nightItem;
+    if(dayButton.parentNode!==host)host.append(dayButton,playbackMenu);
     hideTextControls();
     group.hidden = !kind || document.body.classList.contains('rm-ui-hidden');
     if (group.hidden) {group.style.visibility='hidden';showPlaybackMenu(false);return;}
@@ -514,7 +524,7 @@
       var key = button.dataset.control;
       var input = key === 'day' ? null : findInput(key);
       var available = isAvailable(input, key);
-      var active = key === 'day' ? !!window.rmEarthNightDayPlayback?.isPlaying() : !!(available && (key==='temperature'?window.rmEarthTemperature.active():key==='satellite'?satelliteApi()?.active():key === 'wind' ? window.rmEarthWind.active() : key === 'graticule' ? window.rmEarthGraticule.active() : input && input.checked));
+      var active = key==='bearing'?bearing!=null:key === 'day' ? !!window.rmEarthNightDayPlayback?.isPlaying() : !!(available && (key==='temperature'?window.rmEarthTemperature.active():key==='satellite'?satelliteApi()?.active():key === 'wind' ? window.rmEarthWind.active() : key === 'graticule' ? window.rmEarthGraticule.active() : input && input.checked));
       button.hidden = !available;
       if (key !== 'day') button.parentNode.hidden = !available;
       button.disabled = !available;
@@ -574,5 +584,107 @@
   window.addEventListener('rm-earth-satellites',sync);
   window.addEventListener('rm-earth-weather-time',sync);
   if (window.map && typeof window.map.on === 'function') window.map.on('rmroute', sync);
+  // Bearing is the clockwise screen angle of north. A present zero keeps the tool armed.
+  const compass=group.querySelector('.rm-lighting-icon-bearing');
+  const nightItem=group.querySelector('.rm-lighting-icon-night').parentNode;
+  let bearing=null,controlled=null,saveTimer=0,skipClick=false;
+  const fingers=new Map();
+  function earthScene(){
+    if(mapKind()!=='earth')return null;
+    return [window.layer_earth_2d,window.layer_countries_globe,window.layer_eez_globe,window.layer_earth_globe]
+      .find(s=>s?._container&&window.map?.hasLayer(s))||null;
+  }
+  function orient(s,value){
+    if(!s)return;
+    if(s._flatCenter){
+      s._earthProjection?.setBearing?.(value);
+      for(const m of [s._openFreeMapMap,s._openInfraMapMap])if(m?.setBearing&&Math.abs((m.getBearing()+value)%360)>.001)m.setBearing(-value);
+    }else if(s._camera){
+      s._camera.rotation.z=-value*Math.PI/180;
+      s._camera.updateMatrixWorld(true);
+      s.__rmLabelFrameState=null;s.__rmGlobeTilesDirty=true;s._dirty=true;
+    }
+  }
+  function applyBearing(){
+    const next=bearing==null?null:earthScene();
+    if(controlled!==next){
+      fingers.clear();
+      if(controlled){
+        orient(controlled,0);
+        controlled._container?.classList.remove('rm-manual-bearing');
+      }
+      controlled=next;
+      controlled?._container.classList.add('rm-manual-bearing');
+    }
+    orient(controlled,bearing||0);
+    compass.firstElementChild.style.transform='rotate('+(bearing||0)+'deg)';
+  }
+  function saveBearing(){
+    clearTimeout(saveTimer);
+    const url=new URL(location.href);
+    if(mapKind()!=='earth')return;
+    if(bearing==null)url.searchParams.delete('bearing');
+    else url.searchParams.set('bearing',String(Math.round(bearing*10)%3600/10));
+    if(url.href!==location.href)history.replaceState(history.state,'',url);
+  }
+  function readBearing(){
+    clearTimeout(saveTimer);
+    const param=new URL(location.href).searchParams.get('bearing');
+    bearing=mapKind()==='earth'&&param!==null&&param!==''&&Number.isFinite(+param)?((+param%360)+360)%360:null;
+    applyBearing();
+  }
+  function toggleBearing(){
+    bearing=bearing==null?0:null;
+    applyBearing();saveBearing();sync();
+  }
+  function onMap(e){
+    return controlled?._container?.contains(e.target)&&!e.target.closest('button,a,input,select,textarea,[role="dialog"],.rm-popup-docked,.mm-control,.rm-pop');
+  }
+  function direction(){
+    const [a,b]=fingers.values(),r=controlled._container.getBoundingClientRect();
+    const x=a.x-(b?b.x:r.left+r.width/2),y=a.y-(b?b.y:r.top+r.height/2);
+    return Math.hypot(x,y)<12?null:Math.atan2(y,x);
+  }
+  window.addEventListener('pointerdown',function(e){
+    if(!onMap(e)||e.button!==0||fingers.size>=2)return;
+    e.stopImmediatePropagation();
+    if(!fingers.size)skipClick=false;
+    fingers.set(e.pointerId,{x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY});
+    if(fingers.size>1)skipClick=true;
+    else {
+      const r=controlled._container.getBoundingClientRect();
+      fingers.get(e.pointerId).central=Math.hypot(e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2)<40;
+    }
+    controlled._container.setPointerCapture(e.pointerId);
+  },true);
+  window.addEventListener('pointermove',function(e){
+    const a=fingers.get(e.pointerId);if(!a)return;
+    e.stopImmediatePropagation();
+    if(!skipClick&&Math.hypot(e.clientX-a.startX,e.clientY-a.startY)<3)return;
+    skipClick=true;
+    const prev=direction(),dx=e.clientX-a.x,dy=e.clientY-a.y;
+    a.x=e.clientX;a.y=e.clientY;
+    const next=direction();
+    const delta=(a.central&&fingers.size===1)||prev==null||next==null?(dx-dy)*.4:(next-prev)*180/Math.PI;
+    bearing=(bearing+delta+720)%360;
+    applyBearing();clearTimeout(saveTimer);saveTimer=setTimeout(saveBearing,120);
+  },true);
+  for(const name of ['pointerup','pointercancel','lostpointercapture'])window.addEventListener(name,function(e){
+    if(!fingers.delete(e.pointerId))return;
+    e.stopImmediatePropagation();saveBearing();
+  },true);
+  // Keep the original pan handlers out of this gesture, including legacy touch events.
+  for(const name of ['mousedown','mousemove','mouseup','touchstart','touchmove','touchend','touchcancel'])window.addEventListener(name,function(e){
+    if(onMap(e))e.stopImmediatePropagation();
+  },{capture:true,passive:true});
+  window.addEventListener('click',function(e){
+    if(skipClick&&onMap(e)){e.stopImmediatePropagation();e.preventDefault();skipClick=false;}
+  },true);
+  window.addEventListener('popstate',function(){readBearing();sync();});
+  window.addEventListener('blur',function(){if(fingers.size){fingers.clear();saveBearing();}});
+  const bearingStyle=document.createElement('style');
+  bearingStyle.textContent='.rm-manual-bearing,.rm-manual-bearing canvas{touch-action:none!important;cursor:grab!important}.rm-manual-bearing:active canvas{cursor:grabbing!important}';
+  document.head.appendChild(bearingStyle);
+  readBearing();
   var uiTimer=0,clockTimer=0;function syncTimers(){if(document.hidden){clearInterval(uiTimer);clearInterval(clockTimer);uiTimer=clockTimer=0;return;}if(!uiTimer)uiTimer=setInterval(sync,400);if(!clockTimer)clockTimer=setInterval(function(){var p=window.rmEarthNightDayPlayback;if(!group.hidden&&!playbackMenu.hidden&&p)syncDayTime(dayButton);},100);sync();}document.addEventListener('visibilitychange',syncTimers);syncTimers();
 })();
