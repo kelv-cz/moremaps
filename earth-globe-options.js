@@ -2441,6 +2441,16 @@ document.currentScript.addEventListener('load', function () {
     { min: 1000, hex: 0xdc4936 }
   ];
   const radians = Math.PI / 180;
+  const translucentZoom = 13;
+  let previousSearch, translucent = false;
+  function showBasemapThroughDensity() {
+    const search = window.location.search;
+    if (search !== previousSearch) {
+      previousSearch = search;
+      translucent = Number(new URLSearchParams(search).get('z')) >= translucentZoom;
+    }
+    return translucent;
+  }
   let grid, loading, error, flatImage, scene, canvas, globe, frame = '', raf = 0;
 
   function bandOf(density) {
@@ -2510,7 +2520,7 @@ document.currentScript.addEventListener('load', function () {
         rgba.data[i] = band.hex >> 16;
         rgba.data[i + 1] = (band.hex >> 8) & 255;
         rgba.data[i + 2] = band.hex & 255;
-        rgba.data[i + 3] = 235;
+        rgba.data[i + 3] = 255;
       }
     }
     ctx.putImageData(rgba, 0, 0);
@@ -2529,6 +2539,8 @@ document.currentScript.addEventListener('load', function () {
       canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none';
       scene._container.appendChild(canvas);
     }
+    const opacity = showBasemapThroughDensity() ? '0.5' : (235 / 255).toFixed(6);
+    if (canvas.style.opacity !== opacity) canvas.style.opacity = opacity;
     const ratio = Math.min(window.devicePixelRatio || 1, 2);
     const width = Math.round(view.w * ratio), height = Math.round(view.h * ratio);
     const signature = [width, height, view.x, view.z, view.p, projection.revision].join('|');
@@ -2637,6 +2649,17 @@ document.currentScript.addEventListener('load', function () {
       scene.__rmGlobeTilesDirty = true;
       scene._dirty = true;
     }
+    syncGlobeOpacity(globe.userData.columns);
+  }
+
+  function syncGlobeOpacity(mesh) {
+    const translucent = showBasemapThroughDensity();
+    const opacity = translucent ? 0.5 : 1;
+    if (mesh.material.opacity === opacity) return;
+    mesh.material.opacity = opacity;
+    mesh.material.blending = translucent ? window.THREE.NormalBlending : window.THREE.NoBlending;
+    scene.__rmGlobeTilesDirty = true;
+    scene._dirty = true;
   }
 
   function detach() {
