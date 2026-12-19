@@ -2639,7 +2639,7 @@ document.currentScript.addEventListener('load', function () {
     if (!scene) return;
     canvas?.remove();
     if (globe) {
-      globe.removeFromParent();
+      globe.parent?.remove(globe);
       globe.traverse(object => {
         if (object.isInstancedMesh) object.dispose?.();
         object.geometry?.dispose();
