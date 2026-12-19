@@ -411,6 +411,19 @@
       row.classList.toggle('rm-lighting-lower-step',!next||Number(next.dataset.cells)<count);
     });
   }
+  // Reveal the restored Earth choice once. Routine UI sync must respect manual scrolling.
+  var revealedRow = null, revealedHeight = 0;
+  function revealLayerChoice(list, bounds) {
+    var row = list.querySelector('label.mm-control-layers-overlays:has(input[data-id]:checked)');
+    if (!row) { revealedRow = null; return; }
+    if (row === revealedRow && bounds.height === revealedHeight) return;
+    var box = row.getBoundingClientRect();
+    if (!box.height) return;
+    revealedRow = row;
+    revealedHeight = bounds.height;
+    if (box.bottom > bounds.bottom) list.scrollTop += Math.ceil(box.bottom - bounds.bottom);
+    else if (box.top < bounds.top) list.scrollTop -= Math.ceil(bounds.top - box.top);
+  }
   var observedLayerList = null;
   var layerListObserver = new ResizeObserver(sync);
   function positionGroup() {
@@ -420,6 +433,7 @@
     var layerList = kind === 'earth' && !compact ? root.querySelector('.rm-earth-layer-choices') : null;
     if (layerList !== observedLayerList) {
       layerListObserver.disconnect();
+      revealedRow = null;
       observedLayerList = layerList;
       if (layerList) layerListObserver.observe(layerList);
     }
@@ -477,6 +491,7 @@
       return true;
     }
     var rect = anchor.getBoundingClientRect();
+    if (layerList) revealLayerChoice(layerList, rect);
     var height = group.getBoundingClientRect().height || 120;
     var top = Math.max(8, rect.top - height - (kind==='earth'?12:7));
     if (document.body.classList.contains('rm-ui-right')) {
