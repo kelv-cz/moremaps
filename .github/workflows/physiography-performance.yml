@@ -1,4 +1,4 @@
-name: Earth renderer shared projection regression
+name: Earth static-water surface regression
 on:
   workflow_dispatch:
   push:
@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: [0, 1, 2, 3, 4]
+        group: [0, 1, 2]
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
@@ -36,11 +36,9 @@ jobs:
           const {chromium}=require('playwright-core'),fs=require('fs');
           const origin='https://www.moremaps.org';
           const scenarios=[
-            [['Countries','37','',3,20,11],['Landforms','82','rmEarthLandforms',3,20,11],['Physiography','83','rmEarthPhysiography',3,20,11],['Oceans & Seas','63','rmEarthMarine',3,15,-30]],
-            [['Drainage Regions','67','rmEarthDrainageRegions',3,20,11],['River basins','69','rmEarthRiversBasinUnderlay',4,20,11],['Tectonic','72','rmEarthPlateTectonics',3,20,11],['Ice','71','rmEarthIce',3,65,10]],
-            [['Landforms 3D','1-82','rmEarthLandforms',3,20,11],['Physiography 3D','1-83','rmEarthPhysiography',3,20,11],['Oceans & Seas 3D','1-63','rmEarthMarine',3,15,-30]],
-            [['Time Zones','61','rmEarthTimeZones',3,20,11],['Fertility','81','',3,20,11],['Population Density','80','',3,20,11],['Capitals','4','',3,20,11]],
-            [['Drainage Regions 3D','1-67','rmEarthDrainageRegions',3,20,11],['Tectonic 3D','1-72','rmEarthPlateTectonics',3,20,11],['River basins 3D','1-69','rmEarthRiversBasinUnderlay',4,20,11]]
+            [['Oceans & Seas','63','rmEarthMarine',3,15,-30],['Oceans & Seas 3D','1-63','rmEarthMarine',3,15,-30]],
+            [['River basins','69','rmEarthRiversBasinUnderlay',4,20,11],['Landforms','82','rmEarthLandforms',3,20,11]],
+            [['Drainage Regions','67','rmEarthDrainageRegions',3,20,11],['Oceans regional 3D','1-63','rmEarthMarine',6,35,18]]
           ][+process.env.GROUP];
           let script=fs.readFileSync('earth-globe-options.js','utf8');
           let projection=fs.readFileSync('earth-projection.js','utf8');
@@ -76,7 +74,7 @@ jobs:
                   const after=await metrics(),result=await page.evaluate(api=>({frames:window.__auditFrames||[],views:window.__auditViews||0,stats:api?window[api]?.stats():null,url:location.href,labels:[...document.querySelectorAll('.rm-marine-label-layer .rm-countries-globe-label')].filter(el=>el.style.display!=='none').map(el=>[el.textContent,el.style.left,el.style.top])}),api);
                   const groups={};for(const x of result.frames)(groups[x.key]??=[]).push(x);
                   const renderers=Object.entries(groups).map(([key,a])=>({key,frames:a.length,medianMs:median(a.map(x=>x.ms)),viewCallsPerFrame:median(a.map(x=>x.view)),globeProjectionsPerFrame:median(a.map(x=>x.globe))}));
-                  console.log('AUDIT '+JSON.stringify({name,id,elapsed:Date.now()-t,taskMs:Math.round((after.TaskDuration-before.TaskDuration)*1000),layout:after.LayoutCount-before.LayoutCount,styles:after.RecalcStyleCount-before.RecalcStyleCount,totalViewCalls:result.views,renderers,features:result.stats?.features,projection:result.stats?.projection,visibleLabels:result.labels.length,examples:result.labels.slice(0,3),errors,url:result.url}));
+                  console.log('AUDIT '+JSON.stringify({name,id,elapsed:Date.now()-t,taskMs:Math.round((after.TaskDuration-before.TaskDuration)*1000),layout:after.LayoutCount-before.LayoutCount,styles:after.RecalcStyleCount-before.RecalcStyleCount,totalViewCalls:result.views,renderers,features:result.stats?.features,flatCache:result.stats?.flatCache,projection:result.stats?.projection,visibleLabels:result.labels.length,examples:result.labels.slice(0,3),errors,url:result.url}));
                 }catch(e){console.log('AUDIT '+JSON.stringify({name,error:String(e),errors}));}finally{await c.close();}
               }
             }finally{await browser.close();}
