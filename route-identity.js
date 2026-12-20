@@ -306,6 +306,7 @@
  define({id:'67',key:'drainage-regions',selectionParam:'drainage',name:'Drainage Regions',nameCs:'Úmoří',priority:31});
  define({id:'71',key:'ice',selectionParam:'ice',name:'Ice',nameCs:'Led',priority:32});
  define({id:'82',key:'landforms',selectionParam:'landform',name:'Landforms',nameCs:'Tvary reliéfu',priority:34});
+ define({id:'83',key:'physiography',selectionParam:'physio',name:'Physiography',nameCs:'Fyzická geografie',priority:34.5});
  define({id:'72',key:'plate-tectonics',selectionParam:'plate',name:'Plate Tectonics',nameCs:'Desková tektonika',priority:35});
  define({id:'73',key:'music',selectionParam:'music',name:'Music',nameCs:'Hudba',priority:45});
  define({id:'74',key:'leaders',selectionParam:'leaders',name:'Leaders',nameCs:'Lídři',priority:46});
