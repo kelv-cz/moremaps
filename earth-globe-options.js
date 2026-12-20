@@ -2516,7 +2516,6 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   legendNote:'Generalized outlines include some formerly glaciated areas. Small glaciers may be grouped or omitted.',
   legendNoteCs:'Zjednodušené hranice zahrnují i část dříve zaledněných území. Malé ledovce mohou být sloučené nebo vynechané.'
  });
- const aiCategories=[{"value":"frontier","color":"#e44c80","name":"Model developers & AI platforms","nameCs":"Vývojáři modelů a AI platformy"},{"value":"hardware","color":"#f3a33c","name":"Chips & computing","nameCs":"Čipy a výpočetní infrastruktura"},{"value":"research","color":"#26a9ac","name":"Research & education","nameCs":"Výzkum a vzdělávání"},{"value":"applied","color":"#95b94d","name":"Applied AI","nameCs":"Aplikovaná AI"},{"value":"history","color":"#8d6bd1","name":"Historical milestones","nameCs":"Historické milníky"}];
  // One dated chart snapshot. Only the artwork is loaded from Apple, once per unique URL.
  const covers=new Map();
  const artCountries=typeof Intl.DisplayNames==='function'?new Intl.DisplayNames(['cs'],{type:'region'}):null;
@@ -2592,23 +2591,6 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   credit:'<a href="https://www.wikidata.org/">Wikidata</a> · <a href="https://commons.wikimedia.org/">Wikimedia Commons</a> · <a href="https://en.wikipedia.org/wiki/List_of_current_heads_of_state_and_government">Wikipedia</a>'
  });
 
- window.rmEarthAI=window.rmRegisterLayer({
-  id:'68',key:'ai',selectionParam:'ai',geometry:'point',name:'AI',nameCs:'AI',
-  data:'/data/ai-world.geojson?v=20261214-2',fallback:'https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/ai-world.geojson?v=20261214-2',minFeatures:58,
-  background:false,radius:5,pointZoom:9,pointGlow:true,categoryField:'category',categories:aiCategories,
-  pointRadius:f=>f.properties.funding==null?4:Math.max(5,Math.min(30,1.6*Math.sqrt(f.properties.funding))),
-  fields:[
-   {key:'country',name:'Country / territory',nameCs:'Stát / území'},
-   {key:'organizations',name:'Companies & institutions',nameCs:'Firmy a instituce'},
-   {key:'models',name:'Models & technologies',nameCs:'Modely a technologie'},
-   {key:'timeline',name:'Milestones',nameCs:'Milníky'},
-   {key:'fundingText',name:'Reported private funding',nameCs:'Zveřejněné soukromé financování'}
-  ],
-  legend:'note',legendRows:aiCategories.map(c=>({...c,symbol:'point'})),
-  legendNote:'AI around the world • Dec 2026. Circle area increases with reported cumulative private funding of selected specialist labs in a city; small circles mean funding not collected, not zero. Locations are city-level. Leading models in December benchmarks include GPT-6.3 Astra, Claude Fable 5.2 and Gemini 4 Neon; rankings vary by test. Stanford AI Index: 2025 private AI investment — USA $285.9bn, Europe $20.9bn, China $12.4bn.',
-  legendNoteCs:'AI ve světě • prosinec 2026. Větší kruhy označují zveřejněné kumulativní financování vybraných specializovaných firem ve městě; malé kruhy neznamenají nulové financování. Polohy odpovídají městům. Mezi špičkové modely patří GPT-6.3 Astra, Claude Fable 5.2 a Gemini 4 Neon; pořadí se liší podle testu. Stanford AI Index: soukromé investice do AI v roce 2025 — USA 285,9 mld. USD, Evropa 20,9 mld., Čína 12,4 mld.',
-  credit:'AI: <a href="https://hai.stanford.edu/ai-index/2026-ai-index-report">Stanford AI Index 2026</a> · <a href="https://vcmaps.com/maps/frontier-ai-labs">VC Maps (funding)</a> · <a href="https://llmbench.app/">LLM Benchmark</a> · <a href="https://www.benchleader.com/">BenchLeader</a> · <a href="https://ai.dartmouth.edu/our-story">Dartmouth</a>'
- });
 
 })();
 

@@ -73,6 +73,15 @@
       window.history.replaceState(window.history.state,"",legacyBasinUrl.pathname+legacyBasinUrl.search+legacyBasinUrl.hash);
     }
   }
+  // Retire old AI links without changing the map projection or camera.
+  if(window.location&&window.history?.replaceState&&resolve(window.location.href)?.key==="earth"){
+    var retiredAiUrl=new URL(window.location.href),retiredAiParams=retiredAiUrl.searchParams;
+    if(hasLayer(retiredAiParams.get("v"),"68")||retiredAiParams.has("ai")){
+      setLayer(retiredAiParams,"68",false);
+      retiredAiParams.delete("ai");
+      window.history.replaceState(window.history.state,"",retiredAiUrl.pathname+retiredAiUrl.search+retiredAiUrl.hash);
+    }
+  }
   window.RMRouteIdentity=Object.freeze({ resolve:resolve, parsePath:parsePath, detailSlug:detailSlug, writeDetail:writeDetail, writeDetailParam:writeDetailParam, ids:ids, hasLayer:hasLayer, setLayer:setLayer, activeLayer:activeLayer, writeLayer:writeLayer, pathKeys:Object.freeze(Object.keys(PATHS)) });
 })(window);
 
@@ -297,7 +306,6 @@
  define({id:'67',key:'drainage-regions',selectionParam:'drainage',name:'Drainage Regions',nameCs:'Úmoří',priority:31});
  define({id:'71',key:'ice',selectionParam:'ice',name:'Ice',nameCs:'Led',priority:32});
  define({id:'72',key:'plate-tectonics',selectionParam:'plate',name:'Plate Tectonics',nameCs:'Desková tektonika',priority:35});
- define({id:'68',key:'ai',selectionParam:'ai',name:'AI',nameCs:'AI',priority:40});
  define({id:'73',key:'music',selectionParam:'music',name:'Music',nameCs:'Hudba',priority:45});
  define({id:'74',key:'leaders',selectionParam:'leaders',name:'Leaders',nameCs:'Lídři',priority:46});
  function all(){return Array.from(entries.values());}
