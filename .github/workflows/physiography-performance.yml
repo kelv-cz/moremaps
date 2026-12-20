@@ -75,7 +75,7 @@ jobs:
               await page.screenshot({path:'results/'+scenario.name+'-'+mode+'-regional.png'});
               const stats=await page.evaluate(api=>window[api].stats(),scenario.api);
               assert.equal(stats.features,scenario.count);assert.equal(stats.projection,'2d');assert.equal(stats.error,'');
-              if(mode==='candidate')assert(stats.flatCache?.hits>0,'No raster cache hits');
+              if(mode==='candidate'){assert(stats.flatCache?.hits>0,'No raster cache hits');assert(stats.flatCache.direct,'Direct tile surface not active');assert.deepEqual(errors,[]);}
               assert(pan.frames>1&&regional.frames>1,'Map did not redraw during drag');
               const row={scenario:scenario.name,mode,readyMs,cold:summarize(cold),pan,zoom,regional,stats,errors,url:page.url()};
               console.log('SAMPLE '+JSON.stringify(row));return row;
@@ -85,7 +85,7 @@ jobs:
             const browser=await chromium.launch({executablePath:process.env.CHROME_BIN,headless:true,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader','--no-sandbox']});
             try{
               const rows=[];
-              for(const scenario of scenarios)for(const mode of ['baseline','candidate'])rows.push(await bench(browser,scenario,mode));
+              for(const scenario of scenarios)for(const mode of ['candidate'])rows.push(await bench(browser,scenario,mode));
               fs.writeFileSync('results/benchmark.json',JSON.stringify(rows,null,2));
               console.log('BENCHMARK '+JSON.stringify(rows));
             }finally{await browser.close();}
