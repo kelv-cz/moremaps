@@ -454,9 +454,9 @@
   var w=g._container.clientWidth,h=g._container.clientHeight;if(!w||!h)return;
   var dpr=Math.min(devicePixelRatio||1,1.5);if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);}
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
-  var globe=!!window.rmEarthGlobeOptions?.isGlobe(),matrix=null,cam=null,p=0,c=null;
+  var globe=!!window.rmEarthGlobeOptions?.isGlobe(),matrix=null,cam=null,p=0,c=null,flatView=null;
   if(globe){var T=window.THREE;if(!T)return;matrix=new T.Matrix4().multiplyMatrices(g._camera.projectionMatrix,g._camera.matrixWorldInverse).multiply(g._group.matrixWorld).elements;cam=g._group.worldToLocal(g._camera.getWorldPosition(new T.Vector3()));}
-  else {p=g._ppu();c=g._flatCenter;}
+  else {p=g._ppu();c=g._flatCenter;flatView=g._earthProjection.view();}
   function project(x,y,z,lon,lat){
    if(globe){
     var dx=x-cam.x,dy=y-cam.y,dz=z-cam.z,dd=dx*dx+dy*dy+dz*dz,t=-(cam.x*dx+cam.y*dy+cam.z*dz)/dd;
@@ -465,7 +465,7 @@
     var nx=(m[0]*x+m[4]*y+m[8]*z+m[12])/cw,ny=(m[1]*x+m[5]*y+m[9]*z+m[13])/cw,nz=(m[2]*x+m[6]*y+m[10]*z+m[14])/cw;if(Math.abs(nx)>1.03||Math.abs(ny)>1.03||Math.abs(nz)>1)return null;return [(nx+1)*w/2,(1-ny)*h/2];
    }
    if(Math.abs(lat)>85.05112878)return null;var my=Math.log(Math.tan(Math.PI/4+lat*Math.PI/360))*180/Math.PI;
-   var pt=g._earthProjection.screen(lon,-my),sx=pt.x,sy=pt.y;if(sx< -5||sx>w+5||sy< -5||sy>h+5)return null;return [sx,sy];
+   var pt=g._earthProjection.screen(lon,-my,flatView),sx=pt.x,sy=pt.y;if(sx< -5||sx>w+5||sy< -5||sy>h+5)return null;return [sx,sy];
   }
   if(orbit){ctx.strokeStyle='#ffda65';ctx.lineWidth=1.5;ctx.beginPath();var prev=null;for(var i=0;i<orbit.length;i+=5){var q=project(...orbit.subarray(i,i+5));if(!q){prev=null;continue;}if(prev&&Math.abs(q[0]-prev[0])<w*.5)ctx.lineTo(q[0],q[1]);else ctx.moveTo(q[0],q[1]);prev=q;}ctx.stroke();}
   var a=frame.a,b=frame.b,f=Math.max(0,Math.min(1,(Date.now()-frame.time)/frame.step)),groups=[[],[],[],[],[]],countryGroups=Array.from({length:8},()=>[]),hiddenStations=[];picked=[];
@@ -804,6 +804,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  function drawFlat(g,s){
   const {r}=s,p=g._ppu(),projection=g._earthProjection;
   if(!p)return;
+  const view=projection.view();
   projection.paint(ctx,(ctx,w,h,r,cx,cy)=>{
   ctx.save();ctx.setTransform(p*r,0,0,p*r,(w/2-cx*p)*r,(h/2-cy*p)*r);
   ctx.beginPath();ctx.rect(-180,-180,360,360);ctx.clip();
@@ -820,7 +821,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   ctx.restore();
   });
   ctx.setTransform(r,0,0,r,0,0);
-  parallelLabels(g,s,(x,y)=>{const q=projection.pick(x,y);return q&&Math.abs(q.x)<=180&&Math.abs(q.z)<=180?{lng:q.x,lat:Math.atan(Math.sinh(-q.z*DEG))/DEG}:null;},a=>({...projection.screen(wrap(a.lon),-merc(a.lat)),span:a.span*p}));
+  parallelLabels(g,s,(x,y)=>{const q=projection.pick(x,y,view);return q&&Math.abs(q.x)<=180&&Math.abs(q.z)<=180?{lng:q.x,lat:Math.atan(Math.sinh(-q.z*DEG))/DEG}:null;},a=>({...projection.screen(wrap(a.lon),-merc(a.lat),view),span:a.span*p}));
  }
  function globeMesh(g){
   const api=window.rmEarthGlobeVectorTools;
@@ -897,10 +898,11 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  function drawGlobe(g,s){
   if(!window.THREE)return;
   const rect=g._container.getBoundingClientRect();
+  g._group.updateMatrixWorld(true);
   const cam=g._group.worldToLocal(g._camera.getWorldPosition(new THREE.Vector3()));
   function project(lon,lat){
    const v=vector(lon,lat);if(v.dot(cam)<=1.00001)return null;
-   const q=g._group.localToWorld(v.clone()).project(g._camera);
+   const q=v.applyMatrix4(g._group.matrixWorld).project(g._camera);
    return {x:(q.x+1)*s.w/2,y:(1-q.y)*s.h/2};
   }
   parallelLabels(g,s,(x,y)=>point({clientX:rect.left+x,clientY:rect.top+y}),a=>{
@@ -1644,8 +1646,27 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    return null;
   }
   for(let i=features.length-1;i>=0;i--){const z=features[i];for(const p of z.parts)if(lon>=p.left&&lon<=p.right&&hit.isPointInPath(p.q,lon,-lat,'evenodd'))return z;}return null;}
- function projectPoint(g,z,w,h){if(g._flatCenter)return g._earthProjection.screen(z.lon,-merc(z.lat));return window.rmEarthThematicProject(g,z.lon,z.lat,w,h);}
- function pickPoint(g,e){const rect=g._container.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top,w=g._container.clientWidth,h=g._container.clientHeight;let best=null,distance=Infinity;for(const z of features){if(!pointVisible(z))continue;const q=projectPoint(g,z,w,h);if(!q)continue;const d=(q.x-x)**2+(q.y-y)**2;if(d<=(pointRadius(z)+5)**2&&d<=distance){best=z;distance=d;}}return best;}
+ // One immutable projection snapshot per drawing/picking pass, as in Countries.
+ function frameProjector(g,w,h,view){
+  if(g._flatCenter){const v=view||g._earthProjection.view();return (lon,lat)=>g._earthProjection.screen(lon,-merc(lat),v);}
+  if(!window.THREE||!g._camera||!g._group)return ()=>null;
+  const T=window.THREE,group=g._group,camera=g._camera,clip=!!g._projectLatLngToGlobePoint;
+  group.updateMatrixWorld(true);
+  const eye=group.worldToLocal(camera.getWorldPosition(new T.Vector3()));
+  const rect=clip&&g._renderer?.domElement?.getBoundingClientRect();
+  const width=rect?Math.max(1,rect.width):w,height=rect?Math.max(1,rect.height):h;
+  const matrix=group.matrixWorld,point=new T.Vector3();
+  return (lon,lat)=>{
+   // The existing horizon, near-side and viewport tests are unchanged.
+   const a=(lon+180)*D,b=lat*D,v=g._labelVector?.(lon,lat)||point.set(-Math.cos(a)*Math.cos(b),Math.sin(b),Math.sin(a)*Math.cos(b));
+   if(v.dot(eye)<=1.00001)return null;
+   v.applyMatrix4(matrix);if(clip&&v.z<=.025)return null;
+   v.project(camera);
+   if(!Number.isFinite(v.x)||!Number.isFinite(v.y)||(clip&&(Math.abs(v.x)>1.15||Math.abs(v.y)>1.15)))return null;
+   return {x:(1+v.x)*width/2,y:(1-v.y)*height/2};
+  };
+ }
+ function pickPoint(g,e){const rect=g._container.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top,w=g._container.clientWidth,h=g._container.clientHeight;let best=null,distance=Infinity;const project=frameProjector(g,w,h);for(const z of features){if(!pointVisible(z))continue;const q=project(z.lon,z.lat);if(!q)continue;const d=(q.x-x)**2+(q.y-y)**2;if(d<=(pointRadius(z)+5)**2&&d<=distance){best=z;distance=d;}}return best;}
  function pickEvent(g,e){if(config.relief&&!g._flatCenter)return mesh?.userData.pick?.(g,e)||null;if(config.poster){
    const bounds=canvas.getBoundingClientRect();
    const id=config.poster.hit(e.clientX-bounds.left,e.clientY-bounds.top);
@@ -2214,10 +2235,9 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    return {x:(1+v.x)*w/2,y:(1-v.y)*h/2};
   };
  }
- function projectLine(g,z,w,h,projectGlobe){
-  const out=[],flat=!!g._flatCenter,ppu=flat?g._ppu():0;
-  const view=g._earthProjection?.view(),src=view?.source;
-  const project=projectGlobe||(c=>projectPoint(g,{lon:c[0],lat:c[1]},w,h));
+ function projectLine(g,z,w,h,projectGlobe,view){
+  const out=[],flat=!!g._flatCenter,ppu=view?.p||0,src=view?.source;
+  const project=projectGlobe||(c=>g._earthProjection.screen(c[0],-merc(c[1]),view));
   const lod=KEY==='rivers'?riverLOD(g,w,h):null;
   const paths=lod?riverPaths(z,lod.tolerance):z.lines;
   function add(a,b,pa,pb){
@@ -2258,10 +2278,11 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  }
  let lineCache=null;
  function projectedLines(g,w,h,mainOnly=false){
-  const key=([mainOnly,selected(),KEY==='rivers'&&riverWorld(g),...(g._flatCenter?[w,h,g._flatCenter.x,g._flatCenter.z,g._ppu()]:[w,h,...g._group.matrixWorld.elements,...g._camera.matrixWorld.elements,...g._camera.projectionMatrix.elements])]).join('|');
+  const id=selected(),key=([mainOnly,id,KEY==='rivers'&&riverWorld(g),...(g._flatCenter?[w,h,g._earthProjection.revision,g._flatCenter.x,g._flatCenter.z,g._ppu()]:[w,h,...g._group.matrixWorld.elements,...g._camera.matrixWorld.elements,...g._camera.projectionMatrix.elements])]).join('|');
   if(lineCache?.owner===g&&lineCache.key===key)return lineCache.items;
-  const projectGlobe=KEY==='rivers'&&!g._flatCenter?riverProjector(g,w,h):null;
-  const items=features.filter(z=>KEY==='rivers'?(!mainOnly||z.f.properties.riverSystemRole==='main'):(!config.lineFilter||z.id===selected()||config.lineFilter(z.f,g,w,h))).map(z=>({z,segments:projectLine(g,z,w,h,projectGlobe)})).filter(item=>item.segments.length);
+  const view=g._flatCenter?g._earthProjection.view():null,project=!view&&KEY!=='rivers'?frameProjector(g,w,h):null;
+  const projectGlobe=view?null:KEY==='rivers'?riverProjector(g,w,h):(c=>project(c[0],c[1]));
+  const items=features.filter(z=>KEY==='rivers'?(!mainOnly||z.f.properties.riverSystemRole==='main'):(!config.lineFilter||z.id===id||config.lineFilter(z.f,g,w,h))).map(z=>({z,segments:projectLine(g,z,w,h,projectGlobe,view)})).filter(item=>item.segments.length);
   lineCache={owner:g,key,items};return items;
  }
  function segmentDistance(x,y,a,b){const dx=b.x-a.x,dy=b.y-a.y,d=dx*dx+dy*dy,t=d?clamp(((x-a.x)*dx+(y-a.y)*dy)/d,0,1):0;return (x-a.x-t*dx)**2+(y-a.y-t*dy)**2;}
@@ -2323,8 +2344,8 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   }
  }
  function drawPoints(g,w,h,r){
-  const occupied=[],visible=[],id=selected();ctx.setTransform(r,0,0,r,0,0);
-  for(const z of features){if(!pointVisible(z))continue;const q=projectPoint(g,z,w,h);if(!q||q.x<0||q.x>w||q.y<0||q.y>h)continue;visible.push({z,q});}
+  const occupied=[],visible=[],id=selected(),project=frameProjector(g,w,h);ctx.setTransform(r,0,0,r,0,0);
+  for(const z of features){if(!pointVisible(z))continue;const q=project(z.lon,z.lat);if(!q||q.x<0||q.x>w||q.y<0||q.y>h)continue;visible.push({z,q});}
   visible.sort((a,b)=>Number(a.z.id===id)-Number(b.z.id===id)||(config.pointRadius?pointRadius(b.z)-pointRadius(a.z):0));
   for(const {z,q} of visible){const chosen=z.id===id,pr=pointRadius(z);if(config.pointGlow){ctx.beginPath();ctx.arc(q.x,q.y,pr+3,0,2*Math.PI);ctx.fillStyle=z.color+'35';ctx.fill();}ctx.beginPath();ctx.arc(q.x,q.y,pr,0,2*Math.PI);ctx.fillStyle=z.color;ctx.fill();ctx.strokeStyle=chosen?'#ffff00':config.pointGlow?'#ffffff':'#26343c';ctx.lineWidth=chosen?3:config.pointGlow?1.4:1;ctx.stroke();}
   if(config.labels!==false){for(const {z,q} of visible.slice().sort((a,b)=>Number(b.z.id===id)-Number(a.z.id===id)||(config.pointRadius?pointRadius(b.z)-pointRadius(a.z):0))){label(z,q.x,q.y-pointRadius(z)-10,w,h,occupied);const item=labelNodes.get(z.id);if(item)window.rmSyncEarthLabelActive?.(item.el,z.id===id,'globe');}}
@@ -2383,23 +2404,25 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   }
   ctx.restore();return true;
  }
- // Batch position reads, initial label measurements and DOM writes. Calling
- // projection.screen without a view after setting each label's position
- // forces a reflow when view() reads container.clientWidth/clientHeight.
- function drawCachedFlatLabels(g,w,h,p,visible){
-  const v=g._earthProjection.view(),id=selected(),pending=[],occupied=[];
-  for(const z of visible){
-   const a=z.best;if(!a||a.score*p*p<3000||(config.labelFilter&&!config.labelFilter(z.f)&&z.id!==id))continue;
-   const q=g._earthProjection.screen(a.lon,-merc(a.lat),v),x=q.x,y=q.y;
-   if(!Number.isFinite(x)||!Number.isFinite(y)||x<0||x>w||y<0||y>h)continue;
+ // Shared label layout for every ordinary polygon layer in either projection.
+ // Preserve order, visibility thresholds, overlap, and existing tooltip style.
+ // All DOM creation precedes layout reads; all layout reads precede position writes.
+ function drawAreaLabels(g,w,h,p,areas){
+  const flat=!!g._flatCenter,zoom=Number(flat?g._flatZoom:g._zoom);
+  if(config.labels===false||(basinUnderlay()&&Math.floor(zoom)!==4))return;
+  const id=selected(),pending=[],occupied=[];
+  let project=null;
+  for(const z of areas){
+   const a=z.best;if(!a||(flat?a.score*p*p<3000:a.score<=20)||(config.labelFilter&&!config.labelFilter(z.f)&&z.id!==id))continue;
+   if(!project)project=frameProjector(g,w,h);
+   const q=project(a.lon,a.lat);if(!q)continue;
+   const {x,y}=q;if(!Number.isFinite(x)||!Number.isFinite(y)||x<0||x>w||y<0||y>h)continue;
    const name=z.f.properties.name;
    let item=labelNodes.get(z.id);
    if(item&&item.name!==name){item.el.remove();labelNodes.delete(z.id);item=null;}
    if(!item){const el=window.rmCreateMapTooltip(labelLayer,name,'rm-countries-globe-label');item={el,w:null,h:null,name};labelNodes.set(z.id,item);}
    pending.push({item,x,y});
   }
-  // All new nodes exist before the first measurement. No style writes
-  // interleave with these layout reads.
   for(const {item} of pending)if(item.w===null){item.w=item.el.offsetWidth;item.h=item.el.offsetHeight;}
   for(const {item,x,y} of pending){
    const ew=item.w||28,eh=item.h||16,rect={l:x-ew/2-4,r:x+ew/2+4,t:y-eh/2-2,b:y+eh/2+2};
@@ -2410,10 +2433,13 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    if(item.el.style.top!==py)item.el.style.top=py;
   }
  }
+ function updateLabelVisibility(){
+  for(const item of labelNodes.values()){const display=item.visible?'':'none';if(item.el.style.display!==display)item.el.style.display=display;}
+ }
  function draw(g,w,h,r){
   for(const item of labelNodes.values())item.visible=false;
   ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);
-  if(isPoint||isLine){if(isLine)drawLines(g,w,h,r);else drawPoints(g,w,h,r);for(const item of labelNodes.values())item.el.style.display=item.visible?'':'none';return;}
+  if(isPoint||isLine){if(isLine)drawLines(g,w,h,r);else drawPoints(g,w,h,r);updateLabelVisibility();return;}
   if(g._flatCenter){
    const p=g._ppu();let visible;
    g._earthProjection.paint(ctx,(ctx,w,h,r,cx,cy)=>{
@@ -2442,14 +2468,11 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    ctx.restore();
    }
    });
-   if(flatRasterCache)drawCachedFlatLabels(g,w,h,p,visible);
-   else{const occupied=[];
-   for(const z of visible){const a=z.best;if(!a||a.score*p*p<3000)continue;const q=projectPoint(g,a,w,h);label(z,q.x,q.y,w,h,occupied);}}
-  }else{
-   const occupied=[];
-   if(!riverArea||(config.riverUnderlay&&Math.floor(g._zoom)===4))for(const z of features){const a=z.best;if(!a||a.score<=20)continue;const q=window.rmEarthThematicProject(g,a.lon,a.lat,w,h);if(q){label(z,q.x,q.y,w,h,occupied);}}
+   drawAreaLabels(g,w,h,p,visible||[]);
+  }else if(!riverArea||(config.riverUnderlay&&Math.floor(g._zoom)===4)){
+   drawAreaLabels(g,w,h,0,features);
   }
-  for(const item of labelNodes.values()){const display=item.visible?'':'none';if(!flatRasterCache||item.el.style.display!==display)item.el.style.display=display;}
+  updateLabelVisibility();
  }
  function stop(){if(raf)cancelAnimationFrame(raf);raf=0;detach();if(flatRasterCache)clearFlatTiles();if(credit){window.map?.attributionControl?.removeAttribution(CREDIT);credit=false;}}
  function tick(){
