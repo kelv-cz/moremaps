@@ -142,8 +142,19 @@ jobs:
           # An existing target can be read-only on the VPS. Preserve the
           # verification, but don't block unrelated file updates.
           # The workflow still fails if any target cannot be uploaded/verified.
+          # Verify the lazy data dependency before switching the Earth renderer.
+          if grep -Fxq landforms-data.js changed || grep -Fxq earth-globe-options.js changed; then
+            if grep -Fxq landforms-data.js changed; then
+              printf 'put desired/landforms-data.js /web/landforms-data.js\nget /web/landforms-data.js verified/landforms-data.js\n' > landforms.batch
+              transfer landforms.batch
+              cmp desired/landforms-data.js verified/landforms-data.js
+            fi
+            curl -fsS --max-time 25 "https://www.moremaps.org/landforms-data.js?v=11281" -o public.landforms
+            cmp desired/landforms-data.js public.landforms
+          fi
           : > failed_uploads
           while IFS= read -r name; do
+            [[ "$name" != landforms-data.js ]] || continue
             printf 'put desired/%s /web/%s\nget /web/%s verified/%s\n' "$name" "$name" "$name" "$name" > one.batch
             if transfer one.batch && cmp -s "desired/$name" "verified/$name"; then
               echo "Verified: $name"
