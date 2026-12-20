@@ -111,6 +111,20 @@ jobs:
             echo "All web assets already match."
             exit 0
           fi
+          # Preserve the exact production bytes already fetched by SFTP.
+          # The upload-artifact step retains this snapshot after the runner exits.
+          backup_dir="$RUNNER_TEMP/moremaps-predeploy-backup"
+          mkdir -p "$backup_dir"
+          cp changed "$backup_dir/changed.txt"
+          git rev-parse FETCH_HEAD > "$backup_dir/deploy-commit.txt"
+          : > "$backup_dir/new-files.txt"
+          while IFS= read -r name; do
+            if [[ -f "before/$name" ]]; then
+              cp -p "before/$name" "$backup_dir/$name"
+            else
+              printf '%s\n' "$name" >> "$backup_dir/new-files.txt"
+            fi
+          done < changed
           # An existing target can be read-only on the VPS. Preserve the
           # verification, but don't block unrelated file updates.
           # The workflow still fails if any target cannot be uploaded/verified.
@@ -130,3 +144,11 @@ jobs:
             exit 1
           fi
           echo "All uploaded files verified byte for byte."
+      - name: Retain exact pre-deployment snapshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: moremaps-predeploy-backup-${{ github.run_id }}
+          path: ${{ runner.temp }}/moremaps-predeploy-backup
+          if-no-files-found: ignore
+          retention-days: 7

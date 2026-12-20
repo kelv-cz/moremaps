@@ -424,6 +424,7 @@ window.rmEarthCapitalSelection=function(marker,selected){
  var style=label.style;
  var values={'font-weight':selected?'700':'400','color':'#202b34','-webkit-text-stroke':selected?'4px #ffff00':'0 transparent','paint-order':'stroke fill','text-shadow':selected?'none':'-1px 0 #fff,1px 0 #fff,0 -1px #fff,0 1px #fff','background':'transparent'};
  Object.keys(values).forEach(function(prop){style.setProperty(prop,values[prop],'important');});
+ window.rmEarthCapitalFootprints?.selection(marker,selected);
 };
 window.rmEarthCapitalLabelKey=function(feature){
  var p=feature.properties||{},c=feature.geometry?.coordinates||[];
@@ -5480,6 +5481,14 @@ function rmInit_countries_globe() {
             } catch (_eMeasure) {}
           }
           this._group.updateMatrixWorld(true);
+          var footprintZoom=cameraToUrlZoom(this._zoom), self=this;
+          var footprintKey=footprintZoom>=8?[w,h,cityIconSize,cityZoom,this._group.matrixWorld.elements.join(','),this._camera.projectionMatrix.elements.join(','),this._camera.position.z].join('|'):null;
+          function projectFootprint(lon,lat){
+            var v=self._labelVector(lon,lat).applyMatrix4(self._group.matrixWorld);
+            if(!self._isGlobeLabelFront(v))return null;
+            v.project(self._camera);
+            return isFinite(v.x)&&isFinite(v.y)?{x:(v.x*.5+.5)*w,y:(-.5*v.y+.5)*h}:null;
+          }
           for (var i = 0; i < this._capitalLabels.length; i++) {
             var item = this._capitalLabels[i];
             if (!this._capitalsVisible) {
@@ -5506,7 +5515,14 @@ function rmInit_countries_globe() {
               continue;
             }
             v.project(this._camera);
-            if (!isFinite(v.x) || !isFinite(v.y) || v.x < -1.15 || v.x > 1.15 || v.y < -1.15 || v.y > 1.15) {
+            var activeCapital=this._activeCapitalItem;
+            var selected=!!this._popup && !!activeCapital &&
+              (window.rmObjectSelection.matches(activeCapital.feature,item.feature) ||
+               (activeCapital.lon===item.lon && activeCapital.lat===item.lat &&
+                this._capitalSlug(activeCapital.properties)===this._capitalSlug(item.properties)));
+            var footprint=window.rmEarthCapitalFootprints?.draw(item.el,item.feature,footprintZoom,cityZoom,cityIconSize,
+              {x:(v.x*.5+.5)*w,y:(-.5*v.y+.5)*h},w,h,projectFootprint,footprintKey,selected);
+            if (!isFinite(v.x) || !isFinite(v.y) || footprint===false || (footprint!==true&&(v.x < -1.15 || v.x > 1.15 || v.y < -1.15 || v.y > 1.15))) {
               item.el.style.display = "none";
               if (item.labelEl) item.labelEl.style.setProperty("visibility", "hidden", "important");
               continue;
@@ -5522,11 +5538,6 @@ function rmInit_countries_globe() {
             // A popup can be restored before the asynchronous label batches
             // finish; its temporary item may differ from the rendered item.
             // Compare catalogue features, not wrapper object identity.
-            var activeCapital=this._activeCapitalItem;
-            var selected=!!this._popup && !!activeCapital &&
-              (window.rmObjectSelection.matches(activeCapital.feature,item.feature) ||
-               (activeCapital.lon===item.lon && activeCapital.lat===item.lat &&
-                this._capitalSlug(activeCapital.properties)===this._capitalSlug(item.properties)));
             if(selected && activeCapital!==item)this._activeCapitalItem=item;
             window.rmEarthCapitalSelection(item.el,selected);
             item.el.style.zIndex=selected?"100000":String(Math.round(y));
