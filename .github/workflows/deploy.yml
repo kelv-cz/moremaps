@@ -138,6 +138,17 @@ jobs:
               echo "$name" >> failed_uploads
             fi
           done < changed
+          # Files created under umask 077 can pass SFTP read-back but be
+          # unreadable to the HTTP server. Only these public JS assets qualify.
+          for name in earth-capital-footprints.js earth-capital-footprints-data.js; do
+            url="https://www.moremaps.org/$name?v=$GITHUB_SHA"
+            if ! curl -fsS --max-time 25 "$url" -o public.js || ! cmp -s public.js "desired/$name"; then
+              printf 'chmod 644 /web/%s\n' "$name" > public.batch
+              transfer public.batch
+              curl -fsS --max-time 25 "$url-public" -o public.js
+              cmp public.js "desired/$name"
+            fi
+          done
           if [[ -s failed_uploads ]]; then
             echo "Targets not reconciled:"
             cat failed_uploads

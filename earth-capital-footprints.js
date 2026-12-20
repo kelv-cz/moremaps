@@ -31,7 +31,7 @@
     if (features || loading) return;
     loading = true;
     var script = document.createElement('script');
-    script.src = 'earth-capital-footprints-data.js?v=20261220-gub2025-1';
+    script.src = 'earth-capital-footprints-data.js?v=20261220-capitals-loader-2';
     script.onload = async function () {
       try {
         var gzip = Uint8Array.from(atob(window.__rmCapitalFootprintGzip), function (c) { return c.charCodeAt(0); });
