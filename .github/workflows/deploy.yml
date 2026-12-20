@@ -118,7 +118,7 @@ jobs:
           # A previous upload can be byte-identical but unreadable by the web server.
           # Reconcile the already uploaded Landforms file even when cmp reports equality.
           if [[ -f desired/landforms-data.js ]] && ! grep -Fxq landforms-data.js changed; then
-            status="$(curl -sS --max-time 25 -o /dev/null -w '%{http_code}' "https://www.moremaps.org/landforms-data.js?v=11281")"
+            status="$(curl -sS --max-time 25 -o /dev/null -w '%{http_code}' "https://www.moremaps.org/landforms-data.js?v=33842-restored")"
             if [[ "$status" == 403 ]]; then
               echo landforms-data.js >> changed
               echo "Landforms content matches, but HTTP 403 requires permission repair."
@@ -164,7 +164,7 @@ jobs:
               transfer landforms.batch
               cmp desired/landforms-data.js verified/landforms-data.js
             fi
-            curl -fsS --max-time 25 "https://www.moremaps.org/landforms-data.js?v=11281" -o public.landforms
+            curl -fsS --max-time 25 "https://www.moremaps.org/landforms-data.js?v=33842-restored" -o public.landforms
             cmp desired/landforms-data.js public.landforms
             echo "Landforms dependency HTTP verified."
           fi

@@ -2617,7 +2617,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   fields:[{key:'kind',name:'Landform',nameCs:'Typ reliéfu'}],
   color:f=>styles.get(f.properties.sourceClass)[f.properties.id%3],
   async data(){
-   const {default:rows}=await import('./landforms-data.js?v=11281');
+   const {default:rows}=await import('./landforms-data.js?v=33842-restored');
    return {type:'FeatureCollection',features:rows.map(([id,name,kind,area,multi,coordinates])=>({
     type:'Feature',properties:{id,name,sourceClass:kind,kind:kind==='Range/mtn'?'Mountain range':kind,area},geometry:{type:multi?'MultiPolygon':'Polygon',coordinates}
    }))};
