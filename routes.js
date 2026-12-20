@@ -7366,6 +7366,10 @@ window.rmPersistSpaceYears=function(min,max,from,to){
   var rows=new Map(),groups=new Map();
   choices.querySelectorAll('label.mm-control-layers-overlays input[data-id]').forEach(function(input){
    var row=input.closest('label');
+   if(['5','75','77'].includes(input.dataset.id)){
+    var label=row.querySelector('.rm-lbl');
+    if(label&&label.textContent.startsWith('National '))label.textContent=label.textContent.slice(9);
+   }
    rows.set(input.dataset.id,row.closest('.rm-eez-options,.rm-layer-subcontrol-row,.rm-flag-fill-row')||row);
   });
   var ids=window.RMRouteIdentity.ids(new URLSearchParams(location.search).get('v'));
