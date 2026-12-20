@@ -72,9 +72,17 @@ jobs:
             const original=fc(div.features.concat(prov.features));
             console.log('Original geometry',JSON.stringify(stats(original)),'South Sudan',JSON.stringify(south(prov)));
             write('province.geojson',prov);write('division.geojson',div);
-            // Repair shared arcs and dissolve identical IDs. All neighbours are processed together.
-            for(const name of ['province','division'])run(name+'.geojson','-clean','snap-interval=0.001','gap-width=3km','-dissolve','id','copy-fields=name,level,shade','gap-width=3km','-o',name+'-clean.geojson');
-            const cleanProv=read('province-clean.geojson');if(!sameIds(prov,cleanProv))throw Error('Province IDs lost during topology repair');
+            // Repair shared arcs without deleting small named regions. Use the strongest
+            // gap threshold that preserves every original province identifier.
+            let cleanProv;
+            for(const width of ['500m','100m','0']){
+              run('province.geojson','-clean','gap-width='+width,'-dissolve','id','copy-fields=name,level,shade','gap-width='+width,'-o','province-'+width+'.geojson');
+              const candidate=read('province-'+width+'.geojson');
+              if(sameIds(prov,candidate)){cleanProv=candidate;console.log('Province topology gap threshold:',width);break;}
+              console.log('Protected small provinces',JSON.stringify(prov.features.filter(f=>!ids(candidate).has(f.properties.id)).map(f=>f.properties)));
+            }
+            if(!cleanProv)throw Error('Province IDs lost during topology repair');
+            run('division.geojson','-clean','gap-width=0','-dissolve','id','copy-fields=name,level,shade','gap-width=0','-o','division-clean.geojson');
             const holes=fillEmptyHoles(cleanProv);
             console.log('Empty interior gaps removed',JSON.stringify(holes),'South Sudan after repair',JSON.stringify(south(cleanProv)));
             write('province-filled.geojson',cleanProv);
@@ -83,7 +91,7 @@ jobs:
             const residual=read('division-residual.geojson');
             const combined=fc(residual.features.concat(cleanProv.features));
             write('combined.geojson',combined);
-            run('combined.geojson','-clean','snap-interval=0.001','gap-width=3km','-o','topology.geojson');
+            run('combined.geojson','-clean','gap-width=0','-o','topology.geojson');
             const topology=read('topology.geojson');
             if(![...ids(prov)].every(id=>ids(topology).has(id)))throw Error('Province IDs lost in mosaic');
             const inputCount=stats(original).vertices,target=inputCount/3;
@@ -91,7 +99,7 @@ jobs:
             for(let attempt=0;attempt<7;attempt++){
               const pct=attempt===0?33:(lo+hi)/2;
               const file='candidate'+attempt+'.geojson';
-              run('topology.geojson','-simplify',pct.toFixed(2)+'%','keep-shapes','-o',file);
+              run('topology.geojson','-simplify',pct.toFixed(2)+'%','keep-shapes','-o','precision=0.000001',file);
               const d=read(file),s=stats(d);if(!sameIds(topology,d))throw Error('Region IDs lost during simplification');
               if(!best||Math.abs(s.vertices-target)<Math.abs(best.s.vertices-target))best={d,s,pct};
               if(s.vertices>target)hi=pct;else lo=pct;
@@ -107,6 +115,7 @@ jobs:
             if(!southAfter)throw Error('South Sudan Plains missing');
             const report={original:stats(original),final:stats(final),provinceCount:finalProvince.features.length,removedEmptyHoles:holes,southBefore:south(prov),southAfter,percentRetained:100*best.s.vertices/inputCount};
             console.log('PHYS_REPORT:'+JSON.stringify(report));
+            write('report.json',report);
             fs.writeFileSync('physiography.geojson',JSON.stringify(final));
             // Emit chunks for retrieving the static dataset through GitHub job logs.
             // No credential, external write access, or runtime service dependency.
@@ -120,5 +129,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: physiography-geojson
-          path: ${{ runner.temp }}/physio/physiography.geojson
+          path: |
+            ${{ runner.temp }}/physio/physiography.geojson
+            ${{ runner.temp }}/physio/report.json
           retention-days: 7
