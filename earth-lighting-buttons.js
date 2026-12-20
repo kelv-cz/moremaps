@@ -1,4 +1,4 @@
-/* Compact lower-left icon controls for Earth, Moon and Mars lighting. */
+/* Compact side icon controls for Earth, Moon and Mars lighting. */
 (function () {
   'use strict';
   var compactMedia = window.matchMedia('(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px)');
@@ -432,6 +432,14 @@
   }
   var observedLayerList = null;
   var layerListObserver = new ResizeObserver(sync);
+  function centerEarthIcons() {
+    var right = !document.body.classList.contains('rm-ui-right');
+    group.style.setProperty('left',right?'auto':'10px','important');
+    group.style.setProperty('right',right?'10px':'auto','important');
+    group.style.setProperty('bottom','auto','important');
+    group.style.setProperty('top',Math.round((innerHeight-group.getBoundingClientRect().height)/2)+'px','important');
+    return true;
+  }
   function positionGroup() {
     if (group.hidden) return false;
     var kind = mapKind();
@@ -450,6 +458,7 @@
       if (compact) group.style.setProperty(key, mobileStyles[key], 'important');
       else group.style.removeProperty(key);
     });
+    group.classList.toggle('rm-earth-side-icons',kind==='earth');
     layoutDesktopIcons(compact);
     weatherBlock.classList.toggle('rm-lighting-weather-collapsed',compact&&!mobileExpanded);
     Array.prototype.forEach.call(group.querySelectorAll('.rm-lighting-icon-item'), function (item) {
@@ -478,6 +487,7 @@
       }
       root.style.setProperty('--rm-mobile-dock-left',left+'px');
       root.style.setProperty('--rm-mobile-dock-bottom',bottom+'px');
+      if (earthDock) return centerEarthIcons();
       group.style.setProperty('left',left+'px','important');
       group.style.setProperty('bottom',(bottom+(earthDock?76:0))+'px','important');
       return true;
@@ -497,7 +507,10 @@
       return true;
     }
     var rect = anchor.getBoundingClientRect();
-    if (layerList) revealLayerChoice(layerList, rect);
+    if (layerList) {
+      revealLayerChoice(layerList, rect);
+      return centerEarthIcons();
+    }
     var height = group.getBoundingClientRect().height || 120;
     var top = Math.max(8, rect.top - height - (kind==='earth'?12:7));
     if (document.body.classList.contains('rm-ui-right')) {
@@ -553,14 +566,6 @@
         var hasOptions=!!(available&&active&&sourceRotationTray(input));
         arrow.hidden=!hasOptions;arrow.setAttribute('aria-expanded',String(hasOptions&&rotationOptionsOpen));
         syncRotationProxy(button,input,hasOptions&&rotationOptionsOpen);
-        const tray=button.parentNode.querySelector('.rm-lighting-icon-rotation-tray');
-        if(kind==='earth'&&document.body.classList.contains('rm-ui-right')){
-          arrow.style.setProperty('right','calc(200% + 6px)','important');
-          tray?.style.setProperty('right','calc(200% + 30px)','important');
-        }else{
-          arrow.style.removeProperty('right');
-          tray?.style.removeProperty('right');
-        }
       }
       if(key==='satellite'){
         var arrow=button.parentNode.querySelector('.rm-lighting-options-arrow');
@@ -690,6 +695,32 @@
   window.addEventListener('blur',function(){if(fingers.size){fingers.clear();saveBearing();}});
   const bearingStyle=document.createElement('style');
   bearingStyle.textContent='.rm-manual-bearing,.rm-manual-bearing canvas{touch-action:none!important;cursor:grab!important}.rm-manual-bearing:active canvas{cursor:grabbing!important}';
+  // Match the existing control cascade. RTL reverses flex rows and grid
+  // columns without reflecting the artwork, labels, or slider inputs.
+  bearingStyle.textContent+=`
+    #map#map#map#map#map#map#map .rm-lighting-icon-group.rm-earth-side-icons {
+      --out-left:auto; --out-right:calc(100% + 6px);
+      --tray-left:auto; --tray-right:calc(100% + 30px);
+      direction:rtl;
+      & .rm-lighting-icon-item {direction:ltr}
+      & .rm-lighting-options-arrow {left:var(--out-left)!important;right:var(--out-right)!important}
+      & :is(.rm-lighting-icon-rotation-tray,.rm-night-playback-panel) {left:var(--tray-left)!important;right:var(--tray-right)!important;margin:0!important}
+    }
+    body:not(.rm-ui-right) #map#map#map#map#map#map#map .rm-earth-side-icons {
+      & .rm-lighting-options-arrow svg {scale:-1 1}
+      &>.rm-lighting-real-row {
+        border-radius:0!important;
+        &.rm-lighting-first {border-top-right-radius:6px!important}
+        &.rm-lighting-last {border-bottom-right-radius:6px!important}
+        &.rm-lighting-upper-step {border-top-left-radius:6px!important}
+        &.rm-lighting-lower-step {border-bottom-left-radius:6px!important}
+      }
+    }
+    body.rm-ui-right #map#map#map#map#map#map#map .rm-lighting-icon-group.rm-earth-side-icons {
+      direction:ltr;
+      --out-left:calc(100% + 6px); --out-right:auto;
+      --tray-left:calc(100% + 30px); --tray-right:auto;
+    }`;
   document.head.appendChild(bearingStyle);
   readBearing();
   var uiTimer=0,clockTimer=0;function syncTimers(){if(document.hidden){clearInterval(uiTimer);clearInterval(clockTimer);uiTimer=clockTimer=0;return;}if(!uiTimer)uiTimer=setInterval(sync,400);if(!clockTimer)clockTimer=setInterval(function(){var p=window.rmEarthNightDayPlayback;if(!group.hidden&&!playbackMenu.hidden&&p)syncDayTime(dayButton);},100);sync();}document.addEventListener('visibilitychange',syncTimers);syncTimers();
