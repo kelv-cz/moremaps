@@ -3563,12 +3563,10 @@ html:lang(cs) body{
  }
 }
 html:lang(cs) #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-tools-panel:has(>.rm-menu-visibility){width:178px!important;min-width:178px!important}
-@media(max-width:790px),(orientation:landscape) and (max-height:520px) and (max-width:1100px){
- #map#map#map#map#map#map .rm-mobile-detail-sheet .rm-country-facts-flow>.pop-row-areaeez{display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:flex-start!important;gap:0!important;
+#map#map#map#map#map#map :is(.rm-mobile-detail-sheet,.rm-popup-docked) .rm-country-facts-flow>.pop-row-areaeez{display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:flex-start!important;gap:0!important;
   &>.pop-row-label{display:block!important;flex:none!important;width:auto!important;max-width:100%!important;white-space:normal!important;overflow-wrap:normal!important;word-break:normal!important}
   &>.pop-row-value{display:block!important;flex:none!important;width:auto!important;max-width:none!important;white-space:nowrap!important;overflow-wrap:normal!important;word-break:normal!important}
  }
-}
 
 /* Expanded mobile header */
 #map#map#map#map#map#map#map#map#map#map#map#map .rm-mobile-detail-sheet.rm-mobile-detail-sheet-expanded{
@@ -3621,6 +3619,8 @@ body.earth #map{
  }
  & .rm-eez-only{display:none;align-items:center;justify-content:center;gap:4px;padding:5px 10px;border:0;border-radius:16px;background:#f4f1e8;color:#202020;font:inherit;font-size:13px;font-weight:600;line-height:1.2;min-height:28px;cursor:pointer;white-space:nowrap;flex:none}
  & .rm-eez-options:has(input:checked) .rm-eez-only{display:inline-flex}
+ & .rm-eez-only>span{display:none!important}
+ & .rm-eez-only{padding-inline:7px}
  & .rm-eez-only{
   &[aria-pressed=true]{background:#a8e69a}
   &:focus-visible{outline:2px solid #527f50;outline-offset:2px}
@@ -3769,3 +3769,8 @@ body.earth #map .rm-typography-native[aria-pressed=true]{background:#a8e69a}
 body.earth #map .rm-typography-native:focus-visible{outline:2px solid #527f50;outline-offset:2px}
 #map#map#map#map#map .rm-mobile-earth-drawer .rm-earth-layer-choices .rm-typography-options-active{width:100%!important}
 #map#map#map#map#map .rm-mobile-earth-drawer .rm-earth-layer-choices .rm-typography-options-active>.rm-registered-theme-row{flex:1 1 auto!important;min-width:0!important;width:auto!important}
+
+/* Hide the right-side Earth controls while a visible desktop detail occupies that edge. */
+@media(min-width:791px) and (min-height:521px),(min-width:1101px){
+ body.earth:not(.rm-ui-right) #map#map#map:has(>.rm-popup-docked:not([hidden]):not([style*="display: none"]):not([style*="display:none"]))>.rm-lighting-icon-group.rm-earth-side-icons{display:none!important}
+}
