@@ -2383,6 +2383,33 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   }
   ctx.restore();return true;
  }
+ // Batch position reads, initial label measurements and DOM writes. Calling
+ // projection.screen without a view after setting each label's position
+ // forces a reflow when view() reads container.clientWidth/clientHeight.
+ function drawCachedFlatLabels(g,w,h,p,visible){
+  const v=g._earthProjection.view(),id=selected(),pending=[],occupied=[];
+  for(const z of visible){
+   const a=z.best;if(!a||a.score*p*p<3000||(config.labelFilter&&!config.labelFilter(z.f)&&z.id!==id))continue;
+   const q=g._earthProjection.screen(a.lon,-merc(a.lat),v),x=q.x,y=q.y;
+   if(!Number.isFinite(x)||!Number.isFinite(y)||x<0||x>w||y<0||y>h)continue;
+   const name=z.f.properties.name;
+   let item=labelNodes.get(z.id);
+   if(item&&item.name!==name){item.el.remove();labelNodes.delete(z.id);item=null;}
+   if(!item){const el=window.rmCreateMapTooltip(labelLayer,name,'rm-countries-globe-label');item={el,w:null,h:null,name};labelNodes.set(z.id,item);}
+   pending.push({item,x,y});
+  }
+  // All new nodes exist before the first measurement. No style writes
+  // interleave with these layout reads.
+  for(const {item} of pending)if(item.w===null){item.w=item.el.offsetWidth;item.h=item.el.offsetHeight;}
+  for(const {item,x,y} of pending){
+   const ew=item.w||28,eh=item.h||16,rect={l:x-ew/2-4,r:x+ew/2+4,t:y-eh/2-2,b:y+eh/2+2};
+   if(occupied.some(o=>rect.l<o.r&&rect.r>o.l&&rect.t<o.b&&rect.b>o.t))continue;
+   occupied.push(rect);item.visible=true;
+   const px=Math.round(x)+'px',py=Math.round(y)+'px';
+   if(item.el.style.left!==px)item.el.style.left=px;
+   if(item.el.style.top!==py)item.el.style.top=py;
+  }
+ }
  function draw(g,w,h,r){
   for(const item of labelNodes.values())item.visible=false;
   ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);
@@ -2415,13 +2442,14 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    ctx.restore();
    }
    });
-   const occupied=[];
-   for(const z of visible){const a=z.best;if(!a||a.score*p*p<3000)continue;const q=projectPoint(g,a,w,h);label(z,q.x,q.y,w,h,occupied);}
+   if(flatRasterCache)drawCachedFlatLabels(g,w,h,p,visible);
+   else{const occupied=[];
+   for(const z of visible){const a=z.best;if(!a||a.score*p*p<3000)continue;const q=projectPoint(g,a,w,h);label(z,q.x,q.y,w,h,occupied);}}
   }else{
    const occupied=[];
    if(!riverArea||(config.riverUnderlay&&Math.floor(g._zoom)===4))for(const z of features){const a=z.best;if(!a||a.score<=20)continue;const q=window.rmEarthThematicProject(g,a.lon,a.lat,w,h);if(q){label(z,q.x,q.y,w,h,occupied);}}
   }
-  for(const item of labelNodes.values())item.el.style.display=item.visible?'':'none';
+  for(const item of labelNodes.values()){const display=item.visible?'':'none';if(!flatRasterCache||item.el.style.display!==display)item.el.style.display=display;}
  }
  function stop(){if(raf)cancelAnimationFrame(raf);raf=0;detach();if(flatRasterCache)clearFlatTiles();if(credit){window.map?.attributionControl?.removeAttribution(CREDIT);credit=false;}}
  function tick(){
