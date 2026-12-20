@@ -231,8 +231,13 @@
   & .rm-search-form:focus-within{box-shadow:0 0 0 3px #088a8a55,var(--ui-lift)!important}
 
   & .rm-earth-layer-choices{
+   & :is(.rm-layer-group,.rm-layer-group-items){display:flex;flex:none;flex-direction:column;align-items:flex-start;gap:5px;width:max-content;max-width:100%;box-sizing:border-box}
+   & .rm-layer-group-items{padding-inline-start:18px}
+   & .rm-layer-group-items[hidden]{display:none!important}
+   & .rm-layer-group-title{border:0;padding:5px 10px;cursor:pointer}
+   & .rm-layer-group-title:hover{color:#17612a!important}
    scrollbar-width:thin!important;scrollbar-color:#25485d88 transparent!important;
-   & :is(label.mm-control-layers-overlays,.rm-water-title,.rm-typography-native,.rm-flag-fill-toggle){
+   & :is(label.mm-control-layers-overlays,.rm-layer-group-title,.rm-typography-native,.rm-flag-fill-toggle){
     background:var(--ui-face)!important;color:var(--ui-ink)!important;
     border-radius:10px!important;border-color:transparent!important;
     box-shadow:inset 0 0 0 1px #163c5012,0 1px 3px #102f4817!important;
@@ -378,7 +383,7 @@ if(typeof json_coats==='undefined'){var json_coats={type:'FeatureCollection',nam
 <script defer src="independent-space-views.js?v=20261212-shared-layer-state-1-state-core"></script>
 <script defer src="earth-projection.js?v=20261219-bearing-1"></script>
 <script defer src="lazy.js?v=20261220-capitals-loader-2"></script>
-<script defer src="routes.js?v=20261219-maps-click"></script>
+<script defer src="routes.js?v=20261220-earth-groups-1"></script>
 
 <script defer src="titles.js?v=20261118-visible-universe-domain-1"></script>
 <script defer src="six-maps-state.js?v=20261212-localgroup3d-collision-5-audit-core"></script>
