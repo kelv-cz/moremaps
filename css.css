@@ -3658,7 +3658,7 @@ body.earth #map#map#map#map#map#map#map .mm-bottom.mm-left .rm-planet-lighting-c
  #map .rm-home-standalone .mm-control-zoomhome-home,#map .rm-projection-docked .rm-moon-mode-btn:not(.is-active):not([aria-pressed=true]){box-shadow:none!important}
  #map .mm-top :is(.rm-tools-toggle,.rm-maps-control>.mm-control-layers-toggle,.rm-search-mobile-toggle,.rm-search-submit),#map .rm-tools-quickbar>:is(.rm-share-control,.mm-control-locate,.easy-button-container)>:is(a,button){border-color:rgba(50,55,48,.23)!important}
  #map :is(.rm-tools-panel,.rm-maps-control>.mm-control-layers-list,.rm-mobile-earth-drawer,.rm-mini-panel){box-shadow:var(--rm-panel-shadow)!important;border-color:rgba(50,55,48,.2)!important}
- #map :is(.rm-mobile-earth-dock-toggle,.rm-lighting-icon-group:not(.rm-lighting-tetris)){box-shadow:var(--rm-tool-shadow)!important}
+ #map :is(.rm-mobile-earth-dock-toggle,.rm-lighting-icon-group:not(.rm-lighting-tetris,.rm-lighting-real-rows)){box-shadow:var(--rm-tool-shadow)!important}
  #map :is(.rm-mobile-detail-sheet,.rm-popup-docked) :is(.rm-pop-zoom-fit,.rm-expanded-sheet-action) svg>:is(circle,path)[stroke-width="2"]{stroke-width:1.8}
  @media(hover:hover){
   #map .rm-expanded-sheet-action:hover{background-color:#f1f5f2!important;color:#244834!important}
