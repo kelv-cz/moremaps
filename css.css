@@ -2120,7 +2120,7 @@ body:not(.earth) #map .rm-earth-layer-choices{display:none!important}
 body.earth #map#map#map#map#map#map{
  & .rm-planet-lighting-control{
   &>.mm-control-layers-list{display:flex!important;flex-direction:column!important;align-items:stretch!important;width:210px!important;min-width:210px!important;max-width:210px!important;height:auto!important;min-height:0!important;max-height:none!important;margin:0!important;box-sizing:border-box!important;overflow:visible!important}
-  & .rm-earth-layer-choices{position:static!important;flex:0 0 auto!important;order:0!important;height:auto!important;min-height:0!important;max-height:clamp(120px,45dvh,600px)!important;margin:0 0 8px!important;padding:0 4px 0 0!important;overflow-y:auto!important;overscroll-behavior-y:contain;scrollbar-width:thin;scrollbar-color:#71766c #e9e7de;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;
+  & .rm-earth-layer-choices{position:static!important;flex:0 1 auto!important;order:0!important;height:auto!important;min-height:0!important;max-height:none!important;margin:0 0 8px!important;padding:0 4px 0 0!important;overflow-y:auto!important;overscroll-behavior-y:contain;scrollbar-width:thin;scrollbar-color:#71766c #e9e7de;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;
    &{display:flex!important;flex-direction:column!important}
   }
  }
@@ -2358,7 +2358,7 @@ body.earth #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#
 }
 @media(min-width:791px){
  body.earth #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .mm-bottom.mm-left{
-  & .rm-planet-lighting-control>.mm-control-layers-list{position:fixed!important;left:10px!important;right:auto!important;top:auto!important;bottom:160px!important;max-height:calc(100dvh - 260px)!important;overflow-y:auto!important;overflow-x:hidden!important;scrollbar-width:none!important}
+  & .rm-planet-lighting-control>.mm-control-layers-list{position:fixed!important;left:10px!important;right:auto!important;top:auto!important;bottom:160px!important;max-height:calc(100dvh - 160px - 48px)!important;overflow-y:auto!important;overflow-x:hidden!important;scrollbar-width:none!important}
   & .rm-earth-basemaps-control{left:10px!important;right:auto!important}
  }
 }
