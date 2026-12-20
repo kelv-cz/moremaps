@@ -115,6 +115,15 @@ jobs:
               echo "$name" >> changed
             fi
           done < web-files
+          # A previous upload can be byte-identical but unreadable by the web server.
+          # Reconcile the already uploaded Landforms file even when cmp reports equality.
+          if [[ -f desired/landforms-data.js ]] && ! grep -Fxq landforms-data.js changed; then
+            status="$(curl -sS --max-time 25 -o /dev/null -w '%{http_code}' "https://www.moremaps.org/landforms-data.js?v=11281")"
+            if [[ "$status" == 403 ]]; then
+              echo landforms-data.js >> changed
+              echo "Landforms content matches, but HTTP 403 requires permission repair."
+            fi
+          fi
           echo "Different files: $(wc -l < changed)"
           cat changed
           if [[ "$DRY_RUN" == "true" ]]; then
@@ -139,22 +148,45 @@ jobs:
               printf '%s\n' "$name" >> "$backup_dir/new-files.txt"
             fi
           done < changed
-          # An existing target can be read-only on the VPS. Preserve the
-          # verification, but don't block unrelated file updates.
-          # The workflow still fails if any target cannot be uploaded/verified.
           # Verify the lazy data dependency before switching the Earth renderer.
           if grep -Fxq landforms-data.js changed || grep -Fxq earth-globe-options.js changed; then
             if grep -Fxq landforms-data.js changed; then
-              printf 'put desired/landforms-data.js /web/landforms-data.js\nget /web/landforms-data.js verified/landforms-data.js\n' > landforms.batch
+              if [[ -f before/landforms-data.js ]]; then
+                printf 'ls -l /web/landforms-data.js\n' > old-mode.batch
+                transfer old-mode.batch > "$backup_dir/landforms-permissions.txt"
+              fi
+              chmod 0644 desired/landforms-data.js
+              : > landforms.batch
+              if ! cmp -s before/landforms-data.js desired/landforms-data.js; then
+                printf 'put desired/landforms-data.js /web/landforms-data.js\n' >> landforms.batch
+              fi
+              printf 'chmod 644 /web/landforms-data.js\nget /web/landforms-data.js verified/landforms-data.js\n' >> landforms.batch
               transfer landforms.batch
               cmp desired/landforms-data.js verified/landforms-data.js
             fi
             curl -fsS --max-time 25 "https://www.moremaps.org/landforms-data.js?v=11281" -o public.landforms
             cmp desired/landforms-data.js public.landforms
+            echo "Landforms dependency HTTP verified."
           fi
+          # New public root assets must be readable by the web server.
+          # Keep the private key/work directory under umask 077; change only
+          # the public asset modes, never the web root or existing sibling files.
+          # Publish and check new dependencies before updating existing consumers.
+          while IFS= read -r name; do
+            if [[ "$name" != landforms-data.js && ! -f "before/$name" ]]; then
+              chmod 0644 "desired/$name"
+              printf 'put desired/%s /web/%s\nchmod 644 /web/%s\nget /web/%s verified/%s\n' "$name" "$name" "$name" "$name" "$name" > new.batch
+              transfer new.batch
+              cmp "desired/$name" "verified/$name"
+              curl -fsS --max-time 25 "https://www.moremaps.org/$name?v=$GITHUB_SHA" -o public.asset
+              cmp "desired/$name" public.asset
+              echo "Published and HTTP verified: $name"
+            fi
+          done < changed
+          # Existing targets can be read-only; keep existing permissions intact.
           : > failed_uploads
           while IFS= read -r name; do
-            [[ "$name" != landforms-data.js ]] || continue
+            [[ "$name" != landforms-data.js && -f "before/$name" ]] || continue
             printf 'put desired/%s /web/%s\nget /web/%s verified/%s\n' "$name" "$name" "$name" "$name" > one.batch
             if transfer one.batch && cmp -s "desired/$name" "verified/$name"; then
               echo "Verified: $name"
