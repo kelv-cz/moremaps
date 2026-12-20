@@ -1252,6 +1252,46 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   callbacks.add(update);
   return ()=>callbacks.delete(update);
  }
+ // Schedule all thematic vector layers with one browser RAF. The batch is
+ // isolated from newly queued callbacks, preserving RAF cancellation and order.
+ const vectorFrames=new Map();
+ let vectorFrameTicket=0,vectorFrameHandle=0,vectorFrameBatch=null,vectorFrameRoute=null;
+ function requestVectorFrame(callback){
+  const id=++vectorFrameTicket;
+  vectorFrames.set(id,callback);
+  if(!vectorFrameHandle)vectorFrameHandle=requestAnimationFrame(flushVectorFrames);
+  return id;
+ }
+ function cancelVectorFrame(id){
+  vectorFrames.delete(id);vectorFrameBatch?.delete(id);
+  if(!vectorFrames.size&&vectorFrameHandle){cancelAnimationFrame(vectorFrameHandle);vectorFrameHandle=0;}
+ }
+ function flushVectorFrames(now){
+  vectorFrameHandle=0;
+  vectorFrameBatch=new Map(vectorFrames);vectorFrames.clear();vectorFrameRoute=null;
+  try{
+   for(const [id,callback] of vectorFrameBatch){
+    vectorFrameBatch.delete(id);
+    try{callback(now);}catch(error){console.error('Earth thematic frame:',error);}
+   }
+  }finally{vectorFrameBatch=null;vectorFrameRoute=null;}
+ }
+ // Read the route once per unchanged URL within the batch; if a popup updates
+ // the URL during a frame, refresh immediately. Non-frame input stays live.
+ function vectorRoute(){
+  if(!vectorFrameBatch)return null;
+  const href=location.href;
+  if(!vectorFrameRoute||vectorFrameRoute.href!==href)
+   vectorFrameRoute={href,params:window.RMMapState.params(),active:new Map()};
+  return vectorFrameRoute;
+ }
+ function vectorParams(){return vectorRoute()?.params||window.RMMapState.params();}
+ function vectorLayerActive(key){
+  const state=vectorRoute();
+  if(!state)return window.RMLayers.isActive(key);
+  if(!state.active.has(key))state.active.set(key,window.RMLayers.isActive(key));
+  return state.active.get(key);
+ }
  function createVectorRenderer(config){
  const isPoint=config.geometry==='point',isLine=config.geometry==='line',rasterGlobe=config.globeMode==='texture'&&!isPoint&&!isLine;
  const lineWidth=Math.max(1,Math.min(12,Number(config.lineWidth)||2));
@@ -1292,9 +1332,9 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  }
  (config.colorGroups||[]).forEach((group,color)=>String(group).split(/\s+/).forEach(id=>colorIds.set(id,color)));
  const root=document.getElementById('map');if(!root)return;
- const ids=()=>String(new URLSearchParams(location.search).get('v')||'').split('-');
+ const ids=()=>String(vectorParams().get('v')||'').split('-');
  const earth=()=>window.RMRouteIdentity?.resolve(location.href)?.key==='earth'||/^\/(?:cz\/)?(?:earth|countries|eez|flags|coats)(?:\/|$)/.test(location.pathname)||location.pathname==='/';
- const active=()=>config.riverUnderlay?basinUnderlay():window.RMLayers.isActive(KEY),cs=()=>/^cs(?:-|$)/i.test(document.documentElement.lang),tr=(a,b)=>cs()?b:a;
+ const active=()=>config.riverUnderlay?basinUnderlay():vectorLayerActive(KEY),cs=()=>/^cs(?:-|$)/i.test(document.documentElement.lang),tr=(a,b)=>cs()?b:a;
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),merc=lat=>Math.asinh(Math.tan(clamp(lat,-85.05112878,85.05112878)*D))/D;
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
  let landCoverage=null;
@@ -1304,9 +1344,9 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  // Static, opaque water mosaics reuse the same bounded flat tile cache.
  const flatRasterCache=!!config.flatRasterCache||(!isPoint&&!isLine&&!config.artwork&&!config.relief&&!config.poster&&!config.fillOpacityControl&&(!!config.tiledGlobe||!!config.riverUnderlay||!!config.landCoverage));
  let leaveSurface=null,leaveFrame=null,posterPanelRevision;
- const basinUnderlay=()=>!!config.riverUnderlay&&window.RMLayers.isActive('rivers');
+ const basinUnderlay=()=>!!config.riverUnderlay&&vectorLayerActive('rivers');
  const visualActive=()=>active()||basinUnderlay();
- const selected=()=>active()?(window.RMMapState.params().get(PARAM)||''):'';
+ const selected=()=>active()?(vectorParams().get(PARAM)||''):'';
  // Optional context borders are purely visual and never participate in picking.
  const countryOption=config.countryOutlineLayerId,variant=config.variantLayer;
  const variantApi=()=>variant&&window.RMLayers.get(variant.key)?.api;
@@ -2482,9 +2522,9 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   }
   updateLabelVisibility();
  }
- function stop(){if(raf)cancelAnimationFrame(raf);raf=0;detach();if(flatRasterCache)clearFlatTiles();if(credit){window.map?.attributionControl?.removeAttribution(CREDIT);credit=false;}}
+ function stop(){if(raf)cancelVectorFrame(raf);raf=0;detach();if(flatRasterCache)clearFlatTiles();if(credit){window.map?.attributionControl?.removeAttribution(CREDIT);credit=false;}}
  function tick(){
-  raf=0;if(!visualActive()){stop();return;}if(document.hidden){if(!config.retainOnHide)stop();return;}raf=requestAnimationFrame(tick);ensure();const g=scene();if(!g||!data){if(owner)detach();return;}attach(g);if(!credit){window.map?.attributionControl?.addAttribution(CREDIT);credit=true;}
+  raf=0;if(!visualActive()){stop();return;}if(document.hidden){if(!config.retainOnHide)stop();return;}raf=requestVectorFrame(tick);ensure();const g=scene();if(!g||!data){if(owner)detach();return;}attach(g);if(!credit){window.map?.attributionControl?.addAttribution(CREDIT);credit=true;}
   const w=canvas.clientWidth,h=canvas.clientHeight,r=Math.min(devicePixelRatio||1,(config.fillOpacityControl||KEY==='rivers')?1:2);if(!w||!h)return;
   const globeRivers=KEY==='rivers'&&!g._flatCenter&&!!window.rmEarthGlobeVectorTools;
   const globeOnly=(tiledArea||globeRivers)&&!g._flatCenter;
@@ -2531,11 +2571,11 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   const visibleLayer=visualActive();
   if(visibleLayer&&document.hidden&&config.retainOnHide){
    // Suspend drawing without removing the current canvas, globe texture or detail.
-   if(raf)cancelAnimationFrame(raf);
+   if(raf)cancelVectorFrame(raf);
    raf=0;
    return;
   }
-  if(visibleLayer&&!document.hidden){ensure();if(!raf)raf=requestAnimationFrame(tick);}else{if(owner||raf)stop();if(earth()&&!active()&&selected())write('');}
+  if(visibleLayer&&!document.hidden){ensure();if(!raf)raf=requestVectorFrame(tick);}else{if(owner||raf)stop();if(earth()&&!active()&&selected())write('');}
  }
  function setPointFilter(fn){pointFilter=typeof fn==='function'?fn:null;const z=byId.get(selected());if(z&&!pointVisible(z))close();frame='';}
  function selectPoint(id,fit=true){const z=byId.get(String(id));if(!isPoint||!active()||!z||!pointVisible(z)||!owner)return false;write(z.id);frame='';showPanel();if(fit){window.rmMapViewStateIsolation?.cancelPendingProjection('earth');window.rmFitEarthRegisteredPoint?.(owner,z.f,config.pointZoom);}return true;}
@@ -2570,7 +2610,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  window.rmEarthLandforms=window.rmRegisterLayer({
   id:'82',key:'landforms',selectionParam:'landform',geometry:'polygon',
   name:'Landforms',nameCs:'Tvary reliéfu',priority:34,
-  flatRasterCache:true,background:false,globeMode:'texture',outline:'#736961',outlineWidth:.7,
+  flatRasterCache:true,background:false,globeMode:'texture',tiledGlobe:true,outline:'#736961',outlineWidth:.7,
   credit:'Landforms: <a href="https://www.naturalearthdata.com/">Natural Earth</a> (public domain)',
   minFeatures:421,legend:'note',legendRows:groups.map(([,name,nameCs,colors])=>({name,nameCs,colors,symbol:'area'})),
   legendNote:'Approximate boundaries',legendNoteCs:'Orientační hranice',
@@ -2590,7 +2630,7 @@ window.rmEarthPhysiography=window.rmRegisterLayer({
  name:'Physiography',nameCs:'Fyzická geografie',priority:34.5,
  data:'/data/physiography.geojson?v=20261220-topology',
  fallback:'https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/physiography.geojson?v=20261220-topology',
- minFeatures:518,selectionOuterOnly:true,flatRasterCache:true,background:false,globeMode:'texture',outline:'#716e66',outlineWidth:.65,
+ minFeatures:518,selectionOuterOnly:true,flatRasterCache:true,background:false,globeMode:'texture',tiledGlobe:true,outline:'#716e66',outlineWidth:.65,
  credit:'Physiography: <a href="https://www.arcgis.com/home/item.html?id=882f24d8ea3244eaab0bc0050937374a">NLW v3 · Esri, Frye, Pippi &amp; Sayre (2025)</a>, simplified · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>',
  legend:'note',legendRows:[{name:'Provinces',nameCs:'Provincie',colors:['#efb49d','#a9d8a1','#bda8dc','#f3d683','#8ccfca','#e8a9c5','#a5c4ed'],symbol:'area'},{name:'Divisions',nameCs:'Větší celky',color:'#ded6b9',symbol:'area'}],
  fields:[{key:'level',name:'Level',nameCs:'Úroveň'}],
