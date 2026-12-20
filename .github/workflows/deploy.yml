@@ -72,6 +72,19 @@ jobs:
           transfer list.batch > remote-files
           sed -i -e '/^sftp>/d' -e 's|^/web/||' -e 's|^\./||' remote-files
           grep -Fqx -- index.html remote-files
+          # Exactly one prepared Physiography dataset is deployed under /data.
+          # Never widen the directory allowlist or alter directory permissions.
+          if git cat-file -e FETCH_HEAD:data/physiography.geojson; then
+            mkdir -p desired/data before/data verified/data
+            printf '%s\n' data/physiography.geojson >> web-files
+            sort -o web-files web-files
+            printf 'ls -1 /web/data\n' > data-list.batch
+            transfer data-list.batch > remote-data-files
+            sed -i -e '/^sftp>/d' -e 's|^/web/data/||' -e 's|^\./||' remote-data-files
+            if grep -Fqx -- physiography.geojson remote-data-files; then
+              printf '%s\n' data/physiography.geojson >> remote-files
+            fi
+          fi
           : > get.batch
           while IFS= read -r name; do
             git show "FETCH_HEAD:$name" > "desired/$name"
@@ -143,11 +156,26 @@ jobs:
           : > "$backup_dir/new-files.txt"
           while IFS= read -r name; do
             if [[ -f "before/$name" ]]; then
+              mkdir -p "$(dirname "$backup_dir/$name")"
               cp -p "before/$name" "$backup_dir/$name"
             else
               printf '%s\n' "$name" >> "$backup_dir/new-files.txt"
             fi
           done < changed
+          # Publish the static Physiography data before changing its renderer.
+          if grep -Fxq data/physiography.geojson changed; then
+            chmod 0644 desired/data/physiography.geojson
+            printf 'put desired/data/physiography.geojson /web/data/physiography.geojson\n' > physio.batch
+            if [[ ! -f before/data/physiography.geojson ]]; then
+              printf 'chmod 644 /web/data/physiography.geojson\n' >> physio.batch
+            fi
+            printf 'get /web/data/physiography.geojson verified/data/physiography.geojson\n' >> physio.batch
+            transfer physio.batch
+            cmp desired/data/physiography.geojson verified/data/physiography.geojson
+            curl -fsS --max-time 25 "https://www.moremaps.org/data/physiography.geojson?v=$GITHUB_SHA" -o public.physio
+            cmp desired/data/physiography.geojson public.physio
+            echo "Physiography GeoJSON HTTP verified."
+          fi
           # Verify the lazy data dependency before switching the Earth renderer.
           if grep -Fxq landforms-data.js changed || grep -Fxq earth-globe-options.js changed; then
             if grep -Fxq landforms-data.js changed; then
@@ -173,7 +201,7 @@ jobs:
           # the public asset modes, never the web root or existing sibling files.
           # Publish and check new dependencies before updating existing consumers.
           while IFS= read -r name; do
-            if [[ "$name" != landforms-data.js && ! -f "before/$name" ]]; then
+            if [[ "$name" != landforms-data.js && "$name" != data/physiography.geojson && ! -f "before/$name" ]]; then
               chmod 0644 "desired/$name"
               printf 'put desired/%s /web/%s\nchmod 644 /web/%s\nget /web/%s verified/%s\n' "$name" "$name" "$name" "$name" "$name" > new.batch
               transfer new.batch
@@ -186,7 +214,7 @@ jobs:
           # Existing targets can be read-only; keep existing permissions intact.
           : > failed_uploads
           while IFS= read -r name; do
-            [[ "$name" != landforms-data.js && -f "before/$name" ]] || continue
+            [[ "$name" != landforms-data.js && "$name" != data/physiography.geojson && -f "before/$name" ]] || continue
             printf 'put desired/%s /web/%s\nget /web/%s verified/%s\n' "$name" "$name" "$name" "$name" > one.batch
             if transfer one.batch && cmp -s "desired/$name" "verified/$name"; then
               echo "Verified: $name"
