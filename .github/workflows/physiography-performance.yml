@@ -1,25 +1,30 @@
-name: Landforms and Physiography 2D performance comparison
+name: Earth renderer performance audit (read-only)
 on:
   workflow_dispatch:
   push:
     branches: [perf-physiography-cache]
-    paths:
-      - earth-globe-options.js
-      - .github/workflows/physiography-performance.yml
+    paths: ['.github/workflows/physiography-performance.yml']
 permissions:
   contents: read
 jobs:
-  compare:
+  audit:
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [0, 1, 2, 3]
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
-          sparse-checkout: earth-globe-options.js
+          sparse-checkout: |
+            earth-globe-options.js
+            earth-projection.js
           sparse-checkout-cone-mode: false
       - run: npm install --no-save playwright-core@1.56.1
-      - name: Compare original and candidate in the same live map
+      - name: Measure layout and projection calls without changing production
+        env:
+          GROUP: ${{ matrix.group }}
         run: |
           set -euo pipefail
           export CHROME_BIN="$(command -v google-chrome || command -v chromium || true)"
@@ -27,74 +32,53 @@ jobs:
             npx playwright-core install --with-deps chromium
             export CHROME_BIN="$(find "$HOME/.cache/ms-playwright" -name chrome -type f | head -1)"
           fi
-          mkdir -p results
-          cat > compare.cjs <<'NODE'
-          const {chromium}=require('playwright-core'),{execFileSync}=require('child_process'),fs=require('fs'),assert=require('assert/strict');
+          cat > audit.cjs <<'NODE'
+          const {chromium}=require('playwright-core'),fs=require('fs');
           const origin='https://www.moremaps.org';
-          const scenarios=[{name:'landforms',api:'rmEarthLandforms',id:82,count:421},{name:'physiography',api:'rmEarthPhysiography',id:83,count:518}];
-          function code(ref){
-            const s=execFileSync('git',['show',ref+':earth-globe-options.js'],{encoding:'utf8',maxBuffer:10*1024*1024});
-            let token='function draw(g,w,h,r){';
-            assert.equal(s.split(token).length,2);
-            return s.replace(token,"function draw(g,w,h,r){const t=performance.now();try{return measuredDraw(g,w,h,r);}finally{((window.__mmDraw??={})[KEY]??=[]).push(performance.now()-t);}} function measuredDraw(g,w,h,r){");
-          }
-          const scripts={baseline:code('HEAD^'),candidate:code('HEAD')};
+          const scenarios=[
+            [['Countries','2','',3,20,11],['Landforms','82','rmEarthLandforms',3,20,11],['Physiography','83','rmEarthPhysiography',3,20,11],['Oceans & Seas','63','rmEarthMarine',3,15,-30]],
+            [['Drainage Regions','67','rmEarthDrainageRegions',3,20,11],['River basins','69','rmEarthRiversBasinUnderlay',4,20,11],['Tectonic','72','rmEarthPlateTectonics',3,20,11],['Ice','71','rmEarthIce',3,65,10]],
+            [['Landforms 3D','1-82','rmEarthLandforms',3,20,11],['Physiography 3D','1-83','rmEarthPhysiography',3,20,11],['Oceans & Seas 3D','1-63','rmEarthMarine',3,15,-30]],
+            [['Time Zones','61','rmEarthTimeZones',3,20,11],['Fertility','81','',3,20,11],['Population Density','80','',3,20,11],['Capitals','4','',3,20,11]]
+          ][+process.env.GROUP];
+          let script=fs.readFileSync('earth-globe-options.js','utf8');
+          let projection=fs.readFileSync('earth-projection.js','utf8');
+          script=script.replace('function draw(g,w,h,r){',"function draw(g,w,h,r){const row={key:KEY,view:0,globe:0,ms:0};window.__auditCurrent=row;const t=performance.now();try{return auditedDraw(g,w,h,r);}finally{row.ms=performance.now()-t;(window.__auditFrames??=[]).push(row);window.__auditCurrent=null;}} function auditedDraw(g,w,h,r){");
+          script=script.replace('window.rmEarthThematicProject=function(g,lon,lat,w,h){','window.rmEarthThematicProject=function(g,lon,lat,w,h){if(window.__auditCurrent)window.__auditCurrent.globe++;');
+          projection=projection.replace('function view(){','function view(){window.__auditViews=(window.__auditViews||0)+1;if(window.__auditCurrent)window.__auditCurrent.view++;');
+          const median=a=>{a=[...a].sort((a,b)=>a-b);return Math.round((a[Math.floor(a.length/2)]||0)*10)/10};
           const delay=ms=>new Promise(r=>setTimeout(r,ms));
-          const summarize=a=>{const b=[...a].sort((a,b)=>a-b);return {frames:a.length,median:Math.round((b[Math.floor(b.length/2)]||0)*100)/100,p95:Math.round((b[Math.min(b.length-1,Math.floor(b.length*.95))]||0)*100)/100,mean:Math.round((a.reduce((s,n)=>s+n,0)/(a.length||1))*100)/100,total:Math.round(a.reduce((s,n)=>s+n,0))}};
-          async function bench(browser,scenario,mode){
-            const context=await browser.newContext({viewport:{width:1440,height:900},deviceScaleFactor:1});
-            const page=await context.newPage(),errors=[];
-            page.on('pageerror',err=>errors.push(err.message));
-            try{
-              await page.route(/\/earth-globe-options\.js(?:\?|$)/,route=>route.fulfill({status:200,contentType:'application/javascript',body:scripts[mode]}));
-              const start=Date.now();
-              await page.goto(origin+'/earth?lat=20&lng=11&z=3&v='+scenario.id+'-33',{waitUntil:'domcontentloaded',timeout:45000});
-              await page.waitForFunction(({api,name,count})=>window[api]?.stats().features===count&&window[api].stats().projection==='2d'&&window.__mmDraw?.[name]?.length>0,scenario,{timeout:60000});
-              const readyMs=Date.now()-start;
-              await delay(350);
-              const cold=await page.evaluate(name=>window.__mmDraw[name].slice(),scenario.name);
-              await page.screenshot({path:'results/'+scenario.name+'-'+mode+'-world.png'});
-              const session=await context.newCDPSession(page);await session.send('Performance.enable');
-              async function phase(kind,action){
-                await page.evaluate(name=>window.__mmDraw[name]=[],scenario.name);
-                const before=Object.fromEntries((await session.send('Performance.getMetrics')).metrics.map(x=>[x.name,x.value]));
-                const st=Date.now();
-                await action();await delay(200);
-                const after=Object.fromEntries((await session.send('Performance.getMetrics')).metrics.map(x=>[x.name,x.value]));
-                const times=await page.evaluate(name=>window.__mmDraw[name],scenario.name);
-                return {kind,elapsedMs:Date.now()-st,taskMs:Math.round((after.TaskDuration-before.TaskDuration)*1000),layouts:after.LayoutCount-before.LayoutCount,styles:after.RecalcStyleCount-before.RecalcStyleCount,...summarize(times)};
-              }
-              async function drag(n,span){
-                const x=790,y=420;await page.mouse.move(x,y);await page.mouse.down();
-                for(let i=1;i<=n;i++){await page.mouse.move(x+Math.sin(i/n*Math.PI*2)*span,y+Math.sin(i/n*Math.PI)*45);await delay(16);}
-                await page.mouse.up();
-              }
-              const pan=await phase('world pan',()=>drag(32,210));
-              const zoom=await phase('zoom',async()=>{await page.mouse.move(790,420);for(let i=0;i<5;i++){await page.mouse.wheel(0,-120);await delay(130);}});
-              const regional=await phase('zoomed pan',()=>drag(32,160));
-              await page.screenshot({path:'results/'+scenario.name+'-'+mode+'-regional.png'});
-              const stats=await page.evaluate(api=>window[api].stats(),scenario.api);
-              assert.equal(stats.features,scenario.count);assert.equal(stats.projection,'2d');assert.equal(stats.error,'');
-              if(mode==='candidate')assert(stats.flatCache?.hits>0,'No raster cache hits');
-              assert(pan.frames>1&&regional.frames>1,'Map did not redraw during drag');
-              const row={scenario:scenario.name,mode,readyMs,cold:summarize(cold),pan,zoom,regional,stats,errors,url:page.url()};
-              console.log('SAMPLE '+JSON.stringify(row));return row;
-            }finally{await context.close();}
-          }
           (async()=>{
             const browser=await chromium.launch({executablePath:process.env.CHROME_BIN,headless:true,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader','--no-sandbox']});
             try{
-              const rows=[];
-              for(const scenario of scenarios)for(const mode of ['candidate'])rows.push(await bench(browser,scenario,mode));
-              fs.writeFileSync('results/benchmark.json',JSON.stringify(rows,null,2));
-              console.log('BENCHMARK '+JSON.stringify(rows));
+              for(const [name,id,api,z,lat,lng] of scenarios){
+                const c=await browser.newContext({viewport:{width:1440,height:900},deviceScaleFactor:1});
+                const page=await c.newPage(),errors=[];
+                page.on('pageerror',e=>errors.push(e.message));
+                try{
+                  await page.route(/\/earth-globe-options\.js(?:\?|$)/,r=>r.fulfill({status:200,contentType:'application/javascript',body:script}));
+                  await page.route(/\/earth-projection\.js(?:\?|$)/,r=>r.fulfill({status:200,contentType:'application/javascript',body:projection}));
+                  await page.goto(origin+'/earth?lat='+lat+'&lng='+lng+'&z='+z+'&v='+id+'-33',{waitUntil:'domcontentloaded',timeout:45000});
+                  const is3d=id.startsWith('1-');
+                  if(api)await page.waitForFunction(({api,is3d})=>window[api]?.stats().ready&&window[api].stats().projection===(is3d?'3d':'2d'),{api,is3d},{timeout:65000});
+                  else await page.waitForFunction(()=>window.layer_earth_2d?._flatCenter&&document.querySelector('#map canvas'),null,{timeout:35000});
+                  if(name==='River basins')await page.waitForFunction(()=>window.rmEarthRivers?.stats().ready,null,{timeout:65000});
+                  if(name==='Tectonic')await page.waitForFunction(()=>window.rmEarthTectonicBoundaries?.stats().ready&&window.rmEarthVolcanoes?.stats().ready&&window.rmEarthEarthquakes?.stats().ready,null,{timeout:65000});
+                  await delay(750);
+                  const session=await c.newCDPSession(page);await session.send('Performance.enable');
+                  const metrics=async()=>Object.fromEntries((await session.send('Performance.getMetrics')).metrics.map(x=>[x.name,x.value]));
+                  await page.evaluate(()=>{window.__auditFrames=[];window.__auditViews=0;});
+                  const before=await metrics(),t=Date.now();
+                  await page.mouse.move(790,420);await page.mouse.down();
+                  for(let i=1;i<=10;i++){await page.mouse.move(790+Math.sin(i/10*2*Math.PI)*130,420+Math.sin(i/10*Math.PI)*35);await delay(20);}
+                  await page.mouse.up();await delay(220);
+                  const after=await metrics(),result=await page.evaluate(api=>({frames:window.__auditFrames||[],views:window.__auditViews||0,stats:api?window[api]?.stats():null,url:location.href}),api);
+                  const groups={};for(const x of result.frames)(groups[x.key]??=[]).push(x);
+                  const renderers=Object.entries(groups).map(([key,a])=>({key,frames:a.length,medianMs:median(a.map(x=>x.ms)),viewCallsPerFrame:median(a.map(x=>x.view)),globeProjectionsPerFrame:median(a.map(x=>x.globe))}));
+                  console.log('AUDIT '+JSON.stringify({name,id,elapsed:Date.now()-t,taskMs:Math.round((after.TaskDuration-before.TaskDuration)*1000),layout:after.LayoutCount-before.LayoutCount,styles:after.RecalcStyleCount-before.RecalcStyleCount,totalViewCalls:result.views,renderers,features:result.stats?.features,projection:result.stats?.projection,errors,url:result.url}));
+                }catch(e){console.log('AUDIT '+JSON.stringify({name,error:String(e),errors}));}finally{await c.close();}
+              }
             }finally{await browser.close();}
           })().catch(e=>{console.error(e);process.exitCode=1;});
           NODE
-          node compare.cjs
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: physiology-2d-performance
-          path: results/
-          retention-days: 7
+          node audit.cjs
