@@ -76,13 +76,13 @@ jobs:
             // gap threshold that preserves every original province identifier.
             let cleanProv;
             for(const width of ['500m','100m','0']){
-              run('province.geojson','-clean','gap-width='+width,'-dissolve','id','copy-fields=name,level,shade','gap-width='+width,'-o','province-'+width+'.geojson');
+              run('province.geojson','-clean','gap-width='+width,'overlap-rule=min-area','-dissolve','id','copy-fields=name,level,shade','no-repair','-o','province-'+width+'.geojson');
               const candidate=read('province-'+width+'.geojson');
               if(sameIds(prov,candidate)){cleanProv=candidate;console.log('Province topology gap threshold:',width);break;}
               console.log('Protected small provinces',JSON.stringify(prov.features.filter(f=>!ids(candidate).has(f.properties.id)).map(f=>f.properties)));
             }
             if(!cleanProv)throw Error('Province IDs lost during topology repair');
-            run('division.geojson','-clean','gap-width=0','-dissolve','id','copy-fields=name,level,shade','gap-width=0','-o','division-clean.geojson');
+            run('division.geojson','-clean','gap-width=0','overlap-rule=min-area','-dissolve','id','copy-fields=name,level,shade','no-repair','-o','division-clean.geojson');
             const holes=fillEmptyHoles(cleanProv);
             console.log('Empty interior gaps removed',JSON.stringify(holes),'South Sudan after repair',JSON.stringify(south(cleanProv)));
             write('province-filled.geojson',cleanProv);
@@ -91,7 +91,7 @@ jobs:
             const residual=read('division-residual.geojson');
             const combined=fc(residual.features.concat(cleanProv.features));
             write('combined.geojson',combined);
-            run('combined.geojson','-clean','gap-width=0','-o','topology.geojson');
+            run('combined.geojson','-clean','gap-width=0','overlap-rule=min-area','-o','topology.geojson');
             const topology=read('topology.geojson');
             if(![...ids(prov)].every(id=>ids(topology).has(id)))throw Error('Province IDs lost in mosaic');
             const inputCount=stats(original).vertices,target=inputCount/3;
