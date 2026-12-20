@@ -27,21 +27,22 @@
     // The existing flat view already invalidates its render on this event.
     window.dispatchEvent(new Event('rm-earth-globe-options'));
   }
-  function load() {
+  async function load() {
     if (features || loading) return;
     loading = true;
-    var script = document.createElement('script');
-    script.src = 'earth-capital-footprints-data.js?v=20261220-capitals-loader-2';
-    script.onload = async function () {
-      try {
-        var gzip = Uint8Array.from(atob(window.__rmCapitalFootprintGzip), function (c) { return c.charCodeAt(0); });
-        var stream = new Blob([gzip]).stream().pipeThrough(new DecompressionStream('gzip'));
-        install(await new Response(stream).json());
-      } catch (e) { console.warn('Capital footprints unavailable', e); }
-      finally { delete window.__rmCapitalFootprintGzip; script.remove(); }
-    };
-    script.onerror = function () { console.warn('Capital footprints could not be loaded'); script.remove(); };
-    document.head.appendChild(script);
+    try {
+      // The deploy bundles the payload with its GUB attribution.
+      var response = await fetch('/credits.html?v=20261220-gub-3');
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      var match = (await response.text()).match(/<script type="application\/octet-stream" id="capital-gub">([A-Za-z0-9+/=]+)<\/script>/);
+      if (!match) throw new Error('GUB payload missing');
+      var gzip = Uint8Array.from(atob(match[1]), function (c) { return c.charCodeAt(0); });
+      var stream = new Blob([gzip]).stream().pipeThrough(new DecompressionStream('gzip'));
+      install(await new Response(stream).json());
+    } catch (e) {
+      console.warn('Capital footprints unavailable', e);
+      setTimeout(function () { loading = false; }, 30000);
+    }
   }
   function state(marker, enabled) {
     if (!marker || Boolean(marker.__rmFootprintActive) === enabled) return;

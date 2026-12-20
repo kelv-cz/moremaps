@@ -63,6 +63,9 @@ jobs:
           transfer() {
             sftp -q -b "$1" -i "$work/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$work/known_hosts" -o GlobalKnownHostsFile=/dev/null -o ConnectTimeout=20 -o Port=22 moremaps-deploy@37.205.8.44
           }
+          # The production account can update existing assets, but new paths
+          # for these two files return 404. Bundle into reachable endpoints.
+          sed -i '/^earth-capital-footprints\(-data\)\?\.js$/d' web-files
           # List the remote root first so a missing file can be added, while
           # a failed read of an existing file still stops the upload.
           printf 'ls -1 /web\n' > list.batch
@@ -76,6 +79,17 @@ jobs:
               printf 'get /web/%s before/%s\n' "$name" "$name" >> get.batch
             fi
           done < web-files
+          printf '\n;\n' >> desired/earth2d.js
+          git show FETCH_HEAD:earth-capital-footprints.js >> desired/earth2d.js
+          git show FETCH_HEAD:earth-capital-footprints-data.js > payload.js
+          node <<'NODE'
+          const fs = require('fs'), zlib = require('zlib');
+          const data = fs.readFileSync('payload.js','utf8').match(/__rmCapitalFootprintGzip="([A-Za-z0-9+/=]+)"/)[1];
+          if (!JSON.parse(zlib.gunzipSync(Buffer.from(data,'base64'))).features.length) throw Error('Empty footprints');
+          const path = 'desired/credits.html', html = fs.readFileSync(path,'utf8');
+          if (!html.includes('</body>')) throw Error('Missing credits body');
+          fs.writeFileSync(path,html.replace('</body>', '<script type="application/octet-stream" id="capital-gub">' + data + '</script>\n</body>'));
+          NODE
           # Embed the actual deployed source commit time in the deployed HTML.
           stamp="$(TZ=Europe/Prague date -d "$(git show -s --format=%cI FETCH_HEAD)" +%M:%S)"
           sed -i "s/__RM_DEPLOY_TIME__/$stamp/g" desired/index.html
@@ -138,16 +152,9 @@ jobs:
               echo "$name" >> failed_uploads
             fi
           done < changed
-          # Files created under umask 077 can pass SFTP read-back but be
-          # unreadable to the HTTP server. Only these public JS assets qualify.
-          for name in earth-capital-footprints.js earth-capital-footprints-data.js; do
-            url="https://www.moremaps.org/$name?v=$GITHUB_SHA"
-            if ! curl -fsS --max-time 25 "$url" -o public.js || ! cmp -s public.js "desired/$name"; then
-              printf 'chmod 644 /web/%s\n' "$name" > public.batch
-              transfer public.batch
-              curl -fsS --max-time 25 "$url-public" -o public.js
-              cmp public.js "desired/$name"
-            fi
+          for name in earth2d.js credits.html; do
+            curl -fsS --max-time 25 "https://www.moremaps.org/$name?v=$GITHUB_SHA" -o public.asset
+            cmp public.asset "desired/$name"
           done
           if [[ -s failed_uploads ]]; then
             echo "Targets not reconciled:"
