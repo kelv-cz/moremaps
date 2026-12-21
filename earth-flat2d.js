@@ -117,7 +117,11 @@ if(this._earthVectorFrame&&frame.every(function(v,i){return v===self._earthVecto
  if(flagFill||(osm&&window.rmCountryDetailLOD.canPaintFlat(this,lod,pw,ph))){w=pw;h=ph;this._flagPaintCache={frame:frame,cx:cx,cz:cz,w:w,h:h};if(osm)this.__rmOSMPaints=(this.__rmOSMPaints||0)+1;else this.__rmFlagPaints=(this.__rmFlagPaints||0)+1;}
  else this._flagPaintCache=null;
 
-if(canvas.width!==Math.round(w*ratio)||canvas.height!==Math.round(h*ratio)){canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);}var ctx=canvas.getContext('2d');ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);ctx.save();ctx.setTransform(p*ratio,0,0,p*ratio,(w/2-center.x*p)*ratio,(h/2-center.z*p)*ratio);ctx.beginPath();ctx.rect(-180,-180,360,360);ctx.clip();var fill=k==='countries'||k==='eez',outlines=fill||blank||['flags','coats','capitals'].includes(k);if(outlines){fs.slice().sort(function(a,b){return (a===selectedPolygon?2:a===hover?1:0)-(b===selectedPolygon?2:b===hover?1:0);}).forEach(function(f){var ps=self._paths.get(f);if(!ps){ps=paths(f);self._paths.set(f,ps);}
+// The registered layers have their own canvas. An empty country overlay
+// should not allocate, clear and upload a transparent texture on every zoom.
+var fill=k==='countries'||k==='eez',outlines=fill||blank||['flags','coats','capitals'].includes(k);
+if(!outlines){this._vectorMesh.visible=false;this._earthVectorFrame=frame;return;}
+if(canvas.width!==Math.round(w*ratio)||canvas.height!==Math.round(h*ratio)){canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);}var ctx=canvas.getContext('2d');ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);ctx.save();ctx.setTransform(p*ratio,0,0,p*ratio,(w/2-center.x*p)*ratio,(h/2-center.z*p)*ratio);ctx.beginPath();ctx.rect(-180,-180,360,360);ctx.clip();if(outlines){fs.slice().sort(function(a,b){return (a===selectedPolygon?2:a===hover?1:0)-(b===selectedPolygon?2:b===hover?1:0);}).forEach(function(f){var ps=self._paths.get(f);if(!ps){ps=paths(f);self._paths.set(f,ps);}
  if(osm&&f===selectedPolygon&&!blank){
   var clip=new Path2D(),stroke=new Path2D(),has=false;
   ps.forEach(function(item){[-360,0,360].forEach(function(offset){
