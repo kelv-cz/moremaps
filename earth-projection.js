@@ -54,14 +54,26 @@ for(let i=0;i<grid.length-74;i++){
   cells.set([x,z,Math.min(q[2],s[2]),Math.max(v[2],e[2]),Math.min(q[3],v[3]),Math.max(s[3],e[3])],cellCount);
   cellCount+=6;
 }
+// Conservative row envelopes for the same 5 degree cells, valid for every blend.
+const rows=[];
+for(let start=0;start<cellCount;start+=72*6){
+  let low=Infinity,high=-Infinity;
+  for(let i=start;i<start+72*6;i+=6){
+    low=Math.min(low,cells[i+4]);high=Math.max(high,cells[i+5]);
+  }
+  rows.push({start,z:cells[start+1],low,high});
+}
 function bounds(c,t,w,h,p){
   let l=180,r=-180,u=180,b=-180;
   const dx=w/(2*p),dz=h/(2*p),east=c.x+dx,west=c.x-dx,south=c.z+dz,north=c.z-dz;
-  for(let i=0;i<cellCount;i+=6){
+  for(const row of rows){
+    if(row.z+t*row.low>south||row.z+5+t*row.high<north)continue;
+    for(let i=row.start;i<row.start+72*6;i+=6){
     const x=cells[i],z=cells[i+1];
     if(x+t*cells[i+2]>east||x+5+t*cells[i+3]<west||
        z+t*cells[i+4]>south||z+5+t*cells[i+5]<north)continue;
     l=Math.min(l,x);r=Math.max(r,x+5);u=Math.min(u,z);b=Math.max(b,z+5);
+  }
   }
   l=clamp(l-1);r=clamp(r+1);u=clamp(u-1);b=clamp(b+1);
   const width=r-l,height=b-u;
@@ -111,10 +123,10 @@ function create(scene){
     c.z=clamp(c.z);
   }
   function view(){
-    const w=scene._container.clientWidth,h=scene._container.clientHeight,p=scene._ppu(),
+    const w=scene._container.clientWidth,h=scene._container.clientHeight,
       zoom=scene._flatZoom,{x,z}=scene._flatCenter;
     if(cached&&cached.x===x&&cached.z===z&&cached.zoom===zoom&&cached.w===w&&cached.h===h)return cached;
-    const t=weight(zoom),c=forward(x,z,t);
+    const p=scene._ppu(),t=weight(zoom),c=forward(x,z,t);
     // Cover the corners of the turned viewport without changing the map scale.
     const sw=Math.abs(cos)*w+Math.abs(sin)*h,sh=Math.abs(sin)*w+Math.abs(cos)*h;
     const source=t?bounds(c,t,sw,sh,p):angle?{x,z,width:sw/p,height:sh/p,w:sw,h:sh}:null;

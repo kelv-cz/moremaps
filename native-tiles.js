@@ -5,15 +5,16 @@ var cache=window.__rmNativeRasterCache||(window.__rmNativeRasterCache={entries:n
 function remember(key,raster,depth){var bytes=raster.width*raster.height*4,old=cache.entries.get(key);if(old)cache.bytes-=old.bytes;cache.entries.delete(key);cache.entries.set(key,{raster:raster,depth:depth,bytes:bytes,at:Date.now()});cache.bytes+=bytes;while(cache.entries.size>192||cache.bytes>48*1024*1024){var first=cache.entries.keys().next().value,item=cache.entries.get(first);cache.entries.delete(first);cache.bytes-=item.bytes;}}
 function recall(key){var item=cache.entries.get(key);if(item){cache.entries.delete(key);if(item.depth&&Date.now()-item.at>120000){cache.bytes-=item.bytes;return null;}cache.entries.set(key,item);}return item;}
 window.rmNativeTilesUpdate=function(options){var kind=options.kind,root=options.root;
-  var self=this,p=this._ppu(),w=this._container.clientWidth,h=this._container.clientHeight,z=Math.max(0,Math.min(options.nativeZoom,Math.round(this._flatZoom))),count=2**z,size=360/count,left=this._flatCenter.x-w/p/2,right=this._flatCenter.x+w/p/2,top=this._flatCenter.z-h/p/2,bottom=this._flatCenter.z+h/p/2,stamp=++this._tileStamp,targets=[],wrapX=kind==='moon'||kind==='mars'||kind==='earth';
+  var self=this,p=this._ppu(),container=this._container,center=this._flatCenter,w=container.clientWidth,h=container.clientHeight,z=Math.max(0,Math.min(options.nativeZoom,Math.round(this._flatZoom))),count=2**z,size=360/count,left=center.x-w/p/2,right=center.x+w/p/2,top=center.z-h/p/2,bottom=center.z+h/p/2,stamp=++this._tileStamp,targets=[],complete=true,wrapX=kind==='moon'||kind==='mars'||kind==='earth';
   // Leaflet requests the rounded target zoom directly, not every intervening level.
   if(this._tileZoom!==z){this._tiles.forEach(function(t){if(t.state==='loading'&&t.z!==z){t.image.onload=t.image.onerror=null;t.image.src='';t.image=null;t.state='queued';self._tileActive--;}});this._tileZoom=z;}
   var x0=wrapX?Math.floor((left+180)/size):Math.max(0,Math.floor((left+180)/size)),x1=wrapX?Math.floor((right+180)/size):Math.min(count-1,Math.floor((right+180)/size)),y0=Math.max(0,Math.floor((top+180)/size)),y1=Math.min(count-1,Math.floor((bottom+180)/size));
-  for(var y=y0;y<=y1;y++)for(var x=x0;x<=x1;x++){var key=z+'/'+x+'/'+y,t=this._tiles.get(key);if(!t){t={key:key,z:z,x:x,y:y,size:size,last:stamp,state:'queued'};this._tiles.set(key,t);}else if(t.state==='failed'&&Date.now()-(t.failedAt||0)>30000)t.state='queued';t.last=stamp;targets.push(t);}
-  var complete=targets.every(function(t){return t.state==='ready';});
+  for(var y=y0;y<=y1;y++)for(var x=x0;x<=x1;x++){var key=z+'/'+x+'/'+y,t=this._tiles.get(key);if(!t){t={key:key,z:z,x:x,y:y,size:size,last:stamp,state:'queued'};this._tiles.set(key,t);}else if(t.state==='failed'&&Date.now()-(t.failedAt||0)>30000)t.state='queued';t.last=stamp;if(t.state!=='ready')complete=false;if(t.state==='queued')targets.push(t);}
+  // Ready and in-flight tiles need visibility checks only, no priority sort.
   this._tiles.forEach(function(t){if(t.mesh){var tx=-180+t.x*t.size,ty=-180+t.y*t.size;t.mesh.visible=t.last===stamp||(!complete&&tx<right&&tx+t.size>left&&ty<bottom&&ty+t.size>top);t.mesh.renderOrder=t.last===stamp?10:t.z/10;}
     if(t.last!==stamp&&self._tiles.size>160&&t.state!=='loading'&&!t.mesh?.visible){if(t.mesh){self._group.remove(t.mesh);t.mesh.geometry.dispose();t.mesh.material.map.dispose();t.mesh.material.dispose();}self._tiles.delete(t.key);}});
-  var cx=(this._flatCenter.x+180)/size-.5,cy=(this._flatCenter.z+180)/size-.5;
+  if(!targets.length)return;
+  var cx=(center.x+180)/size-.5,cy=(center.z+180)/size-.5;
   targets.sort(function(a,b){return (a.x-cx)**2+(a.y-cy)**2-((b.x-cx)**2+(b.y-cy)**2);});
   // The browser schedules network concurrency, as it does for Leaflet's image tiles.
   targets.forEach(function(t){if(t.state!=='queued')return;t.state='loading';self._tileActive++;var generation=self._tiles;function tileUrl(z,x,y,depth){return options.url?options.url(z,x,y):kind==='moon'&&z===2&&x===2&&y===1&&depth===1?'/moon-fallback-2-2-1.png?v=20261014-1':root+z+'/'+x+'/'+y+'.png';}

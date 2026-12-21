@@ -243,7 +243,7 @@
       this._dirty=true;
       if(t>=1){this._popupFitFlight=null;this._syncUrl();}
     },
-    _updateFlatCamera: function() {
+    _updateFlatCamera: function(renderPending) {
       if(!this._camera || !this._container)return;
       var w=this._container.clientWidth||1,h=this._container.clientHeight||1,p=this._ppu(),c=this._camera;
       // Flat coordinates must remain unrotated and must not inherit a 3D view offset.
@@ -251,7 +251,10 @@
       if(c.view&&c.view.enabled)c.clearViewOffset();
       c.left=-w/p/2;c.right=w/p/2;c.top=h/p/2;c.bottom=-h/p/2;
       c.up.set(0,0,-1);c.position.set(this._flatCenter.x,500,this._flatCenter.z);c.lookAt(this._flatCenter.x,0,this._flatCenter.z);
-      c.updateProjectionMatrix();c.updateMatrixWorld(true);this._group.updateMatrixWorld(true);if(cfg.updateSprites&&!this._planetBooting)cfg.updateSprites.call(this);
+      c.updateProjectionMatrix();c.updateMatrixWorld(true);
+      // WebGLRenderer updates the scene tree before drawing. Keep standalone camera updates synchronous.
+      if(renderPending!==true||!this._scene.autoUpdate)this._group.updateMatrixWorld(true);
+      if(cfg.updateSprites&&!this._planetBooting)cfg.updateSprites.call(this);
     },
     _resize: function() {
       if(!this._container)return;this._renderer.setSize(this._container.clientWidth||1,this._container.clientHeight||1);
@@ -271,10 +274,14 @@
         this._stepPopupFit();
         if(cfg.tick)cfg.tick.call(this);
         if(!this._dirty)return;this._dirty=false;
-        this._updateFlatCamera();if(this._distanceGrid)window.rmDistanceGrid.update(this,true);if(this._earthProjection)this._earthProjection.render();else this._renderer.render(this._scene,this._camera);this._projectMarkers();if(cfg.project)cfg.project.call(this);this._followFlatPopup();this._updateScale();
+        this._updateFlatCamera(true);if(this._distanceGrid)window.rmDistanceGrid.update(this,true);if(this._earthProjection)this._earthProjection.render();else this._renderer.render(this._scene,this._camera);
+        this.__rmProjectedAfterRender=!!this._scene.autoUpdate;
+        try{this._projectMarkers();}finally{this.__rmProjectedAfterRender=false;}
+        if(cfg.project)cfg.project.call(this);this._followFlatPopup();this._updateScale();
       }finally{this._flatRunning=false;if(this._flatDemand&&(this._dirty||this._solarFlight||this._popupFitFlight||this._solarRotation))this._scheduleFlatFrame();}
     },
     _followFlatPopup: function(){
+      if(!this._popup&&!this._coordsPopupEl)return;
       var self=this,w=this._container.clientWidth,h=this._container.clientHeight;
       function screen(p){if(self._earthProjection)return self._earthProjection.screen(p[0],-p[1]);var v=new THREE.Vector3(p[0],p[2],-p[1]).project(self._camera);return{x:(v.x*.5+.5)*w,y:(-.5*v.y+.5)*h};}
       if(this._popup&&this._activeFeature&&this._popup.classList.contains('rm-universe-compact')&&!this._popup.classList.contains('rm-mobile-detail-sheet')){
@@ -483,7 +490,7 @@
       var perPx=cfg.units/this._ppu(),max=Math.min(scale.options.maxWidth||195,this._container.clientWidth-24),value=max*perPx,power=Math.pow(10,Math.floor(Math.log10(value))),r=value/power,n=(r>=5?5:r>=3?3:r>=2?2:r>=1.5?1.5:1)*power;
       var label=scale._formatLightYearsLabel(n),context=(this._scaleTextCanvas||(this._scaleTextCanvas=document.createElement('canvas'))).getContext('2d');context.font=getComputedStyle(scale._mLine).font||'11px Arial';
       if(context.measureText(label).width+12>n/perPx){var steps=[1,1.5,2,3,5,10];for(var i=0;i<steps.length;i++){var candidate=steps[i]*power;if(candidate>=n&&(candidate/perPx)>=context.measureText(scale._formatLightYearsLabel(candidate)).width+12){n=candidate;label=scale._formatLightYearsLabel(n);break;}}}
-      scale._mLine.style.display='';scale._mLine.style.width=n/perPx+'px';scale._mLine.textContent=label;scale._mLine.title=document.documentElement.lang==='cs'||/^\/cz(?:\/|$)/.test(location.pathname)?'Vzdálenost na ploché mapě vesmíru':'Distance in the flat Universe map';
+      scale._mLine.style.display='';scale._mLine.style.width=n/perPx+'px';if(scale._mLine.textContent!==label)scale._mLine.textContent=label;scale._mLine.title=document.documentElement.lang==='cs'||/^\/cz(?:\/|$)/.test(location.pathname)?'Vzdálenost na ploché mapě vesmíru':'Distance in the flat Universe map';
     }
   });
   if(cfg.methods)Object.keys(cfg.methods).forEach(function(name){Flat.prototype[name]=cfg.methods[name];});
