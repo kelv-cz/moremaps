@@ -7412,7 +7412,7 @@ window.rmPersistSpaceYears=function(min,max,from,to){
    orderRows(group.lastElementChild,items);
    groups.set(key,group);
   });
-  var order=['37','3','4','symbols','61','water','82','83','72','population','culture','74'];
+  var order=['37','3','4','symbols','61','water','82','83','84','72','population','culture','74'];
   var top=order.map(function(key){return groups.get(key)||rows.get(key);}).filter(Boolean);
   var names=rows.get('78');
   // Keep future standalone layers ahead of Country Names.
