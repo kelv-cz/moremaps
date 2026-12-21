@@ -359,7 +359,7 @@
           try {
             tex.encoding = THREE.sRGBEncoding;
             tex.anisotropy = self._maxAniso || 1;
-            cb(tex);
+            cb(tex);self.__rmAstroRenderState=null;
           } catch (e) {}
         });
       } catch (e) {}
@@ -877,6 +877,9 @@
       });
       if(document.hidden)return;
       try {
+        // Keep orbit animation continuous. Static views share the astronomy invalidation gate.
+        if(!this._solarRotation&&this._lastOrbitUpdate&&window.rmAstronomyNeedsRender&&!window.rmAstronomyNeedsRender(this))return;
+        if(this._solarRotation)this.__rmAstroRenderState=null;
         var wallNow = Date.now();
         var dt=this._solarLastTick?Math.min(.1,(wallNow-this._solarLastTick)/1000):0;
         this._solarLastTick=wallNow;
@@ -904,7 +907,7 @@
         }
         this._group.rotation.x = this._rotX;
         this._group.rotation.y = this._rotY;
-        this._group.updateMatrixWorld(true);
+        this._group.updateWorldMatrix(true,false);
         if (this._focusBody) this._focusWorld.copy(this._focusBody.v).applyMatrix4(this._group.matrixWorld);
         else this._focusWorld.set(0, 0, 0);
         this._camera.position.set(this._focusWorld.x, this._focusWorld.y, this._focusWorld.z + this._dist);

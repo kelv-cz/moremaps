@@ -50,11 +50,32 @@
    var obj=arguments[0],feature=obj&&(obj.feature||obj),props=feature&&feature.properties||{},self=this;
    if(this._popup&&this.navFrom)window.rmObjectNavigation.ensureArrows(this._popup,spec.name==='universe'?this._popup.querySelector('.rm-pop'):this._popup,function(dir){self.navFrom(String(props.id||props.seq||props.name||''),dir);});
    if(this._syncUrl)this._syncUrl(true);return result;};
-  if(project)layer._projectMarkers=function(){var stamp=performance.now(),camera=this._camera,view=camera&&camera.view;var state=[this._rotX,this._rotY,this._dist,this._container.clientWidth,this._container.clientHeight,view&&view.offsetX,view&&view.offsetY,this._popup&&this._popup.textContent].join('|');if(this.__rmProjectState===state&&this.__rmCollisionStamp&&stamp-this.__rmCollisionStamp<200)return;this.__rmProjectState=state;var result=project.apply(this,arguments),boxes=[];if(this.__rmCollisionStamp&&stamp-this.__rmCollisionStamp<200)return result;this.__rmCollisionStamp=stamp;if(spec.name==='localgroup'){localgroupCollision(this);return result;}var markers=Array.prototype.slice.call(this._container.querySelectorAll('button.rm-stars3d-marker,[role="button"].rm-stars3d-marker'));
+  if(project)layer._projectMarkers=function(){var stamp=performance.now(),camera=this._camera,view=camera&&camera.view;var state=[this._rotX,this._rotY,this._dist,this._solarElapsedDays,this._container.clientWidth,this._container.clientHeight,view&&view.offsetX,view&&view.offsetY,this._popup&&this._popup.textContent].join('|');if(this.__rmProjectState===state&&this.__rmCollisionStamp&&stamp-this.__rmCollisionStamp<200)return;this.__rmProjectState=state;var result=project.apply(this,arguments),boxes=[];if(this.__rmCollisionStamp&&stamp-this.__rmCollisionStamp<200)return result;this.__rmCollisionStamp=stamp;if(spec.name==='localgroup'){localgroupCollision(this);return result;}var markers=Array.prototype.slice.call(this._container.querySelectorAll('button.rm-stars3d-marker,[role="button"].rm-stars3d-marker'));
    if(spec.name==='laniakea'){markers.forEach(function(el){el.style.visibility='';});return result;}
    markers.sort(function(a,b){return Number(window.rmObjectSelection.isSelected(b))-Number(window.rmObjectSelection.isSelected(a));});
-   markers.forEach(function(el){el.style.visibility='';if(getComputedStyle(el).display==='none')return;var rect=el.getBoundingClientRect();if(!window.rmObjectSelection.isSelected(el)&&boxes.some(function(b){return rect.left<b.right&&rect.right>b.left&&rect.top<b.bottom&&rect.bottom>b.top;}))el.style.visibility='hidden';else boxes.push(rect);});return result;};
-  if(layer._renderer){var render=layer._renderer.render.bind(layer._renderer),lastFrame=0;layer._renderer.render=function(){var now=performance.now();if(now-lastFrame<33)return;lastFrame=now;return render.apply(null,arguments);};}
+   // Visibility does not affect the box. Read all geometry before writing styles.
+   var visibility=markers.map(function(el){
+    if(getComputedStyle(el).display==='none')return '';
+    var rect=el.getBoundingClientRect();
+    if(!window.rmObjectSelection.isSelected(el)&&boxes.some(function(b){return rect.left<b.right&&rect.right>b.left&&rect.top<b.bottom&&rect.bottom>b.top;}))return 'hidden';
+    boxes.push(rect);return '';
+   });
+   markers.forEach(function(el,i){if(el.style.visibility!==visibility[i])el.style.visibility=visibility[i];});
+   return result;
+  };
+  // Limit work before the camera state is committed. A renderer-level veto
+  // would otherwise discard the last drag/zoom while the scene thinks it drew.
+  if(layer._animate){
+   var animate=layer._animate,lastFrame=-Infinity,owner=null;
+   function resume(){layer._animate();}
+   layer._animate=function(){
+    if(!this._container)return;
+    var now=performance.now();
+    if(owner===this._renderer&&now-lastFrame<33){this._raf=requestAnimationFrame(resume);return;}
+    owner=this._renderer;lastFrame=now;
+    return animate.apply(this,arguments);
+   };
+  }
   var baseFov=layer._camera&&layer._camera.fov||45;
   function applyAspect(scene){var container=scene._container,w=container&&container.clientWidth,h=container&&container.clientHeight;if(scene._camera&&w&&h){scene._camera.fov=2*Math.atan(Math.tan(baseFov*Math.PI/360)*Math.max(1,h/w))*180/Math.PI;scene._camera.updateProjectionMatrix();}}
   if(resize){
@@ -98,7 +119,7 @@
   
   var perPx=2*depth*Math.tan(camera.fov*Math.PI/360)/h*units,max=Math.min(this.options.maxWidth||195,w-20),value=max*perPx;
   if(!isFinite(value)||value<=0)return;var power=Math.pow(10,Math.floor(Math.log10(value))),ratio=value/power,round=(ratio>=5?5:ratio>=2?2:1)*power;
-  this._mLine.style.display='';this._mLine.style.width=(round/perPx)+'px';this._mLine.textContent=(a.spec.unit==='ly'?this._formatLightYearsLabel(round):round.toLocaleString(document.documentElement.lang==='cs'?'cs-CZ':'en-US')+' km');this._mLine.title=document.documentElement.lang==='cs'?(a.key==='solar'?'Vzdálenost uprostřed roviny 3D pohledu; lineární měřítko, 6 jednotek na AU':'Vzdálenost uprostřed 3D pohledu'):(a.key==='solar'?'Distance at the centre plane; linear scale, 6 units per AU':'Distance at the centre plane of the 3D view');
+  this._mLine.style.display='';this._mLine.style.width=(round/perPx)+'px';var label=(a.spec.unit==='ly'?this._formatLightYearsLabel(round):round.toLocaleString(document.documentElement.lang==='cs'?'cs-CZ':'en-US')+' km');if(this._mLine.textContent!==label)this._mLine.textContent=label;this._mLine.title=document.documentElement.lang==='cs'?(a.key==='solar'?'Vzdálenost uprostřed roviny 3D pohledu; lineární měřítko, 6 jednotek na AU':'Vzdálenost uprostřed 3D pohledu'):(a.key==='solar'?'Distance at the centre plane; linear scale, 6 units per AU':'Distance at the centre plane of the 3D view');
  };
  setInterval(function(){if(active()&&scale)scale._update();},150);
 })();

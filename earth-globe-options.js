@@ -898,7 +898,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  function drawGlobe(g,s){
   if(!window.THREE)return;
   const rect=g._container.getBoundingClientRect();
-  g._group.updateMatrixWorld(true);
+  g._group.updateWorldMatrix(true,false);
   const cam=g._group.worldToLocal(g._camera.getWorldPosition(new THREE.Vector3()));
   function project(lon,lat){
    const v=vector(lon,lat);if(v.dot(cam)<=1.00001)return null;
@@ -1692,7 +1692,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   if(g._flatCenter){const v=view||g._earthProjection.view();return (lon,lat)=>g._earthProjection.screen(lon,-merc(lat),v);}
   if(!window.THREE||!g._camera||!g._group)return ()=>null;
   const T=window.THREE,group=g._group,camera=g._camera,clip=!!g._projectLatLngToGlobePoint;
-  group.updateMatrixWorld(true);
+  group.updateWorldMatrix(true,false);
   const eye=group.worldToLocal(camera.getWorldPosition(new T.Vector3()));
   const rect=clip&&g._renderer?.domElement?.getBoundingClientRect();
   const width=rect?Math.max(1,rect.width):w,height=rect?Math.max(1,rect.height):h;
@@ -2267,7 +2267,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  // whole scene or reading its DOM bounds for every river vertex.
  function riverProjector(g,w,h){
   const group=g._group,camera=g._camera;
-  group.updateMatrixWorld(true);
+  group.updateWorldMatrix(true,false);
   const eye=group.worldToLocal(camera.getWorldPosition(new THREE.Vector3()));
   const v=new THREE.Vector3();
   return c=>{

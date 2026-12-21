@@ -130,7 +130,7 @@ function rmEnsureBasemapData(a, r) {
   window.rmAstronomyNeedsRender=function(layer){
     if(!layer||!layer._container||!layer._renderer||document.hidden)return false;
     var g=layer._group,m=layer._markers,labels=layer._ringLabels,r=layer._renderer;
-    var s=[window.__rm3dUiRevision||0,layer._rotX,layer._rotY,layer._rotZ,layer._dist,layer._sizeT,layer._activeFeature,layer._popup,layer._pointEl,layer._locateEl,layer._measureLine,layer._measureLabels?.length,layer._measurePts?.length,g?.children.length,m,m?.length,labels?.length,layer._container.clientWidth,layer._container.clientHeight,r.info?.memory?.textures,location.pathname,location.search];
+    var s=[window.__rm3dUiRevision||0,layer._rotX,layer._rotY,layer._rotZ,layer._dist,layer._sizeT,layer._focusBody,layer._solarFollow,layer._solarGridEnabled,layer._solarElapsedDays,layer._activeFeature,layer._popup,layer._pointEl,layer._locateEl,layer._measureLine,layer._measureLabels?.length,layer._measurePts?.length,g?.children.length,m,m?.length,labels?.length,layer._container.clientWidth,layer._container.clientHeight,r.info?.memory?.textures,location.pathname,location.search];
     var prev=layer.__rmAstroRenderState,now=performance.now();
     // Keep a low-rate safety refresh for asynchronous assets and external UI.
     if(prev&&s.every(function(x,i){return x===prev[i];})&&now-layer.__rmAstroRenderAt<1000)return false;
@@ -170,7 +170,7 @@ function rmEnsureBasemapData(a, r) {
 var rmFeatureCodeForBasemap = (function() {
   var version = '?v=20261129-earth-horizontal-wrap-1';
   var tileVersion = '?v=20261221-flat-frame-1';
-  var flat = ['universe3d.js?v=20261213-popup-lifecycle-1-shared-labels-audit-unified-routes-tooltip-core-nav-core-selection-core-state-core', 'universe2d.js?v=20261221-flat-frame-1'];
+  var flat = ['universe3d.js?v=20261221-globe-frames-1', 'universe2d.js?v=20261221-flat-frame-1'];
   var planet = flat.concat(['native-tiles.js' + tileVersion, 'planet-flat2d.js?v=20261210-space-arrow-center-1-nav-core']);
   var earth = flat.concat(['native-tiles.js' + tileVersion, 'earth-flat2d.js?v=20261221-flat-frame-2']);
   var plans = {
@@ -178,12 +178,12 @@ var rmFeatureCodeForBasemap = (function() {
     'National Flags': earth, 'Coats of Arms': earth,
     'Moon': planet.concat(['moon-flat2d.js' + version]),
     'Mars': planet.concat(['mars-flat2d.js' + version]),
-    'Solar System': ['solar3d.js?v=20261213-popup-lifecycle-1-shared-labels-audit-unified-routes-tooltip-core-nav-core-selection-core-state-core'].concat(flat, ['solar-flat2d.js?v=20261212-solar-spacecraft-1-tooltip-core-nav-core-selection-core']),
+    'Solar System': ['solar3d.js?v=20261221-globe-frames-1'].concat(flat, ['solar-flat2d.js?v=20261212-solar-spacecraft-1-tooltip-core-nav-core-selection-core']),
     'Nearest Stars': ['stars3d.js?v=20261213-popup-lifecycle-1-shared-labels-audit-unified-routes-tooltip-core-nav-core-selection-core-state-core'].concat(flat, ['stars-flat2d.js?v=20261210-wide-active-1']),
     'Milky Way': ['milkyway3d.js?v=20261213-popup-lifecycle-1-shared-labels-audit-unified-routes-tooltip-core-nav-core-selection-core-state-core'].concat(flat, ['milkyway2d.js?v=20261212-shared-layer-state-1']),
     'Local Galaxies': ['localgroup3d.js?v=20261213-popup-lifecycle-1-shared-labels-audit-unified-routes-tooltip-core-nav-core-selection-core-state-core'].concat(flat, ['localgroup2d.js?v=20261212-shared-layer-state-1']),
     'Laniakea Supercluster': ['laniakea3d.js?v=20261213-popup-lifecycle-1-shared-labels-audit-unified-routes-tooltip-core-nav-core-selection-core-state-core'].concat(flat, ['laniakea2d.js?v=20261210-wide-active-1']),
-    'Universe': ['universe3d.js?v=20261213-popup-lifecycle-1-shared-labels-audit-unified-routes-tooltip-core-nav-core-selection-core-state-core', 'universe2d.js?v=20261221-flat-frame-1', 'hyperion-explorer.js?v=20261213-popup-lifecycle-1', 'saraswati-explorer.js?v=20261213-popup-lifecycle-1', 'shapley-explorer.js?v=20261213-popup-lifecycle-1', 'sloan-explorer.js?v=20261213-popup-lifecycle-1', 'coma-explorer.js?v=20261213-popup-lifecycle-1', 'perseus-pisces-explorer.js?v=20261213-popup-lifecycle-1', 'universe-catalog-explorer.js?v=20261213-popup-lifecycle-1']
+    'Universe': ['universe3d.js?v=20261221-globe-frames-1', 'universe2d.js?v=20261221-flat-frame-1', 'hyperion-explorer.js?v=20261213-popup-lifecycle-1', 'saraswati-explorer.js?v=20261213-popup-lifecycle-1', 'shapley-explorer.js?v=20261213-popup-lifecycle-1', 'sloan-explorer.js?v=20261213-popup-lifecycle-1', 'coma-explorer.js?v=20261213-popup-lifecycle-1', 'perseus-pisces-explorer.js?v=20261213-popup-lifecycle-1', 'universe-catalog-explorer.js?v=20261213-popup-lifecycle-1']
   };
   return function(name) {
     var urls = Object.prototype.hasOwnProperty.call(plans, name) ? plans[name] : null;

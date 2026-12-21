@@ -38,6 +38,31 @@ window.rmFixedPlanetLabels=function(layer,kind,flat){
    if(hide)item.tip.dataset.rmLabelSuppressed='1';else{delete item.tip.dataset.rmLabelSuppressed;occupied.push(r);}
  });
 };
+// Moon and Mars share the same spherical coordinates and visibility limits.
+function rmProjectPlanetMarkers(layer){
+  var w=layer._container.clientWidth||1,h=layer._container.clientHeight||1;
+  layer._group.updateWorldMatrix(true,false);
+  layer._camera.updateMatrixWorld(true);
+  var v=layer.__rmPlanetScratch||(layer.__rmPlanetScratch=new THREE.Vector3());
+  for(var el of layer._markers){
+    var lat=Number(el.__rmLat),lon=Number(el.__rmLng),unit=el.__rmPlanetUnit;
+    if(!unit||unit.lat!==lat||unit.lon!==lon){
+      var a=lat*Math.PI/180,b=lon*Math.PI/180,c=Math.cos(a);
+      unit=el.__rmPlanetUnit={lat:lat,lon:lon,v:new THREE.Vector3(Math.sin(b)*c,Math.sin(a),Math.cos(b)*c)};
+    }
+    v.copy(unit.v).applyMatrix4(layer._group.matrixWorld);
+    if(!(v.z>-.02)){if(el.style.display!=="none")el.style.display="none";continue;}
+    v.project(layer._camera);
+    var x=(.5*v.x+.5)*w,y=(.5* -v.y+.5)*h;
+    if(v.z< -1||v.z>1||x< -80||x>w+80||y< -80||y>h+80){
+      if(el.style.display!=="none")el.style.display="none";
+      continue;
+    }
+    if(el.style.display!=="")el.style.display="";
+    var transform="translate("+Math.round(x)+"px,"+Math.round(y)+"px) translate(-50%,-50%)";
+    if(el.style.transform!==transform)el.style.transform=transform;
+  }
+}
 function rmDeclutterPlanetGlobeLabels(layer,kind){
  try{
    var markers=layer&&layer._markers;if(!markers)return;
@@ -671,26 +696,7 @@ function rmInit_moon_globe() {
       _projectMarkers: function () {
         try {
           if (!(this._markers && this._markers.length && this._camera && this._group && this._container)) return;
-          var r = this._container.clientWidth || 1,
-            t = this._container.clientHeight || 1;
-          (this._group.updateMatrixWorld(!0), this._camera.updateMatrixWorld(!0));
-          for (var e = 0; e < this._markers.length; e++) {
-            var a = this._markers[e],
-              n = (Number(a.__rmLat) * Math.PI) / 180,
-              i = (Number(a.__rmLng) * Math.PI) / 180,
-              o = Math.cos(n),
-              s = new THREE.Vector3(Math.sin(i) * o, Math.sin(n), Math.cos(i) * o);
-            s.applyMatrix4(this._group.matrixWorld);
-            var l = s.z > -0.02;
-            s.project(this._camera);
-            var c = (0.5 * s.x + 0.5) * r,
-              m = (0.5 * -s.y + 0.5) * t;
-            !l || s.z < -1 || s.z > 1 || c < -80 || c > r + 80 || m < -80 || m > t + 80
-              ? (a.style.display = "none")
-              : ((a.style.display = ""),
-                (a.style.transform =
-                  "translate(" + Math.round(c) + "px," + Math.round(m) + "px) translate(-50%,-50%)"));
-          }
+          rmProjectPlanetMarkers(this);
           rmDeclutterPlanetGlobeLabels(this, "moon");
         } catch (r) {}
       },
@@ -1458,26 +1464,7 @@ function rmInit_mars_globe() {
       _projectMarkers: function () {
         try {
           if (!(this._markers && this._markers.length && this._camera && this._group && this._container)) return;
-          var r = this._container.clientWidth || 1,
-            t = this._container.clientHeight || 1;
-          (this._group.updateMatrixWorld(!0), this._camera.updateMatrixWorld(!0));
-          for (var e = 0; e < this._markers.length; e++) {
-            var a = this._markers[e],
-              n = (Number(a.__rmLat) * Math.PI) / 180,
-              i = (Number(a.__rmLng) * Math.PI) / 180,
-              o = Math.cos(n),
-              s = new THREE.Vector3(Math.sin(i) * o, Math.sin(n), Math.cos(i) * o);
-            s.applyMatrix4(this._group.matrixWorld);
-            var l = s.z > -0.02;
-            s.project(this._camera);
-            var c = (0.5 * s.x + 0.5) * r,
-              m = (0.5 * -s.y + 0.5) * t;
-            !l || s.z < -1 || s.z > 1 || c < -80 || c > r + 80 || m < -80 || m > t + 80
-              ? (a.style.display = "none")
-              : ((a.style.display = ""),
-                (a.style.transform =
-                  "translate(" + Math.round(c) + "px," + Math.round(m) + "px) translate(-50%,-50%)"));
-          }
+          rmProjectPlanetMarkers(this);
           rmDeclutterPlanetGlobeLabels(this, "mars");
         } catch (r) {}
       },

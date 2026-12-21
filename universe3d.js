@@ -818,7 +818,7 @@
         this._camera.position.set(0, 0, this._dist);
         this._camera.lookAt(0, 0, 0);
         if (this._volumeMaterial && this._volumeCameraObject && this._volumeInverse) {
-          this._group.updateMatrixWorld(true);
+          this._group.updateWorldMatrix(true,false);
           this._volumeInverse.copy(this._group.matrixWorld).invert();
           this._volumeCameraObject.copy(this._camera.position).applyMatrix4(this._volumeInverse);
         }
