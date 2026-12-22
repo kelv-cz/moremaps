@@ -2693,18 +2693,18 @@ window.rmEarthBiomes=window.rmRegisterLayer({
 window.rmEarthVegetationZones=window.rmRegisterLayer({
  id:'89',key:'vegetation-zones',selectionParam:'vegetation',geometry:'polygon',
  name:'Vegetation Zones',nameCs:'Vegetační pásma',priority:34.875,
- data:'/data/vegetation-zones.geojson?v=7caaa44',
- fallback:'https://raw.githubusercontent.com/kelv-cz/moremaps/17ef1229e9359ffd37d747794acca30f709b1abd/data/vegetation-zones.geojson?v=7caaa44',
- minFeatures:11563,selectionOuterOnly:true,flatRasterCache:true,background:false,globeMode:'texture',tiledGlobe:true,outline:'#716e66',outlineWidth:.65,
- credit:'Potential vegetation: <a href="https://sage.nelson.wisc.edu/data-and-models/datasets/global-potential-vegetation-dataset/">SAGE · Ramankutty &amp; Foley (1999)</a> · 15′ modal grid',
+ data:'/data/vegetation-zones.geojson?v=9abef02',
+ fallback:'https://raw.githubusercontent.com/kelv-cz/moremaps/e9d00337ff9d30cc68df81b9f1d65e1a012c1bf7/data/vegetation-zones.geojson?v=9abef02',
+ minFeatures:12092,selectionOuterOnly:true,flatRasterCache:true,background:false,globeMode:'texture',tiledGlobe:true,outline:'#716e66',outlineWidth:.35,
+ credit:'Potential vegetation: <a href="https://sage.nelson.wisc.edu/data-and-models/datasets/global-potential-vegetation-dataset/">SAGE · Ramankutty &amp; Foley (1999)</a> · 5′ source, generalized',
  legend:'note',legendRows:[
   {"name":"Tropical evergreen forests","nameCs":"Tropické stálezelené lesy","color":"#258354","symbol":"area"},
   {"name":"Tropical deciduous forests","nameCs":"Tropické opadavé lesy","color":"#83bb4c","symbol":"area"},
   {"name":"Temperate evergreen broadleaf","nameCs":"Stálezelené listnaté lesy mírného pásu","color":"#83c793","symbol":"area"},
-  {"name":"Temperate evergreen conifers","nameCs":"Stálezelené jehličnany mírného pásu","color":"#55ac7e","symbol":"area"},
-  {"name":"Temperate deciduous forests","nameCs":"Opadavé lesy mírného pásu","color":"#b0d98a","symbol":"area"},
-  {"name":"Boreal evergreen forests","nameCs":"Boreální stálezelené lesy","color":"#308a88","symbol":"area"},
-  {"name":"Boreal deciduous forests","nameCs":"Boreální opadavé lesy","color":"#77bbbd","symbol":"area"},
+  {"name":"Temperate conifers","nameCs":"Stálezelené jehličnany mírného pásu","color":"#55ac7e","symbol":"area"},
+  {"name":"Temperate deciduous","nameCs":"Opadavé lesy mírného pásu","color":"#b0d98a","symbol":"area"},
+  {"name":"Boreal evergreen","nameCs":"Boreální stálezelené lesy","color":"#308a88","symbol":"area"},
+  {"name":"Boreal deciduous","nameCs":"Boreální opadavé lesy","color":"#77bbbd","symbol":"area"},
   {"name":"Mixed forests","nameCs":"Smíšené lesy","color":"#67b898","symbol":"area"},
   {"name":"Savannas","nameCs":"Savany","color":"#d3da60","symbol":"area"},
   {"name":"Grasslands & steppes","nameCs":"Travinné porosty a stepi","color":"#ecd77a","symbol":"area"},
@@ -2714,8 +2714,8 @@ window.rmEarthVegetationZones=window.rmRegisterLayer({
   {"name":"Deserts","nameCs":"Pouště","color":"#f7c883","symbol":"area"},
   {"name":"Polar desert, rock & ice","nameCs":"Polární pustiny, skály a led","color":"#f2f7fa","symbol":"area"}
  ],
- legendNote:'Potential natural vegetation · 15′',
- legendNoteCs:'Potenciální přirozená vegetace · 15′',
+ legendNote:'Potential natural vegetation',
+ legendNoteCs:'Potenciální přirozená vegetace',
  labelFilter:f=>f.properties.area>=200000,
  color:f=>f.properties.shade
 });
