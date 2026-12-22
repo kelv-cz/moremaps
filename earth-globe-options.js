@@ -2374,8 +2374,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  function drawLines(g,w,h,r){
   const globeRivers=isLine&&!g._flatCenter&&mesh;
   if(KEY==='rivers'&&globeRivers&&Math.floor(g._zoom)===4&&window.rmEarthRiversBasinUnderlay?.stats().ready)return;
-  const labelsVisible=Number(g._flatCenter?g._flatZoom:g._zoom)>=(config.minLabelZoom??0);
-  if(globeRivers&&!labelsVisible)return;
+  if(globeRivers&&config.labels===false)return;
   const items=projectedLines(g,w,h,!!globeRivers&&KEY==='rivers'&&riverWorld(g)),id=selected(),occupied=[];
   ctx.setTransform(r,0,0,r,0,0);ctx.lineCap='round';ctx.lineJoin='round';
   if(!globeRivers)for(const {z,segments} of items.slice().sort((a,b)=>Number(lineSelected(a.z,id))-Number(lineSelected(b.z,id)))){
@@ -2384,7 +2383,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   }
   const worldLabels=new Set();
   if(KEY==='rivers'&&Math.floor(Number(g._flatCenter?g._flatZoom:g._zoom))===4&&window.rmEarthRiversBasinUnderlay?.stats().ready)return;
-  if(labelsVisible&&config.labels!==false)for(const {z,segments} of items.slice().sort((a,b)=>Number(lineSelected(b.z,id))-Number(lineSelected(a.z,id)))){
+  if(config.labels!==false)for(const {z,segments} of items.slice().sort((a,b)=>Number(lineSelected(b.z,id))-Number(lineSelected(a.z,id)))){
    const worldName=KEY==='rivers'&&riverWorld(g)?z.f.properties.riverSystem:riverWorldName(z.f);if(KEY==='rivers'&&riverWorld(g)&&(!worldName||z.f.properties.riverSystemRole!=='main'||worldLabels.has(worldName)))continue;
    let best=null,score=0;for(const [a,b] of segments){const x=(a.x+b.x)/2,y=(a.y+b.y)/2,d=(a.x-b.x)**2+(a.y-b.y)**2;if(x>=0&&x<=w&&y>=0&&y<=h&&d>score){best={x,y};score=d;}}
    if(best){const worldDisplayNames={nile:'Nile',volga:'Volga',mississippi:'Mississippi',amazon:'Amazon',yangtze:'Yangtze',murray:'Murray',congo:'Congo',danube:'Danube',parana:'Paraná',mackenzie:'Mackenzie',yellow:'Yellow River',mitchell:'Mitchell',orinoco:'Orinoco',riogrande:'Rio Grande',niger:'Niger',orange:'Orange',indus:'Indus',ganges:'Ganges',lena:'Lena',yenisey:'Yenisey',ob:'Ob',dnieper:'Dnieper',rhine:'Rhine',euphrates:'Euphrates',tigris:'Tigris'};label(z,best.x,best.y-10,w,h,occupied,KEY==='rivers'&&riverWorld(g)?worldDisplayNames[worldName]||worldName:z.f.properties.name);if(labelNodes.get(z.id)?.visible)worldLabels.add(worldName);const item=labelNodes.get(z.id);if(item)window.rmSyncEarthLabelActive?.(item.el,lineSelected(z,id),'globe');}
@@ -2603,14 +2602,13 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    const cz=/^cs/i.test(document.documentElement.lang);
    for(const {properties:p} of d.features){
     p.kind=p.m?(cz?'Dálnice / rychlostní silnice':'Motorway / expressway'):(cz?'Hlavní silnice':'Main road');
-    p.named=!!p.name;
-    if(!p.named)p.name=p.kind;
+    if(!p.name)p.name=p.kind;
    }
    return d;
   },
   lineFilter:(f,g)=>!f.properties.detail||Number(g._flatCenter?g._flatZoom:g._zoom)>=5,
   featureLineWidth:f=>f.properties.m?1.65:.85,
-  minLabelZoom:6,labelFilter:f=>f.properties.named,
+  labels:false,
   fields:[{key:'kind',name:'Road class',nameCs:'Kategorie'},{key:'km',name:'Mapped length (approx. km)',nameCs:'Délka úseku (přibl. km)'}]
  });
  window.rmEarthRivers=window.rmRegisterLayer({id:'69',key:'rivers',selectionParam:'river',geometry:'line',name:'Rivers & Lakes',nameCs:'Řeky a jezera',data:'/data/rivers-ne10m-part-01.geojson?v=20261215-stlawrence-fix',fallback:'https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/rivers-ne10m-part-01.geojson?v=20261215-stlawrence-fix',credit:'Rivers: Natural Earth (public domain)',minFeatures:1,background:false,
