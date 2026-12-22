@@ -1216,8 +1216,8 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  }
  const style=document.createElement('style');style.textContent=String.raw`
 .rm-timezones-country-labels>.rm-countries-globe-label-layer,.rm-timezones-country-labels>.rm-stars3d-markers{z-index:4!important}.rm-timezones-country-labels .rm-timezones-country-label{pointer-events:none!important;cursor:inherit!important}
-:has(>canvas:is([data-rm-vector-layer="fertility"],[data-rm-vector-layer="population-density"],[data-rm-vector-layer="annual-precipitation"]))>:is(.rm-countries-globe-label-layer,.rm-stars3d-markers){z-index:4!important;pointer-events:none!important}
-:has(>canvas:is([data-rm-vector-layer="fertility"],[data-rm-vector-layer="population-density"],[data-rm-vector-layer="annual-precipitation"])) .rm-timezones-country-label{pointer-events:none!important;cursor:inherit!important}
+:has(>canvas:is([data-rm-vector-layer="fertility"],[data-rm-vector-layer="population-density"],[data-rm-vector-layer="annual-precipitation"],[data-rm-vector-layer="january-temperature"],[data-rm-vector-layer="july-temperature"]))>:is(.rm-countries-globe-label-layer,.rm-stars3d-markers){z-index:4!important;pointer-events:none!important}
+:has(>canvas:is([data-rm-vector-layer="fertility"],[data-rm-vector-layer="population-density"],[data-rm-vector-layer="annual-precipitation"],[data-rm-vector-layer="january-temperature"],[data-rm-vector-layer="july-temperature"])) .rm-timezones-country-label{pointer-events:none!important;cursor:inherit!important}
 `;document.head.appendChild(style);
  window.rmEarthTimeZones={active,available:earth,legend:()=>({title:'Time Zones',titleCs:'Časová pásma',rows:[{colors:LAND_COLORS,name:'Land time zones',nameCs:'Časová pásma na pevnině',symbol:'area'},{colors:OCEAN_COLORS,name:'Ocean time zones',nameCs:'Časová pásma na oceánu',symbol:'area'},{color:'#ffff00',name:'Selected zone',nameCs:'Vybrané pásmo',symbol:'outline'}],note:'Colors repeat across UTC offsets. Select a zone for its exact offset.',noteCs:'Barvy se mezi časovými posuny opakují. Přesný posun zobrazíte výběrem pásma.'}),mapClick,hit:(g,e)=>{if(!data||g!==owner)return false;const ll=point(e);return !!(ll&&pick(ll.lng,ll.lat));},close:closeDetail,navigate:navigateDetail,focus:focusDetail,fitFeature:()=>selectedFitFeature(scene()),fitFeatureForOffset,detailFacts,palette:(m)=>({land:atlasColor(m,LAND_COLORS),ocean:atlasColor(m,OCEAN_COLORS)}),stats:()=>({countryOutlines:globe(owner)?!!vectorState?.countryLines:!!(owner?._drawCountryOutlines&&window.json_countries?.features?.length),vector:!!vectorState,vectorMeshes:vectorState?.group.children.length||0,vectorSelection:!!vectorState?.selection,labels:labelLayout.map(({offset,text,x,y,kind})=>({offset,text,x,y,kind})),ready:!!data,features:data?.features.length||0,polygons:polygons.length,zones:zones.size,source,offsets:colors.size,landReady:!!land,landError,landVertices:land?.count||0,landOpacity:LAND_OPACITY,oceanOpacity:OCEAN_OPACITY,boundaries:sharedCount,hiddenInternalEdges:hiddenCount,selected,projection:owner?(globe(owner)?'3d':'2d'):null,error:loadError}),offset:(id)=>readOffset(id,new Date()),pick:(lat,lng)=>pick(lng,lat)?.id||null,sync};
  window.rmRegisterLayer({id:ID,key:'timezones',selectionParam:'tz',adapter:window.rmEarthTimeZones});
@@ -2846,8 +2846,8 @@ window.rmEarthMarine=window.rmRegisterLayer({id:'63',key:'marine',selectionParam
 document.currentScript.addEventListener('load', function () {
   'use strict';
 
-  function registerGrid({ id, key, name, nameCs, priority, groupName, dataUrl, bands, columnHeight, note, noteCs }) {
-    const missing = 65535;
+  function registerGrid({ id, key, name, nameCs, priority, groupName, dataUrl, bands, columnHeight, note, noteCs, signed = false }) {
+    const missing = signed ? -32768 : 65535;
     const radians = Math.PI / 180;
     const translucentZoom = 13;
     let previousSearch, translucent = false;
@@ -2875,12 +2875,12 @@ document.currentScript.addEventListener('load', function () {
           stepDegrees !== 0.25 || !Array.isArray(values) || values.length !== height) {
         throw new Error('Unsupported Earth grid');
       }
-      const cells = new Uint16Array(width * height).fill(missing);
+      const cells = new (signed ? Int16Array : Uint16Array)(width * height).fill(missing);
       values.forEach((row, y) => {
         if (!Array.isArray(row) || row.length !== width) throw new Error('Invalid Earth grid row');
         row.forEach((value, x) => {
           if (value != null && value !== nodata) {
-            if (!Number.isInteger(value) || value < 0 || value >= 65535) throw new Error('Invalid grid value');
+            if (!Number.isInteger(value) || (signed ? value < -1000 || value > 1000 : value < 0 || value >= 65535)) throw new Error('Invalid grid value');
             cells[y * width + x] = value;
           }
         });
@@ -2975,28 +2975,116 @@ document.currentScript.addEventListener('load', function () {
       const { width, height, cells } = grid;
       for (let row = 0; row < height; row += block) {
         for (let col = 0; col < width; col += block) {
-          let peak = -1;
+          let peak = -Infinity, sum = 0, count = 0;
           for (let y = 0; y < block; y++) {
             const start = (row + y) * width + col;
             for (let x = 0; x < block; x++) {
               const value = cells[start + x];
-              if (value !== missing && value > peak) peak = value;
+              if (value === missing) continue;
+              if (signed) { sum += value; count++; }
+              else if (value > peak) peak = value;
             }
           }
-          if (peak >= bands[0].min) yield [row, col, peak];
+          if (count) yield [row, col, sum / count];
+          else if (peak >= bands[0].min) yield [row, col, peak];
         }
       }
+    }
+
+    // A signed grid shares the same cells and LOD as the positive columns.
+    // Join adjacent caps with walls, including the edge of a below-sea-level basin.
+    function signedColumns(block, cells, box) {
+      const T = window.THREE, w = grid.width / block, h = grid.height / block;
+      const heights = new Float32Array(w * h), land = new Uint8Array(w * h);
+      const caps = new Float32Array(cells.length * 3), edges = new Float32Array(cells.length * 4);
+      const colors = new Uint8Array(cells.length * 3);
+      cells.forEach(([row, col, value], i) => {
+        const y = row / block, x = col / block, k = y * w + x;
+        land[k] = 255;
+        heights[k] = columnHeight(value);
+        caps.set([x, y, heights[k]], 3 * i);
+        const c = bandOf(value).hex;
+        colors.set([c >> 16, (c >> 8) & 255, c & 255], 3 * i);
+      });
+      // Only the higher land cell owns an interior wall. At the coast the
+      // land cell always owns it, even where the sea is higher.
+      cells.forEach(([row, col], i) => {
+        const x = col / block, k = row / block * w + x;
+        const edge = n => land[n] ? Math.min(heights[k], heights[n]) : 0;
+        edges.set([edge(k + (x ? -1 : w - 1)), edge(k + (x === w - 1 ? 1 - w : 1)),
+          edge(k - w), edge(k + w)], i * 4);
+      });
+      const geom = new T.InstancedBufferGeometry();
+      geom.setAttribute('position', box.attributes.position);
+      geom.setAttribute('normal', box.attributes.normal);
+      // The bottom of a box would close the recess at zero. Keep just the cap and sides.
+      const indices = [];
+      for (const n of box.index.array) if (box.attributes.normal.getY(n) >= 0) indices.push(n);
+      geom.setIndex(indices);
+      geom.setAttribute('cell', new T.InstancedBufferAttribute(caps, 3));
+      geom.setAttribute('edges', new T.InstancedBufferAttribute(edges, 4));
+      geom.setAttribute('tint', new T.InstancedBufferAttribute(colors, 3, true));
+      geom.instanceCount = cells.length;
+      const scale = { value: 1 };
+      // As in the Fertility relief, reserve a front depth range for the
+      // displaced surface. The ocean writes depth only at radius one.
+      const project = `
+        varying float facing;
+        void projectSurface(vec3 p) {
+          vec4 eye = modelViewMatrix * vec4(p, 1.);
+          vec3 radial = mat3(modelViewMatrix) * p;
+          facing = dot(radial, -eye.xyz);
+          gl_Position = projectionMatrix * eye;
+          gl_Position.z = (-.65 - .22 * radial.z) * gl_Position.w;
+        }`;
+      const mat = new T.ShaderMaterial({
+        transparent: true, blending: T.NoBlending, side: T.DoubleSide,
+        uniforms: { pitch: { value: grid.step * block * radians }, relief: scale, alpha: { value: 1 } },
+        vertexShader: project + `
+          attribute vec3 cell, tint;
+          attribute vec4 edges;
+          uniform float pitch, relief;
+          varying vec3 ink;
+          void main() {
+            vec2 angles = (cell.xy + position.xz + .5) * pitch;
+            float a = angles.x, b = angles.y;
+            float side = normal.x < 0. ? edges.x : normal.x > 0. ? edges.y : normal.z < 0. ? edges.z : edges.w;
+            float rise = position.y > 0. ? cell.z : side;
+            vec3 dir = vec3(-sin(b)*cos(a), cos(b), sin(b)*sin(a));
+            ink = tint * (normal.y > 0. ? 1. : normal.x != 0. ? .72 : .56);
+            projectSurface(dir * (1. + relief * rise));
+          }`,
+        fragmentShader: `varying vec3 ink; varying float facing; uniform float alpha;
+          void main(){ if(facing <= 0.) discard; gl_FragColor = vec4(ink, alpha); }`
+      });
+      const mesh = new T.Mesh(geom, mat);
+      mesh.frustumCulled = false;
+      mesh.renderOrder = 21;
+      const mask = new T.DataTexture(land, w, h, scene._renderer?.capabilities.isWebGL2 ? T.RedFormat : T.LuminanceFormat);
+      mask.needsUpdate = true;
+      const sea = new T.Mesh(new T.SphereGeometry(1, 256, 160), new T.ShaderMaterial({
+        transparent: true, colorWrite: false, uniforms: { land: { value: mask } },
+        vertexShader: project + `varying vec2 coord;
+          void main(){ coord=vec2(uv.x,1.-uv.y); projectSurface(position); }`,
+        fragmentShader: `varying vec2 coord; uniform sampler2D land;
+          void main(){ if(texture2D(land,coord).r>.5) discard; gl_FragColor=vec4(0.); }`
+      }));
+      sea.renderOrder = 20;
+      sea.material.addEventListener('dispose', () => mask.dispose());
+      mesh.add(sea);
+      return mesh;
     }
 
     function columns(block) {
       const THREE = window.THREE;
       const geometry = new THREE.BoxGeometry(1, 1, 1);
+      const cells = Array.from(globeCells(block));
+      if (signed) return signedColumns(block, cells, geometry);
       const vertexColors = geometry.attributes.normal.array.map((_, i, normals) => {
         const vertex = i - i % 3;
         return normals[vertex + 1] > 0 ? 1 : normals[vertex] > 0 ? 0.77 : 0.61;
       });
       geometry.setAttribute('color', new THREE.BufferAttribute(vertexColors, 3));
-      const cells = Array.from(globeCells(block));
       // Night Lights uses the transparent pass. Draw the columns after it,
       // keeping their colors opaque and their depth test against the globe mask.
       const material = new THREE.MeshBasicMaterial({
@@ -3037,11 +3125,13 @@ document.currentScript.addEventListener('load', function () {
         globe = new THREE.Group();
         globe.name = groupName;
         globe.userData.levels = new Map();
-        // Keep far-side columns behind the globe while leaving the basemap visible.
-        const depthMask = new THREE.Mesh(new THREE.SphereGeometry(0.999, 128, 96),
-          new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: true }));
-        depthMask.renderOrder = 20;
-        globe.add(depthMask);
+        if (!signed) {
+          // Keep far-side columns behind the globe while leaving the basemap visible.
+          const depthMask = new THREE.Mesh(new THREE.SphereGeometry(0.999, 128, 96),
+            new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: true }));
+          depthMask.renderOrder = 20;
+          globe.add(depthMask);
+        }
         scene._group.add(globe);
       }
       const block = scene._camera.position.length() < 2.15 ? 1 : 2;
@@ -3061,6 +3151,14 @@ document.currentScript.addEventListener('load', function () {
         scene.__rmGlobeTilesDirty = true;
         scene._dirty = true;
       }
+      if (signed) {
+        const relief = globe.userData.columns.material.uniforms.relief;
+        const scale = Math.min(1, Math.max(0, (scene._camera.position.length() - 1) * 1.35));
+        if (scale !== relief.value) {
+          relief.value = scale;
+          scene.__rmGlobeTilesDirty = scene._dirty = true;
+        }
+      }
       syncGlobeOpacity(globe.userData.columns);
     }
 
@@ -3069,6 +3167,7 @@ document.currentScript.addEventListener('load', function () {
       const opacity = translucent ? 0.5 : 1;
       if (mesh.material.opacity === opacity) return;
       mesh.material.opacity = opacity;
+      if (signed) mesh.material.uniforms.alpha.value = opacity;
       mesh.material.blending = translucent ? window.THREE.NormalBlending : window.THREE.NoBlending;
       scene.__rmGlobeTilesDirty = true;
       scene._dirty = true;
@@ -3119,7 +3218,7 @@ document.currentScript.addEventListener('load', function () {
     function legend() {
       const rows = bands.map((band, i) => {
         const next = bands[i + 1];
-        const name = next ? band.min + '–' + (next.min - 1) : '≥ ' + band.min;
+        const name = band.label || (next ? band.min + '–' + (next.min - 1) : '≥ ' + band.min);
         return { name, nameCs: name, color: '#' + band.hex.toString(16).padStart(6, '0') };
       });
       return {
@@ -3132,7 +3231,7 @@ document.currentScript.addEventListener('load', function () {
     window.rmRegisterLayer({
       id, key, selectionParam: key, name, nameCs, priority,
       adapter: { active, legend, sync, mapClick: () => true, hit: () => false, close() {}, navigate() {}, fitFeature: () => null,
-        stats: () => ({ ready: !!grid, error, projection: scene?._flatCenter ? '2d' : scene ? '3d' : null, columns: globe?.userData.columns?.count || 0 }) }
+        stats: () => ({ ready: !!grid, error, projection: scene?._flatCenter ? '2d' : scene ? '3d' : null, columns: globe?.userData.columns?.count ?? globe?.userData.columns?.geometry.instanceCount ?? 0 }) }
     });
     window.map?.on('layeradd layerremove baselayerchange rmroute', sync);
     ['rmroute', 'popstate', 'rm-earth-globe-options', 'pageshow'].forEach(event => window.addEventListener(event, sync));
@@ -3169,6 +3268,26 @@ document.currentScript.addEventListener('load', function () {
     note: 'Mean annual precipitation (mm/year) · 1970–2000 · WorldClim 2.1 BIO12 · Fick & Hijmans (2017). Column heights use a nonlinear scale. The zoomed-out globe shows the wettest cell per 2×2 block.',
     noteCs: 'Průměrný roční úhrn (mm/rok) · 1970–2000 · WorldClim 2.1 BIO12 · Fick a Hijmans (2017). Výška sloupců je nelineární. Oddálený glóbus ukazuje nejvyšší úhrn v každém bloku 2×2.'
   });
+
+  const temperatureBands = [
+    [-1000, 0x502784, '< −40'], [-400, 0x544bc0, '−40 … −30'],
+    [-300, 0x375cbd, '−30 … −20'], [-200, 0x318bdc, '−20 … −10'],
+    [-100, 0x6dcafa, '−10 … −5'], [-50, 0xb5e9fb, '−5 … 0'],
+    [0, 0xc3eb9e, '0 … 5'], [50, 0xf3ee87, '5 … 10'],
+    [100, 0xffd268, '10 … 15'], [150, 0xfaa04b, '15 … 20'],
+    [200, 0xf47038, '20 … 25'], [250, 0xdf3836, '25 … 30'],
+    [300, 0xac1647, '≥ 30']
+  ].map(([min, hex, label]) => ({ min, hex, label }));
+  for (const [id, month, en, cs] of [['87', '01', 'January', 'Lednová'], ['88', '07', 'July', 'Červencová']]) {
+    registerGrid({
+      id, key: en.toLowerCase() + '-temperature', name: en + ' Temperature', nameCs: cs + ' teplota',
+      priority: 33.5, groupName: 'rm' + en + 'Temperature', signed: true,
+      dataUrl: '/data/temperature-' + month + '-grid.json?v=20261222-1',
+      bands: temperatureBands, columnHeight: tenths => tenths * 0.00016,
+      note: 'Mean air temperature (°C) · 1970–2000 · WorldClim 2.1 · Fick & Hijmans (2017). Sea level marks 0 °C. The globe averages 2×2 land cells when zoomed out.',
+      noteCs: 'Průměrná teplota vzduchu (°C) · 1970–2000 · WorldClim 2.1 · Fick a Hijmans (2017). Hladina moře značí 0 °C. Oddálený glóbus průměruje pevninské buňky v blocích 2×2.'
+    });
+  }
 }, { once: true });
 // Children per woman. 2025: national statistics and estimates, including
 // https://www150.statcan.gc.ca/n1/daily-quotidien/260923/cg-e002-eng.htm
