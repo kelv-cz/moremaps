@@ -309,6 +309,7 @@
  define({id:'83',key:'physiography',selectionParam:'physio',name:'Physiography',nameCs:'Fyzická geografie',priority:34.5});
  define({id:'84',key:'biomes',selectionParam:'biome',name:'Biomes',nameCs:'Biomy',priority:34.75});
  define({id:'72',key:'plate-tectonics',selectionParam:'plate',name:'Plate Tectonics',nameCs:'Desková tektonika',priority:35});
+ define({id:'85',key:'roads',geometry:'line',selectionParam:'road',name:'Roads',nameCs:'Silnice',priority:36});
  define({id:'73',key:'music',selectionParam:'music',name:'Music',nameCs:'Hudba',priority:45});
  define({id:'74',key:'leaders',selectionParam:'leaders',name:'Leaders',nameCs:'Lídři',priority:46});
  function all(){return Array.from(entries.values());}

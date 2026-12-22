@@ -2282,8 +2282,8 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  function projectLine(g,z,w,h,projectGlobe,view){
   const out=[],flat=!!g._flatCenter,ppu=view?.p||0,src=view?.source;
   const project=projectGlobe||(c=>g._earthProjection.screen(c[0],-merc(c[1]),view));
-  const lod=KEY==='rivers'?riverLOD(g,w,h):null;
-  const paths=lod?riverPaths(z,lod.tolerance):z.lines;
+  const lod=riverLOD(g,w,h);
+  const paths=riverPaths(z,lod.tolerance);
   function add(a,b,pa,pb){
    if(!pa&&!pb)return;
    if(!pa||!pb){
@@ -2294,7 +2294,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    if(pa&&pb&&!(Math.max(pa.x,pb.x)<-12||Math.min(pa.x,pb.x)>w+12||Math.max(pa.y,pb.y)<-12||Math.min(pa.y,pb.y)>h+12))out.push([pa,pb]);
   }
   for(const part of paths){
-   if(flat&&lod){const bounds=part.bounds;const cx=src?.x??view.x,cy=src?.z??view.z,w=src?.w??view.w,h=src?.h??view.h;
+   if(flat){const bounds=part.bounds;const cx=src?.x??view.x,cy=src?.z??view.z,w=src?.w??view.w,h=src?.h??view.h;
     if(bounds&&(bounds[0]>cx+(w/2+12)/ppu||bounds[2]<cx-(w/2+12)/ppu||bounds[1]>cy+(h/2+12)/ppu||bounds[3]<cy-(h/2+12)/ppu))continue;
     // Cache Mercator ordinates per detail level, sharing visible endpoints with hit testing.
     const ys=part.ys??=Float64Array.from(part,c=>-merc(c[1]));
@@ -2345,14 +2345,15 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   const api=window.rmEarthGlobeVectorTools;
   if(!api)return;
   const id=selected(),lod=riverLOD(g,w,h);
-  const style=[id,lod.tolerance,g._zoom>=6].join('|');
+  const style=[id,lod.tolerance,g._zoom>=6,config.lineFilter&&KEY!=='rivers'?Math.floor(g._zoom):0].join('|');
   if(!mesh||mesh.parent!==g._group||mesh.userData.style!==style){
    api.release(mesh);
    mesh=new THREE.Group();
-   mesh.name='rmRiverLines';
+   mesh.name='rm-'+KEY+'-lines';
    mesh.userData.style=style;
    const batches=new Map();
    for(const z of features){
+    if(KEY!=='rivers'&&config.lineFilter&&z.id!==id&&!config.lineFilter(z.f,g,w,h))continue;
     const chosen=lineSelected(z,id),color=chosen?'#ffff00':z.color,width=riverWidth(z,id,g);
     const key=color+'|'+width;
     if(!batches.has(key))batches.set(key,{color,width,chosen,segments:[]});
@@ -2371,9 +2372,11 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   for(const line of mesh.children)line.material.uniforms.viewport.value.set(w,h);
  }
  function drawLines(g,w,h,r){
-  const globeRivers=KEY==='rivers'&&!g._flatCenter&&mesh;
-  if(globeRivers&&Math.floor(g._zoom)===4&&window.rmEarthRiversBasinUnderlay?.stats().ready)return;
-  const items=projectedLines(g,w,h,!!globeRivers&&riverWorld(g)),id=selected(),occupied=[];
+  const globeRivers=isLine&&!g._flatCenter&&mesh;
+  if(KEY==='rivers'&&globeRivers&&Math.floor(g._zoom)===4&&window.rmEarthRiversBasinUnderlay?.stats().ready)return;
+  const labelsVisible=Number(g._flatCenter?g._flatZoom:g._zoom)>=(config.minLabelZoom??0);
+  if(globeRivers&&!labelsVisible)return;
+  const items=projectedLines(g,w,h,!!globeRivers&&KEY==='rivers'&&riverWorld(g)),id=selected(),occupied=[];
   ctx.setTransform(r,0,0,r,0,0);ctx.lineCap='round';ctx.lineJoin='round';
   if(!globeRivers)for(const {z,segments} of items.slice().sort((a,b)=>Number(lineSelected(a.z,id))-Number(lineSelected(b.z,id)))){
    ctx.beginPath();for(const [a,b] of segments){ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);}
@@ -2381,7 +2384,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   }
   const worldLabels=new Set();
   if(KEY==='rivers'&&Math.floor(Number(g._flatCenter?g._flatZoom:g._zoom))===4&&window.rmEarthRiversBasinUnderlay?.stats().ready)return;
-  if(config.labels!==false)for(const {z,segments} of items.slice().sort((a,b)=>Number(lineSelected(b.z,id))-Number(lineSelected(a.z,id)))){
+  if(labelsVisible&&config.labels!==false)for(const {z,segments} of items.slice().sort((a,b)=>Number(lineSelected(b.z,id))-Number(lineSelected(a.z,id)))){
    const worldName=KEY==='rivers'&&riverWorld(g)?z.f.properties.riverSystem:riverWorldName(z.f);if(KEY==='rivers'&&riverWorld(g)&&(!worldName||z.f.properties.riverSystemRole!=='main'||worldLabels.has(worldName)))continue;
    let best=null,score=0;for(const [a,b] of segments){const x=(a.x+b.x)/2,y=(a.y+b.y)/2,d=(a.x-b.x)**2+(a.y-b.y)**2;if(x>=0&&x<=w&&y>=0&&y<=h&&d>score){best={x,y};score=d;}}
    if(best){const worldDisplayNames={nile:'Nile',volga:'Volga',mississippi:'Mississippi',amazon:'Amazon',yangtze:'Yangtze',murray:'Murray',congo:'Congo',danube:'Danube',parana:'Paraná',mackenzie:'Mackenzie',yellow:'Yellow River',mitchell:'Mitchell',orinoco:'Orinoco',riogrande:'Rio Grande',niger:'Niger',orange:'Orange',indus:'Indus',ganges:'Ganges',lena:'Lena',yenisey:'Yenisey',ob:'Ob',dnieper:'Dnieper',rhine:'Rhine',euphrates:'Euphrates',tigris:'Tigris'};label(z,best.x,best.y-10,w,h,occupied,KEY==='rivers'&&riverWorld(g)?worldDisplayNames[worldName]||worldName:z.f.properties.name);if(labelNodes.get(z.id)?.visible)worldLabels.add(worldName);const item=labelNodes.get(z.id);if(item)window.rmSyncEarthLabelActive?.(item.el,lineSelected(z,id),'globe');}
@@ -2526,7 +2529,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  function tick(){
   raf=0;if(!visualActive()){stop();return;}if(document.hidden){if(!config.retainOnHide)stop();return;}raf=requestVectorFrame(tick);ensure();const g=scene();if(!g||!data){if(owner)detach();return;}attach(g);if(!credit){window.map?.attributionControl?.addAttribution(CREDIT);credit=true;}
   const w=canvas.clientWidth,h=canvas.clientHeight,r=Math.min(devicePixelRatio||1,(config.fillOpacityControl||KEY==='rivers')?1:2);if(!w||!h)return;
-  const globeRivers=KEY==='rivers'&&!g._flatCenter&&!!window.rmEarthGlobeVectorTools;
+  const globeRivers=isLine&&!g._flatCenter&&!!window.rmEarthGlobeVectorTools;
   const globeOnly=(tiledArea||globeRivers)&&!g._flatCenter;
   const cw=globeOnly?1:Math.round(w*r),ch=globeOnly?1:Math.round(h*r);
   if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch;frame='';}
@@ -2563,8 +2566,8 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   const source=countryBorders()&&g._flatCenter?countryFeatures(g):null;
   if(source!==flatCountryFeatures){flatCountryFeatures=source;flatCountryPath=buildFlatCountryPath(source);frame='';}
   const key=g._flatCenter?[w,h,r,selected(),countryBorders(),fillOpacity,g._earthProjection.revision,g._flatCenter.x,g._flatCenter.z,g._ppu()]:[w,h,r,selected(),countryBorders(),...g._group.matrixWorld.elements,...g._camera.matrixWorld.elements,...g._camera.projectionMatrix.elements];
-  if(!g._flatCenter&&KEY==='rivers')key.push(mesh?.userData.style,window.rmEarthRiversBasinUnderlay?.stats().ready);
-  const next=key.concat(basinUnderlay()).join('|');if(next===frame)return;if((config.fillOpacityControl||(KEY==='rivers'&&g._flatCenter))&&performance.now()-(canvas.__lastDraw||0)<(KEY==='rivers'?50:100))return;canvas.__lastDraw=performance.now();frame=next;draw(g,w,h,r);
+  if(!g._flatCenter&&isLine)key.push(mesh?.userData.style,window.rmEarthRiversBasinUnderlay?.stats().ready);
+  const next=key.concat(basinUnderlay()).join('|');if(next===frame)return;if((config.fillOpacityControl||(isLine&&g._flatCenter))&&performance.now()-(canvas.__lastDraw||0)<(isLine?50:100))return;canvas.__lastDraw=performance.now();frame=next;draw(g,w,h,r);
  }
  function sync(){
   syncControls();
@@ -2586,6 +2589,30 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  window.RMLayers.registerRenderer('polygon',createVectorRenderer);
  window.RMLayers.registerRenderer('point',createVectorRenderer);
  window.RMLayers.registerRenderer('line',createVectorRenderer);
+ window.rmEarthRoads=window.rmRegisterLayer({
+  id:'85',key:'roads',geometry:'line',selectionParam:'road',name:'Roads',nameCs:'Silnice',priority:36,
+  data:'/data/roads.geojson?v=20261222-1',
+  fallback:'https://raw.githubusercontent.com/kelv-cz/moremaps/c8b830db4893ac95d2f098b6d3725c12c1ef55a9/data/roads.geojson',
+  credit:'Roads: <a href="https://www.naturalearthdata.com/downloads/10m-cultural-vectors/roads/">Natural Earth 1:10m</a>',
+  minFeatures:22511,background:false,
+  categoryField:'m',categories:[
+   {value:1,color:'#e24422',name:'Motorways and expressways',nameCs:'Dálnice a rychlostní silnice'},
+   {value:0,color:'#ed941e',name:'Main roads',nameCs:'Hlavní silnice'}
+  ],
+  transformData:d=>{
+   const cz=/^cs/i.test(document.documentElement.lang);
+   for(const {properties:p} of d.features){
+    p.kind=p.m?(cz?'Dálnice / rychlostní silnice':'Motorway / expressway'):(cz?'Hlavní silnice':'Main road');
+    p.named=!!p.name;
+    if(!p.named)p.name=p.kind;
+   }
+   return d;
+  },
+  lineFilter:(f,g)=>!f.properties.detail||Number(g._flatCenter?g._flatZoom:g._zoom)>=5,
+  featureLineWidth:f=>f.properties.m?1.65:.85,
+  minLabelZoom:6,labelFilter:f=>f.properties.named,
+  fields:[{key:'kind',name:'Road class',nameCs:'Kategorie'},{key:'km',name:'Mapped length (approx. km)',nameCs:'Délka úseku (přibl. km)'}]
+ });
  window.rmEarthRivers=window.rmRegisterLayer({id:'69',key:'rivers',selectionParam:'river',geometry:'line',name:'Rivers & Lakes',nameCs:'Řeky a jezera',data:'/data/rivers-ne10m-part-01.geojson?v=20261215-stlawrence-fix',fallback:'https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/rivers-ne10m-part-01.geojson?v=20261215-stlawrence-fix',credit:'Rivers: Natural Earth (public domain)',minFeatures:1,background:false,
   transformData:async d=>{const parts=await Promise.all(Array.from({length:12},(_,i)=>i+2).map(async i=>{const name='rivers-ne10m-part-'+String(i).padStart(2,'0')+'.geojson?v=20261215-stlawrence-fix';for(const base of ['/data/','https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/'])try{const r=await fetch(base+name,{cache:'no-cache'});if(!r.ok)continue;const p=await r.json();if(Array.isArray(p.features)&&p.features.length)return p.features;}catch(e){}throw Error('Missing river part '+i);}));d.features=d.features.concat(...parts);if(d.features.length<500)throw Error('Incomplete river dataset');let systems=null;for(const url of ['/data/river-systems.json?v=20261215d','https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/river-systems.json'])try{const r=await fetch(url);if(!r.ok)continue;const m=await r.json();if(!m.features||!m.lakes)continue;systems=m;break;}catch(e){console.warn('River system metadata unavailable',e);}if(!systems)throw Error('Missing river system metadata');let basinIds={};for(const url of ['/data/river-basin-colors.json?v=1','https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/river-basin-colors.json'])try{const r=await fetch(url);if(!r.ok)continue;basinIds=await r.json();break;}catch(e){console.warn('River basin colors unavailable',e);}for(const f of d.features)f.properties.riverBasin=basinIds[f.properties.id]||null;for(const f of d.features)Object.assign(f.properties,{riverSystem:null,riverSystemRole:null},systems.features[f.properties.id]||{});for(const f of d.features){if(f.properties.id==='river-708')Object.assign(f.properties,{riverSystem:'ganges',riverSystemRole:'tributary'});if(f.properties.id==='river-453')Object.assign(f.properties,{riverSystem:'ob',riverSystemRole:'tributary'});if(f.properties.id==='river-441')f.properties.scaleRank=Math.min(5,Number(f.properties.scaleRank));}for(const f of d.features){const bridges=systems.connectors?.[f.properties.id]||[];if(bridges.length){if(f.geometry.type==='LineString')f.geometry={type:'MultiLineString',coordinates:[f.geometry.coordinates]};if(f.geometry.type==='MultiLineString')f.geometry.coordinates.push(...bridges.map(b=>b.coordinates));}}/* Generalized reservoir links for the world view, anchored to Natural Earth endpoints. */const worldReservoirLinks=[[252,[-2.576853,40.724392],[-2.732737,40.528388]],[252,[-5.216705,39.81212],[-5.995595,39.851874]],[578,[-4.769683,39.248562],[-5.180653,39.159125]],[942,[31.891205,-27.356378],[32.066498,-27.4131]],[1052,[35.257335,-14.504327],[35.277843,-14.757501]],[946,[18.411794,-1.734714],[18.180349,-2.710626]],[843,[-4.303944,15.507025],[-4.233388,15.233344]],[843,[-3.983306,15.311103],[-3.979482,15.281195]],[952,[8.843191,46.171698],[8.620535,45.726386]],[77,[9.554373,47.511176],[9.182872,47.670681]],[77,[9.127615,47.670681],[8.881114,47.656358]],[77,[9.415538,46.834581],[9.408702,46.834581]],[932,[38.739513,39.078477],[38.767833,38.812812]],[932,[38.471283,38.74079],[39.073334,38.347968]],[932,[38.982677,37.899359],[38.326915,37.490302]],[1020,[38.183849,36.342475],[38.559988,35.863308]],[1369,[39.861257,38.684638],[38.767833,38.812812]],[563,[14.733653,-17.080906],[14.507091,-17.273289]],[1040,[27.020763,-17.958429],[28.760509,-16.532159]],[1040,[30.796397,-15.642022],[32.70753,-15.580011]],[29,[26.090831,-27.603448],[25.622325,-27.668471]],[29,[28.519054,-26.996596],[28.123627,-26.866632]],[184,[83.025401,54.845242],[81.334076,53.885606]],[843,[4.656179,10.607204],[4.625743,9.864529]],[441,[103.374115,53.107245],[101.803233,56.290798]],[489,[102.358165,57.003974],[102.67392,57.943061]],[453,[84.356863,47.732123],[83.36378,49.643866]],[674,[68.222179,58.166124],[68.225841,58.168402]],[137,[-107.169911,33.356024],[-107.181386,33.173163]],[137,[-107.279775,33.11579],[-107.293446,32.910346]],[137,[-106.566274,31.819525],[-106.566314,31.819525]],[137,[-101.303538,29.634101],[-101.038645,29.460273]],[137,[-99.462554,27.057156],[-99.172109,26.564154]],[326,[27.365733,-30.310968],[27.376475,-30.313328]],[326,[25.971772,-30.545424],[25.506114,-30.612156]],[326,[24.977794,-30.263116],[24.730886,-29.979181]],[188,[33.53712,49.002021],[34.570323,48.562283]],[221,[92.408376,55.503119],[91.510916,53.735419]],[811,[72.70696,34.085517],[72.781668,34.622504]],[811,[79.437266,32.738105],[79.429779,32.744981]]];for(const [id,a,b] of worldReservoirLinks){const f=d.features.find(f=>f.properties.id==='river-'+id);if(!f)continue;const g=f.geometry;if(g.type==='LineString')f.geometry={type:'MultiLineString',coordinates:[g.coordinates,[a,b]]};else if(g.type==='MultiLineString')g.coordinates.push([a,b]);}/* Merge only identically named, endpoint-connected source features. Preserve every coordinate and all reservoir connectors. */const mergeSets=[[52,910],[184,369],[234,588],[241,289,301],[261,278],[326,1363],[389,566],[534,1383],[539,1271],[609,696],[630,663,685],[788,1348],[1063,1305],[1075,1213],[1131,1132],[1338,1387],[1390,1453]];const riverById=new Map(d.features.map(f=>[f.properties.id,f]));const removed=new Set();const partsOf=f=>f.geometry.type==='LineString'?[f.geometry.coordinates]:f.geometry.coordinates;const equalEnd=(a,b)=>a[0]===b[0]&&a[1]===b[1];const touching=(a,b)=>partsOf(a).some(p=>partsOf(b).some(q=>[p[0],p[p.length-1]].some(x=>[q[0],q[q.length-1]].some(y=>equalEnd(x,y)))));for(const ids of mergeSets){const group=ids.map(id=>riverById.get('river-'+id));if(group.some(f=>!f))continue;const first=group[0];if(group.some(f=>f.properties.name!==first.properties.name||f.properties.riverSystem!==first.properties.riverSystem||f.properties.riverSystemRole!==first.properties.riverSystemRole))continue;const connected=new Set([first]);let grew=true;while(grew){grew=false;for(const f of group)if(!connected.has(f)&&[...connected].some(g=>touching(f,g))){connected.add(f);grew=true;}}if(connected.size!==group.length)continue;first.geometry={type:'MultiLineString',coordinates:group.flatMap(partsOf)};first.properties.scaleRank=Math.min(...group.map(f=>Number(f.properties.scaleRank)));for(const f of group.slice(1))removed.add(f.properties.id);}/* Explicit cross-lake joins for the same named river; preserve aliases and all source vertices. */for(const ids of [[952,1309],[77,215,227]]){const group=ids.map(id=>riverById.get('river-'+id));if(group.some(f=>!f))continue;const first=group[0];first.geometry={type:'MultiLineString',coordinates:group.flatMap(partsOf)};first.properties.scaleRank=Math.min(...group.map(f=>Number(f.properties.scaleRank)));for(const f of group.slice(1))removed.add(f.properties.id);}d.features=d.features.filter(f=>!removed.has(f.properties.id));return d;},
   lineFilter:(f,g,w,h)=>Number(f.properties.scaleRank??0)<=(()=>{const scale=g._flatCenter?g._ppu():Math.max(w,h)/180*Math.max(1,1/Math.max(.05,(g._camera?.position?.length?.()||3)-1));return scale<5?3:scale<15?5:scale<40?7:scale<100?9:Infinity;})(),
