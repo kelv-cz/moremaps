@@ -1,0 +1,19 @@
+name: Retrieve SAGE potential vegetation
+on:
+  push:
+    branches: [source/sage-vegetation-20261222]
+permissions:
+  contents: read
+jobs:
+  download:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          curl -fsSL --retry 2 -o glpotveg_5min.asc.gz https://sage-public-files.s3.amazonaws.com/global-potential-vegetation/glpotveg_5min.asc.gz
+          gzip -t glpotveg_5min.asc.gz
+          sha256sum glpotveg_5min.asc.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sage-vegetation
+          path: glpotveg_5min.asc.gz
+          retention-days: 1
