@@ -2693,8 +2693,8 @@ window.rmEarthBiomes=window.rmRegisterLayer({
 window.rmEarthVegetationZones=window.rmRegisterLayer({
  id:'89',key:'vegetation-zones',selectionParam:'vegetation',geometry:'polygon',
  name:'Vegetation Zones',nameCs:'Vegetační pásma',priority:34.875,
- data:'/data/vegetation-zones.geojson?v=20261222-1',
- fallback:'https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/vegetation-zones.geojson?v=20261222-1',
+ data:'/data/vegetation-zones.geojson?v=20261222-2',
+ fallback:'https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/vegetation-zones.geojson?v=20261222-2',
  minFeatures:4102,selectionOuterOnly:true,flatRasterCache:true,background:false,globeMode:'texture',tiledGlobe:true,outline:'#716e66',outlineWidth:.65,
  credit:'Vegetation Zones: MoreMaps adapted from <a href="https://doi.org/10.1093/biosci/bix014">RESOLVE · Dinerstein et al. (2017)</a> · <a href="https://github.com/gentopia/ecoregions-geojson">web polygons</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · <a href="https://www.naturalearthdata.com/">Natural Earth</a>',
  legend:'note',legendRows:[
