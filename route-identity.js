@@ -308,6 +308,7 @@
  define({id:'82',key:'landforms',selectionParam:'landform',name:'Landforms',nameCs:'Tvary reliéfu',priority:34});
  define({id:'83',key:'physiography',selectionParam:'physio',name:'Physiography',nameCs:'Fyzická geografie',priority:34.5});
  define({id:'84',key:'biomes',selectionParam:'biome',name:'Biomes',nameCs:'Biomy',priority:34.75});
+ define({id:'89',key:'vegetation-zones',selectionParam:'vegetation',name:'Vegetation Zones',nameCs:'Vegetační pásma',priority:34.875});
  define({id:'72',key:'plate-tectonics',selectionParam:'plate',name:'Plate Tectonics',nameCs:'Desková tektonika',priority:35});
  define({id:'85',key:'roads',geometry:'line',selectionParam:'road',name:'Roads',nameCs:'Silnice',priority:36});
  define({id:'73',key:'music',selectionParam:'music',name:'Music',nameCs:'Hudba',priority:45});
