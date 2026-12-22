@@ -7353,7 +7353,7 @@ window.rmPersistSpaceYears=function(min,max,from,to){
  // Reuse the original controls and their listeners, including Fill and basin options.
  var earthMenus=[
   ['symbols','National Symbols','Národní symboly',['5','6','75','77']],
-  ['water','Water','Voda',['63','69','67','71']],
+  ['water','Water','Voda',['63','69','67','71','86']],
   ['population','Population','Obyvatelstvo',['80','81']],
   ['culture','Culture','Kultura',['73','76']]
  ];

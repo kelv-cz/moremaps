@@ -1216,8 +1216,8 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  }
  const style=document.createElement('style');style.textContent=String.raw`
 .rm-timezones-country-labels>.rm-countries-globe-label-layer,.rm-timezones-country-labels>.rm-stars3d-markers{z-index:4!important}.rm-timezones-country-labels .rm-timezones-country-label{pointer-events:none!important;cursor:inherit!important}
-:has(>canvas:is([data-rm-vector-layer="fertility"],[data-rm-vector-layer="population-density"]))>:is(.rm-countries-globe-label-layer,.rm-stars3d-markers){z-index:4!important;pointer-events:none!important}
-:has(>canvas:is([data-rm-vector-layer="fertility"],[data-rm-vector-layer="population-density"])) .rm-timezones-country-label{pointer-events:none!important;cursor:inherit!important}
+:has(>canvas:is([data-rm-vector-layer="fertility"],[data-rm-vector-layer="population-density"],[data-rm-vector-layer="annual-precipitation"]))>:is(.rm-countries-globe-label-layer,.rm-stars3d-markers){z-index:4!important;pointer-events:none!important}
+:has(>canvas:is([data-rm-vector-layer="fertility"],[data-rm-vector-layer="population-density"],[data-rm-vector-layer="annual-precipitation"])) .rm-timezones-country-label{pointer-events:none!important;cursor:inherit!important}
 `;document.head.appendChild(style);
  window.rmEarthTimeZones={active,available:earth,legend:()=>({title:'Time Zones',titleCs:'Časová pásma',rows:[{colors:LAND_COLORS,name:'Land time zones',nameCs:'Časová pásma na pevnině',symbol:'area'},{colors:OCEAN_COLORS,name:'Ocean time zones',nameCs:'Časová pásma na oceánu',symbol:'area'},{color:'#ffff00',name:'Selected zone',nameCs:'Vybrané pásmo',symbol:'outline'}],note:'Colors repeat across UTC offsets. Select a zone for its exact offset.',noteCs:'Barvy se mezi časovými posuny opakují. Přesný posun zobrazíte výběrem pásma.'}),mapClick,hit:(g,e)=>{if(!data||g!==owner)return false;const ll=point(e);return !!(ll&&pick(ll.lng,ll.lat));},close:closeDetail,navigate:navigateDetail,focus:focusDetail,fitFeature:()=>selectedFitFeature(scene()),fitFeatureForOffset,detailFacts,palette:(m)=>({land:atlasColor(m,LAND_COLORS),ocean:atlasColor(m,OCEAN_COLORS)}),stats:()=>({countryOutlines:globe(owner)?!!vectorState?.countryLines:!!(owner?._drawCountryOutlines&&window.json_countries?.features?.length),vector:!!vectorState,vectorMeshes:vectorState?.group.children.length||0,vectorSelection:!!vectorState?.selection,labels:labelLayout.map(({offset,text,x,y,kind})=>({offset,text,x,y,kind})),ready:!!data,features:data?.features.length||0,polygons:polygons.length,zones:zones.size,source,offsets:colors.size,landReady:!!land,landError,landVertices:land?.count||0,landOpacity:LAND_OPACITY,oceanOpacity:OCEAN_OPACITY,boundaries:sharedCount,hiddenInternalEdges:hiddenCount,selected,projection:owner?(globe(owner)?'3d':'2d'):null,error:loadError}),offset:(id)=>readOffset(id,new Date()),pick:(lat,lng)=>pick(lng,lat)?.id||null,sync};
  window.rmRegisterLayer({id:ID,key:'timezones',selectionParam:'tz',adapter:window.rmEarthTimeZones});
@@ -2846,301 +2846,329 @@ window.rmEarthMarine=window.rmRegisterLayer({id:'63',key:'marine',selectionParam
 document.currentScript.addEventListener('load', function () {
   'use strict';
 
-  const key = 'population-density';
-  const dataUrl = '/data/population-density-2020-grid.json';
-  const bands = [
-    { min: 1, hex: 0x805995 }, { min: 5, hex: 0x75a7e8 },
-    { min: 10, hex: 0x4bd4dc }, { min: 50, hex: 0xb9e987 },
-    { min: 100, hex: 0xffdd85 }, { min: 500, hex: 0xfa974e },
-    { min: 1000, hex: 0xdc4936 }
-  ];
-  const radians = Math.PI / 180;
-  const translucentZoom = 13;
-  let previousSearch, translucent = false;
-  function showBasemapThroughDensity() {
-    const search = window.location.search;
-    if (search !== previousSearch) {
-      previousSearch = search;
-      translucent = Number(new URLSearchParams(search).get('z')) >= translucentZoom;
+  function registerGrid({ id, key, name, nameCs, priority, groupName, dataUrl, bands, columnHeight, note, noteCs }) {
+    const missing = 65535;
+    const radians = Math.PI / 180;
+    const translucentZoom = 13;
+    let previousSearch, translucent = false;
+    function showBasemapThroughGrid() {
+      const search = window.location.search;
+      if (search !== previousSearch) {
+        previousSearch = search;
+        translucent = Number(new URLSearchParams(search).get('z')) >= translucentZoom;
+      }
+      return translucent;
     }
-    return translucent;
-  }
-  let grid, loading, error, flatImage, scene, canvas, globe, frame = '', raf = 0;
+    let grid, loading, error, flatImage, scene, canvas, globe, frame = '', raf = 0;
 
-  function bandOf(density) {
-    for (let i = bands.length - 1; i >= 0; i--) {
-      if (density >= bands[i].min) return bands[i];
+    function bandOf(value) {
+      if (value === missing) return null;
+      for (let i = bands.length - 1; i >= 0; i--) {
+        if (value >= bands[i].min) return bands[i];
+      }
+      return null;
     }
-    return null;
-  }
 
-  function readGrid(data) {
-    const { width, height, north, west, stepDegrees, values, nodata } = data;
-    if (width !== 1440 || height !== 720 || north !== 90 || west !== -180 ||
-        stepDegrees !== 0.25 || !Array.isArray(values) || values.length !== height) {
-      throw new Error('Unsupported population grid');
-    }
-    const cells = new Uint16Array(width * height);
-    values.forEach((row, y) => {
-      if (!Array.isArray(row) || row.length !== width) throw new Error('Invalid population grid row');
-      row.forEach((value, x) => {
-        if (value != null && value !== nodata) {
-          if (!Number.isInteger(value) || value < 0 || value >= 65535) throw new Error('Invalid population density');
-          cells[y * width + x] = value;
-        }
+    function readGrid(data) {
+      const { width, height, north, west, stepDegrees, values, nodata } = data;
+      if (width !== 1440 || height !== 720 || north !== 90 || west !== -180 ||
+          stepDegrees !== 0.25 || !Array.isArray(values) || values.length !== height) {
+        throw new Error('Unsupported Earth grid');
+      }
+      const cells = new Uint16Array(width * height).fill(missing);
+      values.forEach((row, y) => {
+        if (!Array.isArray(row) || row.length !== width) throw new Error('Invalid Earth grid row');
+        row.forEach((value, x) => {
+          if (value != null && value !== nodata) {
+            if (!Number.isInteger(value) || value < 0 || value >= 65535) throw new Error('Invalid grid value');
+            cells[y * width + x] = value;
+          }
+        });
       });
-    });
-    return { width, height, step: stepDegrees, north, west, cells };
-  }
-
-  function load() {
-    if (grid || loading || error) return;
-    loading = fetch(dataUrl).then(response => {
-      if (!response.ok) throw new Error('Population grid HTTP ' + response.status);
-      return response.json();
-    }).then(data => {
-      grid = readGrid(data);
-    }).catch(reason => {
-      error = String(reason.message || reason);
-      console.warn('Population Density:', reason);
-    }).finally(() => { loading = null; });
-  }
-
-  function active() { return window.RMLayers.isActive(key); }
-
-  function mapScene() {
-    const map = window.map;
-    if (!map) return null;
-    const layers = window.rmEarthGlobeOptions?.isGlobe()
-      ? [window.layer_countries_globe, window.layer_eez_globe, window.layer_earth_globe]
-      : [window.layer_earth_2d];
-    return layers.find(layer => layer?._container && layer._group && map.hasLayer(layer)) || null;
-  }
-
-  function flatRaster() {
-    if (flatImage) return flatImage;
-    const image = document.createElement('canvas');
-    image.width = grid.width;
-    image.height = grid.width * 2;
-    const ctx = image.getContext('2d');
-    const rgba = ctx.createImageData(image.width, image.height);
-    for (let y = 0; y < image.height; y++) {
-      const latitude = Math.atan(Math.sinh(Math.PI * (1 - 2 * (y + 0.5) / image.height))) / radians;
-      const sourceY = Math.floor((grid.north - latitude) / grid.step);
-      for (let x = 0; x < image.width; x++) {
-        const band = bandOf(grid.cells[sourceY * grid.width + x]);
-        if (!band) continue;
-        const i = (y * image.width + x) * 4;
-        rgba.data[i] = band.hex >> 16;
-        rgba.data[i + 1] = (band.hex >> 8) & 255;
-        rgba.data[i + 2] = band.hex & 255;
-        rgba.data[i + 3] = 255;
-      }
+      return { width, height, step: stepDegrees, north, west, cells };
     }
-    ctx.putImageData(rgba, 0, 0);
-    flatImage = image;
-    return image;
-  }
 
-  function drawFlat() {
-    const projection = scene._earthProjection;
-    const view = projection?.view();
-    if (!view?.w || !view.h) return;
-    if (!canvas) {
-      canvas = document.createElement('canvas');
-      canvas.dataset.rmVectorLayer = key;
-      canvas.setAttribute('aria-hidden', 'true');
-      canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none';
-      scene._container.appendChild(canvas);
+    function load() {
+      if (grid || loading || error) return;
+      loading = fetch(dataUrl).then(response => {
+        if (!response.ok) throw new Error('Earth grid HTTP ' + response.status);
+        return response.json();
+      }).then(data => {
+        grid = readGrid(data);
+      }).catch(reason => {
+        error = String(reason.message || reason);
+        console.warn(name, reason);
+      }).finally(() => { loading = null; });
     }
-    const opacity = showBasemapThroughDensity() ? '0.5' : (235 / 255).toFixed(6);
-    if (canvas.style.opacity !== opacity) canvas.style.opacity = opacity;
-    const ratio = Math.min(window.devicePixelRatio || 1, 2);
-    const width = Math.round(view.w * ratio), height = Math.round(view.h * ratio);
-    const signature = [width, height, view.x, view.z, view.p, projection.revision].join('|');
-    if (signature === frame) return;
-    frame = signature;
-    if (canvas.width !== width || canvas.height !== height) {
-      canvas.width = width;
-      canvas.height = height;
-    }
-    const ctx = canvas.getContext('2d');
-    ctx.clearRect(0, 0, width, height);
-    projection.paint(ctx, (target, w, h, r, centerX, centerZ) => {
-      target.save();
-      target.setTransform(view.p * r, 0, 0, view.p * r,
-        (w / 2 - centerX * view.p) * r, (h / 2 - centerZ * view.p) * r);
-      target.imageSmoothingEnabled = false;
-      target.drawImage(flatRaster(), -180, -180, 360, 360);
-      target.restore();
-    });
-  }
 
-  function* globeCells(block) {
-    const { width, height, cells } = grid;
-    for (let row = 0; row < height; row += block) {
-      for (let col = 0; col < width; col += block) {
-        let peak = 0;
-        for (let y = 0; y < block; y++) {
-          const start = (row + y) * width + col;
-          for (let x = 0; x < block; x++) peak = Math.max(peak, cells[start + x]);
+    function active() { return window.RMLayers.isActive(key); }
+
+    function mapScene() {
+      const map = window.map;
+      if (!map) return null;
+      const layers = window.rmEarthGlobeOptions?.isGlobe()
+        ? [window.layer_countries_globe, window.layer_eez_globe, window.layer_earth_globe]
+        : [window.layer_earth_2d];
+      return layers.find(layer => layer?._container && layer._group && map.hasLayer(layer)) || null;
+    }
+
+    function flatRaster() {
+      if (flatImage) return flatImage;
+      const image = document.createElement('canvas');
+      image.width = grid.width;
+      image.height = grid.width * 2;
+      const ctx = image.getContext('2d');
+      const rgba = ctx.createImageData(image.width, image.height);
+      for (let y = 0; y < image.height; y++) {
+        const latitude = Math.atan(Math.sinh(Math.PI * (1 - 2 * (y + 0.5) / image.height))) / radians;
+        const sourceY = Math.floor((grid.north - latitude) / grid.step);
+        for (let x = 0; x < image.width; x++) {
+          const band = bandOf(grid.cells[sourceY * grid.width + x]);
+          if (!band) continue;
+          const i = (y * image.width + x) * 4;
+          rgba.data[i] = band.hex >> 16;
+          rgba.data[i + 1] = (band.hex >> 8) & 255;
+          rgba.data[i + 2] = band.hex & 255;
+          rgba.data[i + 3] = 255;
         }
-        if (peak) yield [row, col, peak];
+      }
+      ctx.putImageData(rgba, 0, 0);
+      flatImage = image;
+      return image;
+    }
+
+    function drawFlat() {
+      const projection = scene._earthProjection;
+      const view = projection?.view();
+      if (!view?.w || !view.h) return;
+      if (!canvas) {
+        canvas = document.createElement('canvas');
+        canvas.dataset.rmVectorLayer = key;
+        canvas.setAttribute('aria-hidden', 'true');
+        canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none';
+        scene._container.appendChild(canvas);
+      }
+      const opacity = showBasemapThroughGrid() ? '0.5' : (235 / 255).toFixed(6);
+      if (canvas.style.opacity !== opacity) canvas.style.opacity = opacity;
+      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+      const width = Math.round(view.w * ratio), height = Math.round(view.h * ratio);
+      const signature = [width, height, view.x, view.z, view.p, projection.revision].join('|');
+      if (signature === frame) return;
+      frame = signature;
+      if (canvas.width !== width || canvas.height !== height) {
+        canvas.width = width;
+        canvas.height = height;
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, width, height);
+      projection.paint(ctx, (target, w, h, r, centerX, centerZ) => {
+        target.save();
+        target.setTransform(view.p * r, 0, 0, view.p * r,
+          (w / 2 - centerX * view.p) * r, (h / 2 - centerZ * view.p) * r);
+        target.imageSmoothingEnabled = false;
+        target.drawImage(flatRaster(), -180, -180, 360, 360);
+        target.restore();
+      });
+    }
+
+    function* globeCells(block) {
+      const { width, height, cells } = grid;
+      for (let row = 0; row < height; row += block) {
+        for (let col = 0; col < width; col += block) {
+          let peak = -1;
+          for (let y = 0; y < block; y++) {
+            const start = (row + y) * width + col;
+            for (let x = 0; x < block; x++) {
+              const value = cells[start + x];
+              if (value !== missing && value > peak) peak = value;
+            }
+          }
+          if (peak >= bands[0].min) yield [row, col, peak];
+        }
       }
     }
-  }
 
-  function columns(block) {
-    const THREE = window.THREE;
-    const geometry = new THREE.BoxGeometry(1, 1, 1);
-    const vertexColors = geometry.attributes.normal.array.map((_, i, normals) => {
-      const vertex = i - i % 3;
-      return normals[vertex + 1] > 0 ? 1 : normals[vertex] > 0 ? 0.77 : 0.61;
-    });
-    geometry.setAttribute('color', new THREE.BufferAttribute(vertexColors, 3));
-    const cells = Array.from(globeCells(block));
-    // Night Lights uses the transparent pass. Draw the columns after it,
-    // keeping their colors opaque and their depth test against the globe mask.
-    const material = new THREE.MeshBasicMaterial({
-      vertexColors: true, transparent: true, blending: THREE.NoBlending
-    });
-    const mesh = new THREE.InstancedMesh(geometry, material, cells.length);
-    const transform = new THREE.Object3D();
-    const radial = new THREE.Vector3(), east = new THREE.Vector3(), south = new THREE.Vector3();
-    const basis = new THREE.Matrix4(), color = new THREE.Color();
-    const pitch = grid.step * block * radians;
-    cells.forEach(([row, col, value], i) => {
-      const phi = (90 - (grid.north - (row + block / 2) * grid.step)) * radians;
-      const theta = (grid.west + (col + block / 2) * grid.step + 180) * radians;
-      // Match the native globe's longitude convention.
-      radial.set(-Math.sin(phi) * Math.cos(theta), Math.cos(phi), Math.sin(phi) * Math.sin(theta));
-      east.set(Math.sin(theta), 0, Math.cos(theta));
-      south.crossVectors(east, radial);
-      basis.makeBasis(east, radial, south);
-      const height = 0.0008 + 0.072 * Math.pow(Math.log1p(value) / Math.log1p(30631), 2.45);
-      transform.position.copy(radial).multiplyScalar(1.002 + height / 2);
-      transform.quaternion.setFromRotationMatrix(basis);
-      transform.scale.set(Math.max(pitch * Math.sin(phi), pitch * 0.08) * 0.84, height, pitch * 0.84);
-      transform.updateMatrix();
-      mesh.setMatrixAt(i, transform.matrix);
-      mesh.setColorAt(i, color.setHex(bandOf(value).hex));
-    });
-    mesh.instanceMatrix.needsUpdate = true;
-    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-    mesh.frustumCulled = false;
-    mesh.renderOrder = 21;
-    return mesh;
-  }
-
-  function drawGlobe() {
-    const THREE = window.THREE;
-    if (!THREE) return;
-    if (!globe) {
-      globe = new THREE.Group();
-      globe.name = 'rmPopulationDensity';
-      globe.userData.levels = new Map();
-      // Keep far-side columns behind the globe while leaving the basemap visible.
-      const depthMask = new THREE.Mesh(new THREE.SphereGeometry(0.999, 128, 96),
-        new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: true }));
-      depthMask.renderOrder = 20;
-      globe.add(depthMask);
-      scene._group.add(globe);
+    function columns(block) {
+      const THREE = window.THREE;
+      const geometry = new THREE.BoxGeometry(1, 1, 1);
+      const vertexColors = geometry.attributes.normal.array.map((_, i, normals) => {
+        const vertex = i - i % 3;
+        return normals[vertex + 1] > 0 ? 1 : normals[vertex] > 0 ? 0.77 : 0.61;
+      });
+      geometry.setAttribute('color', new THREE.BufferAttribute(vertexColors, 3));
+      const cells = Array.from(globeCells(block));
+      // Night Lights uses the transparent pass. Draw the columns after it,
+      // keeping their colors opaque and their depth test against the globe mask.
+      const material = new THREE.MeshBasicMaterial({
+        vertexColors: true, transparent: true, blending: THREE.NoBlending
+      });
+      const mesh = new THREE.InstancedMesh(geometry, material, cells.length);
+      const transform = new THREE.Object3D();
+      const radial = new THREE.Vector3(), east = new THREE.Vector3(), south = new THREE.Vector3();
+      const basis = new THREE.Matrix4(), color = new THREE.Color();
+      const pitch = grid.step * block * radians;
+      cells.forEach(([row, col, value], i) => {
+        const phi = (90 - (grid.north - (row + block / 2) * grid.step)) * radians;
+        const theta = (grid.west + (col + block / 2) * grid.step + 180) * radians;
+        // Match the native globe's longitude convention.
+        radial.set(-Math.sin(phi) * Math.cos(theta), Math.cos(phi), Math.sin(phi) * Math.sin(theta));
+        east.set(Math.sin(theta), 0, Math.cos(theta));
+        south.crossVectors(east, radial);
+        basis.makeBasis(east, radial, south);
+        const height = 0.0008 + columnHeight(value);
+        transform.position.copy(radial).multiplyScalar(1.002 + height / 2);
+        transform.quaternion.setFromRotationMatrix(basis);
+        transform.scale.set(Math.max(pitch * Math.sin(phi), pitch * 0.08) * 0.84, height, pitch * 0.84);
+        transform.updateMatrix();
+        mesh.setMatrixAt(i, transform.matrix);
+        mesh.setColorAt(i, color.setHex(bandOf(value).hex));
+      });
+      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      mesh.frustumCulled = false;
+      mesh.renderOrder = 21;
+      return mesh;
     }
-    const block = scene._camera.position.length() < 2.15 ? 1 : 2;
-    if (globe.userData.block !== block) {
-      const previous = globe.userData.columns;
-      if (previous) previous.visible = false;
-      const levels = globe.userData.levels;
-      if (!levels.has(block)) {
-        const mesh = columns(block);
-        levels.set(block, mesh);
-        globe.add(mesh);
+
+    function drawGlobe() {
+      const THREE = window.THREE;
+      if (!THREE) return;
+      if (!globe) {
+        globe = new THREE.Group();
+        globe.name = groupName;
+        globe.userData.levels = new Map();
+        // Keep far-side columns behind the globe while leaving the basemap visible.
+        const depthMask = new THREE.Mesh(new THREE.SphereGeometry(0.999, 128, 96),
+          new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: true }));
+        depthMask.renderOrder = 20;
+        globe.add(depthMask);
+        scene._group.add(globe);
       }
-      const mesh = levels.get(block);
-      mesh.visible = true;
-      globe.userData.block = block;
-      globe.userData.columns = mesh;
+      const block = scene._camera.position.length() < 2.15 ? 1 : 2;
+      if (globe.userData.block !== block) {
+        const previous = globe.userData.columns;
+        if (previous) previous.visible = false;
+        const levels = globe.userData.levels;
+        if (!levels.has(block)) {
+          const mesh = columns(block);
+          levels.set(block, mesh);
+          globe.add(mesh);
+        }
+        const mesh = levels.get(block);
+        mesh.visible = true;
+        globe.userData.block = block;
+        globe.userData.columns = mesh;
+        scene.__rmGlobeTilesDirty = true;
+        scene._dirty = true;
+      }
+      syncGlobeOpacity(globe.userData.columns);
+    }
+
+    function syncGlobeOpacity(mesh) {
+      const translucent = showBasemapThroughGrid();
+      const opacity = translucent ? 0.5 : 1;
+      if (mesh.material.opacity === opacity) return;
+      mesh.material.opacity = opacity;
+      mesh.material.blending = translucent ? window.THREE.NormalBlending : window.THREE.NoBlending;
       scene.__rmGlobeTilesDirty = true;
       scene._dirty = true;
     }
-    syncGlobeOpacity(globe.userData.columns);
-  }
 
-  function syncGlobeOpacity(mesh) {
-    const translucent = showBasemapThroughDensity();
-    const opacity = translucent ? 0.5 : 1;
-    if (mesh.material.opacity === opacity) return;
-    mesh.material.opacity = opacity;
-    mesh.material.blending = translucent ? window.THREE.NormalBlending : window.THREE.NoBlending;
-    scene.__rmGlobeTilesDirty = true;
-    scene._dirty = true;
-  }
-
-  function detach() {
-    if (!scene) return;
-    canvas?.remove();
-    if (globe) {
-      globe.parent?.remove(globe);
-      globe.traverse(object => {
-        if (object.isInstancedMesh) object.dispose?.();
-        object.geometry?.dispose();
-        object.material?.dispose();
-      });
+    function detach() {
+      if (!scene) return;
+      canvas?.remove();
+      if (globe) {
+        globe.parent?.remove(globe);
+        globe.traverse(object => {
+          if (object.isInstancedMesh) object.dispose?.();
+          object.geometry?.dispose();
+          object.material?.dispose();
+        });
+      }
+      scene.__rmGlobeTilesDirty = true;
+      scene._dirty = true;
+      scene = canvas = globe = null;
+      frame = '';
     }
-    scene.__rmGlobeTilesDirty = true;
-    scene._dirty = true;
-    scene = canvas = globe = null;
-    frame = '';
-  }
 
-  function tick() {
-    raf = 0;
-    if (!active()) { detach(); return; }
-    if (document.hidden || error) return;
-    if (grid) {
-      const next = mapScene();
-      if (next !== scene) { detach(); scene = next; }
-      if (scene?._flatCenter) drawFlat();
-      else if (scene?._camera) drawGlobe();
-    }
-    raf = requestAnimationFrame(tick);
-  }
-
-  function sync() {
-    if (!active()) {
-      if (raf) cancelAnimationFrame(raf);
+    function tick() {
       raf = 0;
-      error = null;
-      detach();
-      return;
+      if (!active()) { detach(); return; }
+      if (document.hidden || error) return;
+      if (grid) {
+        const next = mapScene();
+        if (next !== scene) { detach(); scene = next; }
+        if (scene?._flatCenter) drawFlat();
+        else if (scene?._camera) drawGlobe();
+      }
+      raf = requestAnimationFrame(tick);
     }
-    load();
-    if (!document.hidden && !error && !raf) raf = requestAnimationFrame(tick);
-  }
 
-  function legend() {
-    const rows = bands.map((band, i) => {
-      const next = bands[i + 1];
-      const name = next ? band.min + '–' + (next.min - 1) : '≥ ' + band.min;
-      return { name, nameCs: name, color: '#' + band.hex.toString(16).padStart(6, '0') };
+    function sync() {
+      if (!active()) {
+        if (raf) cancelAnimationFrame(raf);
+        raf = 0;
+        error = null;
+        detach();
+        return;
+      }
+      load();
+      if (!document.hidden && !error && !raf) raf = requestAnimationFrame(tick);
+    }
+
+    function legend() {
+      const rows = bands.map((band, i) => {
+        const next = bands[i + 1];
+        const name = next ? band.min + '–' + (next.min - 1) : '≥ ' + band.min;
+        return { name, nameCs: name, color: '#' + band.hex.toString(16).padStart(6, '0') };
+      });
+      return {
+        title: name, titleCs: nameCs, rows,
+        get note() { return error ? 'Grid unavailable.' : note; },
+        get noteCs() { return error ? 'Data se nepodařilo načíst.' : noteCs; }
+      };
+    }
+
+    window.rmRegisterLayer({
+      id, key, selectionParam: key, name, nameCs, priority,
+      adapter: { active, legend, sync, mapClick: () => true, hit: () => false, close() {}, navigate() {}, fitFeature: () => null,
+        stats: () => ({ ready: !!grid, error, projection: scene?._flatCenter ? '2d' : scene ? '3d' : null, columns: globe?.userData.columns?.count || 0 }) }
     });
-    return {
-      title: 'Population Density', titleCs: 'Hustota obyvatelstva', rows,
-      get note() { return error ? 'Population grid unavailable.' : 'People per km² · 2020 · GPW v4. Columns use a logarithmic height scale. The zoomed-out globe shows the densest cell in each 2×2 block.'; },
-      get noteCs() { return error ? 'Data hustoty se nepodařilo načíst.' : 'Obyvatelé na km² · 2020 · GPW v4. Výška sloupců je logaritmická. Oddálený glóbus ukazuje nejhustší buňku z každého bloku 2×2.'; }
-    };
+    window.map?.on('layeradd layerremove baselayerchange rmroute', sync);
+    ['rmroute', 'popstate', 'rm-earth-globe-options', 'pageshow'].forEach(event => window.addEventListener(event, sync));
+    document.addEventListener('change', () => queueMicrotask(sync));
+    document.addEventListener('visibilitychange', sync);
+    sync();
   }
 
-  window.rmRegisterLayer({
-    id: '80', key, selectionParam: 'population-density', name: 'Population Density', nameCs: 'Hustota obyvatelstva', priority: 51,
-    adapter: { active, legend, sync, mapClick: () => true, hit: () => false, close() {}, navigate() {}, fitFeature: () => null,
-      stats: () => ({ ready: !!grid, error, projection: scene?._flatCenter ? '2d' : scene ? '3d' : null, columns: globe?.userData.columns?.count || 0 }) }
+  registerGrid({
+    id: '80', key: 'population-density', name: 'Population Density', nameCs: 'Hustota obyvatelstva', priority: 51,
+    groupName: 'rmPopulationDensity', dataUrl: '/data/population-density-2020-grid.json',
+    bands: [
+      { min: 1, hex: 0x805995 }, { min: 5, hex: 0x75a7e8 },
+      { min: 10, hex: 0x4bd4dc }, { min: 50, hex: 0xb9e987 },
+      { min: 100, hex: 0xffdd85 }, { min: 500, hex: 0xfa974e },
+      { min: 1000, hex: 0xdc4936 }
+    ],
+    columnHeight: value => 0.072 * Math.pow(Math.log1p(value) / Math.log1p(30631), 2.45),
+    note: 'People per km² · 2020 · GPW v4. Columns use a logarithmic height scale. The zoomed-out globe shows the densest cell in each 2×2 block.',
+    noteCs: 'Obyvatelé na km² · 2020 · GPW v4. Výška sloupců je logaritmická. Oddálený glóbus ukazuje nejhustší buňku z každého bloku 2×2.'
   });
-  window.map?.on('layeradd layerremove baselayerchange rmroute', sync);
-  ['rmroute', 'popstate', 'rm-earth-globe-options', 'pageshow'].forEach(event => window.addEventListener(event, sync));
-  document.addEventListener('change', () => queueMicrotask(sync));
-  document.addEventListener('visibilitychange', sync);
-  sync();
+
+  registerGrid({
+    id: '86', key: 'annual-precipitation', name: 'Annual Precipitation', nameCs: 'Roční srážky', priority: 33,
+    groupName: 'rmAnnualPrecipitation', dataUrl: '/data/annual-precipitation-grid.json?v=20261222-1',
+    bands: [
+      { min: 0, hex: 0xcb773c }, { min: 100, hex: 0xf0b766 },
+      { min: 250, hex: 0xffe596 }, { min: 500, hex: 0xb7e18c },
+      { min: 750, hex: 0x54cfa7 }, { min: 1000, hex: 0x39bfd7 },
+      { min: 1500, hex: 0x408ceb }, { min: 2000, hex: 0x3556bd },
+      { min: 3000, hex: 0x67379c }, { min: 5000, hex: 0x9c2378 }
+    ],
+    columnHeight: mm => 0.12 * mm / (mm + 3000),
+    note: 'Mean annual precipitation (mm/year) · 1970–2000 · WorldClim 2.1 BIO12 · Fick & Hijmans (2017). Column heights use a nonlinear scale. The zoomed-out globe shows the wettest cell per 2×2 block.',
+    noteCs: 'Průměrný roční úhrn (mm/rok) · 1970–2000 · WorldClim 2.1 BIO12 · Fick a Hijmans (2017). Výška sloupců je nelineární. Oddálený glóbus ukazuje nejvyšší úhrn v každém bloku 2×2.'
+  });
 }, { once: true });
 // Children per woman. 2025: national statistics and estimates, including
 // https://www150.statcan.gc.ca/n1/daily-quotidien/260923/cg-e002-eng.htm
