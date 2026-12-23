@@ -1,0 +1,35 @@
+1cc63e7433ded7bd3ba6a404419f819199894db143f6c17b4c27e7ac39267e0b  /tmp/gez.zip
+Archive:  /tmp/gez.zip
+  Length      Date    Time    Name
+---------  ---------- -----   ----
+    11218  2013-11-22 12:47   gez_2010_wgs84.dbf
+      145  2013-11-22 12:11   gez_2010_wgs84.prj
+      292  2013-11-22 12:47   gez_2010_wgs84.sbn
+      116  2013-11-22 12:47   gez_2010_wgs84.sbx
+ 95628480  2013-11-22 12:47   gez_2010_wgs84.shp
+     5923  2013-11-22 12:47   gez_2010_wgs84.shp.xml
+      268  2013-11-22 12:47   gez_2010_wgs84.shx
+---------                     -------
+ 95646442                     7 files
+[info] 
+=========================================
+Layer:    gez_2010_wgs84
+-----------------------------------------
+Type:     polygon
+Records:  21
+Bounds:   -179.9999842191239,-89.90000152639983,179.99997357689188,83.62741851806513
+CRS:      +proj=longlat +datum=WGS84
+Source:   ./gez_2010_wgs84.shp
+
+Attribute data
+------------+----------------------------
+ Field      | First value
+------------+----------------------------
+ gez_abbrev | 'Ba'
+ gez_code   | 41
+ gez_name   | 'Boreal coniferous forest'
+------------+----------------------------
+
+[simplify] Repaired 455 intersections; 32 intersections could not be repaired
+[clean] Retained 21 of 21 features
+[o] Wrote /tmp/gez.json
