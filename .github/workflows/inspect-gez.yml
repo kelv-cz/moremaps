@@ -1,0 +1,32 @@
+name: Inspect FAO vector source
+on:
+  push:
+    branches: [source/gez-detail-20261223]
+    paths: [.github/workflows/inspect-gez.yml]
+permissions:
+  contents: write
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github
+      - run: |
+          set -eu
+          curl -fsSL --retry 2 -o /tmp/gez.zip 'https://storage.googleapis.com/fao-maps-catalog-data/uuid/2fb209d0-fd34-4e5e-a3d8-a13c241eb61b/resources/gez2010.zip'
+          sha256sum /tmp/gez.zip > overview.txt
+          unzip -l /tmp/gez.zip >> overview.txt
+          curl -sSL --max-time 20 'https://data.apps.fao.org/catalog/api/3/action/package_show?id=2fb209d0-fd34-4e5e-a3d8-a13c241eb61b' -o metadata.txt || true
+          unzip -qo /tmp/gez.zip -d /tmp/gez
+          cd /tmp/gez
+          shp=$(find . -iname 'gez_2010_wgs84.shp' | head -1)
+          npm install --prefix /tmp/tool mapshaper@0.6.113 --ignore-scripts --no-audit --no-fund
+          /tmp/tool/node_modules/.bin/mapshaper "$shp" -info -simplify weighted interval=1050m keep-shapes -clean gap-fill-area=0 -o /tmp/gez.json format=geojson precision=0.0001 2>> "$GITHUB_WORKSPACE/overview.txt"
+          cd "$GITHUB_WORKSPACE"
+          gzip -9c /tmp/gez.json | split -b 850000 - detailpart
+          git config user.name github-actions
+          git config user.email github-actions[bot]@users.noreply.github.com
+          git add --sparse overview.txt metadata.txt gezpart*
+          git commit -m 'Stage FAO GEZ vector extract and catalogue metadata on isolated branch'
+          git push origin HEAD:source/gez-detail-20261223
