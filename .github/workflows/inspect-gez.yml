@@ -27,6 +27,6 @@ jobs:
           gzip -9c /tmp/gez.json | split -b 850000 - detailpart
           git config user.name github-actions
           git config user.email github-actions[bot]@users.noreply.github.com
-          git add --sparse overview.txt metadata.txt gezpart*
+          git add --sparse overview.txt metadata.txt detailpart*
           git commit -m 'Stage FAO GEZ vector extract and catalogue metadata on isolated branch'
           git push origin HEAD:source/gez-detail-20261223
