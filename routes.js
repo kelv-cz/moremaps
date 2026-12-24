@@ -7355,6 +7355,7 @@ window.rmPersistSpaceYears=function(min,max,from,to){
   ['symbols','National Symbols','Národní symboly',['5','6','75','77']],
   ['water','Water','Voda',['63','69','67','71','86']],
   ['temperature','Temperature','Teplota',['87','88']],
+  ['nature','Nature','Příroda',['82','83','84','89','72']],
   ['population','Population','Obyvatelstvo',['80','81']],
   ['culture','Culture','Kultura',['73','76']]
  ];
@@ -7413,7 +7414,7 @@ window.rmPersistSpaceYears=function(min,max,from,to){
    orderRows(group.lastElementChild,items);
    groups.set(key,group);
   });
-  var order=['37','3','4','symbols','61','water','temperature','82','83','84','89','72','85','population','culture','74'];
+  var order=['37','3','4','symbols','61','water','temperature','nature','85','population','culture','74'];
   var top=order.map(function(key){return groups.get(key)||rows.get(key);}).filter(Boolean);
   var names=rows.get('78');
   // Keep future standalone layers ahead of Country Names.
