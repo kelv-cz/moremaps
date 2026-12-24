@@ -7357,7 +7357,7 @@ window.rmPersistSpaceYears=function(min,max,from,to){
   ['temperature','Temperature','Teplota',['87','88']],
   ['nature','Nature','Příroda',['82','83','84','89','72']],
   ['population','Population','Obyvatelstvo',['80','81']],
-  ['culture','Culture','Kultura',['73','76']]
+  ['more','More','Další',['61','85','73','76','74','78']]
  ];
  function orderRows(parent,nodes){
   nodes.forEach(function(node,index){
@@ -7419,12 +7419,9 @@ window.rmPersistSpaceYears=function(min,max,from,to){
    orderRows(group.lastElementChild,items);
    groups.set(key,group);
   });
-  var order=['37','3','4','symbols','61','water','temperature','nature','85','population','culture','74'];
+  var order=['37','3','4','symbols','water','temperature','nature','population','more'];
   var top=order.map(function(key){return groups.get(key)||rows.get(key);}).filter(Boolean);
-  var names=rows.get('78');
-  // Keep future standalone layers ahead of Country Names.
-  Array.from(choices.children).forEach(function(node){if(node!==names&&!top.includes(node))top.push(node);});
-  if(names)top.push(names);
+  Array.from(choices.children).forEach(function(node){if(!top.includes(node))top.push(node);});
   orderRows(choices,top);
   renderEarthMenus(choices,state.open);
  }
