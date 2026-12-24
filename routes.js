@@ -7384,6 +7384,11 @@ window.rmPersistSpaceYears=function(min,max,from,to){
     if(title){
      ev.preventDefault();ev.stopPropagation();
      var key=title.parentElement.dataset.menu;
+     var first=title.parentElement.querySelector('label.mm-control-layers-overlays input[data-id]');
+     if(first&&!first.checked){
+      first.click();
+      return;
+     }
      state.open=state.open===key?'':key;
     }else if(ev.target.closest('label.mm-control-layers-overlays')){
      state.open=ev.target.closest('.rm-layer-group')?.dataset.menu||'';
