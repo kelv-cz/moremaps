@@ -2684,9 +2684,9 @@ window.rmEarthPhysiography=window.rmRegisterLayer({
  ];
  window.rmEarthPhysical=window.rmRegisterLayer({
   id:'90',key:'physical-relief',type:'physical',selectionParam:'elevation',name:'Physical',nameCs:'Fyzická mapa',priority:33.95,geometry:'polygon',
-  data:'https://raw.githubusercontent.com/kelv-cz/moremaps/414dd79f56efd5c1ba358d5c1f78d24a15e9aba5/data/physical.geojson',
+  data:'https://raw.githubusercontent.com/kelv-cz/moremaps/fb1885283977c1b65b73241a3ded2132b1bb8890/data/physical.geojson',
   fallback:'/data/physical.geojson?v=20261226-1',
-  minFeatures:8142,flatRasterCache:true,background:false,globeMode:'texture',tiledGlobe:true,
+  minFeatures:8162,flatRasterCache:true,background:false,globeMode:'texture',tiledGlobe:true,
   countryOutlineLayerId:'91',outline:'rgba(30,57,65,.16)',outlineWidth:.4,
   credit:'<a href="https://github.com/NCAR/geocat-datafiles/blob/main/binary_files/ETOPO5.DAT">ETOPO5</a> · <a href="https://www.naturalearthdata.com/">Natural Earth</a>',
   coversBasemap:true,legend:'note',legendRows:[13,12,11,10,9,8,7,6,5,4,3,2,1,0,14].map(i=>({name:bands[i][0],nameCs:i===14?'Jezera':bands[i][0],color:bands[i][1],symbol:'area'})),
