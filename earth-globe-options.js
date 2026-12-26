@@ -1526,21 +1526,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    return area+(index?-1:1)*Math.abs(sum)*6371.0088**2/2;
   },0);
  }
- function prepare(d){
-  if(config.riverUnderlay&&d?.features){
-   // Each disconnected polygon gets its own detail. Keep named basins first in reverse picking order.
-   let areaIndex=0;
-   const coverage=(d.coverage?.features||[]).flatMap(f=>polygons(f).map((coordinates,i)=>({
-    type:'Feature',geometry:{type:'Polygon',coordinates},
-    properties:{...f.properties,id:f.properties.id+'-'+(i+1),area:d.areas?.[areaIndex++]??coverageArea(coordinates)}
-   })));
-   if(d.prepared!==1)simplifyBasinRings({features:[...d.features,...coverage]});
-   d.features.unshift(...coverage);
-  }
-  if(d?.type!=='FeatureCollection'||!Array.isArray(d.features)||d.features.length<(config.minFeatures||1))throw Error('Incomplete vector dataset: '+KEY);
-  data=d;features=[];byId=new Map();
-  const joined=config.relief?joinedRings(d.features.map(f=>({f}))):null;
-  d.features.forEach((source,i)=>{
+ function appendVector(source,i,features,byId,joined){
    if(isPoint?source.geometry?.type!=='Point':isLine?!['LineString','MultiLineString'].includes(source.geometry?.type):!['Polygon','MultiPolygon'].includes(source.geometry?.type))return;
    const props=source.properties||{},rawId=config.featureId?config.featureId(source):props.id??source.id;if(rawId==null||rawId==='')throw Error('Missing feature ID: '+KEY);const fid=String(rawId);if(byId.has(fid))throw Error('Duplicate feature ID: '+fid);
    const f={...source,properties:{...props,id:fid,type:TYPE,name:String(config.featureName?config.featureName(source):props.name||fid)}};
@@ -1562,13 +1548,11 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
     flat.addPath(p);geo.addPath(q);const part={p,q,edge,selectionEdge,left,right,north,south,top:-merc(north),bottom:-merc(south)};parts.push(part);min=Math.min(min,left);max=Math.max(max,right);top=Math.min(top,part.top);bottom=Math.max(bottom,part.bottom);
     const score=(right-left)*(north-south);if(!best||score>best.score)best={score,lon:(left+right)/2,lat:(north+south)/2};
    }
-   if(config.relief||config.artwork||KEY==='river-lakes'||(config.riverUnderlay&&props.coverage))best=null; // Repeated category names would obscure basin labels.
+   if(config.mediumUrls||config.relief||config.artwork||KEY==='river-lakes'||(config.riverUnderlay&&props.coverage))best=null; // Repeated category names would obscure basin labels.
    const z={f,id:f.properties.id,color:featureColor(f,i),flat,geo,geoEdge,parts,min,max,top,bottom,best,drawOrder:i};features.push(z);byId.set(z.id,z);
-  });
-  if(features.length<(config.minFeatures||1))throw Error('Insufficient supported features: '+KEY);
-  if(tiledArea||flatRasterCache){
-   // Index each part in geographic cells. Preserve source order for overlapping polygons.
-   pickGrid=new Map();
+ }
+ function buildPickGrid(features){
+   const pickGrid=new Map();
    for(const z of features)for(const part of z.parts){
     const entry={z,part};
     for(let y=Math.floor(part.south/5);y<=Math.floor(part.north/5);y++){
@@ -1579,6 +1563,99 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
      }
     }
    }
+  return pickGrid;
+ }
+ // Build the second scale off-screen. Swap drawing and picking together.
+ let overview=null,medium=null,loadingMedium=false,retryMedium=0;
+ async function readMedium(){
+  let buffer;
+  for(const url of config.mediumUrls){
+   try{
+    const res=await fetch(url);
+    if(!res.ok)continue;
+    const stream=res.body.pipeThrough(new DecompressionStream('gzip'));
+    buffer=await new Response(stream).arrayBuffer();
+    break;
+   }catch(e){continue;}
+  }
+  if(!buffer)throw Error('Physical detail unavailable');
+  // Little-endian polygon records. Shared IDs refer to the pinned overview.
+  const view=new DataView(buffer);
+  let pos=0,deadline=performance.now()+9;
+  const int=()=>{pos+=4;return view.getInt32(pos-4,true);};
+  const count=int(),list=[],index=new Map(),d={type:'FeatureCollection',features:[]};
+  if(count!==14875)throw Error('Invalid Physical detail');
+  for(let i=0;i<count;i++){
+   const ref=int(),band=int(),area=view.getFloat64(pos,true);pos+=8;
+   const id=ref<0?'mid-'+i:overview.features[ref].id;
+   const coordinates=[];
+   for(let j=int();j>0;j--){
+    let x=0,y=0;
+    const ring=[];
+    for(let n=int();n>0;n--)ring.push([(x+=int())/1e6,(y+=int())/1e6]);
+    coordinates.push(ring);
+   }
+   const f={type:'Feature',properties:{id,band,area},geometry:{type:'Polygon',coordinates}};
+   d.features.push(f);
+   appendVector(f,i,list,index,null);
+   if(performance.now()>deadline){
+    if(window.scheduler?.yield)await window.scheduler.yield();else await new Promise(resolve=>setTimeout(resolve,0));
+    deadline=performance.now()+9;
+   }
+  }
+  if(pos!==buffer.byteLength||list.length!==count)throw Error('Incomplete Physical detail');
+  return {data:d,features:list,byId:index,pickGrid:buildPickGrid(list)};
+ }
+ function syncMedium(g){
+  if(!overview)overview={data,features,byId,pickGrid};
+  let zoom=g._flatZoom;
+  if(!g._flatCenter){
+   const c=g._camera,focal=g._container.clientHeight/(2*Math.tan(c.fov*D/2));
+   const cosLat=Math.max(.087,Math.abs(Math.cos(g._rotX??g._group.rotation.x)));
+   zoom=Math.log2(2*Math.PI*focal*cosLat/(256*Math.max(.000001,c.position.z-1)));
+  }
+  const detailed=zoom>=4.99999&&zoom<7.99999;
+  if(detailed&&!medium&&!loadingMedium&&Date.now()>=retryMedium){
+   loadingMedium=true;
+   readMedium().then(result=>{medium=result;}).catch(e=>{
+    retryMedium=Date.now()+30000;console.warn('Physical',e);
+   }).finally(()=>{loadingMedium=false;});
+  }
+  const target=detailed&&medium?medium:overview;
+  if(data===target.data)return;
+  ({data,features,byId,pickGrid}=target);
+  clearFlatTiles();frame='';meshSelected=null;
+  const surface=riverSurfaces.get(g._group);
+  if(surface){
+   surface.state=null;
+   for(const tile of surface.tiles)tile.userData.key=null;
+  }
+  g.__rmGlobeTilesDirty=true;g._dirty=true;
+  if(panel)hidePanel();
+  if(selected()&&!byId.has(selected()))close();
+ }
+
+
+
+ function prepare(d){
+  if(config.riverUnderlay&&d?.features){
+   // Each disconnected polygon gets its own detail. Keep named basins first in reverse picking order.
+   let areaIndex=0;
+   const coverage=(d.coverage?.features||[]).flatMap(f=>polygons(f).map((coordinates,i)=>({
+    type:'Feature',geometry:{type:'Polygon',coordinates},
+    properties:{...f.properties,id:f.properties.id+'-'+(i+1),area:d.areas?.[areaIndex++]??coverageArea(coordinates)}
+   })));
+   if(d.prepared!==1)simplifyBasinRings({features:[...d.features,...coverage]});
+   d.features.unshift(...coverage);
+  }
+  if(d?.type!=='FeatureCollection'||!Array.isArray(d.features)||d.features.length<(config.minFeatures||1))throw Error('Incomplete vector dataset: '+KEY);
+  data=d;features=[];byId=new Map();
+  const joined=config.relief?joinedRings(d.features.map(f=>({f}))):null;
+  d.features.forEach((source,i)=>appendVector(source,i,features,byId,joined));
+  if(features.length<(config.minFeatures||1))throw Error('Insufficient supported features: '+KEY);
+  if(tiledArea||flatRasterCache){
+   // Index each part in geographic cells. Preserve source order for overlapping polygons.
+   pickGrid=buildPickGrid(features);
   }
   if(!isPoint&&!isLine&&KEY!=='river-lakes')for(const z of features){const a=z.best;if(!a)continue;if(pick(a.lon,a.lat)===z)continue;let anchor=null;for(const p of z.parts){const ys=[.5,.3,.7,.15,.85],xs=[.5,.3,.7,.15,.85];for(const y of ys){for(const x of xs){const lon=p.left+(p.right-p.left)*x,lat=Math.atan(Math.sinh(-(p.top+(p.bottom-p.top)*y)*D))/D;if(pick(lon,lat)===z){anchor={lon,lat,score:a.score};break;}}if(anchor)break;}if(anchor)break;}z.best=anchor;}
   frame='';
@@ -1659,7 +1736,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  }
  function close(){write('');hidePanel();frame='';if(owner){owner.__rmGlobeTilesDirty=true;owner._dirty=true;}}
  function showPanel(){
-  const id=selected(),z=byId.get(id);if(!owner||!id){hidePanel();return;}if(!z){close();return;}
+  const id=selected(),z=byId.get(id);if(!owner||!id){hidePanel();return;}if(!z){if(loadingMedium&&id.startsWith("mid-"))return;close();return;}
   if(panel&&(!panel.isConnected||owner._popup!==panel)){close();return;}
   if(panel&&panelId===z.id)return;
   hidePanel();window.rmEarthSatellites?.close();if(owner._popup)owner._closePopup?.();
@@ -2526,7 +2603,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  }
  function stop(){if(raf)cancelVectorFrame(raf);raf=0;detach();if(flatRasterCache)clearFlatTiles();if(credit){window.map?.attributionControl?.removeAttribution(CREDIT);credit=false;}}
  function tick(){
-  raf=0;if(!visualActive()){stop();return;}if(document.hidden){if(!config.retainOnHide)stop();return;}raf=requestVectorFrame(tick);ensure();const g=scene();if(!g||!data){if(owner)detach();return;}attach(g);if(!credit){window.map?.attributionControl?.addAttribution(CREDIT);credit=true;}
+  raf=0;if(!visualActive()){stop();return;}if(document.hidden){if(!config.retainOnHide)stop();return;}raf=requestVectorFrame(tick);ensure();const g=scene();if(!g||!data){if(owner)detach();return;}attach(g);if(config.mediumUrls)syncMedium(g);if(!credit){window.map?.attributionControl?.addAttribution(CREDIT);credit=true;}
   const w=canvas.clientWidth,h=canvas.clientHeight,r=Math.min(devicePixelRatio||1,(config.fillOpacityControl||KEY==='rivers')?1:2);if(!w||!h)return;
   const globeRivers=isLine&&!g._flatCenter&&!!window.rmEarthGlobeVectorTools;
   const globeOnly=(tiledArea||globeRivers)&&!g._flatCenter;
@@ -2687,6 +2764,7 @@ window.rmEarthPhysiography=window.rmRegisterLayer({
   id:'90',key:'physical-relief',type:'physical',selectionParam:'elevation',name:'Physical',nameCs:'Fyzická mapa',priority:33.95,geometry:'polygon',
   data:'https://raw.githubusercontent.com/kelv-cz/moremaps/428fa963cbc5d637394cf6c61651ba2025a8e97f/data/physical.geojson',
   fallback:'https://cdn.jsdelivr.net/gh/kelv-cz/moremaps@428fa963cbc5d637394cf6c61651ba2025a8e97f/data/physical.geojson',
+  mediumUrls:['https://raw.githubusercontent.com/kelv-cz/moremaps/ffaebf62e30462b4d00d4c58daf161f0c4325421/data/physical-mid.bin','https://cdn.jsdelivr.net/gh/kelv-cz/moremaps@ffaebf62e30462b4d00d4c58daf161f0c4325421/data/physical-mid.bin'],
   minFeatures:7903,flatRasterCache:true,background:false,globeMode:'texture',tiledGlobe:true,
   countryOutlineLayerId:'91',outline:'rgba(30,57,65,.16)',outlineWidth:.4,
   credit:'<a href="https://github.com/NCAR/geocat-datafiles/blob/main/binary_files/ETOPO5.DAT">ETOPO5</a> · <a href="https://www.naturalearthdata.com/">Natural Earth</a> · <a href="https://www.glims.org/RGI/randolph60.html">RGI Consortium v6</a> (simplified, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)',
