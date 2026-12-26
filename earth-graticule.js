@@ -97,27 +97,14 @@
     if (!w || !h || !p) return;
     const {x: lng, z: centerY} = scene._flatCenter;
     const ratio = Math.min(window.devicePixelRatio || 1, 2);
-    const key = [w, h, p, lng, centerY, ratio, scene._earthBase,kind].join('|');
+    const projection=kind==='earth'?scene._earthProjection:null,view=projection?.view();
+    const key = [w, h, p, lng, centerY, ratio, scene._earthBase,kind,projection?.revision].join('|');
     if (canvas._drawKey === key) return;
     canvas._drawKey = key;
     canvas.width = Math.round(w * ratio);
     canvas.height = Math.round(h * ratio);
     const ctx = canvas.getContext('2d');
     ctx.scale(ratio, ratio);
-    const x = lon => w / 2 + (lon - lng) * p;
-    const y = lat => h / 2 + (-mercator(lat) - centerY) * p;
-    // Restrict the grid to the canonical Mercator world.
-    const west = lng - w / (2 * p), east = lng + w / (2 * p);
-    const left = Math.max(-180, west);
-    const right = Math.min(180, east);
-    if (left >= right) return;
-    const xMin = Math.max(0, x(left)), xMax = Math.min(w, x(right));
-    const top = Math.max(0, y(85.05112878)), bottom = Math.min(h, y(-85.05112878));
-    if (top >= bottom) return;
-    const step = steps.find(value => value * p >= (w < 600 ? 62 : 70)) || 180;
-    const labelY = Math.max(w < 600 ? 120 : 68, top + 13);
-    const labelX = Math.min(w - 26, xMax - 30);
-    ctx.save();ctx.beginPath();ctx.rect(xMin,top,xMax-xMin,bottom-top);ctx.clip();
     const dark = kind!=='earth'||['blank', 'photo', 'dark', 'night', 'rail'].includes(scene._earthBase);
     const lunar=kind==='moon';
     const ink = lunar ? '#e8c88d' : dark ? '#e5f5ff' : '#173951';
@@ -128,6 +115,9 @@
       ctx.beginPath();
       ctx.moveTo(x1, y1);
       ctx.lineTo(x2, y2);
+      strokeGrid(special,dashed);
+    }
+    function strokeGrid(special,dashed){
       if(kind!=='earth'){
         ctx.setLineDash(dashed?[7,5]:[]);
         ctx.strokeStyle=lunar?'#282219':'#101d28';ctx.globalAlpha=special?.8:.55;ctx.lineWidth=special?3:2;
@@ -145,7 +135,7 @@
       ctx.font = (special ? '600 12px' : '11px') + ' system-ui, sans-serif';
       const width = ctx.measureText(value).width;
       const margin=special?9:4;
-      if(py<top+10||py>bottom-10||px<xMin+width/2+margin||px>xMax-width/2-margin)return;
+      if(!view?.source&&(py<top+10||py>bottom-10||px<xMin+width/2+margin||px>xMax-width/2-margin))return;
       if (special) {
         ctx.beginPath();
         ctx.roundRect(px - width / 2 - 7, py - 10, width + 14, 20, 10);
@@ -161,6 +151,90 @@
       ctx.fillText(value, px, py);
     }
 
+    // Sample the same source rectangle and screen transform as the Earth renderer.
+    if (view?.source) {
+      const s=view.source, west=Math.max(-180,s.x-s.width/2), east=Math.min(180,s.x+s.width/2);
+      const north=Math.max(-180,s.z-s.height/2), south=Math.min(180,s.z+s.height/2);
+      if(west>=east||north>=south)return;
+      const project=(x,z)=>projection.screen(x,z,view);
+      const occupied=[], names=[];
+      function trace(vertical,value,caption,special=false,dashed=false){
+        const lo=vertical?north:west, hi=vertical?south:east;
+        const n=Math.max(2,Math.ceil((hi-lo)*p/9));
+        const points=[];
+        for(let i=0;i<=n;i++){
+          const a=lo+(hi-lo)*i/n;
+          points.push(vertical?project(value,a):project(a,value));
+        }
+        ctx.beginPath();
+        ctx.moveTo(points[0].x,points[0].y);
+        for(let i=1;i<=n;i++)ctx.lineTo(points[i].x,points[i].y);
+        strokeGrid(special,dashed);
+        if(caption)names.push({points,vertical,caption,special});
+      }
+      const spacing=steps.find(v=>v*p>=(w<600?62:70))||180;
+      // Move the two date-line captions inward from the curved map edge.
+      for(const edge of [-180,180]){
+        if(edge<west||edge>east)continue;
+        const points=[],n=Math.ceil((south-north)*p/9);
+        for(let i=0;i<=n;i++){
+          const z=north+(south-north)*i/n;
+          const a=project(edge,z),b=project(edge-Math.sign(edge)*.01,z);
+          const f=27/Math.hypot(b.x-a.x,b.y-a.y);
+          points.push({x:a.x+f*(b.x-a.x),y:a.y+f*(b.y-a.y)});
+        }
+        names.push({points,vertical:true,caption:'180°'});
+      }
+      for(let i=Math.ceil(west/spacing);i<=Math.floor(east/spacing);i++){
+        const lon=i*spacing;
+        if(i&&Math.abs(lon)<180)trace(true,lon,degrees(lon,'E','W'));
+      }
+      for(let i=Math.ceil(latitude(-south)/spacing);i<=Math.floor(latitude(-north)/spacing);i++){
+        const lat=i*spacing;
+        if(!parallels.some(([v])=>Math.abs(lat-v)*p<14))trace(false,-mercator(lat),degrees(lat,'N','S'));
+      }
+      if(west<=0&&east>=0)trace(true,0,meridian+' · 0°',true);
+      for(const [lat,name] of parallels){
+        const z=-mercator(lat);
+        if(z>=north&&z<=south)trace(false,z,name+' · '+degrees(lat,'N','S',2),true,lat!==0);
+      }
+      // Anchor every caption on its curve, keeping its entire box inside the world.
+      for(const {points,vertical,caption,special} of names.reverse()){
+        ctx.font=(special?'600 12px':'11px')+' system-ui, sans-serif';
+        const rx=ctx.measureText(caption).width/2+(special?9:4),ry=special?11:9;
+        const candidates=[];
+        for(const pt of points){
+          const {x,y}=pt;
+          if(x<rx+3||x>w-rx-3||y<ry+45||y>h-ry-6)continue;
+          const cost=vertical?Math.abs(y-(special?95:68)):Math.abs(x-(special?w*.26:w-30));
+          if(occupied.some(b=>Math.abs(x-b.x)<rx+b.rx+4&&Math.abs(y-b.y)<ry+b.ry+3))continue;
+          candidates.push({x,y,cost});
+        }
+        candidates.sort((a,b)=>a.cost-b.cost);
+        for(const {x,y} of candidates){
+          if(!projection.pick(x-rx,y-ry,view)||!projection.pick(x+rx,y-ry,view)||
+             !projection.pick(x-rx,y+ry,view)||!projection.pick(x+rx,y+ry,view))continue;
+          occupied.push({x,y,rx,ry});label(caption,x,y,special);break;
+        }
+
+      }
+      return;
+    }
+
+    const x = lon => w / 2 + (lon - lng) * p;
+    const y = lat => h / 2 + (-mercator(lat) - centerY) * p;
+    // Restrict the grid to the canonical Mercator world.
+    const west = lng - w / (2 * p), east = lng + w / (2 * p);
+    const left = Math.max(-180, west);
+    const right = Math.min(180, east);
+    if (left >= right) return;
+    const xMin = Math.max(0, x(left)), xMax = Math.min(w, x(right));
+    const top = Math.max(0, y(85.05112878)), bottom = Math.min(h, y(-85.05112878));
+    if (top >= bottom) return;
+    const step = steps.find(value => value * p >= (w < 600 ? 62 : 70)) || 180;
+    const labelY = Math.max(w < 600 ? 120 : 68, top + 13);
+    const labelX = Math.min(w - 26, xMax - 30);
+    ctx.save();ctx.beginPath();ctx.rect(xMin,top,xMax-xMin,bottom-top);ctx.clip();
     for (let index = Math.ceil(left / step); index <= Math.floor(right / step); index++) {
       const lon = index * step;
       const wrapped = ((lon + 180) % 360 + 360) % 360 - 180;
