@@ -305,6 +305,7 @@
  define({id:'69',detailOf:'rivers',key:'rivers-basin-underlay',type:'river-basins',nav:'river-basins',geometry:'polygon',selectionParam:'basin'});
  define({id:'67',key:'drainage-regions',selectionParam:'drainage',name:'Drainage Regions',nameCs:'Úmoří',priority:31});
  define({id:'71',key:'ice',selectionParam:'ice',name:'Ice',nameCs:'Led',priority:32});
+ define({id:'90',key:'physical-relief',type:'physical',selectionParam:'elevation',name:'Physical',nameCs:'Fyzická mapa',priority:33.95});
  define({id:'82',key:'landforms',selectionParam:'landform',name:'Landforms',nameCs:'Tvary reliéfu',priority:34});
  define({id:'83',key:'physiography',selectionParam:'physio',name:'Physiography',nameCs:'Fyzická geografie',priority:34.5});
  define({id:'84',key:'biomes',selectionParam:'biome',name:'Biomes',nameCs:'Biomy',priority:34.75});

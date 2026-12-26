@@ -1315,7 +1315,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  }
  function legend(){
   if(config.legend===false)return null;
-  if(config.legend==='note')return {title:config.name,titleCs:config.nameCs||config.name,rows:config.legendRows||[],note:config.legendNote||'',noteCs:config.legendNoteCs||config.legendNote||''};
+  if(config.legend==='note')return {coversBasemap:!!config.coversBasemap,title:config.name,titleCs:config.nameCs||config.name,rows:config.legendRows||[],note:config.legendNote||'',noteCs:config.legendNoteCs||config.legendNote||''};
   let rows=[];
   if(categories.length){
    rows=categories.map(c=>({color:c.color,name:c.name,nameCs:c.nameCs||c.name,symbol}));
@@ -2663,6 +2663,38 @@ window.rmEarthPhysiography=window.rmRegisterLayer({
  color:f=>f.properties.shade
 });
 // RESOLVE 2017 terrestrial ecoregions, prepared as a single Physiography-style mosaic.
+// Generalized elevation and bathymetry. Each connected area has its own detail.
+(function(){
+ const bands=[
+  ['< −6 000 m','#092357'],
+  ['−6 000 – −4 000 m','#104586'],
+  ['−4 000 – −2 000 m','#1c74af'],
+  ['−2 000 – −200 m','#57b5d3'],
+  ['−200 – 0 m','#a6e2eb'],
+  ['< 200 m','#53ac70'],
+  ['200 – 500 m','#a4d47c'],
+  ['500 – 1 000 m','#ede39c'],
+  ['1 000 – 2 000 m','#eebc75'],
+  ['2 000 – 3 000 m','#d88850'],
+  ['3 000 – 4 000 m','#aa5636'],
+  ['4 000 – 5 000 m','#783c2b'],
+  ['5 000 – 6 000 m','#baa99d'],
+  ['≥ 6 000 m','#fffdf6'],
+  ['Lakes','#73cddd']
+ ];
+ window.rmEarthPhysical=window.rmRegisterLayer({
+  id:'90',key:'physical-relief',type:'physical',selectionParam:'elevation',name:'Physical',nameCs:'Fyzická mapa',priority:33.95,geometry:'polygon',
+  data:'https://raw.githubusercontent.com/kelv-cz/moremaps/414dd79f56efd5c1ba358d5c1f78d24a15e9aba5/data/physical.geojson',
+  fallback:'/data/physical.geojson?v=20261226-1',
+  minFeatures:8142,flatRasterCache:true,background:false,globeMode:'texture',tiledGlobe:true,
+  countryOutlineLayerId:'91',outline:'rgba(30,57,65,.16)',outlineWidth:.4,
+  credit:'<a href="https://github.com/NCAR/geocat-datafiles/blob/main/binary_files/ETOPO5.DAT">ETOPO5</a> · <a href="https://www.naturalearthdata.com/">Natural Earth</a>',
+  coversBasemap:true,legend:'note',legendRows:[13,12,11,10,9,8,7,6,5,4,3,2,1,0,14].map(i=>({name:bands[i][0],nameCs:i===14?'Jezera':bands[i][0],color:bands[i][1],symbol:'area'})),
+  legendNote:'Elevation and depth · generalized',legendNoteCs:'Výška a hloubka · generalizováno',
+  labelFilter:()=>false,color:f=>bands[f.properties.band][1],
+  featureName:f=>f.properties.band===14?(document.documentElement.lang==='cs'?'Jezero':'Lake'):bands[f.properties.band][0]
+ });
+})();
 window.rmEarthBiomes=window.rmRegisterLayer({
  id:'84',key:'biomes',selectionParam:'biome',geometry:'polygon',
  name:'Biomes',nameCs:'Biomy',priority:34.75,
