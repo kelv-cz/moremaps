@@ -2679,20 +2679,21 @@ window.rmEarthPhysiography=window.rmRegisterLayer({
   ['3 000 – 4 000 m','#aa5636'],
   ['4 000 – 5 000 m','#783c2b'],
   ['5 000 – 6 000 m','#baa99d'],
-  ['≥ 6 000 m','#fffdf6'],
-  ['Lakes','#73cddd']
+  ['≥ 6 000 m','#e1d3c4'],
+  ['Lakes','#73cddd'],
+  ['Ice','#ffffff']
  ];
  window.rmEarthPhysical=window.rmRegisterLayer({
   id:'90',key:'physical-relief',type:'physical',selectionParam:'elevation',name:'Physical',nameCs:'Fyzická mapa',priority:33.95,geometry:'polygon',
-  data:'https://raw.githubusercontent.com/kelv-cz/moremaps/fb1885283977c1b65b73241a3ded2132b1bb8890/data/physical.geojson',
-  fallback:'/data/physical.geojson?v=20261226-1',
-  minFeatures:8162,flatRasterCache:true,background:false,globeMode:'texture',tiledGlobe:true,
+  data:'https://raw.githubusercontent.com/kelv-cz/moremaps/428fa963cbc5d637394cf6c61651ba2025a8e97f/data/physical.geojson',
+  fallback:'https://cdn.jsdelivr.net/gh/kelv-cz/moremaps@428fa963cbc5d637394cf6c61651ba2025a8e97f/data/physical.geojson',
+  minFeatures:7903,flatRasterCache:true,background:false,globeMode:'texture',tiledGlobe:true,
   countryOutlineLayerId:'91',outline:'rgba(30,57,65,.16)',outlineWidth:.4,
-  credit:'<a href="https://github.com/NCAR/geocat-datafiles/blob/main/binary_files/ETOPO5.DAT">ETOPO5</a> · <a href="https://www.naturalearthdata.com/">Natural Earth</a>',
-  coversBasemap:true,legend:'note',legendRows:[13,12,11,10,9,8,7,6,5,4,3,2,1,0,14].map(i=>({name:bands[i][0],nameCs:i===14?'Jezera':bands[i][0],color:bands[i][1],symbol:'area'})),
+  credit:'<a href="https://github.com/NCAR/geocat-datafiles/blob/main/binary_files/ETOPO5.DAT">ETOPO5</a> · <a href="https://www.naturalearthdata.com/">Natural Earth</a> · <a href="https://www.glims.org/RGI/randolph60.html">RGI Consortium v6</a> (simplified, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)',
+  coversBasemap:true,legend:'note',legendRows:[13,12,11,10,9,8,7,6,5,4,3,2,1,0,14,15].map(i=>({name:bands[i][0],nameCs:i===15?'Ledovce':i===14?'Jezera':bands[i][0],color:bands[i][1],symbol:'area'})),
   legendNote:'Elevation and depth · generalized',legendNoteCs:'Výška a hloubka · generalizováno',
   labelFilter:()=>false,color:f=>bands[f.properties.band][1],
-  featureName:f=>f.properties.band===14?(document.documentElement.lang==='cs'?'Jezero':'Lake'):bands[f.properties.band][0]
+  featureName:f=>f.properties.band===15?(/^cs/i.test(document.documentElement.lang)?'Ledovce':'Ice'):f.properties.band===14?(document.documentElement.lang==='cs'?'Jezero':'Lake'):bands[f.properties.band][0]
  });
 })();
 window.rmEarthBiomes=window.rmRegisterLayer({
