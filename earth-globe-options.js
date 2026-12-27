@@ -1526,6 +1526,34 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    return area+(index?-1:1)*Math.abs(sum)*6371.0088**2/2;
   },0);
  }
+ function continuousEdge(ring,j,lon){
+  return j&&Math.abs(lon-ring[j-1][0])<180&&!(Math.abs(lon)===180&&Math.abs(ring[j-1][0])===180);
+ }
+ // Globe fills and picking use geographic paths. Only build the separate
+ // Mercator paths when a flat view actually draws this feature.
+ function ensureFlatPaths(z){
+  if(z.flat)return;
+  const flat=new Path2D(),polys=polygons(z.f);
+  for(let i=0;i<polys.length;i++){
+   const p=new Path2D(),edge=new Path2D(),selectionEdge=config.selectionOuterOnly?new Path2D():null;
+   for(const [ringIndex,ring] of polys[i].entries()){
+    if(ring.length<3)continue;
+    for(let j=0;j<ring.length;j++){
+     const lon=ring[j][0],y=-merc(ring[j][1]);
+     if(j)p.lineTo(lon,y);else p.moveTo(lon,y);
+     if(continuousEdge(ring,j,lon)){
+      edge.lineTo(lon,y);if(!ringIndex)selectionEdge?.lineTo(lon,y);
+     }else{
+      edge.moveTo(lon,y);if(!ringIndex)selectionEdge?.moveTo(lon,y);
+     }
+    }
+    p.closePath();
+   }
+   flat.addPath(p);
+   const part=z.parts[i];part.p=p;part.edge=edge;part.selectionEdge=selectionEdge;
+  }
+  z.flat=flat;
+ }
  function appendVector(source,i,features,byId,joined){
    if(isPoint?source.geometry?.type!=='Point':isLine?!['LineString','MultiLineString'].includes(source.geometry?.type):!['Polygon','MultiPolygon'].includes(source.geometry?.type))return;
    const props=source.properties||{},rawId=config.featureId?config.featureId(source):props.id??source.id;if(rawId==null||rawId==='')throw Error('Missing feature ID: '+KEY);const fid=String(rawId);if(byId.has(fid))throw Error('Duplicate feature ID: '+fid);
@@ -1537,19 +1565,26 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    }
    if(isLine){const parts=lineParts(source.geometry);if(!parts.length){console.warn('Skipping empty line:',KEY,fid);return;}const z={f:{...f,geometry:{type:'MultiLineString',coordinates:parts}},id:fid,color:featureColor(f,i),lines:parts};features.push(z);byId.set(fid,z);return;}
    if(joined)f.geometry={type:'MultiPolygon',coordinates:polygons(source).map(poly=>poly.map(ring=>joined.get(ring)||ring))};
-   const flat=new Path2D(),geo=new Path2D(),geoEdge=rasterGlobe?new Path2D():null,parts=[];let min=180,max=-180,top=180,bottom=-180,best=null;
+   const geo=new Path2D(),geoEdge=rasterGlobe?new Path2D():null,parts=[];let min=180,max=-180,top=180,bottom=-180,best=null;
    for(const poly of polygons(f)){
-    const p=new Path2D(),q=new Path2D(),edge=new Path2D(),selectionEdge=config.selectionOuterOnly?new Path2D():null;let left=180,right=-180,north=-90,south=90;
-    for(const [ringIndex,rawRing] of poly.entries()){
-     const ring=rawRing;
+    const q=new Path2D();let left=180,right=-180,north=-90,south=90;
+    for(const ring of poly){
      if(ring.length<3)continue;
-     ring.forEach(([lon,lat],j)=>{const y=-merc(lat);p[j?'lineTo':'moveTo'](lon,y);q[j?'lineTo':'moveTo'](lon,-lat);if(j&&Math.abs(lon-ring[j-1][0])<180&&!(Math.abs(lon)===180&&Math.abs(ring[j-1][0])===180)){edge.lineTo(lon,y);if(ringIndex===0)selectionEdge?.lineTo(lon,y);geoEdge?.lineTo(lon,-lat);}else{edge.moveTo(lon,y);if(ringIndex===0)selectionEdge?.moveTo(lon,y);geoEdge?.moveTo(lon,-lat);}left=Math.min(left,lon);right=Math.max(right,lon);north=Math.max(north,lat);south=Math.min(south,lat);});p.closePath();q.closePath();
+     for(let j=0;j<ring.length;j++){
+      const lon=ring[j][0],lat=ring[j][1];
+      if(j)q.lineTo(lon,-lat);else q.moveTo(lon,-lat);
+      if(geoEdge){
+       if(continuousEdge(ring,j,lon))geoEdge.lineTo(lon,-lat);else geoEdge.moveTo(lon,-lat);
+      }
+      left=Math.min(left,lon);right=Math.max(right,lon);north=Math.max(north,lat);south=Math.min(south,lat);
+     }
+     q.closePath();
     }
-    flat.addPath(p);geo.addPath(q);const part={p,q,edge,selectionEdge,left,right,north,south,top:-merc(north),bottom:-merc(south)};parts.push(part);min=Math.min(min,left);max=Math.max(max,right);top=Math.min(top,part.top);bottom=Math.max(bottom,part.bottom);
+    geo.addPath(q);const part={p:null,q,edge:null,selectionEdge:null,left,right,north,south,top:-merc(north),bottom:-merc(south)};parts.push(part);min=Math.min(min,left);max=Math.max(max,right);top=Math.min(top,part.top);bottom=Math.max(bottom,part.bottom);
     const score=(right-left)*(north-south);if(!best||score>best.score)best={score,lon:(left+right)/2,lat:(north+south)/2};
    }
    if(config.mediumUrls||config.relief||config.artwork||KEY==='river-lakes'||(config.riverUnderlay&&props.coverage))best=null; // Repeated category names would obscure basin labels.
-   const z={f,id:f.properties.id,color:featureColor(f,i),flat,geo,geoEdge,parts,min,max,top,bottom,best,drawOrder:i};features.push(z);byId.set(z.id,z);
+   const z={f,id:f.properties.id,color:featureColor(f,i),flat:null,geo,geoEdge,parts,min,max,top,bottom,best,drawOrder:i};features.push(z);byId.set(z.id,z);
  }
  function buildPickGrid(features){
    const pickGrid=new Map();
@@ -1598,6 +1633,8 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    const f={type:'Feature',properties:{id,band,area},geometry:{type:'Polygon',coordinates}};
    d.features.push(f);
    appendVector(f,i,list,index,null);
+   // Keep the existing time slicing for the detailed flat relief layer.
+   if(owner?._flatCenter)ensureFlatPaths(list[i]);
    if(performance.now()>deadline){
     if(window.scheduler?.yield)await window.scheduler.yield();else await new Promise(resolve=>setTimeout(resolve,0));
     deadline=performance.now()+9;
@@ -1989,9 +2026,16 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   const {position,uv}=tile.geometry.attributes;
   const center=tile.position,lon=(west+east)/2*D,lat=(south+north)/2*D;
   center.set(Math.cos(lon)*Math.cos(lat),Math.sin(lat),-Math.sin(lon)*Math.cos(lat));
-  for(let i=0;i<position.count;i++){
-   const a=(west+(east-west)*uv.getX(i))*D,b=(south+(north-south)*uv.getY(i))*D,r=Math.cos(b);
-   position.setXYZ(i,Math.cos(a)*r-center.x,Math.sin(b)-center.y,-Math.sin(a)*r-center.z);
+  // The regular grid repeats longitude by column and latitude by row.
+  const stride=tile.geometry.parameters.widthSegments+1;
+  const cosLon=new Float64Array(stride),sinLon=new Float64Array(stride);
+  for(let j=0;j<stride;j++){
+   const a=(west+(east-west)*uv.getX(j))*D;
+   cosLon[j]=Math.cos(a);sinLon[j]=Math.sin(a);
+  }
+  for(let row=0;row<position.count;row+=stride){
+   const b=(south+(north-south)*uv.getY(row))*D,r=Math.cos(b),y=Math.sin(b)-center.y;
+   for(let j=0;j<stride;j++)position.setXYZ(row+j,cosLon[j]*r-center.x,y,-sinLon[j]*r-center.z);
   }
   position.needsUpdate=true;
  }
@@ -2018,6 +2062,8 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   const y0=Math.max(0,Math.floor((south+90)*ny/180)),y1=Math.min(y0+3,ny-1,Math.floor((north+90)*ny/180));
   const pixelScale=Math.min(nx/360,ny/180)*508*(d-1)*2*t/(surface.canvas.clientHeight*D);
   const width=Math.max(.65,Math.min(1.5,Math.round(.65*pixelScale*4)/4));
+  const grid=[nx,ny,x0,x1,y0,y1,width].join('/');
+  if(surface.state!=null&&grid===surface.grid){surface.state=state;return;}
   const wanted=new Map();
   for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
    const col=(x+nx)%nx;
@@ -2038,7 +2084,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    tile.updateMatrixWorld(true);
    tile.userData.key=key;tile.visible=true;
   }
-  surface.state=state;
+  surface.state=state;surface.grid=grid;
  }
  function joinRiverSurface(g){
   const group=g._group;
@@ -2511,6 +2557,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    if(z.max<a||z.min>b||z.bottom<c||z.top>d)continue;
    const parts=z.parts.filter(part=>part.left<=b&&part.right>=a&&part.top<=d&&part.bottom>=c);
    if(!parts.length)continue;
+   ensureFlatPaths(z);
    tc.fillStyle=z.color;
    for(const part of parts)tc.fill(part.p,'evenodd');
    for(const part of parts)tc.stroke(part.edge);
@@ -2547,9 +2594,19 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  // Shared label layout for every ordinary polygon layer in either projection.
  // Preserve order, visibility thresholds, overlap, and existing tooltip style.
  // All DOM creation precedes layout reads; all layout reads precede position writes.
+ let globeLabelSource,globeLabels;
  function drawAreaLabels(g,w,h,p,areas){
   const flat=!!g._flatCenter,zoom=Number(flat?g._flatZoom:g._zoom);
   if(config.labels===false||(basinUnderlay()&&Math.floor(zoom)!==4))return;
+  // The globe's area threshold is independent of the camera. Keep
+  // selection filters and overlap checks live, in the same source order.
+  if(!flat){
+   if(areas!==globeLabelSource){
+    globeLabelSource=areas;
+    globeLabels=areas.filter(z=>z.best&&z.best.score>20);
+   }
+   areas=globeLabels;
+  }
   const id=selected(),pending=[],occupied=[];
   let project=null;
   for(const z of areas){
@@ -2595,6 +2652,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    const west=cx-w/(2*p),east=cx+w/(2*p),top=cy-h/(2*p),bottom=cy+h/(2*p);
    ctx.save();ctx.setTransform(p*r,0,0,p*r,(w/2-cx*p)*r,(h/2-cy*p)*r);ctx.beginPath();ctx.rect(-180,-180,360,360);ctx.clip();if(LAND){ctx.fillStyle=LAND;ctx.fillRect(-180,-180,360,360);}
    visible=features.filter(z=>z.min<=east&&z.max>=west&&z.top<=bottom&&z.bottom>=top);
+   for(const z of visible)ensureFlatPaths(z);
    if(landCoverage&&fillOpacity>0){
     ctx.fillStyle=landCoverage.color;ctx.globalAlpha=fillOpacity;
     ctx.fill(landCoverage.flat,'evenodd');ctx.globalAlpha=1;
@@ -2624,7 +2682,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   raf=0;if(!visualActive()){stop();return;}if(document.hidden){if(!config.retainOnHide)stop();return;}raf=requestVectorFrame(tick);ensure();const g=scene();if(!g||!data){if(owner)detach();return;}attach(g);if(config.mediumUrls)syncMedium(g);if(!credit){window.map?.attributionControl?.addAttribution(CREDIT);credit=true;}
   const w=canvas.clientWidth,h=canvas.clientHeight,r=Math.min(devicePixelRatio||1,(config.fillOpacityControl||KEY==='rivers')?1:2);if(!w||!h)return;
   const globeRivers=isLine&&!g._flatCenter&&!!window.rmEarthGlobeVectorTools;
-  const globeOnly=(tiledArea||globeRivers)&&!g._flatCenter;
+  const globeOnly=!g._flatCenter&&(globeRivers||(!isPoint&&!isLine&&!config.poster));
   const cw=globeOnly?1:Math.round(w*r),ch=globeOnly?1:Math.round(h*r);
   if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch;frame='';}
   if(config.poster){

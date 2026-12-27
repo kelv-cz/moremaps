@@ -71,8 +71,50 @@
     geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
     geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
     geometry.setIndex(indices);
-    geometry.computeVertexNormals();
+    // The unlit terrain material samples only positions and UVs.
     return geometry;
+  }
+
+  // The Basic Map overview can have hundreds of tiles behind the horizon.
+  // Test the actual triangle planes, including the raised tile radius. Keep
+  // the images and meshes ready for rotation, just skip back-facing draws.
+  function tilePlanes(geometry) {
+    var p = geometry.attributes.position, indices = geometry.index.array;
+    var planes = new Float64Array(indices.length / 3 * 4);
+    var a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+    for (var i = 0, j = 0; i < indices.length; i += 3) {
+      a.fromBufferAttribute(p, indices[i]);
+      b.fromBufferAttribute(p, indices[i + 1]).sub(a);
+      c.fromBufferAttribute(p, indices[i + 2]).sub(a);
+      var normal = b.cross(c).normalize();
+      planes[j++] = normal.x; planes[j++] = normal.y; planes[j++] = normal.z;
+      planes[j++] = normal.dot(a) - .0001; // Conservative margin at the limb.
+    }
+    return planes;
+  }
+
+  function facesEye(planes, eye) {
+    for (var i = 0; i < planes.length; i += 4) {
+      if (planes[i]*eye.x + planes[i+1]*eye.y + planes[i+2]*eye.z >= planes[i+3]) return true;
+    }
+    return false;
+  }
+
+  var overviewScenes = new WeakSet();
+  function bindOverviewCulling(layer) {
+    var scene = layer._scene;
+    if (!scene || overviewScenes.has(scene)) return;
+    overviewScenes.add(scene);
+    var previous = scene.onBeforeRender, eye = new THREE.Vector3();
+    scene.onBeforeRender = function (renderer, currentScene, camera) {
+      if (previous) previous.apply(this, arguments);
+      if (detailedTiles.layer !== layer || !layer._group) return;
+      // Three has updated the group and camera matrices for this frame.
+      layer._group.worldToLocal(eye.setFromMatrixPosition(camera.matrixWorld));
+      detailedTiles.tiles.forEach(function (entry) {
+        if (entry.planes) entry.mesh.visible = !camera.isPerspectiveCamera || facesEye(entry.planes, eye);
+      });
+    };
   }
 
   function visibleTerrainTiles(layer, zoom) {
@@ -334,6 +376,8 @@
         var mesh = new THREE.Mesh(terrainGeometry(tile.x, tile.y, tile.z, 4, geometryLongitudeOffset), material);
         mesh.renderOrder = 0.5;
         mesh.raycast = function () {};
+        mesh.matrixAutoUpdate = false; // Tile vertices are already in group space.
+        if (base === "osm" && tile.z === 5) entry.planes = tilePlanes(mesh.geometry);
         layer._group.add(mesh);
         entry.mesh = mesh;
         layer.__rmGlobeTilesDirty = true;
@@ -549,6 +593,7 @@
     if (typeof originalOnAdd === "function") {
       layer.onAdd = function () {
         var result = originalOnAdd.apply(this, arguments);
+        bindOverviewCulling(this);
         bindZoomUpdates(this);
         apply(this, this._baseKey);
         try { updateGlobeTiles(this); } catch (_eTerrainAdd) {}
