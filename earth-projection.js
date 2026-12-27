@@ -93,6 +93,7 @@ function create(scene){
   }
   function invalidate(){
     revision++;
+    lastPaint=null;
     scene._dirty=true;
     scene._earthVectorFrame=null;
     scene._flagPaintCache=null;
@@ -210,7 +211,8 @@ function create(scene){
   }
   // Canvas-backed thematic fills use the same pass, with a transparent
   // destination. Text and interactive DOM symbols stay at screen resolution.
-  function composite(ctx,image,v=view()){
+  function composite(ctx,image,v=view(),reuse=false){
+    if(!reuse)lastPaint=null;
     if(!overlay){
       overlay=new THREE.WebGLRenderer({alpha:true,antialias:false});
       overlay.domElement.addEventListener('webglcontextlost',lostOverlay);
@@ -222,15 +224,28 @@ function create(scene){
     const {width,height}=ctx.canvas;
     if(overlay.domElement.width!==width||overlay.domElement.height!==height)overlay.setSize(width,height,false);
     if(overlayLost||overlay.getContext().isContextLost()||!texture)return;
-    texture.image=image;texture.needsUpdate=true;warp(overlay,texture,v);
+    texture.image=image;
+    if(!reuse)texture.needsUpdate=true;
+    warp(overlay,texture,v);
     if(overlayLost||overlay.getContext().isContextLost()||!texture)return;
     ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,width,height);ctx.drawImage(overlay.domElement,0,0);ctx.restore();
     texture.image=null;
+    return true;
   }
-  let scratch;
-  function paint(ctx,draw){
+  let scratch,lastPaint;
+  function paint(ctx,draw,inputs){
     const v=view(),s=v.source;
     if(!s)return draw(ctx,v.w,v.h,ctx.canvas.width/v.w,v.x,v.z);
+    // Panning can leave the exact same Mercator rectangle on the 5° grid.
+    // Reproject the existing texture, never an old screen image. All other
+    // painters share this one scratch canvas and invalidate it on their turn.
+    const key=inputs&&[s.x,s.z,s.w,s.h,v.p,v.ratio,...inputs];
+    if(key&&lastPaint&&texture&&key.length===lastPaint.key.length&&key.every((n,i)=>n===lastPaint.key[i])){
+      const result=lastPaint.result;
+      composite(ctx,scratch,v,true);
+      return result;
+    }
+    lastPaint=null;
     scratch=scratch||document.createElement('canvas');
     const sw=Math.max(1,Math.round(s.w*v.ratio)),sh=Math.max(1,Math.round(s.h*v.ratio));
     if(scratch.width!==sw||scratch.height!==sh){scratch.width=sw;scratch.height=sh;}
@@ -239,8 +254,9 @@ function create(scene){
     // The projected texture is still sampled by the shared WebGL pass.
     const sc=scratch.getContext('2d',{willReadFrequently:true});
     sc.setTransform(1,0,0,1,0,0);sc.clearRect(0,0,sw,sh);
-    draw(sc,s.w,s.h,v.ratio,s.x,s.z);
-    composite(ctx,scratch,v);
+    const result=draw(sc,s.w,s.h,v.ratio,s.x,s.z);
+    if(composite(ctx,scratch,v)&&key)lastPaint={key,result};
+    return result;
   }
 
   // Find the largest restorable tenth of a level whose projected extent fits.

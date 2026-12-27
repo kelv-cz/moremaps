@@ -1657,8 +1657,21 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    // Index each part in geographic cells. Preserve source order for overlapping polygons.
    pickGrid=buildPickGrid(features);
   }
-  if(!isPoint&&!isLine&&KEY!=='river-lakes')for(const z of features){const a=z.best;if(!a)continue;if(pick(a.lon,a.lat)===z)continue;let anchor=null;for(const p of z.parts){const ys=[.5,.3,.7,.15,.85],xs=[.5,.3,.7,.15,.85];for(const y of ys){for(const x of xs){const lon=p.left+(p.right-p.left)*x,lat=Math.atan(Math.sinh(-(p.top+(p.bottom-p.top)*y)*D))/D;if(pick(lon,lat)===z){anchor={lon,lat,score:a.score};break;}}if(anchor)break;}if(anchor)break;}z.best=anchor;}
   frame='';
+ }
+ // Test the same candidates in the same order, once per feature, only
+ // after the area and layer filters allow the label to be displayed.
+ function labelAnchor(z){
+  const a=z.best;
+  if(z.anchorChecked)return a;
+  z.anchorChecked=true;
+  if(pick(a.lon,a.lat)===z)return a;
+  const steps=[.5,.3,.7,.15,.85];
+  for(const p of z.parts)for(const y of steps)for(const x of steps){
+   const lon=p.left+(p.right-p.left)*x,lat=Math.atan(Math.sinh(-(p.top+(p.bottom-p.top)*y)*D))/D;
+   if(pick(lon,lat)===z)return z.best={lon,lat,score:a.score};
+  }
+  return z.best=null;
  }
  function normalizeBasinSeas(p){
   const key=value=>String(value??'').trim().toLowerCase().replace(/\s+/g,' ');
@@ -2540,7 +2553,8 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   const id=selected(),pending=[],occupied=[];
   let project=null;
   for(const z of areas){
-   const a=z.best;if(!a||(flat?a.score*p*p<3000:a.score<=20)||(config.labelFilter&&!config.labelFilter(z.f)&&z.id!==id))continue;
+   const best=z.best;if(!best||(flat?best.score*p*p<3000:best.score<=20)||(config.labelFilter&&!config.labelFilter(z.f)&&z.id!==id))continue;
+   const a=labelAnchor(z);if(!a)continue;
    if(!project)project=frameProjector(g,w,h);
    const q=project(a.lon,a.lat);if(!q)continue;
    const {x,y}=q;if(!Number.isFinite(x)||!Number.isFinite(y)||x<0||x>w||y<0||y>h)continue;
@@ -2568,8 +2582,11 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);
   if(isPoint||isLine){if(isLine)drawLines(g,w,h,r);else drawPoints(g,w,h,r);updateLabelVisibility();return;}
   if(g._flatCenter){
-   const p=g._ppu();let visible;
-   g._earthProjection.paint(ctx,(ctx,w,h,r,cx,cy)=>{
+   const p=g._ppu();
+   const paintKey=flatRasterCache&&!config.artwork&&!config.relief
+    ?[features,landCoverage,fillOpacity,selected(),countryBorders(),flatCountryPath]:null;
+   let visible;
+   const painted=g._earthProjection.paint(ctx,(ctx,w,h,r,cx,cy)=>{
    const wrap=(config.relief||config.artwork)&&g._flatZoom>=6,center=cx;
    const first=wrap?Math.floor((center-w/(2*p)+180)/360):0;
    const last=wrap?Math.floor((center+w/(2*p)+180)/360):0;
@@ -2594,8 +2611,9 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    const z=byId.get(selected());if(z){ctx.strokeStyle='#ffff00';ctx.lineWidth=5/p;ctx.lineJoin='round';for(const part of z.parts)if(part.left<=east&&part.right>=west&&part.top<=bottom&&part.bottom>=top)ctx.stroke(part.selectionEdge||part.edge);}
    ctx.restore();
    }
-   });
-   drawAreaLabels(g,w,h,p,visible||[]);
+   return visible;
+   },paintKey);
+   drawAreaLabels(g,w,h,p,painted||visible||[]);
   }else if(!riverArea||(config.riverUnderlay&&Math.floor(g._zoom)===4)){
    drawAreaLabels(g,w,h,0,features);
   }
