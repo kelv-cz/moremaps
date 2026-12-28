@@ -164,7 +164,7 @@ function drawIcons(scene){
  var shown=active&&scene._markers.find(function(b){return b.__rmFeature&&b.querySelector('img')?.complete;});
  o.items.forEach(function(i){
   if(shown&&shown.__rmFeature===i.f)return;
-  var q=scene._earthProjection.screen(i.x,i.z,view),left=snap(q.x-16),top=snap(q.y-size/2),right=left+size*i.aspect,bottom=top+size;
+  var q=scene._earthProjection.screen(i.x,i.z,view),left=snap(q.x-size*i.aspect/2),top=snap(q.y-size/2),right=left+size*i.aspect,bottom=top+size;
   if(right<0||left>w||bottom<0||top>h)return;
   hits.push({item:i,left:left,top:top,right:right,bottom:bottom,order:Math.round(q.y)});
  });
