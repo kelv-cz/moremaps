@@ -371,7 +371,7 @@ window.__rmCountriesDataReady=false;
 if(typeof json_coats==='undefined'){var json_coats={type:'FeatureCollection',name:'coats',features:[]};}
 </script>
 <script defer src="earth2d.js?v=20261220-gub-3"></script>
-<script defer src="world.js?v=20261221-globe-frames-1"></script>
+<script defer src="world.js?v=20261228-labels6-1"></script>
 <script defer src="earth-country-detail.js?v=20261228-globe-six-1"></script>
 <script defer src="space.js?v=20261221-globe-frames-1"></script>
 <script defer src="planet2d.js?v=20261018-native-host-1"></script>
@@ -394,7 +394,7 @@ if(typeof json_coats==='undefined'){var json_coats={type:'FeatureCollection',nam
 function gtag(){dataLayer.push(arguments)}window.dataLayer=window.dataLayer||[],gtag("js",new Date),gtag("config","G-KDYRXM7D01");
 </script>
 <script defer src="support.js?v=20261018-native-host-1"></script>
-<script defer id="earth-thematic-script" src="earth-globe-options.js?v=20261228-art2-1"></script>
+<script defer id="earth-thematic-script" src="earth-globe-options.js?v=20261228-labels6-1"></script>
 <script>
 document.getElementById('earth-thematic-script').addEventListener('load',function(){
  if(window.RMLayers.get('national-animals'))return;
@@ -743,6 +743,26 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
     point:overviewPoint(p.anchor||polygons[0][0][0]),area};
   }).sort((a,b)=>b.area-a.area);
   const biggest=entries[0]?.area||1,placed=[];
+  // Each placed word occupies every grid cell touched by its box. Expand
+  // the candidate by the required gap, then use the exact overlap test.
+  const cell=32,columns=Math.ceil(paperWidth/cell),cells=[];
+  function remember(p){
+   for(let j=Math.floor((p.y-p.height/2)/cell);j<=Math.floor((p.y+p.height/2)/cell);j++)
+    for(let i=Math.floor((p.x-p.width/2)/cell);i<=Math.floor((p.x+p.width/2)/cell);i++)
+     (cells[j*columns+i]??=[]).push(p);
+  }
+  function overlaps(x,y,width,height,gap){
+   const right=Math.floor((x+width/2+gap)/cell),bottom=Math.floor((y+height/2+gap)/cell);
+   for(let j=Math.floor((y-height/2-gap)/cell);j<=bottom;j++){
+    for(let i=Math.floor((x-width/2-gap)/cell);i<=right;i++){
+     const list=cells[j*columns+i];
+     if(!list)continue;
+     for(const p of list)
+      if(Math.abs(p.x-x)<(p.width+width)/2+gap&&Math.abs(p.y-y)<(p.height+height)/2+gap)return true;
+    }
+   }
+   return false;
+  }
   function place(entry,point,size,rotated,distance,compact=false){
    const lines=entry.words.length;
    for(let scale=1;scale>=.43;scale-=.14){
@@ -759,9 +779,9 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
       if(x-width/2<9||x+width/2>paperWidth-9||y-height/2<9||y+height/2>paperHeight-9)continue;
       if(waterGaps.some(gap=>!gap.exceptions.has(entry.id)&&x+width/2>gap.left&&x-width/2<gap.right&&y+height/2>gap.top&&y-height/2<gap.bottom))continue;
       const gap=compact?1.25:2.25;
-      if(placed.some(p=>Math.abs(p.x-x)<(p.width+width)/2+gap&&Math.abs(p.y-y)<(p.height+height)/2+gap))continue;
+      if(overlaps(x,y,width,height,gap))continue;
       const label={id:entry.id,words:entry.words,x,y,width,height,font,widths,rotated};
-      placed.push(label);return label;
+      remember(label);placed.push(label);return label;
      }
     }
    }

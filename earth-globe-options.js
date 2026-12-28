@@ -1870,9 +1870,21 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   const rect=clip&&g._renderer?.domElement?.getBoundingClientRect();
   const width=rect?Math.max(1,rect.width):w,height=rect?Math.max(1,rect.height):h;
   const matrix=group.matrixWorld,point=new T.Vector3();
-  return (lon,lat)=>{
-   // The existing horizon, near-side and viewport tests are unchanged.
-   const a=(lon+180)*D,b=lat*D,v=g._labelVector?.(lon,lat)||point.set(-Math.cos(a)*Math.cos(b),Math.sin(b),Math.sin(a)*Math.cos(b));
+  // Tectonic point features have fixed coordinates. Both drawing and
+  // picking project a scratch copy so camera motion never changes the source.
+  const fixedPoints=KEY==='volcanoes'||KEY==='earthquakes';
+  return (lon,lat,feature)=>{
+   let v;
+   if(fixedPoints&&feature&&g._labelVector){
+    if(feature.unitFor!==g._labelVector){
+     feature.unit=g._labelVector(lon,lat);
+     feature.unitFor=g._labelVector;
+    }
+    v=point.copy(feature.unit);
+   }else{
+    const a=(lon+180)*D,b=lat*D;
+    v=g._labelVector?.(lon,lat)||point.set(-Math.cos(a)*Math.cos(b),Math.sin(b),Math.sin(a)*Math.cos(b));
+   }
    if(v.dot(eye)<=1.00001)return null;
    v.applyMatrix4(matrix);if(clip&&v.z<=.025)return null;
    v.project(camera);
@@ -1880,7 +1892,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    return {x:(1+v.x)*width/2,y:(1-v.y)*height/2};
   };
  }
- function pickPoint(g,e){const rect=g._container.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top,w=g._container.clientWidth,h=g._container.clientHeight;let best=null,distance=Infinity;const project=frameProjector(g,w,h);for(const z of features){if(!pointVisible(z))continue;const q=project(z.lon,z.lat);if(!q)continue;const d=(q.x-x)**2+(q.y-y)**2;if(d<=(pointRadius(z)+5)**2&&d<=distance){best=z;distance=d;}}return best;}
+ function pickPoint(g,e){const rect=g._container.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top,w=g._container.clientWidth,h=g._container.clientHeight;let best=null,distance=Infinity;const project=frameProjector(g,w,h);for(const z of features){if(!pointVisible(z))continue;const q=project(z.lon,z.lat,z);if(!q)continue;const d=(q.x-x)**2+(q.y-y)**2;if(d<=(pointRadius(z)+5)**2&&d<=distance){best=z;distance=d;}}return best;}
  function pickEvent(g,e){if(config.relief&&!g._flatCenter)return mesh?.userData.pick?.(g,e)||null;if(config.poster){
    const bounds=canvas.getBoundingClientRect();
    const id=config.poster.hit(e.clientX-bounds.left,e.clientY-bounds.top);
@@ -2659,7 +2671,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  }
  function drawPoints(g,w,h,r){
   const occupied=[],visible=[],id=selected(),project=frameProjector(g,w,h);ctx.setTransform(r,0,0,r,0,0);
-  for(const z of features){if(!pointVisible(z))continue;const q=project(z.lon,z.lat);if(!q||q.x<0||q.x>w||q.y<0||q.y>h)continue;visible.push({z,q});}
+  for(const z of features){if(!pointVisible(z))continue;const q=project(z.lon,z.lat,z);if(!q||q.x<0||q.x>w||q.y<0||q.y>h)continue;visible.push({z,q});}
   visible.sort((a,b)=>Number(a.z.id===id)-Number(b.z.id===id)||(config.pointRadius?pointRadius(b.z)-pointRadius(a.z):0));
   for(const {z,q} of visible){const chosen=z.id===id,pr=pointRadius(z);if(config.pointGlow){ctx.beginPath();ctx.arc(q.x,q.y,pr+3,0,2*Math.PI);ctx.fillStyle=z.color+'35';ctx.fill();}ctx.beginPath();ctx.arc(q.x,q.y,pr,0,2*Math.PI);ctx.fillStyle=z.color;ctx.fill();ctx.strokeStyle=chosen?'#ffff00':config.pointGlow?'#ffffff':'#26343c';ctx.lineWidth=chosen?3:config.pointGlow?1.4:1;ctx.stroke();}
   if(config.labels!==false){for(const {z,q} of visible.slice().sort((a,b)=>Number(b.z.id===id)-Number(a.z.id===id)||(config.pointRadius?pointRadius(b.z)-pointRadius(a.z):0))){label(z,q.x,q.y-pointRadius(z)-10,w,h,occupied);const item=labelNodes.get(z.id);if(item)window.rmSyncEarthLabelActive?.(item.el,z.id===id,'globe');}}

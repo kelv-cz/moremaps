@@ -4940,6 +4940,7 @@ function rmInit_countries_globe() {
               typeof rmIconUrl === "function" ? rmIconUrl(mode, id, ".png") : "markers/" + mode + "/" + id + ".png";
             el.appendChild(img);
             el.style.display = "none";
+            el.style.transform = "translate(-50%,-50%)";
             var item = { el: el, lon: lon, lat: lat, properties: p, mode: mode, id: id };
             var self = this;
             (function (iconItem) {
@@ -5390,6 +5391,15 @@ function rmInit_countries_globe() {
         } catch (_e) {}
         return false;
       },
+      // Only the globe layout positions these nodes. Hiding a marker for
+      // another layer leaves its last rounded coordinates intact.
+      _placeGlobeMarker: function (item, x, y) {
+        var style = item.el.style;
+        if (style.display !== "block") style.display = "block";
+        x = Math.round(x); y = Math.round(y);
+        if (item._rmLeft !== x) { style.left = x + "px"; item._rmLeft = x; }
+        if (item._rmTop !== y) { style.top = y + "px"; item._rmTop = y; }
+      },
       _updateLabels: function (frameRect) {
         try {
           if (!this._labels || !this._labels.length || !this._camera || !this._group || !this._renderer) return;
@@ -5420,19 +5430,19 @@ function rmInit_countries_globe() {
             window.rmSyncEarthLabelActive(item.el,nameSelected,"globe");
             }
             if ((this._emptyBaseVisible&&!passive) || this._iconMode || this._capitalsVisible || (!nameSelected && !(passive?(z<=2?item.pri==='a1':z<=3?['a1','a'].includes(item.pri):z<=4?['a1','a','b'].includes(item.pri):z<=5?item.pri!=='d':true):this._wantLabel(item.pri,z,item.feature)))) {
-              item.el.style.display = "none";
+              if (item.el.style.display !== "none") item.el.style.display = "none";
               continue;
             }
             var original=item._rmUnitVector||(item._rmUnitVector=this._labelVector(item.lon,item.lat));
             var v=this._rmLabelScratch||(this._rmLabelScratch=new THREE.Vector3());
             v.copy(original).applyMatrix4(this._group.matrixWorld);
             if (!this._isGlobeLabelFront(v)) {
-              item.el.style.display = "none";
+              if (item.el.style.display !== "none") item.el.style.display = "none";
               continue;
             }
             v.project(this._camera);
             if (!isFinite(v.x) || !isFinite(v.y) || v.x < -1.15 || v.x > 1.15 || v.y < -1.15 || v.y > 1.15) {
-              item.el.style.display = "none";
+              if (item.el.style.display !== "none") item.el.style.display = "none";
               continue;
             }
             // Batch new label measurements before collision writes. Preserve source priority.
@@ -5450,11 +5460,12 @@ function rmInit_countries_globe() {
             var left = x - ew / 2;
             var box = {left:left - 3, top:y - eh / 2 - 3, right:left + ew + 3, bottom:y + eh / 2 + 3};
             var hidden = box.left < 0 || box.top < 0 || box.right > w || box.bottom > h || occupied.some(function(other) {return box.left < other.right && box.right > other.left && box.top < other.bottom && box.bottom > other.top;});
-            if(hidden&&!nameSelected){item.el.style.display="none";continue;}
+            if(hidden&&!nameSelected){
+              if (item.el.style.display !== "none") item.el.style.display = "none";
+              continue;
+            }
             occupied.push(box);
-            item.el.style.display="block";
-            item.el.style.left=Math.round(x)+"px";
-            item.el.style.top=Math.round(y)+"px";
+            this._placeGlobeMarker(item, x, y);
           }
         } catch (_e) {}
       },
@@ -5584,26 +5595,19 @@ function rmInit_countries_globe() {
           if(!frameRect)this._group.updateWorldMatrix(true,false);
           for (var i = 0; i < this._iconLabels.length; i++) {
             var item = this._iconLabels[i];
-            if (!this._iconMode) {
-              item.el.style.display = "none";
-              continue;
-            }
             var original=item._rmUnitVector||(item._rmUnitVector=this._labelVector(item.lon,item.lat));
             var v=this._rmLabelScratch||(this._rmLabelScratch=new THREE.Vector3());
             v.copy(original).applyMatrix4(this._group.matrixWorld);
             if (!this._isGlobeLabelFront(v)) {
-              item.el.style.display = "none";
+              if (item.el.style.display !== "none") item.el.style.display = "none";
               continue;
             }
             v.project(this._camera);
             if (!isFinite(v.x) || !isFinite(v.y) || v.x < -1.15 || v.x > 1.15 || v.y < -1.15 || v.y > 1.15) {
-              item.el.style.display = "none";
+              if (item.el.style.display !== "none") item.el.style.display = "none";
               continue;
             }
-            item.el.style.display = "block";
-            item.el.style.left = Math.round((v.x * 0.5 + 0.5) * w) + "px";
-            item.el.style.top = Math.round((-v.y * 0.5 + 0.5) * h) + "px";
-            item.el.style.transform = "translate(-50%,-50%)";
+            this._placeGlobeMarker(item, (v.x * 0.5 + 0.5) * w, (-v.y * 0.5 + 0.5) * h);
             if(item._rmSize!==size){
               item._rmSize=size;
               var image=item.el.querySelector("img");
