@@ -515,37 +515,7 @@
         this._projectMarkers();
       } catch (e) {}
     },
-    _projectOne: function (el, w, hgt, fade) {
-      var p = el.__rmP3;
-      var v = this.__rmProjectScratch||(this.__rmProjectScratch=new THREE.Vector3());
-      v.set(Number(p[0]) || 0, Number(p[2]) || 0, -(Number(p[1]) || 0));
-      v.applyMatrix4(this._group.matrixWorld);
-      var dCam = fade ? v.distanceTo(this._camera.position) : 0;
-      v.project(this._camera);
-      var cx = (0.5 * v.x + 0.5) * w,
-        cy = (0.5 * -v.y + 0.5) * hgt;
-      if (v.z < -1 || v.z > 1 || cx < -90 || cx > w + 90 || cy < -60 || cy > hgt + 60) {
-        el.__rmLgScreenVisible=false;
-        if (el.style.display !== "none") el.style.display = "none";
-      }
-      else {
-        el.__rmLgScreenVisible=true;el.__rmLgScreenX=Math.round(cx);el.__rmLgScreenY=Math.round(cy);
-        if (el.style.display === "none") el.style.display = "";
-        var transform = "translate(" + el.__rmLgScreenX + "px," + el.__rmLgScreenY + "px) translate(-50%,-50%)";
-        if (el.__rmProjectTransform !== transform) {
-          el.style.transform = transform;
-          el.__rmProjectTransform = transform;
-        }
-        if (fade) {
-          var t = (dCam - (this._dist - 30)) / 60;
-          var opacity = String(Math.round(1000 * Math.max(0.4, Math.min(1, 1.05 - 0.65 * Math.max(0, Math.min(1, t))))) / 1000);
-          if (el.__rmProjectOpacity !== opacity) {
-            el.style.opacity = opacity;
-            el.__rmProjectOpacity = opacity;
-          }
-        }
-      }
-    },
+    _projectOne: function (el, w, hgt, fade) {window.rmProjectAstroMarker(this,el,w,hgt,fade&&window.rmAstroFade.depth);},
     _projectMarkers: function () {
       try {
         if (!this._camera || !this._group || !this._container) return;

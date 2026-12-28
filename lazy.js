@@ -142,6 +142,58 @@ function rmEnsureBasemapData(a, r) {
     if(prev&&prev.group===layer._group&&prev.objects===objects&&prev.len===len&&prev.dist===layer._dist&&prev.extra===extra)return false;
     cache[key]={group:layer._group,objects:objects,len:len,dist:layer._dist,extra:extra};return true;
   };
+  // Depth fade of 3D labels: [minimum, start, drop, near offset, range].
+  window.rmAstroFade={depth:[.4,1.05,.65,30,60],solar:[.42,1.04,.42,28,55],none:[1,1,0,0,1]};
+  // One projection for every astronomical 3D label, point and measure handle.
+  window.rmProjectAstroMarker=function(layer,el,w,h,fade){
+    var p=el.__rmP3,off=el.__rmOffset,camera=layer._camera,style=el.style;
+    var v=layer.__rmProjectScratch||(layer.__rmProjectScratch=new THREE.Vector3());
+    v.set(Number(p[0])||0,Number(p[2])||0,-(Number(p[1])||0)).applyMatrix4(layer._group.matrixWorld);
+    var depth=fade?v.distanceTo(camera.position):0;
+    v.project(camera);
+    var x=(.5*v.x+.5)*w+(off?off[0]:0),y=(.5*-v.y+.5)*h+(off?off[1]:0);
+    if(v.z< -1||v.z>1||x< -90||x>w+90||y< -60||y>h+60){if(style.display!=="none")style.display="none";return;}
+    if(style.display!=="")style.display="";
+    x=el.__rmScreenX=Math.round(x);y=el.__rmScreenY=Math.round(y);
+    var selected=window.rmObjectSelection.isSelected(el);
+    // A label hidden by the collision pass needs no style work until it returns.
+    if(!selected&&style.visibility==="hidden")return;
+    var transform="translate("+x+"px, "+y+"px) translate(-50%, -50%)";
+    if(style.transform!==transform)style.transform=transform;
+    if(fade){
+      var t=Math.max(0,Math.min(1,(depth-(layer._dist-fade[3]))/fade[4]));
+      var opacity=String(selected?1:Math.round(1000*Math.max(fade[0],Math.min(1,fade[1]-fade[2]*t)))/1000);
+      if(style.opacity!==opacity)style.opacity=opacity;
+    }
+  };
+  // Batch same-texture glow sprites into one draw call. Sizes are world units; 0 hides a point.
+  window.rmAstroPoints=function(texture,items,options){
+    var n=items.length,position=new Float32Array(n*3),color=new Float32Array(n*4),geometry=new THREE.BufferGeometry();
+    items.forEach(function(item,i){
+      position.set([item.x,item.y,item.z],i*3);color.set([item.color.r,item.color.g,item.color.b,item.opacity],i*4);
+    });
+    geometry.setAttribute("position",new THREE.BufferAttribute(position,3));
+    geometry.setAttribute("aColor",new THREE.BufferAttribute(color,4));
+    geometry.setAttribute("aSize",new THREE.BufferAttribute(new Float32Array(n),1));
+    var material=new THREE.ShaderMaterial({
+      uniforms:{uMap:{value:texture},uScale:{value:1}},
+      vertexShader:"uniform float uScale;attribute vec4 aColor;attribute float aSize;varying vec4 vColor;void main(){vColor=aColor;if(aSize<=0.0){gl_Position=vec4(2.0,2.0,2.0,1.0);gl_PointSize=1.0;return;}vec4 mv=modelViewMatrix*vec4(position,1.0);gl_Position=projectionMatrix*mv;gl_PointSize=aSize*uScale/max(0.001,-mv.z);}",
+      fragmentShader:"uniform sampler2D uMap;varying vec4 vColor;void main(){gl_FragColor=vColor*texture2D(uMap,vec2(gl_PointCoord.x,1.0-gl_PointCoord.y));}",
+      transparent:true,depthWrite:false,blending:options.blending||THREE.NormalBlending
+    });
+    var points=new THREE.Points(geometry,material),size=new THREE.Vector2();
+    points.renderOrder=options.renderOrder||0;points.frustumCulled=false;
+    points.onBeforeRender=function(renderer,scene,camera){
+      material.uniforms.uScale.value=renderer.getDrawingBufferSize(size).y*.5*camera.projectionMatrix.elements[5];
+      material.uniformsNeedUpdate=true;
+    };
+    points.setSizes=function(sizeOf){
+      var attribute=geometry.attributes.aSize;
+      for(var i=0;i<n;i++)attribute.array[i]=sizeOf(items[i]);
+      attribute.needsUpdate=true;
+    };
+    return points;
+  };
   window.rmDisposeAstroObject=function(root){
     if(!root)return;
     var geometry=new Set(),materials=new Set(),textures=new Set();
@@ -160,9 +212,9 @@ function rmEnsureBasemapData(a, r) {
     if(renderer){renderer.dispose();if(renderer.forceContextLoss)renderer.forceContextLoss();}
     layer.__rmAstroRenderState=null;layer.__rmAstroRenderAt=0;layer.__rmAstroScaleCache=null;
     layer._scene=layer._group=layer._renderer=layer._camera=null;
-    ['_starModels','_starSprites','_featureSprites','_galaxySprites','_meshes','_bodies','_markers','_ringLabels','_measureLabels','_measurePts'].forEach(function(k){if(Array.isArray(layer[k]))layer[k]=[];});
+    ['_starModels','_starSprites','_meshes','_bodies','_markers','_ringLabels','_measureLabels','_measurePts'].forEach(function(k){if(Array.isArray(layer[k]))layer[k]=[];});
     layer._volumeTexture=layer._volumeMaterial=layer._volumeCameraObject=layer._volumeInverse=null;
-    layer._galaxyPointMaterial=layer._measureLine=layer._focusBody=null;
+    layer._featurePoints=layer._structurePoints=layer._galaxyPointMaterial=layer._measureLine=layer._focusBody=null;
   };
 })();
 

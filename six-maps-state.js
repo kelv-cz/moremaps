@@ -18,20 +18,23 @@
   }
   var result=original.apply(this,arguments);if(!writingScene){var a=active();if(a&&wantsScene()&&a.layer._syncUrl)a.layer._syncUrl(true);}return result;};});
  window.addEventListener('popstate',function(){window.__rmRequestedMapRoot=null;});
- // Local Galaxies has 134 markers. Use their already-projected screen coordinates
- // instead of interleaving CSS writes with synchronous layout reads for every marker.
- function localgroupCollision(layer){
-  var markers=layer._markers||[],boxes=[],ordered=markers.slice();
-  ordered.sort(function(a,b){return Number(window.rmObjectSelection.isSelected(b))-Number(window.rmObjectSelection.isSelected(a));});
-  for(var i=0;i<ordered.length;i++){
-   var el=ordered[i],value='';
-   if(el.__rmLgScreenVisible){
-    var x=el.__rmLgScreenX,y=el.__rmLgScreenY,box={left:x-9,right:x+9,top:y-9,bottom:y+9};
-    if(!window.rmObjectSelection.isSelected(el)&&boxes.some(function(b){return box.left<b.right&&box.right>b.left&&box.top<b.bottom&&box.bottom>b.top;}))value='hidden';
-    else boxes.push(box);
+ // Every 3D marker is an 18 px box around its projected position, so collisions
+ // need no layout reads. Laniakea intentionally keeps all of its labels.
+ function markerCollision(layer,spec){
+  var selected=window.rmObjectSelection.isSelected,boxes=[],ordered=(layer._markers||[]).slice();
+  ordered.sort(function(a,b){return Number(selected(b))-Number(selected(a));});
+  ordered.forEach(function(el){
+   var value='';
+   if(el.style.display!=='none'&&spec.name!=='laniakea'){
+    var x=el.__rmScreenX,y=el.__rmScreenY;
+    if(!selected(el)&&boxes.some(function(b){return Math.abs(x-b[0])<18&&Math.abs(y-b[1])<18;}))value='hidden';
+    else boxes.push([x,y]);
    }
-   if(el.style.visibility!==value)el.style.visibility=value;
-  }
+   if(el.style.visibility===value)return;
+   el.style.visibility=value;
+   // Hidden labels skip projection styles; place this one before it is shown.
+   if(!value&&el.style.display!=='none')layer._projectOne(el,layer._container.clientWidth||1,layer._container.clientHeight||1,true);
+  });
  }
  function patch(layer,spec){
   if(layer.__rmSixStatePatched)return;layer.__rmSixStatePatched=true;
@@ -50,30 +53,21 @@
    var obj=arguments[0],feature=obj&&(obj.feature||obj),props=feature&&feature.properties||{},self=this;
    if(this._popup&&this.navFrom)window.rmObjectNavigation.ensureArrows(this._popup,spec.name==='universe'?this._popup.querySelector('.rm-pop'):this._popup,function(dir){self.navFrom(String(props.id||props.seq||props.name||''),dir);});
    if(this._syncUrl)this._syncUrl(true);return result;};
-  if(project)layer._projectMarkers=function(){var stamp=performance.now(),camera=this._camera,view=camera&&camera.view;var state=[this._rotX,this._rotY,this._dist,this._solarElapsedDays,this._container.clientWidth,this._container.clientHeight,view&&view.offsetX,view&&view.offsetY,this._popup&&this._popup.textContent].join('|');if(this.__rmProjectState===state&&this.__rmCollisionStamp&&stamp-this.__rmCollisionStamp<200)return;this.__rmProjectState=state;var result=project.apply(this,arguments),boxes=[];if(this.__rmCollisionStamp&&stamp-this.__rmCollisionStamp<200)return result;this.__rmCollisionStamp=stamp;if(spec.name==='localgroup'){localgroupCollision(this);return result;}var markers=Array.prototype.slice.call(this._container.querySelectorAll('button.rm-stars3d-marker,[role="button"].rm-stars3d-marker'));
-   if(spec.name==='laniakea'){markers.forEach(function(el){el.style.visibility='';});return result;}
-   markers.sort(function(a,b){return Number(window.rmObjectSelection.isSelected(b))-Number(window.rmObjectSelection.isSelected(a));});
-   // Visibility does not affect the box. Read all geometry before writing styles.
-   var visibility=markers.map(function(el){
-    if(getComputedStyle(el).display==='none')return '';
-    var rect=el.getBoundingClientRect();
-    if(!window.rmObjectSelection.isSelected(el)&&boxes.some(function(b){return rect.left<b.right&&rect.right>b.left&&rect.top<b.bottom&&rect.bottom>b.top;}))return 'hidden';
-    boxes.push(rect);return '';
-   });
-   markers.forEach(function(el,i){if(el.style.visibility!==visibility[i])el.style.visibility=visibility[i];});
-   return result;
-  };
+  if(project)layer._projectMarkers=function(){var stamp=performance.now(),camera=this._camera,view=camera&&camera.view;var state=[this._rotX,this._rotY,this._dist,this._solarElapsedDays,this._container.clientWidth,this._container.clientHeight,view&&view.offsetX,view&&view.offsetY,this._popup&&this._popup.textContent].join('|');if(this.__rmProjectState===state&&this.__rmCollisionStamp&&stamp-this.__rmCollisionStamp<200)return;this.__rmProjectState=state;var result=project.apply(this,arguments);if(this.__rmCollisionStamp&&stamp-this.__rmCollisionStamp<200)return result;this.__rmCollisionStamp=stamp;markerCollision(this,spec);return result;};
   // Limit work before the camera state is committed. A renderer-level veto
   // would otherwise discard the last drag/zoom while the scene thinks it drew.
+  // Hand-driven views may use the full display rate; self-running motion stays at 30 fps.
   if(layer._animate){
-   var animate=layer._animate,lastFrame=-Infinity,owner=null;
+   var animate=layer._animate,lastFrame=-Infinity,owner=null,drawnX,drawnY,drawnDist;
    function resume(){layer._animate();}
    layer._animate=function(){
     if(!this._container)return;
-    var now=performance.now();
-    if(owner===this._renderer&&now-lastFrame<33){this._raf=requestAnimationFrame(resume);return;}
+    var now=performance.now(),moved=drawnX!==this._rotX||drawnY!==this._rotY||drawnDist!==this._dist;
+    if(owner===this._renderer&&now-lastFrame<(moved?12:33)){this._raf=requestAnimationFrame(resume);return;}
     owner=this._renderer;lastFrame=now;
-    return animate.apply(this,arguments);
+    var result=animate.apply(this,arguments);
+    drawnX=this._rotX;drawnY=this._rotY;drawnDist=this._dist;
+    return result;
    };
   }
   var baseFov=layer._camera&&layer._camera.fov||45;
