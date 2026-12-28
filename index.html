@@ -194,9 +194,9 @@
   document.addEventListener('click',function(event){var button=event.target&&event.target.closest&&event.target.closest('.rm-earth-basemap-thumb');if(button)apply(button.getAttribute('data-k'));},true);
 })();
 </script>
-<style id="rm-earth-lighting-startup-hide">#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-countries-overlay-control .rm-earth-lighting-controls,#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-planet-lighting-control .rm-earth-lighting-controls,#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-integrated-earth-layers .rm-earth-lighting-controls,#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-planet-lighting-control .rm-planet-options .rm-planet-lighting-controls{display:none!important}</style>
-<link rel="stylesheet" href="css.css?v=20261228-space-fast-1" />
-<link rel="stylesheet" href="astro-labels.css?v=20261210-solar-no-ring-1">
+<style id="rm-earth-lighting-startup-hide">#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-countries-overlay-control .rm-earth-lighting-controls,#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-planet-lighting-control .rm-earth-lighting-controls,#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-integrated-earth-layers .rm-earth-lighting-controls,#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-planet-lighting-control .rm-planet-options .rm-planet-lighting-controls{display:none!important}</style>
+<link rel="stylesheet" href="css.css?v=20261228-css-clean-1" />
+<link rel="stylesheet" href="astro-labels.css?v=20261228-css-clean-1">
 <link rel="stylesheet" href="search.css?v=20261210-search-over-detail-1" />
 <style id="mm-controls">
 /* MoreMaps controls. Layered important declarations outrank legacy ID chains.
@@ -293,7 +293,7 @@
 #map#map#map#map#map#map#map#map#map#map#map#map#map .rm-maps-control.mm-control-layers-expanded>.mm-control-layers-list>.mm-control-layers-base{display:flex!important;flex-direction:column!important;gap:2px!important}
 #map#map#map#map#map#map#map#map#map#map#map#map#map .rm-maps-control.mm-control-layers-expanded>.mm-control-layers-list>.mm-control-layers-base>.rm-map-row{flex-direction:row!important;justify-content:flex-start!important;min-height:42px!important;gap:18px!important;padding:5px 8px!important;text-align:left!important}
 #map#map#map#map#map#map#map#map#map#map#map#map#map .rm-maps-control.mm-control-layers-expanded .rm-map-row>.rm-map-name{text-align:left!important}
-#map#map#map#map#map#map#map#map#map#map#map#map#map:has(.rm-maps-control.mm-control-layers-expanded) :is(.rm-lighting-icon-group,.rm-planet-lighting-control,.rm-countries-overlay-control,.rm-mobile-earth-dock,.rm-earth-layer-choices){visibility:hidden!important;pointer-events:none!important}
+#map#map#map#map#map#map#map#map#map:has(.rm-maps-control.mm-control-layers-expanded) :is(.rm-lighting-icon-group,.rm-planet-lighting-control,.rm-countries-overlay-control,.rm-mobile-earth-dock,.rm-earth-layer-choices){visibility:hidden!important;pointer-events:none!important}
 </style>
 <script>
 (function(){var route=window.RMRouteIdentity&&window.RMRouteIdentity.resolve(location.href);if(route&&route.projection==="2d"){var q=new URLSearchParams(location.search);if(route.key==="earth"){if(!window.__rmEarthEntryHomePending&&['lat','lng','z'].every(function(k){return q.has(k)&&q.get(k)!==''&&Number.isFinite(Number(q.get(k)));}))window.__rmEarthFlatBoot={lat:q.get('lat'),lng:q.get('lng'),z:q.get('z')};return;}if(route.key==="laniakea"&&Number(q.get("lat"))===0&&Number(q.get("lng"))===0&&Number(q.get("z"))===4){q.set("z","3");history.replaceState(history.state,"",location.pathname+"?"+q.toString()+location.hash);}window[route.key==="moon"?"__rmMoonFlatBoot":route.key==="mars"?"__rmMarsFlatBoot":route.key==="solar"?"__rmSolarFlatBoot":route.key==="stars"?"__rmStarsFlatBoot":route.key==="milkyway"?"__rmMilkyWayFlatBoot":route.key==="local-group"?"__rmLocalGroupFlatBoot":route.key==="laniakea"?"__rmLaniakeaFlatBoot":"__rmUniverseFlatBoot"]={lat:q.get("lat"),lng:q.get("lng"),z:q.get("z")};}})();
@@ -383,7 +383,7 @@ if(typeof json_coats==='undefined'){var json_coats={type:'FeatureCollection',nam
 <script defer src="independent-space-views.js?v=20261212-shared-layer-state-1-state-core"></script>
 <script defer src="earth-projection.js?v=20261227-flat-1"></script>
 <script defer src="lazy.js?v=20261228-front3-1"></script>
-<script defer src="routes.js?v=20261228-space-fast-1"></script>
+<script defer src="routes.js?v=20261228-css-clean-1"></script>
 
 <script defer src="titles.js?v=20261118-visible-universe-domain-1"></script>
 <script defer src="six-maps-state.js?v=20261228-space-fast-1"></script>
