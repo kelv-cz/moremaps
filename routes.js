@@ -7136,7 +7136,7 @@ window.rmPersistSpaceYears=function(min,max,from,to){
     '.rm-moon-projection-mode [data-proj="map"]',
     '.rm-moon-projection-mode [data-view="map"]'
   ].join(',');
-  var scope = '#map'.repeat(22);
+  var scope = '#map'.repeat(17);
   var style = document.createElement('style');
   style.textContent =
     scope + ' :is(' + threeDSelector + ').rm-projection-loading,' +
