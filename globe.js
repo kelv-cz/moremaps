@@ -49,29 +49,63 @@
     }
   }
 
-  function terrainGeometry(x, y, z, segments, longitudeOffset) {
-    var n = Math.pow(2, z), size = 360 / n, lon0 = -180 + x * size + longitudeOffset, merc0 = -180 + y * size;
-    var positions = [], uvs = [], indices = [], radius=z>=8?1:1.0015;
-    for (var row = 0; row <= segments; row++) {
-      var mercY = merc0 + size * row / segments;
-      var lat = Math.atan(Math.sinh(-mercY * Math.PI / 180));
-      var theta = Math.PI / 2 - lat;
-      for (var col = 0; col <= segments; col++) {
-        var lon = (lon0 + size * col / segments + 180) * Math.PI / 180;
-        var sinTheta = Math.sin(theta);
-        positions.push(-Math.cos(lon) * sinTheta * radius, Math.cos(theta) * radius, Math.sin(lon) * sinTheta * radius);
-        uvs.push(col / segments, 1 - row / segments);
+  // Detailed tiles share a 4 x 4 grid. Keep the coordinate tables for a
+  // single zoom and orientation; the GPU attributes are owned per mesh.
+  var terrainGrid;
+  function makeTerrainGrid(z, segments, offset) {
+    var stride = segments + 1, uv = new Float32Array(stride * stride * 2);
+    var index = new Uint16Array(segments * segments * 6);
+    for (var r = 0, i = 0, j = 0; r < stride; r++) {
+      for (var c = 0; c < stride; c++) {
+        uv[i++] = c / segments; uv[i++] = 1 - r / segments;
+        if (r === segments || c === segments) continue;
+        var a = r * stride + c, b = a + stride;
+        index[j++] = a; index[j++] = b; index[j++] = a + 1;
+        index[j++] = b; index[j++] = b + 1; index[j++] = a + 1;
       }
     }
-    for (var r = 0; r < segments; r++) for (var c = 0; c < segments; c++) {
-      var a = r * (segments + 1) + c, b = a + segments + 1;
-      indices.push(a, b, a + 1, b, b + 1, a + 1);
+    return { z: z, segments: segments, offset: offset, uv: uv, index: index,
+      rows: new Map(), columns: new Map() };
+  }
+
+  function terrainGeometry(x, y, z, segments, longitudeOffset) {
+    var grid = terrainGrid, stride = segments + 1;
+    if (!grid || grid.z !== z || grid.offset !== longitudeOffset || grid.segments !== segments) {
+      grid = terrainGrid = makeTerrainGrid(z, segments, longitudeOffset);
+    }
+    var size = 360 / Math.pow(2, z), radius = z >= 8 ? 1 : 1.0015;
+    var row = grid.rows.get(y), column = grid.columns.get(x);
+    if (!row) {
+      if (grid.rows.size >= 64) grid.rows.clear();
+      row = new Float64Array(2 * stride);
+      for (var r = 0; r < stride; r++) {
+        var mercY = -180 + y * size + size * r / segments;
+        var theta = Math.PI / 2 - Math.atan(Math.sinh(-mercY * Math.PI / 180));
+        row[2*r] = Math.sin(theta); row[2*r+1] = Math.cos(theta) * radius;
+      }
+      grid.rows.set(y, row);
+    }
+    if (!column) {
+      if (grid.columns.size >= 64) grid.columns.clear();
+      column = new Float64Array(2 * stride);
+      for (var c = 0; c < stride; c++) {
+        var lon = (-180 + x * size + longitudeOffset + size * c / segments + 180) * Math.PI / 180;
+        column[2*c] = -Math.cos(lon); column[2*c+1] = Math.sin(lon);
+      }
+      grid.columns.set(x, column);
+    }
+    var positions = new Float32Array(stride * stride * 3);
+    for (var r = 0, i = 0; r < stride; r++) {
+      for (var c = 0; c < stride; c++) {
+        positions[i++] = column[2*c] * row[2*r] * radius;
+        positions[i++] = row[2*r+1];
+        positions[i++] = column[2*c+1] * row[2*r] * radius;
+      }
     }
     var geometry = new THREE.BufferGeometry();
-    geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-    geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
-    geometry.setIndex(indices);
-    // The unlit terrain material samples only positions and UVs.
+    geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+    geometry.setAttribute("uv", new THREE.Float32BufferAttribute(grid.uv, 2));
+    geometry.setIndex(new THREE.Uint16BufferAttribute(grid.index, 1));
     return geometry;
   }
 
@@ -79,23 +113,36 @@
   // Test the actual triangle planes, including the raised tile radius. Keep
   // the images and meshes ready for rotation, just skip back-facing draws.
   function tilePlanes(geometry) {
-    var p = geometry.attributes.position, indices = geometry.index.array;
+    var p = geometry.attributes.position.array, indices = geometry.index.array;
     var planes = new Float64Array(indices.length / 3 * 4);
-    var a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+    var spread = 0, minimum = Infinity;
     for (var i = 0, j = 0; i < indices.length; i += 3) {
-      a.fromBufferAttribute(p, indices[i]);
-      b.fromBufferAttribute(p, indices[i + 1]).sub(a);
-      c.fromBufferAttribute(p, indices[i + 2]).sub(a);
-      var normal = b.cross(c).normalize();
-      planes[j++] = normal.x; planes[j++] = normal.y; planes[j++] = normal.z;
-      planes[j++] = normal.dot(a) - .0001; // Conservative margin at the limb.
+      var a = 3 * indices[i], b = 3 * indices[i+1], c = 3 * indices[i+2];
+      var bx = p[b]-p[a], by = p[b+1]-p[a+1], bz = p[b+2]-p[a+2];
+      var cx = p[c]-p[a], cy = p[c+1]-p[a+1], cz = p[c+2]-p[a+2];
+      var nx = by*cz-bz*cy, ny = bz*cx-bx*cz, nz = bx*cy-by*cx;
+      var inv = 1 / (Math.sqrt(nx*nx + ny*ny + nz*nz) || 1);
+      nx *= inv; ny *= inv; nz *= inv;
+      var d = nx*p[a] + ny*p[a+1] + nz*p[a+2] - .0001;
+      planes[j++] = nx; planes[j++] = ny; planes[j++] = nz; planes[j++] = d;
+      var dx = nx-planes[0], dy = ny-planes[1], dz = nz-planes[2];
+      spread = Math.max(spread, dx*dx + dy*dy + dz*dz);
+      minimum = Math.min(minimum, d);
     }
+    planes.spread = Math.sqrt(spread);
+    planes.minimum = minimum;
     return planes;
   }
 
-  function facesEye(planes, eye) {
-    for (var i = 0; i < planes.length; i += 4) {
-      if (planes[i]*eye.x + planes[i+1]*eye.y + planes[i+2]*eye.z >= planes[i+3]) return true;
+  function facesEye(planes, eye, distance) {
+    var x = eye.x, y = eye.y, z = eye.z;
+    var dot = planes[0]*x + planes[1]*y + planes[2]*z;
+    if (dot >= planes[3]) return true;
+    // The dot product for any other triangle differs by at most
+    // |eye| * |normal - firstNormal|. Only reject provably hidden tiles.
+    if (dot + distance * planes.spread < planes.minimum - 1e-8) return false;
+    for (var i = 4; i < planes.length; i += 4) {
+      if (planes[i]*x + planes[i+1]*y + planes[i+2]*z >= planes[i+3]) return true;
     }
     return false;
   }
@@ -111,8 +158,9 @@
       if (detailedTiles.layer !== layer || !layer._group) return;
       // Three has updated the group and camera matrices for this frame.
       layer._group.worldToLocal(eye.setFromMatrixPosition(camera.matrixWorld));
+      var distance = eye.length();
       detailedTiles.tiles.forEach(function (entry) {
-        if (entry.planes) entry.mesh.visible = !camera.isPerspectiveCamera || facesEye(entry.planes, eye);
+        if (entry.planes) entry.mesh.visible = !camera.isPerspectiveCamera || facesEye(entry.planes, eye, distance);
       });
     };
   }
