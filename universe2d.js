@@ -276,12 +276,14 @@
         if(!this._dirty)return;this._dirty=false;
         this._updateFlatCamera(true);if(this._distanceGrid)window.rmDistanceGrid.update(this,true);if(this._earthProjection)this._earthProjection.render();else this._renderer.render(this._scene,this._camera);
         if(key!=='earth'&&this._panMarkerLayer()){this._followFlatPopup();return;}
-        // Read the scale before the labels change, so that it forces no extra layout.
-        var scaleLine=window.__rmScaleControl&&window.__rmScaleControl._mLine,scaleKey=[this._flatZoom,this._container.clientWidth,document.documentElement.lang].join('|');
+        // Read the size once and the scale before any label changes. Reading
+        // either later forces the browser to lay the whole page out again.
+        this._frameSize={clientWidth:this._container.clientWidth,clientHeight:this._container.clientHeight};
+        var scaleLine=window.__rmScaleControl&&window.__rmScaleControl._mLine,scaleKey=[this._flatZoom,this._frameSize.clientWidth,document.documentElement.lang].join('|');
         if(key==='earth'||this._scaleLine!==scaleLine||this._scaleKey!==scaleKey){this._scaleLine=scaleLine;this._scaleKey=scaleKey;this._updateScale();}
         this._resetMarkerLayer();
         this.__rmProjectedAfterRender=!!this._scene.autoUpdate;
-        try{this._projectMarkers();}finally{this.__rmProjectedAfterRender=false;}
+        try{this._projectMarkers();}finally{this.__rmProjectedAfterRender=false;this._frameSize=null;}
         if(cfg.project)cfg.project.call(this);this._followFlatPopup();
       }finally{this._flatRunning=false;if(this._flatDemand&&(this._dirty||this._solarFlight||this._popupFitFlight||this._solarRotation))this._scheduleFlatFrame();}
     },

@@ -622,8 +622,9 @@
     _projectMarkers: function () {
       try {
         if (!this._camera || !this._group || !this._container) return;
-        var w = this._container.clientWidth || 1,
-          h = this._container.clientHeight || 1;
+        var size = this._frameSize || this._container,
+          w = size.clientWidth || 1,
+          h = size.clientHeight || 1;
         if(!this.__rmProjectedAfterRender){this._group.updateMatrixWorld(true);this._camera.updateMatrixWorld(true);}
         var i;
         for (i = 0; i < this._markers.length; i++) this._projectOne(this._markers[i], w, h, true);
