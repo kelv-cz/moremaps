@@ -294,6 +294,7 @@
       this._lastUrlSync = 0;
       this._distanceGridEnabled=window.RMRouteIdentity.activeLayer('53');
       this._distanceGridForceRender=false;
+      this._volumeView=null;
       this._buildScene();
       if(!this._flat)window.rmDistanceGrid.controls(this,"Distance grid · 10 billion ly / ring",false);
       this._readUrlState();
@@ -447,7 +448,8 @@
           uniforms: {
             uVolume: { value: volumeTex },
             uCameraObject: { value: cameraObject },
-            uRadius: { value: radius }
+            uRadius: { value: radius },
+            uSteps: { value: 120 }
           },
           vertexShader: [
             'in vec3 position;',
@@ -465,6 +467,7 @@
             'uniform sampler3D uVolume;',
             'uniform vec3 uCameraObject;',
             'uniform float uRadius;',
+            'uniform float uSteps;',
             'in vec3 vObjectPosition;',
             'out vec4 outColor;',
             'void main() {',
@@ -477,10 +480,11 @@
             '  h = sqrt(h);',
             '  float t0 = max(0.0, -b - h);',
             '  float t1 = -b + h;',
-            '  float stepLen = (t1 - t0) / 120.0;',
+            '  float stepLen = (t1 - t0) / uSteps;',
             '  vec3 pos = ro + rd * (t0 + 0.5 * stepLen);',
             '  vec4 acc = vec4(0.0);',
             '  for (int ri = 0; ri < 120; ri++) {',
+            '    if (float(ri) >= uSteps) break;',
             '    vec3 uvw = pos / (2.0 * uRadius) + 0.5;',
             '    vec4 field = texture(uVolume, uvw);',
             '    float wall = pow(field.r, 3.0);',
@@ -489,7 +493,7 @@
             '    float density = wall * 0.003 + filament * 1.1 + node * 1.45;',
             '    float center = 1.0 - clamp(length(pos) / uRadius, 0.0, 1.0);',
             '    density *= 1.0 + 2.0 * center * center;',
-            '    float a = (1.0 - exp(-density * 0.16)) * (1.0 - acc.a);',
+            '    float a = (1.0 - exp(-density * 0.16 * (120.0 / uSteps))) * (1.0 - acc.a);',
             '    vec3 faint = vec3(0.1, 0.18, 0.3);',
             '    vec3 web = vec3(0.68, 0.78, 0.88);',
             '    vec3 knot = vec3(1.0, 0.94, 0.8);',
@@ -804,12 +808,30 @@
         this._camera.updateProjectionMatrix();
       } catch (e) {}
     },
+    // Ray-march the cosmic web at reduced cost only while the view moves;
+    // the first still frame returns to the full resolution and step count.
+    _updateVolumeQuality: function () {
+      if (this._flat || !this._volumeMaterial) return;
+      var view = this._volumeView, now = performance.now();
+      if (!view) view = this._volumeView = { x: this._rotX, y: this._rotY, d: this._dist, at: 0, fast: false };
+      var fast = view.fast;
+      if (view.x !== this._rotX || view.y !== this._rotY || view.d !== this._dist) {
+        view.x = this._rotX; view.y = this._rotY; view.d = this._dist; view.at = now;
+        fast = true;
+      } else if (fast && !this._drag && !this._pinchZoom && now - view.at > 180) fast = false;
+      if (fast === view.fast) return;
+      view.fast = fast;
+      this._volumeMaterial.uniforms.uSteps.value = fast ? 60 : 120;
+      this._renderer.setPixelRatio(Math.min((window.devicePixelRatio || 1), 1.5) * (fast ? 0.6 : 1));
+      this._distanceGridForceRender = true;
+    },
     _animate: function () {
       if(!this._container)return;
       var self = this;
       this._raf = requestAnimationFrame(function () {
         self._animate();
       });
+      if (!document.hidden) this._updateVolumeQuality();
       if (!this._distanceGridForceRender && window.rmAstronomyNeedsRender && !window.rmAstronomyNeedsRender(this)) return;
       this._distanceGridForceRender=false;
       try {
