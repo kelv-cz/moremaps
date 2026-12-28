@@ -1963,7 +1963,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   return rect;
  }
  // Center-crop each island independently, with longitude compression on the globe.
- function paintCover(x,z,part,globe){
+ function paintCover(x,z,part,globe,padX=Infinity,padY=Infinity){
   const path=globe?part.q:part.p,image=config.artwork(z.f);
   if(!image){x.fillStyle=z.color;x.fill(path,'evenodd');return;}
   const top=globe?-part.north:part.top,bottom=globe?-part.south:part.bottom;
@@ -2012,8 +2012,15 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    const pad=n/8,margin=Math.max(size/6,z.reach*1.25-size*.3);
    const slices=(o,f)=>[[o+1,pad-1,-f*size-margin,margin],[o+pad,n-2*pad,-f*size,size],[o+n-pad,pad-1,(1-f)*size,margin]];
    const rows=slices(v,fy);
-   for(const [sx,sw,dx,dw] of slices(u,fx))
-    for(const [sy,sh,dy,dh] of rows)x.drawImage(image,sx,sy,sw,sh,dx,dy,dw,dh);
+   // The atlas has nine image patches. Skip patches wholly outside the
+   // clipped country part, allowing a conservative gutter for antialiasing.
+   for(const [sx,sw,dx,dw] of slices(u,fx)){
+    if(globe&&(cx+dx>part.right+padX||cx+dx+dw<part.left-padX))continue;
+    for(const [sy,sh,dy,dh] of rows){
+     if(globe&&(cy+dy*scale>bottom+padY||cy+(dy+dh)*scale<top-padY))continue;
+     x.drawImage(image,sx,sy,sw,sh,dx,dy,dw,dh);
+    }
+   }
   }
   x.restore();
  }
@@ -2031,8 +2038,16 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   for(const z of [...visible].sort((a,b)=>a.drawOrder-b.drawOrder)){
    if(z.max<west||z.min>east||z.bottom<top||z.top>bottom)continue;
    if(config.artwork){
-    for(const part of z.parts)if(part.left<=east&&part.right>=west&&part.north>=south&&part.south<=north)paintCover(x,z,part,true);
-    x.stroke(z.geoEdge);
+    // A grid cell may contain disconnected islands. Test the actual
+    // parts before stroking the full country's path, including its fringe.
+    const padX=(width+2)/Math.min(sx,sy),padY=padX;
+    let stroke=false;
+    for(const part of z.parts){
+     if(part.left>east+padX||part.right<west-padX||part.north<south-padY||part.south>north+padY)continue;
+     stroke=true;
+     if(part.left<=east&&part.right>=west&&part.north>=south&&part.south<=north)paintCover(x,z,part,true,padX,padY);
+    }
+    if(stroke)x.stroke(z.geoEdge);
    }else{
     x.fillStyle=z.color;x.fill(z.geo,'evenodd');
     if(config.riverUnderlay||config.tiledGlobe)x.stroke(z.geoEdge);
@@ -2040,14 +2055,28 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   }
  }
  // A pool of up to 32 tiles with a two-pixel gutter fits the original 4096 x 2048 budget.
- function riverTile(){
+ function riverTile(surface){
   const c=document.createElement('canvas');c.width=c.height=512;
   c.getContext('2d',{willReadFrequently:true});
   const texture=new THREE.CanvasTexture(c);
   texture.generateMipmaps=false;texture.minFilter=texture.magFilter=THREE.LinearFilter;
   texture.colorSpace=THREE.SRGBColorSpace||texture.colorSpace;
   texture.offset.set(2/512,2/512);texture.repeat.set(508/512,508/512);
-  const geo=new THREE.PlaneGeometry(1,1,32,32);
+  // Artwork tiles are disposed together. Share only immutable grid data
+  // within this surface. Each tile still has its own local vertex positions.
+  let geo;
+  if(config.artwork&&surface.artGrid){
+   const grid=surface.artGrid;
+   geo=new THREE.BufferGeometry();
+   geo.parameters=grid.parameters;
+   geo.setIndex(grid.index);
+   geo.setAttribute('uv',grid.attributes.uv);
+   geo.setAttribute('normal',grid.attributes.normal);
+   geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(grid.attributes.position.array.length),3));
+  }else{
+   geo=new THREE.PlaneGeometry(1,1,32,32);
+   if(config.artwork)surface.artGrid=geo;
+  }
   const mat=new THREE.MeshBasicMaterial({map:texture,transparent:true,alphaTest:.01,depthTest:false,depthWrite:false});
   const tile=new THREE.Mesh(geo,mat);
   tile.name=config.artwork?'rmMusicTile':'rmRiverTile';tile.renderOrder=3.55;tile.frustumCulled=false;tile.raycast=function(){};
@@ -2123,7 +2152,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   for(const [key,[x,y]] of wanted){
    let tile=free.pop();
    if(!tile){
-    tile=riverTile();surface.tiles.push(tile);surface.group.add(tile);
+    tile=riverTile(surface);surface.tiles.push(tile);surface.group.add(tile);
    }
    fillRiverTile(tile,surface.layers,x,y,nx,ny,width);
    // Three has already updated world matrices before scene.onBeforeRender.
