@@ -75,7 +75,7 @@ window.rmUpdateEarthCountryDetail=function(g,z){
  'void main(){float dx=max(max(-edgePoint.x,edgePoint.x-edgeLength),0.);float dist=length(vec2(dx,edgePoint.y));',
  ' float alpha=clamp(radius+.5-dist,0.,1.);',
  ' if(centerOnly<.5)alpha*=clamp(edgePoint.y*edgeSide+.5,0.,1.);',
- ' if(alpha<=.001||(coveragePass==1.&&alpha<.999)||(coveragePass==2.&&alpha>=.999))discard;gl_FragColor=vec4(centerOnly>.5?centerColor:vColor,alpha*opacity);',
+ ' if(alpha<=.001||(coveragePass==1.&&alpha<.999)||(coveragePass==2.&&alpha>=.999)||(coveragePass==3.&&alpha<.5))discard;if(coveragePass==3.)alpha=1.;gl_FragColor=vec4(centerOnly>.5?centerColor:vColor,alpha*opacity);',
  '}'].join('\n');
  // Degrees per straight piece. Two degrees bend by less than a tenth of a
  // pixel in the whole-globe views that use thinned borders.
@@ -385,7 +385,11 @@ window.rmUpdateEarthCountryDetail=function(g,z){
      state.idle=setTimeout(function(){if(g.__rmCountryVector===state&&g._group===state.parent&&!g._drag&&!state.levels[rough]){build(rough);if(state.group&&state.levels[rough]!==state.group)state.levels[rough].visible=false;}},500);
     }
     var group=state.levels[level]||build(level);
-    group.children.forEach(function(o){if(o.material.uniforms?.coveragePass?.value===2&&!state.borrowed?.objects.includes(o))o.visible=!moving;});
+    group.children.forEach(function(o){
+     var pass=o.material.uniforms?.coveragePass;if(!pass?.value)return;
+     if(pass.value===2){if(!state.borrowed?.objects.includes(o))o.visible=!moving;}
+     else pass.value=moving?3:1;
+    });
     if(state.group!==group){if(state.group)state.group.visible=false;state.group=group;}
    }
    if(state.selected!==selected||state.flagFill!==flagFill){
