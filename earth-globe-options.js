@@ -997,8 +997,43 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   }
   ctx.restore();
  }
+ // Time-zone labels and pointer hits query the same areas repeatedly.
+ // Index the wrapped copies in the original reverse drawing order.
+ let flatZoneIndex;
+ function flatZoneCandidates(lon,lat){
+  if(flatZoneIndex?.source!==polygons){
+   const cells=new Map();
+   for(let i=polygons.length-1;i>=0;i--){
+    const z=polygons[i];
+    for(const dx of [-360,0,360]){
+     // Expand the lookup bounds slightly to include points on cell edges.
+     const left=Math.max(-18,Math.floor((z.min-dx-1e-9)/10));
+     const right=Math.min(18,Math.floor((z.max-dx+1e-9)/10));
+     if(left>right)continue;
+     const item={z,dx};
+     for(let y=Math.floor(z.south/10);y<=Math.floor(z.north/10);y++){
+      for(let x=left;x<=right;x++){
+       const key=y*40+x;
+       if(!cells.has(key))cells.set(key,[]);
+       cells.get(key).push(item);
+      }
+     }
+    }
+   }
+   flatZoneIndex={source:polygons,cells};
+  }
+  return flatZoneIndex.cells.get(Math.floor(lat/10)*40+Math.floor(lon/10));
+ }
  function pick(lon,lat,civilOnly=false){
   lon=wrap(lon);if(!hit)return null;
+  if(owner?._flatCenter){
+   const list=flatZoneCandidates(lon,lat);
+   if(list)for(const {z,dx} of list){
+    if(civilOnly&&z.nautical||lat<z.south||lat>z.north)continue;
+    if(lon+dx>=z.min&&lon+dx<=z.max&&hit.isPointInPath(z.sphere,lon+dx,-lat,'evenodd'))return z;
+   }
+   return null;
+  }
   for(let i=polygons.length-1;i>=0;i--){
    const z=polygons[i];if(civilOnly&&z.nautical||lat<z.south||lat>z.north)continue;
    for(const dx of [-360,0,360])if(lon+dx>=z.min&&lon+dx<=z.max&&hit.isPointInPath(z.sphere,lon+dx,-lat,'evenodd'))return z;
@@ -1542,10 +1577,20 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  }
  // Globe fills and picking use geographic paths. Only build the separate
  // Mercator paths when a flat view actually draws this feature.
- function ensureFlatPaths(z){
+ function ensureFlatPaths(z,clip){
   if(z.flat)return;
-  const flat=new Path2D(),polys=polygons(z.f);
+  const flat=z.partialFlat||new Path2D(),polys=polygons(z.f);
+  let complete=true;
   for(let i=0;i<polys.length;i++){
+   // Album covers use separate paths for each part of a country.
+   // Defer offscreen islands until they intersect the drawing bounds.
+   if(clip){
+    const item=z.parts[i];
+    if(item.p)continue;
+    if(item.left>clip.east||item.right<clip.west||item.top>clip.bottom||item.bottom<clip.top){
+     complete=false;continue;
+    }
+   }
    const p=new Path2D(),edge=new Path2D(),selectionEdge=config.selectionOuterOnly?new Path2D():null;
    for(const [ringIndex,ring] of polys[i].entries()){
     if(ring.length<3)continue;
@@ -1563,7 +1608,8 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    flat.addPath(p);
    const part=z.parts[i];part.p=p;part.edge=edge;part.selectionEdge=selectionEdge;
   }
-  z.flat=flat;
+  if(complete){z.flat=flat;z.partialFlat=null;}
+  else z.partialFlat=flat;
  }
  function appendVector(source,i,features,byId,joined){
    if(isPoint?source.geometry?.type!=='Point':isLine?!['LineString','MultiLineString'].includes(source.geometry?.type):!['Polygon','MultiPolygon'].includes(source.geometry?.type))return;
@@ -1848,11 +1894,11 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  function fitFeature(){return byId.get(selected())?.f||null;}
  function navigate(dir){const z=byId.get(selected());if(!z||!features.length)return;const sorted=config.sortNavigation?.(features)||features.slice().sort((a,b)=>a.f.properties.name.localeCompare(b.f.properties.name));const i=sorted.indexOf(z),next=sorted[window.rmObjectNavigation.index(i,sorted.length,dir)];write(next.id);frame='';showPanel();window.rmMapViewStateIsolation?.cancelPendingProjection('earth');if(isPoint)window.rmFitEarthRegisteredPoint?.(owner,next.f,config.pointZoom);else window.rmFitEarthArrowPolygon?.(owner,next.f);}
  function point(e){return window.rmEarthThematicPoint(owner,e,!!(config.relief||config.artwork)&&owner._flatZoom>=6);}
- let pickGrid=null,iceBands;
+ let pickGrid=null,longitudeBands;
  // Keep the original reverse feature order and forward part order. Only
  // eliminate parts that cannot pass the original longitude test.
- function pickFlatIce(lon,lat){
-  if(iceBands?.source!==features){
+ function pickByLongitude(lon,lat){
+  if(longitudeBands?.source!==features){
    const bands=new Map();
    for(let i=features.length-1;i>=0;i--){
     const z=features[i];
@@ -1864,16 +1910,16 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
      }
     }
    }
-   iceBands={source:features,bands};
+   longitudeBands={source:features,bands};
   }
-  const list=iceBands.bands.get(Math.floor(lon/5));
+  const list=longitudeBands.bands.get(Math.floor(lon/5));
   if(list)for(const {z,p} of list){
    if(lon>=p.left&&lon<=p.right&&hit.isPointInPath(p.q,lon,-lat,'evenodd'))return z;
   }
   return null;
  }
  function pick(lon,lat){
-  if(KEY==='ice'&&owner?._flatCenter&&!pickGrid)return pickFlatIce(lon,lat);
+  if((KEY==='ice'||KEY==='fertility')&&owner?._flatCenter&&!pickGrid)return pickByLongitude(lon,lat);
   if(pickGrid){
    const cell=pickGrid.get(Math.floor(lat/5)*100+Math.floor(lon/5));
    if(!cell)return null;
@@ -1886,7 +1932,23 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   for(let i=features.length-1;i>=0;i--){const z=features[i];for(const p of z.parts)if(lon>=p.left&&lon<=p.right&&hit.isPointInPath(p.q,lon,-lat,'evenodd'))return z;}return null;}
  // One immutable projection snapshot per drawing/picking pass, as in Countries.
  function frameProjector(g,w,h,view){
-  if(g._flatCenter){const v=view||g._earthProjection.view();return (lon,lat)=>g._earthProjection.screen(lon,-merc(lat),v);}
+  if(g._flatCenter){
+   const projection=g._earthProjection,v=view||projection.view();
+   if(KEY==='volcanoes'||KEY==='earthquakes'){
+    // Drawing and picking use the same fixed coordinates. The projection
+    // replaces the view on every pan, zoom, resize or bearing change.
+    return (lon,lat,feature)=>{
+     if(!feature)return projection.screen(lon,-merc(lat),v);
+     if(feature.pointView!==v){
+      feature.flatY??=-merc(lat);
+      feature.flatPoint=projection.screen(lon,feature.flatY,v);
+      feature.pointView=v;
+     }
+     return feature.flatPoint;
+    };
+   }
+   return (lon,lat)=>projection.screen(lon,-merc(lat),v);
+  }
   if(!window.THREE||!g._camera||!g._group)return ()=>null;
   const T=window.THREE,group=g._group,camera=g._camera,clip=!!g._projectLatLngToGlobePoint;
   group.updateWorldMatrix(true,false);
@@ -2857,7 +2919,8 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    const west=cx-w/(2*p),east=cx+w/(2*p),top=cy-h/(2*p),bottom=cy+h/(2*p);
    ctx.save();ctx.setTransform(p*r,0,0,p*r,(w/2-cx*p)*r,(h/2-cy*p)*r);ctx.beginPath();ctx.rect(-180,-180,360,360);ctx.clip();if(LAND){ctx.fillStyle=LAND;ctx.fillRect(-180,-180,360,360);}
    visible=features.filter(z=>z.min<=east&&z.max>=west&&z.top<=bottom&&z.bottom>=top);
-   for(const z of visible)ensureFlatPaths(z);
+   const clip=KEY==='music'?{west,east,top,bottom}:null;
+   for(const z of visible)ensureFlatPaths(z,clip);
    if(landCoverage&&fillOpacity>0){
     ctx.fillStyle=landCoverage.color;ctx.globalAlpha=fillOpacity;
     ctx.fill(landCoverage.flat,'evenodd');ctx.globalAlpha=1;
@@ -3370,6 +3433,18 @@ document.currentScript.addEventListener('load', function () {
       image.height = grid.width * 2;
       const ctx = image.getContext('2d');
       const rgba = ctx.createImageData(image.width, image.height);
+      // Resolve each possible measurement to its color once. Use a byte
+      // view to pack RGBA in native order, independent of CPU endianness.
+      const bias = signed ? 1000 : 0;
+      const palette = new Uint32Array(signed ? 2001 : 65536);
+      const color = new Uint8Array(4), packed = new Uint32Array(color.buffer);
+      for (let i = 0; i < bands.length; i++) {
+        const { min, hex } = bands[i];
+        color.set([hex >>> 16, (hex >>> 8) & 255, hex & 255, 255]);
+        const end = i + 1 < bands.length ? bands[i + 1].min + bias : palette.length;
+        palette.fill(packed[0], min + bias, end);
+      }
+      const pixels = new Uint32Array(rgba.data.buffer, rgba.data.byteOffset, rgba.data.length / 4);
       const stride = image.width * 4;
       let previousRow = -1;
       for (let y = 0; y < image.height; y++) {
@@ -3382,14 +3457,10 @@ document.currentScript.addEventListener('load', function () {
           continue;
         }
         previousRow = sourceY;
+        const src = sourceY * grid.width, dst = y * image.width;
         for (let x = 0; x < image.width; x++) {
-          const band = bandOf(grid.cells[sourceY * grid.width + x]);
-          if (!band) continue;
-          const i = (y * image.width + x) * 4;
-          rgba.data[i] = band.hex >> 16;
-          rgba.data[i + 1] = (band.hex >> 8) & 255;
-          rgba.data[i + 2] = band.hex & 255;
-          rgba.data[i + 3] = 255;
+          const value = grid.cells[src + x];
+          if (value !== missing) pixels[dst + x] = palette[value + bias];
         }
       }
       ctx.putImageData(rgba, 0, 0);
@@ -3428,7 +3499,8 @@ document.currentScript.addEventListener('load', function () {
         target.imageSmoothingEnabled = false;
         target.drawImage(flatRaster(), -180, -180, 360, 360);
         target.restore();
-      });
+      }, [grid]); // Reuse only the identical source rectangle of this fixed raster.
+
     }
 
     // Keep source order without allocating a separate JS array for each column.
