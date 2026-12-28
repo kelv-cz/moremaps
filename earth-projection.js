@@ -270,7 +270,10 @@ function create(scene){
       return draw(ctx,v.w,v.h,ratio,v.x,v.z);
     }
     if(!e)rasters.set(canvas,e={canvas:document.createElement('canvas')});
-    const area=active?padded(needed,v,ratio,e.ready&&v.p<e.p):{rect:needed,ratio},s=area.rect;
+    // A settled view keeps full sharpness, so pad it only within the budget.
+    let area=padded(needed,v,ratio,active&&e.ready&&v.p<e.p);
+    if(!active&&area.ratio<ratio*.999)area={rect:needed,ratio};
+    const s=area.rect;
     const sw=Math.max(1,Math.round(s.w*area.ratio)),sh=Math.max(1,Math.round(s.h*area.ratio));
     if(e.canvas.width!==sw||e.canvas.height!==sh){e.canvas.width=sw;e.canvas.height=sh;}
     // Like riverTile, rasterize dense paths in software. Chrome can lose
@@ -319,7 +322,7 @@ function create(scene){
     rasters.forEach(drop);rasters.clear();
     overlay?.dispose();overlay?.forceContextLoss();
   }
-  return {get revision(){return revision;},setBearing,normalize,fit,view,screen,pick,center,pan,zoomAt,render,paint,pending,moving,dispose};
+  return {get revision(){return revision;},setBearing,normalize,fit,view,screen,pick,center,pan,zoomAt,render,paint,padded:(rect,ratio,out)=>padded(rect,view(),ratio,out),pending,moving,dispose};
 }
 window.rmEarthProjection={create,forward,inverse,weight,shader};
 })();

@@ -170,25 +170,28 @@ if(this._earthVectorFrame&&frame.every(function(v,i){return v===self._earthVecto
  // existing geographic texture as long as it covers the view. Repaint it
  // when the view leaves it, its content changes, or the camera settles.
  var cx=center.x,cz=center.z,cache=this._flagPaintCache,osm=!!lod?.__rmOSMTiled,active=this._earthProjection.moving(),pan=flagFill||osm||!!source;
- if(cache&&Math.abs(cx-cache.cx)*2<=cache.w/cache.p-w/p+1e-7&&Math.abs(cz-cache.cz)*2<=cache.h/cache.p-h/p+1e-7&&
-  frame.every(function(v,i){return i<6||v===cache.frame[i]||(active&&i===10);})){
-  var scale=p/cache.p,exact=pan&&scale===1&&ratio<=cache.ratio*1.001&&lod===cache.frame[10];
-  if(exact||(active&&scale>.45&&scale<2.3)){
+ if(cache&&frame.every(function(v,i){return i<6||v===cache.frame[i]||(active&&i===10);})){
+  // How far the view reaches beyond the texture, as a share of its size.
+  var beyond=Math.max(Math.abs(cx-cache.cx)*2+(w/p-cache.w/cache.p),0)*p/w,below=Math.max(Math.abs(cz-cache.cz)*2+(h/p-cache.h/cache.p),0)*p/h;
+  var outside=Math.max(beyond,below),scale=p/cache.p,exact=pan&&outside<1e-6&&scale===1&&ratio<=cache.ratio*1.001&&lod===cache.frame[10];
+  if(exact||(active&&outside<=cache.slack+1e-6&&scale>.45&&scale<2.3)){
    this._vectorStale=!exact;this._earthVectorFrame=exact?frame:null;
    if(flagFill)this.__rmFlagPanCacheHits=(this.__rmFlagPanCacheHits||0)+1;return;
   }
  }
- if(active||flagFill||osm){
-  var room=active&&cache&&p<cache.p?1.8:flagFill?1.35:1.28,pw=Math.ceil(w*room),ph=Math.ceil(h*room);
-  if(!osm||window.rmCountryDetailLOD.canPaintFlat(this,lod,pw,ph)){
-   if(source&&!flagFill&&!osm){pw=Math.ceil(Math.min(pw,2*p*Math.max(w/(2*p),180-Math.abs(cx))));ph=Math.ceil(Math.min(ph,2*p*Math.max(h/(2*p),180-Math.abs(cz))));}
-   w=pw;h=ph;ratio=Math.min(ratio,4096/Math.max(w,h),Math.sqrt(6000000/(w*h)));
+ var slack=0;
+ if(active||pan){
+  var area=this._earthProjection.padded({x:cx,z:cz,width:w/p,height:h/p,w:w,h:h},ratio,active&&cache&&p<cache.p);
+  // Dense borders may exceed the detail budget beyond the view. Then let a
+  // moving view run slightly past the texture instead of repainting per frame.
+  if(osm&&!window.rmCountryDetailLOD.canPaintFlat(this,lod,area.rect.w,area.rect.h))slack=.28;
+  else if(active||area.ratio>=ratio*.999){
+   center=area.rect;cx=center.x;cz=center.z;w=source?center.w:Math.ceil(center.w);h=source?center.h:Math.ceil(center.h);ratio=area.ratio;
   }
   if(flagFill)this.__rmFlagPaints=(this.__rmFlagPaints||0)+1;
  }
- this._vectorStale=!pan||ratio<frame[2]*.999;
- if(!active)this._vectorStale=false;
- this._flagPaintCache={frame:frame,cx:cx,cz:cz,w:w,h:h,p:p,ratio:ratio};
+ this._vectorStale=active&&(!pan||ratio<frame[2]*.999);
+ this._flagPaintCache={frame:frame,cx:cx,cz:cz,w:w,h:h,p:p,ratio:ratio,slack:slack};
 
 // The registered layers have their own canvas. An empty country overlay
 // should not allocate, clear and upload a transparent texture on every zoom.
