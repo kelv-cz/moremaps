@@ -201,10 +201,16 @@ _projectMarkers:function(){var self=this,view=this._earthProjection.view(),w=vie
   this._markers.forEach(function(b){if(b.__rmScreenDisplay===''&&!painter.has(b)&&!b.classList.contains('rm-earth-selected-label'))painter.add(b);});
   painter.begin(w,h);
  }else if(painter)painter.end();
+ if(!paint&&this._markers.length>1){
+  if(!painter)painter=this._labelPainter=window.rmEarthLabelPainter(this._markerLayer);
+  painter.prepare(function(){return self._markers.filter(function(b){return b.__rmScreenDisplay===''&&!b.classList.contains('rm-earth-selected-label');});});
+ }
  var moved=[];
  for(var i=0;i<this._markers.length;i++){
   var b=this._markers[i],city=b.__rmCitySize!==undefined;
   if(paint&&painter.has(b)){var at=self._earthProjection.screen(b.__rmP3[0],-b.__rmP3[1],view);if(at.x>-200&&at.x<w+200&&at.y>-100&&at.y<h+100)moved.push([b,at.x,at.y]);continue;}
+  // Off-screen labels wait too; one that comes into view is placed as usual.
+  if(paint&&b.__rmScreenDisplay==='none'){var far=self._earthProjection.screen(b.__rmP3[0],-b.__rmP3[1],view);if(far.x<-150||far.x>w+150||far.y<-80||far.y>h+80)continue;}
   if(city&&b.__rmCitySize!==citySize){
    b.__rmCitySize=citySize;
    window.rmEarthResizeCapitalSymbol(b.querySelector('svg'),citySize);

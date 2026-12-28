@@ -337,8 +337,19 @@ function create(scene){
 // moves, each label is therefore drawn from its own small picture on one
 // canvas. A settled view shows the original HTML again.
 function labelPainter(layer){
-  let canvas,ctx,active=false,dpr=1;
+  let canvas,ctx,active=false,dpr=1,idle=0;
   const painted=new Map();
+  // All pictures share one sheet, so the GPU receives a single image.
+  let sheet,pen,generation=0,sx=0,sy=0,row=0;
+  function place(w,h){
+    if(!sheet){sheet=document.createElement('canvas');pen=sheet.getContext('2d',{willReadFrequently:true});}
+    if(!generation||sx+w>sheet.width&&sy+row+h>sheet.height||h>sheet.height-sy&&sx+w<=sheet.width){
+      if(active)return null;
+      sheet.width=sheet.height=1024*Math.ceil(dpr);generation++;sx=sy=row=0;
+    }
+    if(sx+w>sheet.width){sx=0;sy+=row;row=0;}
+    const at={x:sx,y:sy};sx+=w;row=Math.max(row,h);return at;
+  }
   const visible=c=>c&&c!=='transparent'&&!/,\s*0\)$/.test(c);
   // Line breaks as the browser made them, with the box of each line.
   function lines(node){
@@ -356,9 +367,12 @@ function labelPainter(layer){
   }
   function picture(el){
     const key=[dpr,el.className,el.textContent,el.querySelector('.rm-city-label')?.style.cssText,el.querySelector('svg')?.style.width].join('|');
-    if(el.__rmLabelPicture?.key===key)return el.__rmLabelPicture;
+    const old=el.__rmLabelPicture;
+    if(old?.key===key&&old.sheet===sheet&&old.generation===generation)return old;
     const base=el.getBoundingClientRect();
-    if(!base.width||el.querySelector('img'))return null;
+    // Labels another layer hides need no work until the view settles.
+    if(!base.width)return {};
+    if(el.querySelector('img'))return null;
     const cx=base.left+base.width/2,cy=base.top+base.height/2,parts=[];
     let l=base.left,t=base.top,r=base.right,b=base.bottom;
     const grow=(q,m)=>{l=Math.min(l,q.left-m);t=Math.min(t,q.top-m);r=Math.max(r,q.right+m);b=Math.max(b,q.top+(q.height??0)+m);};
@@ -391,15 +405,19 @@ function labelPainter(layer){
       }
     }
     if(!parts.length)return null;
-    const image=document.createElement('canvas');
-    image.width=Math.ceil((r-l)*dpr)+2;image.height=Math.ceil((b-t)*dpr)+2;
-    const p=image.getContext('2d');p.setTransform(dpr,0,0,dpr,-l*dpr,-t*dpr);
-    parts.forEach(f=>f(p));
-    return el.__rmLabelPicture={key,image,dx:l-cx,dy:t-cy};
+    const w=Math.ceil((r-l)*dpr)+2,h=Math.ceil((b-t)*dpr)+2,at=place(w,h);if(!at)return null;
+    pen.setTransform(dpr,0,0,dpr,at.x-l*dpr,at.y-t*dpr);
+    parts.forEach(f=>f(pen));
+    return el.__rmLabelPicture={key,sheet,generation,sx:at.x,sy:at.y,w,h,dx:l-cx,dy:t-cy};
   }
   return {
     get active(){return active;},
     has:el=>painted.has(el),
+    // Prepare the pictures while nothing moves, so that a drag starts at once.
+    prepare(elements){
+      clearTimeout(idle);
+      idle=setTimeout(()=>{if(active||!layer.isConnected)return;dpr=Math.min(devicePixelRatio||1,2);for(const el of elements())if(el.isConnected)picture(el);},300);
+    },
     // Call before any style is written in the frame.
     add(el){
       if(painted.has(el))return true;
@@ -416,17 +434,17 @@ function labelPainter(layer){
       const cw=Math.round(w*dpr),ch=Math.round(h*dpr);
       if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch;}
       else ctx.clearRect(0,0,cw,ch);
-      for(const el of painted.keys())if(!el.__rmLabelHidden){el.__rmLabelHidden=true;el.style.setProperty('opacity','0','important');}
+      for(const [el,s] of painted)if(s.w&&!el.__rmLabelHidden){el.__rmLabelHidden=true;el.style.setProperty('opacity','0','important');}
       active=true;
     },
-    draw(el,x,y){const s=painted.get(el);if(s)ctx.drawImage(s.image,Math.round((x+s.dx)*dpr),Math.round((y+s.dy)*dpr));},
+    draw(el,x,y){const s=painted.get(el);if(s?.w)ctx.drawImage(sheet,s.sx,s.sy,s.w,s.h,Math.round((x+s.dx)*dpr),Math.round((y+s.dy)*dpr),s.w,s.h);},
     end(){
       if(!active)return;active=false;
       ctx.clearRect(0,0,canvas.width,canvas.height);
-      for(const el of painted.keys()){el.__rmLabelHidden=false;el.style.removeProperty('opacity');}
+      for(const el of painted.keys())if(el.__rmLabelHidden){el.__rmLabelHidden=false;el.style.removeProperty('opacity');}
       painted.clear();
     },
-    dispose(){this.end();canvas?.remove();canvas=ctx=null;}
+    dispose(){clearTimeout(idle);this.end();canvas?.remove();canvas=ctx=null;}
   };
 }
 window.rmEarthLabelPainter=labelPainter;

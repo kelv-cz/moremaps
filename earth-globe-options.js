@@ -2908,7 +2908,13 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
     labelPainter.add(item.el);
    }
    labelPainter.begin(canvas.clientWidth,canvas.clientHeight);
-  }else labelPainter?.end();
+  }else{
+   labelPainter?.end();
+   if(g?._flatCenter&&window.rmEarthLabelPainter){
+    labelPainter=labelPainter||window.rmEarthLabelPainter(labelLayer);
+    labelPainter.prepare(()=>[...labelNodes.values()].filter(item=>item.visible&&!item.el.classList.contains('rm-earth-selected-label')).map(item=>item.el));
+   }
+  }
   for(const item of labelNodes.values()){
    if(paint&&labelPainter.has(item.el)){if(item.visible)labelPainter.draw(item.el,item.x,item.y);continue;}
    const style=item.el.style,display=item.visible?'':'none';
