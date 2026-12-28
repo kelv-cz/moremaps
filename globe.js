@@ -19,7 +19,7 @@
     failed: false,
     users: 0,
   };
-  var detailedTiles = { generation: 0, tiles: new Map(), layer: null, stamp: "", timer: 0, pending: null, lastCheck: 0 };
+  var detailedTiles = { generation: 0, tiles: new Map(), layer: null, checkHorizon: false, stamp: "", timer: 0, pending: null, lastCheck: 0 };
 
   function disposeDetailedTiles(layer) {
     if (detailedTiles.timer) clearTimeout(detailedTiles.timer);
@@ -155,7 +155,7 @@
     var previous = scene.onBeforeRender, eye = new THREE.Vector3();
     scene.onBeforeRender = function (renderer, currentScene, camera) {
       if (previous) previous.apply(this, arguments);
-      if (detailedTiles.layer !== layer || !layer._group) return;
+      if (!detailedTiles.checkHorizon || detailedTiles.layer !== layer || !layer._group) return;
       // Three has updated the group and camera matrices for this frame.
       layer._group.worldToLocal(eye.setFromMatrixPosition(camera.matrixWorld));
       var distance = eye.length();
@@ -165,11 +165,13 @@
     };
   }
 
-  function visibleTerrainTiles(layer, zoom) {
-    var camera = layer._camera, d = Number(camera && camera.position.z) || 3.1;
-    if (!camera || !layer._group || !isFinite(d)) return { tiles: [], center: { x: 0, y: 0 } };
-    var aspect = Math.max(.5, Number(camera.aspect) || 1), tanV = Math.tan((Number(camera.fov) || 38) * Math.PI / 360), samples = [];
-    var n = Math.pow(2, zoom), q = layer._group.quaternion && layer._group.quaternion.clone().conjugate(), centerTile = null;
+  // Rotating the globe changes the local coordinates, but the intersections
+  // with the unit sphere in camera space stay fixed until the lens moves.
+  var lastTerrainRays;
+  function terrainRays(d, aspect, tanV, overview) {
+    var last = lastTerrainRays;
+    if (last && last.d === d && last.aspect === aspect && last.tanV === tanV && last.overview === overview) return last.points;
+    var points = [];
     function addRay(nx, ny) {
       var dx = nx * aspect * tanV, dy = ny * tanV, dz = -1, inv = 1 / Math.hypot(dx, dy, dz);
       dx *= inv; dy *= inv; dz *= inv;
@@ -177,27 +179,20 @@
       if (disc < 0) return;
       var t = -b - Math.sqrt(disc);
       if (t <= 0) return;
-      var p = new THREE.Vector3(dx * t, dy * t, d + dz * t);
-      if (q) p.applyQuaternion(q);
-      var lat = Math.asin(Math.max(-.999999, Math.min(.999999, p.y))) * 180 / Math.PI;
-      var lon = Math.atan2(p.z, -p.x) * 180 / Math.PI;
-      // GlobeLayer and EarthGlobeLayer have different built-in 3D orientation offsets.
-      var longitudeOffset = layer._baseGlobeMaterial ? -180 : 90;
-      var sourceLon = lon - longitudeOffset;
-      var fx = ((sourceLon + 180) / 360 * n + n) % n;
-      var fy = (1 - Math.asinh(Math.tan(lat * Math.PI / 180)) / Math.PI) / 2 * n;
-      samples.push([fx, fy]);
-      if (nx === 0 && ny === 0) centerTile = { x: Math.max(0, Math.min(n - 1, Math.floor(fx))), y: Math.max(0, Math.min(n - 1, Math.floor(fy))) };
+      points.push(dx * t, dy * t, d + dz * t);
     }
+    // The center defines the longitude wrap. Corners need only one sample.
+    addRay(0, 0);
     for (var i = 0; i <= 12; i++) {
       var u = -1 + i / 6;
-      addRay(u, -1); addRay(u, 1); addRay(-1, u); addRay(1, u);
+      addRay(u, -1); addRay(u, 1);
+      if (i > 0 && i < 12) { addRay(-1, u); addRay(1, u); }
     }
     // At overview zooms the globe can lie entirely inside the viewport.
     // Sample its visible interior and limb, not just the viewport perimeter.
-    if (layer._baseKey === "osm" && d > 1.875) {
+    if (overview) {
       for (var gy = 1; gy < 12; gy++) for (var gx = 1; gx < 12; gx++)
-        addRay(-1 + gx / 6, -1 + gy / 6);
+        if (gx !== 6 || gy !== 6) addRay(-1 + gx / 6, -1 + gy / 6);
       var limb = 0.999 / (Math.sqrt(d * d - 1) * tanV);
       for (var k = 0; k < 48; k++) {
         var angle = k * Math.PI / 24;
@@ -205,14 +200,34 @@
         if (Math.abs(nx) <= 1 && Math.abs(ny) <= 1) addRay(nx, ny);
       }
     }
-    addRay(0, 0);
-    if (!samples.length) return { tiles: [], center: { x: 0, y: 0 } };
-    var centerX = centerTile ? centerTile.x : samples[0][0];
-    var xs = samples.map(function (p) {
-      return centerX + ((p[0] - centerX + 1.5 * n) % n) - n / 2;
-    }), ys = samples.map(function (p) { return p[1]; });
-    var x0 = Math.floor(Math.min.apply(null, xs)), x1 = Math.floor(Math.max.apply(null, xs));
-    var y0 = Math.max(0, Math.floor(Math.min.apply(null, ys))), y1 = Math.min(n - 1, Math.floor(Math.max.apply(null, ys)));
+    lastTerrainRays = { d: d, aspect: aspect, tanV: tanV, overview: overview, points: points };
+    return points;
+  }
+
+  function visibleTerrainTiles(layer, zoom) {
+    var camera = layer._camera, d = Number(camera && camera.position.z) || 3.1;
+    if (!camera || !layer._group || !isFinite(d)) return { tiles: [], center: { x: 0, y: 0 } };
+    var aspect = Math.max(.5, Number(camera.aspect) || 1), tanV = Math.tan((Number(camera.fov) || 38) * Math.PI / 360);
+    var points = terrainRays(d, aspect, tanV, layer._baseKey === "osm" && d > 1.875);
+    if (!points.length) return { tiles: [], center: { x: 0, y: 0 } };
+    var n = Math.pow(2, zoom), q = layer._group.quaternion && layer._group.quaternion.clone().conjugate();
+    var longitudeOffset = layer._baseGlobeMaterial ? -180 : 90;
+    var p = new THREE.Vector3(), centerTile, x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (var i = 0; i < points.length; i += 3) {
+      p.set(points[i], points[i+1], points[i+2]);
+      if (q) p.applyQuaternion(q);
+      var lat = Math.asin(Math.max(-.999999, Math.min(.999999, p.y))) * 180 / Math.PI;
+      var lon = Math.atan2(p.z, -p.x) * 180 / Math.PI;
+      var sourceLon = lon - longitudeOffset;
+      var fx = ((sourceLon + 180) / 360 * n + n) % n;
+      var fy = (1 - Math.asinh(Math.tan(lat * Math.PI / 180)) / Math.PI) / 2 * n;
+      if (i === 0) centerTile = { x: Math.max(0, Math.min(n - 1, Math.floor(fx))), y: Math.max(0, Math.min(n - 1, Math.floor(fy))) };
+      var x = centerTile.x + ((fx - centerTile.x + 1.5 * n) % n) - n / 2;
+      x0 = Math.min(x0, x); x1 = Math.max(x1, x);
+      y0 = Math.min(y0, fy); y1 = Math.max(y1, fy);
+    }
+    x0 = Math.floor(x0); x1 = Math.floor(x1);
+    y0 = Math.max(0, Math.floor(y0)); y1 = Math.min(n - 1, Math.floor(y1));
     var out = [];
     var count = (x1 - x0 + 1) * (y1 - y0 + 1);
     // The same regional artwork is visible on the whole overview globe.
@@ -221,7 +236,7 @@
     for (var y = y0; y <= y1; y++) {
       for (var x = x0; x <= x1; x++) out.push({ z: zoom, x: (x + n) % n, y: y });
     }
-    return { tiles: out, center: centerTile || { x: Math.floor((x0 + x1) / 2), y: Math.floor((y0 + y1) / 2) } };
+    return { tiles: out, center: centerTile };
   }
 
   var globeTilesRoot = "/tiles/globe-bases-20261208/";
@@ -326,6 +341,13 @@
     return canvas;
   };
 
+  // A nonempty view is a complete rectangle in row-major order. Its
+  // origin, row count and total size also identify wrapped rectangles.
+  function terrainStamp(source, tiles) {
+    var first = tiles[0], last = tiles[tiles.length - 1];
+    return source + "/" + first.z + "/" + first.x + "/" + first.y + "/" + last.y + "/" + tiles.length;
+  }
+
   function updateGlobeTiles(layer) {
     var base = layer._baseKey;
     var profile = window.rmEarthGlobeHasDetailedTiles(base) ? globeTileSources[base] : null;
@@ -365,11 +387,15 @@
     }
     var local = useLocalTiles || !profile.detail && !profile.detailUrl;
     var source = base + (local ? "-local" : base === "weather" ? "-" + rmWeatherMapTime() : "-detail");
-    var stamp = view.tiles.map(function (tile) { return source + "/" + tile.z + "/" + tile.x + "/" + tile.y; }).join("|");
+    var stamp = terrainStamp(source, view.tiles);
     if (stamp === detailedTiles.stamp && !(base==='osm'&&basicZoom>=5&&Array.from(detailedTiles.tiles.values()).some(e=>e.failed))) {layer.__rmTerrainViewKey=tileViewKey;return;}
     detailedTiles.stamp = stamp;
     layer.__rmTerrainViewKey=tileViewKey;
-    var wanted = new Set(stamp.split("|"));
+    detailedTiles.checkHorizon = base === "osm" && zoom === 5;
+    var wanted = new Set();
+    view.tiles.forEach(function (tile) {
+      wanted.add(source + "/" + tile.z + "/" + tile.x + "/" + tile.y);
+    });
     var cache = detailedTiles.tiles;
     var geometryLongitudeOffset = layer._baseGlobeMaterial ? 0 : 90;
     cache.forEach(function (entry, key) {
