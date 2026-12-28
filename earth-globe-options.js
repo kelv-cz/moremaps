@@ -1599,8 +1599,8 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  }
  function buildPickGrid(features){
    const pickGrid=new Map();
-   for(const z of features)for(const part of z.parts){
-    const entry={z,part};
+   for(const [index,z] of features.entries())for(const part of z.parts){
+    const entry={z,part,index};
     for(let y=Math.floor(part.south/5);y<=Math.floor(part.north/5);y++){
      for(let x=Math.floor(part.left/5);x<=Math.floor(part.right/5);x++){
       const key=y*100+x;
@@ -1848,8 +1848,32 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  function fitFeature(){return byId.get(selected())?.f||null;}
  function navigate(dir){const z=byId.get(selected());if(!z||!features.length)return;const sorted=config.sortNavigation?.(features)||features.slice().sort((a,b)=>a.f.properties.name.localeCompare(b.f.properties.name));const i=sorted.indexOf(z),next=sorted[window.rmObjectNavigation.index(i,sorted.length,dir)];write(next.id);frame='';showPanel();window.rmMapViewStateIsolation?.cancelPendingProjection('earth');if(isPoint)window.rmFitEarthRegisteredPoint?.(owner,next.f,config.pointZoom);else window.rmFitEarthArrowPolygon?.(owner,next.f);}
  function point(e){return window.rmEarthThematicPoint(owner,e,!!(config.relief||config.artwork)&&owner._flatZoom>=6);}
- let pickGrid=null;
+ let pickGrid=null,iceBands;
+ // Keep the original reverse feature order and forward part order. Only
+ // eliminate parts that cannot pass the original longitude test.
+ function pickFlatIce(lon,lat){
+  if(iceBands?.source!==features){
+   const bands=new Map();
+   for(let i=features.length-1;i>=0;i--){
+    const z=features[i];
+    for(const p of z.parts){
+     const entry={z,p};
+     for(let x=Math.floor(p.left/5);x<=Math.floor(p.right/5);x++){
+      if(!bands.has(x))bands.set(x,[]);
+      bands.get(x).push(entry);
+     }
+    }
+   }
+   iceBands={source:features,bands};
+  }
+  const list=iceBands.bands.get(Math.floor(lon/5));
+  if(list)for(const {z,p} of list){
+   if(lon>=p.left&&lon<=p.right&&hit.isPointInPath(p.q,lon,-lat,'evenodd'))return z;
+  }
+  return null;
+ }
  function pick(lon,lat){
+  if(KEY==='ice'&&owner?._flatCenter&&!pickGrid)return pickFlatIce(lon,lat);
   if(pickGrid){
    const cell=pickGrid.get(Math.floor(lat/5)*100+Math.floor(lon/5));
    if(!cell)return null;
@@ -2681,6 +2705,43 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  // these tiles; selection, labels and hit testing remain vector-based.
  const flatTiles=new Map();let flatTilePixels=0,flatTileHits=0,flatTileMisses=0;
  function clearFlatTiles(){for(const t of flatTiles.values()){t.canvas.width=1;t.canvas.height=1;}flatTiles.clear();flatTilePixels=0;}
+ // Basins and drainage polygons can appear in many overlapping 5° cells.
+ // One bit per source feature deduplicates all the cells of a tile.
+ // Reading set bits in ascending order preserves the original draw order.
+ let waterBits;
+ function waterCandidates(x0,x1,y0,y1){
+  const words=Math.ceil(features.length/32);
+  if(waterBits?.length!==words)waterBits=new Uint32Array(words);
+  const bits=waterBits;
+  bits.fill(0);
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
+   const cell=pickGrid.get(y*100+x);
+   if(!cell)continue;
+   for(let j=0;j<cell.length;j++){
+    const i=cell[j].index;
+    bits[i>>>5]|=1<<(i&31);
+   }
+  }
+  const list=[];
+  for(let j=0;j<bits.length;j++){
+   for(let word=bits[j];word;word&=word-1){
+    const bit=31-Math.clz32(word&-word);
+    list.push(features[j*32+bit]);
+   }
+  }
+  return list;
+ }
+ function flatCandidates(a,b,c,d){
+  if(!pickGrid)return features;
+  const south=Math.atan(Math.sinh(-d*D))/D,north=Math.atan(Math.sinh(-c*D))/D;
+  const x0=Math.floor(a/5),x1=Math.floor(b/5),y0=Math.floor(south/5),y1=Math.floor(north/5);
+  if(config.riverUnderlay||KEY==='drainage-regions')return waterCandidates(x0,x1,y0,y1);
+  const candidates=new Set();
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
+   for(const entry of pickGrid.get(y*100+x)||[])candidates.add(entry.z);
+  }
+  return [...candidates].sort((a,b)=>a.drawOrder-b.drawOrder);
+ }
  function flatTile(level,x,y,size){
   const key=[level,x,y,size].join(':');let entry=flatTiles.get(key);
   if(entry){flatTileHits++;flatTiles.delete(key);flatTiles.set(key,entry);return entry;}
@@ -2693,11 +2754,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   tc.strokeStyle=outline;tc.lineWidth=(config.outlineWidth||.85)/scale*(size/512);
   // Keep the original feature order (Landforms can overlap). Clip by the
   // full tile bounds, not the current viewport, so a cached tile is reusable.
-  const candidates=new Set(),south=Math.atan(Math.sinh(-d*D))/D,north=Math.atan(Math.sinh(-c*D))/D;
-  if(pickGrid)for(let y=Math.floor(south/5);y<=Math.floor(north/5);y++)for(let x=Math.floor(a/5);x<=Math.floor(b/5);x++){
-   for(const entry of pickGrid.get(y*100+x)||[])candidates.add(entry.z);
-  }
-  for(const z of pickGrid?[...candidates].sort((a,b)=>a.drawOrder-b.drawOrder):features){
+  for(const z of flatCandidates(a,b,c,d)){
    if(z.max<a||z.min>b||z.bottom<c||z.top>d)continue;
    const parts=z.parts.filter(part=>part.left<=b&&part.right>=a&&part.top<=d&&part.bottom>=c);
    if(!parts.length)continue;
@@ -2784,10 +2841,9 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   if(isPoint||isLine){if(isLine)drawLines(g,w,h,r);else drawPoints(g,w,h,r);updateLabelVisibility();return;}
   if(g._flatCenter){
    const p=g._ppu();
-   // Animals decodes the atlas before publishing the feature list. Its
-   // Mercator artwork also depends on zoom (local distortion correction).
-   // Projection.paint checks the exact source rectangle, scale and ratio.
-   const paintKey=KEY==='national-animals'
+   // Animal and plant atlases are decoded before publishing the features.
+   // The local distortion correction also depends on zoom.
+   const paintKey=KEY==='national-animals'||KEY==='national-plants'
     ?[features,landCoverage,fillOpacity,selected(),countryBorders(),flatCountryPath,g._flatZoom]
     :flatRasterCache&&!config.artwork&&!config.relief
      ?[features,landCoverage,fillOpacity,selected(),countryBorders(),flatCountryPath]:null;
@@ -3314,9 +3370,18 @@ document.currentScript.addEventListener('load', function () {
       image.height = grid.width * 2;
       const ctx = image.getContext('2d');
       const rgba = ctx.createImageData(image.width, image.height);
+      const stride = image.width * 4;
+      let previousRow = -1;
       for (let y = 0; y < image.height; y++) {
         const latitude = Math.atan(Math.sinh(Math.PI * (1 - 2 * (y + 0.5) / image.height))) / radians;
         const sourceY = Math.floor((grid.north - latitude) / grid.step);
+        // Mercator stretches one latitude row to several identical rows.
+        // Copy all four channels, including transparent no-data cells.
+        if (sourceY === previousRow) {
+          rgba.data.copyWithin(y * stride, (y - 1) * stride, y * stride);
+          continue;
+        }
+        previousRow = sourceY;
         for (let x = 0; x < image.width; x++) {
           const band = bandOf(grid.cells[sourceY * grid.width + x]);
           if (!band) continue;
