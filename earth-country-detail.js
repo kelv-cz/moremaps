@@ -129,9 +129,19 @@ window.rmUpdateEarthCountryDetail=function(g,z){
    for(var i=0;i<pts.length;i++){
     var a=pts[i],b=pts[(i+1)%pts.length],dx=canonical?b.x-a.x:lonDelta(a.x,b.x),dy=b.y-a.y;
     var steps=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dy))/.5));
-    for(var j=0;j<steps;j++)out.push(new THREE.Vector2(a.x+dx*j/steps,a.y+dy*j/steps));
+    if(canonical)out.push(a);
+    for(var j=canonical?1:0;j<steps;j++)out.push(new THREE.Vector2(a.x+dx*j/steps,a.y+dy*j/steps));
    }
    return out;
+  }
+  // Each shared corner or subdivision midpoint is projected once per mask.
+  // Keep the triangle stream in its original order, including repeated vertices.
+  function appendPoint(p){
+   var i=p.positionOffset;
+   if(i!==undefined){pos.push(pos[i],pos[i+1],pos[i+2]);return;}
+   var v=vector(p.x,p.y);
+   p.positionOffset=pos.length;
+   pos.push(v[0],v[1],v[2]);
   }
   function emit(a,b,c,depth){
    var ab=a.distanceToSquared(b),bc=b.distanceToSquared(c),ca=c.distanceToSquared(a);
@@ -142,6 +152,7 @@ window.rmUpdateEarthCountryDetail=function(g,z){
     else{m=c.clone().lerp(a,.5);emit(a,b,m,depth+1);emit(m,b,c,depth+1);}
     return;
    }
+   if(canonical){appendPoint(a);appendPoint(b);appendPoint(c);return;}
    [a,b,c].forEach(function(p){var v=vector(p.x,p.y);pos.push(v[0],v[1],v[2]);});
   }
   features.forEach(function(f){
@@ -236,22 +247,33 @@ window.rmUpdateEarthCountryDetail=function(g,z){
  }
  // Reuse the Countries stencil and screen-space stroke for thematic globe layers.
  function segmentGeometry(segments){
-  var aa=[],bb=[],cc=[],ss=[];
-  segments.forEach(function(e){
-   var p=e.a,q=e.b,dx=lonDelta(p[0],q[0]),dy=q[1]-p[1],steps=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dy))/.5));
-   for(var k=0;k<steps;k++){
-    var a=vector(p[0]+dx*k/steps,p[1]+dy*k/steps),b=vector(p[0]+dx*(k+1)/steps,p[1]+dy*(k+1)/steps);
-    if(Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])<1e-8)continue;
-    aa.push(...a);bb.push(...b);cc.push(1,1,1);ss.push(1);
+  // Allocate endpoint buffers once. Each half-degree subdivision shares
+  // its last point with the next one. Coincident endpoints are skipped.
+  var steps=new Uint32Array(segments.length),count=0;
+  for(var i=0;i<segments.length;i++){
+   var e=segments[i],p=e.a,q=e.b;
+   count+=steps[i]=Math.max(1,Math.ceil(Math.max(Math.abs(lonDelta(p[0],q[0])),Math.abs(q[1]-p[1]))/.5));
+  }
+  var aa=new Float32Array(count*3),bb=new Float32Array(count*3),n=0;
+  for(var i=0;i<segments.length;i++){
+   var e=segments[i],p=e.a,q=e.b,dx=lonDelta(p[0],q[0]),dy=q[1]-p[1],size=steps[i];
+   var a=vector(p[0],p[1]);
+   for(var k=1;k<=size;k++){
+    var b=vector(p[0]+dx*k/size,p[1]+dy*k/size);
+    if(Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])>=1e-8){
+     aa[n]=a[0];aa[n+1]=a[1];aa[n+2]=a[2];
+     bb[n]=b[0];bb[n+1]=b[1];bb[n+2]=b[2];n+=3;
+    }
+    a=b;
    }
-  });
+  }
   var g=new THREE.InstancedBufferGeometry();
   g.setAttribute('position',new THREE.Float32BufferAttribute([0,-1,0,1,-1,0,0,1,0,1,1,0],3));
-  g.setIndex([0,1,2,2,1,3]);g.instanceCount=ss.length;
-  g.setAttribute('endpointA',new THREE.InstancedBufferAttribute(new Float32Array(aa),3));
-  g.setAttribute('endpointB',new THREE.InstancedBufferAttribute(new Float32Array(bb),3));
-  g.setAttribute('edgeColor',new THREE.InstancedBufferAttribute(new Float32Array(cc),3));
-  g.setAttribute('inward',new THREE.InstancedBufferAttribute(new Float32Array(ss),1));
+  g.setIndex([0,1,2,2,1,3]);g.instanceCount=n/3;
+  g.setAttribute('endpointA',new THREE.InstancedBufferAttribute(aa.subarray(0,n),3));
+  g.setAttribute('endpointB',new THREE.InstancedBufferAttribute(bb.subarray(0,n),3));
+  g.setAttribute('edgeColor',new THREE.InstancedBufferAttribute(new Float32Array(n).fill(1),3));
+  g.setAttribute('inward',new THREE.InstancedBufferAttribute(new Float32Array(n/3).fill(1),1));
   return g;
  }
  window.rmEarthGlobeVectorTools={polygonMask,segmentGeometry,stroke:mesh,release,countryOutlines:function(features){return mesh(geometry(features,'#7a7a7a'),.5,true,1,5.1,'#7a7a7a');}};

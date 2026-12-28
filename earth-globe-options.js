@@ -642,8 +642,8 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   for(const f of features){
    const id=f.properties?.tzid,g=f.geometry;if(!id||!g)continue;
    const polys=g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[];
-   for(const poly of polys)for(const ring of poly)for(let i=1;i<ring.length;i++){
-    const a=ring[i-1],b=ring[i],ak=key(a),bk=key(b);if(ak===bk)continue;
+   for(const poly of polys)for(const ring of poly)for(let i=1,last;i<ring.length;i++){
+    const a=ring[i-1],b=ring[i],ak=last??key(a),bk=key(b);last=bk;if(ak===bk)continue;
     const k=ak<bk?ak+'|'+bk:bk+'|'+ak;
     let e=edges.get(k);
     if(!e){e={a,b,ids:new Set()};edges.set(k,e);}
@@ -856,8 +856,18 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
     const dark=atlasColor(m,LAND_COLORS);
     fill(id|64,dark,LAND_OPACITY,3.57);
    }
-   const edges=sharedEdges.filter(e=>new Set([...e.ids].map(id=>offsets.get(id))).size>1);
-   boundaryPaths();
+   // The globe consumes the edges directly. The flat renderer builds
+   // boundary paths on demand. Keep the public counts for both views.
+   const edges=sharedEdges.filter(e=>{
+    let first=true,value;
+    for(const id of e.ids){
+     const m=offsets.get(id);
+     if(!first&&value!==m&&!(Number.isNaN(m)&&Number.isNaN(value)))return true;
+     value=m;first=false;
+    }
+    return false;
+   });
+   sharedCount=edges.length;hiddenCount=sharedEdges.length-sharedCount;
    group.add(api.stroke(api.segmentGeometry(edges),1.05,true,1,3.59,'#805b49'));
    g._group.add(group);vectorState={key,group,refs,edges,selection:null,selectedOffset:null};
    g.__rmGlobeTilesDirty=true;
@@ -1464,7 +1474,8 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   for(const path of paths){
    if(!Array.isArray(path)||path.length<2)throw Error('Incomplete line: '+KEY);
    for(const c of path)if(!Array.isArray(c)||!Number.isFinite(c[0])||!Number.isFinite(c[1])||Math.abs(c[0])>180||Math.abs(c[1])>90)throw Error('Invalid line coordinate: '+KEY);
-   let part=[path[0].slice(0,2)];
+   const first=path[0];
+   let part=[[first[0],first[1]]];
    for(let i=1;i<path.length;i++){
     const a=path[i-1],b=path[i];let end=b[0],delta=end-a[0];
     if(delta>180)end-=360;else if(delta< -180)end+=360;
@@ -1472,12 +1483,12 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
     if(seam!==null){
      const t=(seam-a[0])/(end-a[0]),lat=a[1]+(b[1]-a[1])*t;
      part.push([seam,lat]);if(part.length>1)result.push(part);
-     part=[[-seam,lat],b.slice(0,2)];
+     part=[[-seam,lat],[b[0],b[1]]];
     }else if(Math.abs(delta)>180&&end===a[0]){
-     part.push([a[0],b[1]]);if(part.length>1)result.push(part);part=[b.slice(0,2)];
+     part.push([a[0],b[1]]);if(part.length>1)result.push(part);part=[[b[0],b[1]]];
     }else if(Math.abs(delta)>180&&Math.abs(end)===180){
-     part.push([end,b[1]]);if(part.length>1)result.push(part);part=[b.slice(0,2)];
-    }else part.push(b.slice(0,2));
+     part.push([end,b[1]]);if(part.length>1)result.push(part);part=[[b[0],b[1]]];
+    }else part.push([b[0],b[1]]);
    }
    if(part.length>1)result.push(part);
   }
@@ -1565,7 +1576,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    }
    if(isLine){const parts=lineParts(source.geometry);if(!parts.length){console.warn('Skipping empty line:',KEY,fid);return;}const z={f:{...f,geometry:{type:'MultiLineString',coordinates:parts}},id:fid,color:featureColor(f,i),lines:parts};features.push(z);byId.set(fid,z);return;}
    if(joined)f.geometry={type:'MultiPolygon',coordinates:polygons(source).map(poly=>poly.map(ring=>joined.get(ring)||ring))};
-   const geo=new Path2D(),geoEdge=rasterGlobe?new Path2D():null,parts=[];let min=180,max=-180,top=180,bottom=-180,best=null;
+   const geo=config.relief||config.globeMode==='solid'?null:new Path2D(),geoEdge=rasterGlobe?new Path2D():null,parts=[];let min=180,max=-180,top=180,bottom=-180,best=null;
    for(const poly of polygons(f)){
     const q=new Path2D();let left=180,right=-180,north=-90,south=90;
     for(const ring of poly){
@@ -1580,7 +1591,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
      }
      q.closePath();
     }
-    geo.addPath(q);const part={p:null,q,edge:null,selectionEdge:null,left,right,north,south,top:-merc(north),bottom:-merc(south)};parts.push(part);min=Math.min(min,left);max=Math.max(max,right);top=Math.min(top,part.top);bottom=Math.max(bottom,part.bottom);
+    geo?.addPath(q);const part={p:null,q,edge:null,selectionEdge:null,left,right,north,south,top:-merc(north),bottom:-merc(south)};parts.push(part);min=Math.min(min,left);max=Math.max(max,right);top=Math.min(top,part.top);bottom=Math.max(bottom,part.bottom);
     const score=(right-left)*(north-south);if(!best||score>best.score)best={score,lon:(left+right)/2,lat:(north+south)/2};
    }
    if(config.mediumUrls||config.relief||config.artwork||KEY==='river-lakes'||(config.riverUnderlay&&props.coverage))best=null; // Repeated category names would obscure basin labels.
@@ -1766,6 +1777,8 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  function ensure(){
   if(data||load||Date.now()<retry)return;
   const landRequest=config.landCoverage&&loadLandCoverage();
+  const supplement=config.loadSupplement?.();
+  supplement?.catch(()=>{}); // The transform handles any failure after the main file arrives.
   load=(async()=>{if(typeof DATA==='function')return DATA();if(DATA&&typeof DATA==='object')return DATA;for(const url of [DATA,FALLBACK].filter(Boolean))try{const r=await fetch(url,config.validateData&&!config.riverUnderlay?{cache:'no-store'}:undefined);if(r.ok){const d=await r.json();if(d.features?.length>=(config.minFeatures||1)&&(!config.validateData||config.validateData(d))){if(config.riverUnderlay&&d.prepared===1)return d;if(config.inlineMetadata){for(const f of d.features){const extra=config.inlineMetadata[String(f.properties.id)];if(!extra)throw Error('Missing basin metadata: '+f.properties.id);Object.assign(f.properties,extra);if(config.key==='river-basins'&&/^(?:victoria lake|lake victoria|kyoga|lake kyoga|kyoga lake|lake albert|albert lake|lake edward|edward lake)$/i.test(String(f.properties.name||'').trim()))Object.assign(f.properties,{ocean:'Atlantic Ocean',sea:'Mediterranean Sea',secondarySea:null,drainage:'Exorheic'});}}else if(config.metadata){let loaded=false;for(const metaUrl of [config.metadata,config.metadataFallback].filter(Boolean)){try{const mr=await fetch(metaUrl,{cache:'no-store'});if(!mr.ok)continue;const md=await mr.json();if(!md.features||typeof md.features!=='object')continue;for(const f of d.features){const extra=md.features[String(f.properties.id)];if(extra)Object.assign(f.properties,extra);}loaded=true;break;}catch(e){console.warn('Optional layer metadata unavailable',e);}}if(!loaded)console.warn('Layer metadata unavailable:',KEY);}if(config.grdcSupplement){const [sr,gaps,landMask]=await Promise.all([
       fetch('/data/river-basins.geojson'),loadBasinGapFeatures(),landRequest
      ]);if(!sr.ok)throw Error('GRDC supplement unavailable');const sd=await sr.json(),wanted=new Set(config.grdcSupplement);const additions=sd.features.filter(f=>wanted.has(String(f.properties.id))).map(f=>{const p=f.properties, inland=p.ocean==='---';const name=p.name.toLowerCase().replace(/\b[a-z]/g,m=>m.toUpperCase()).replace(/\(Also /g,'(also ').replace(/, Also /g,', also ');return {...f,properties:{...p,id:'grdc-'+p.id,name,ocean:inland?'Endorheic':p.ocean,secondarySea:null,drainage:inland?'Endorheic':'Exorheic',source:'GRDC 2020'}};});if(additions.length!==wanted.size)throw Error('Incomplete GRDC supplement');const coverage=new Map(d.features.map(f=>[String(f.properties.id),f.properties]));
@@ -1776,7 +1789,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
      landCoverage=landMask;
      d.features.push(...additions,...gaps);
      for(const feature of d.features)normalizeBasinSeas(feature.properties);
-     d.features.sort((a,b)=>Number(b.properties.area)-Number(a.properties.area));}else if(landRequest)landCoverage=await landRequest;if(config.transformData)return await config.transformData(d);return d;}}}catch(e){}throw Error('Vector data unavailable: '+KEY);})().then(prepare).catch(e=>{data=null;features=[];byId.clear();error=String(e);retry=Date.now()+15000;console.warn(config.name,e);}).finally(()=>load=null);
+     d.features.sort((a,b)=>Number(b.properties.area)-Number(a.properties.area));}else if(landRequest)landCoverage=await landRequest;if(config.transformData)return await config.transformData(d,supplement);return d;}}}catch(e){}throw Error('Vector data unavailable: '+KEY);})().then(prepare).catch(e=>{data=null;features=[];byId.clear();error=String(e);retry=Date.now()+15000;console.warn(config.name,e);}).finally(()=>load=null);
  }
  function write(id){window.rmEarthWriteThematicSelection(PARAM,id,active());}
  function hidePanel(){
@@ -2133,20 +2146,20 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   // Match simplified arcs between shared vertices before building either caps or walls.
   // Never join opposing coastlines around an island or a bay.
   function joinedRings(features){
-   const owners=new Map(),arcs=new Map(),changed=new Set(),rings=new Map();
+   const owners=new Map(),arcs=new Map(),changed=new Set(),rings=new Map(),keys=new Map();
    for(const z of features)for(const poly of polygons(z.f))for(const ring of poly)for(const p of ring){
-    const key=p.join();
+    const key=p.join();keys.set(p,key);
     if(!owners.has(key))owners.set(key,z);
     else if(owners.get(key)!==z)owners.set(key,null);
    }
    for(const z of features)for(const poly of polygons(z.f))for(const ring of poly){
-    const end=ring.length-1,first=ring.findIndex(p=>owners.get(p.join())===null);
-    if(first<0||ring[0].join()!==ring[end].join())continue;
+    const end=ring.length-1,first=ring.findIndex(p=>owners.get(keys.get(p))===null);
+    if(first<0||keys.get(ring[0])!==keys.get(ring[end]))continue;
     const parts=[];
     for(let i=1,start=0;i<=end;i++){
      const p=ring[(first+i)%end];
-     if(owners.get(p.join())!==null)continue;
-     const a=ring[(first+start)%end].join(),b=p.join();
+     if(owners.get(keys.get(p))!==null)continue;
+     const a=keys.get(ring[(first+start)%end]),b=keys.get(p);
      const arc={z,ring,points:[],reverse:a>b};parts.push(arc);
      for(let j=start;j<=i;j++)arc.points.push(ring[(first+j)%end]);
      start=i;
@@ -2162,7 +2175,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    for(const parts of rings.values())for(let i=0;i<parts.length;i++){
     const a=parts[i],b=parts[(i+1)%parts.length];
     if(a.group?.length!==1||b.group?.length!==1)continue;
-    const start=a.points[0].join(),end=b.points[b.points.length-1].join();
+    const start=keys.get(a.points[0]),end=keys.get(b.points[b.points.length-1]);
     const group=arcs.get(start<end?start+';'+end:end+';'+start);
     if(group?.length!==1||group[0].z===a.z)continue;
     group.push({z:a.z,points:a.points.slice(0,-1).concat(b.points),reverse:start>end,junction:true});
@@ -2205,29 +2218,53 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  }
  // One spherical plate per class. Adjacent plates share a single vertical face.
  function buildRelief(api){
-  const pos=[],rgb=[],rise=[],edges=[],edgeRise=[],ids=[],edgeIds=[],borders=reliefBorders();
+  const borders=reliefBorders(),caps=[],heights=[];
+  let capCount=0,wallCount=0,edgeCount=0;
   const step=.0095;
   function xyz(lon,lat){const a=(lon+180)*D,b=lat*D,c=Math.cos(b);return [-Math.cos(a)*c,Math.sin(b),Math.sin(a)*c];}
   function ink(color){return [1,3,5].map(i=>parseInt(color.slice(i,i+2),16)/255);}
+  // Count caps, walls and outlines before filling their final GPU buffers.
+  // Keep the triangle and region order used by the relief raycaster.
   for(const z of features){
-   const h=config.relief(z.f),color=ink(z.color);
    const top=api.polygonMask([z.f],1,3.55,z.color,true),v=top.geometry.attributes.position.array;
-   for(let j=0;j<v.length;j+=3){pos.push(v[j],v[j+1],v[j+2]);rgb.push(...color);rise.push(h);ids.push(z.drawOrder);}
+   caps[z.drawOrder]=v;heights[z.drawOrder]=config.relief(z.f);capCount+=v.length/3;
    top.geometry.dispose();top.material.dispose();
   }
-  const capCount=rise.length;
   for(const {x,y,u,v,z,neighbor} of borders.values()){
-   const h=config.relief(z.f),n=neighbor?config.relief(neighbor.f):0;
+   const steps=Math.ceil(Math.max(Math.abs(x-u),Math.abs(y-v))/.5);
+   const wall=heights[z.drawOrder]!== (neighbor?heights[neighbor.drawOrder]:0);
+   edgeCount+=(wall?4:2)*steps;
+   if(wall)wallCount+=6*steps;
+  }
+  const count=capCount+wallCount;
+  const pos=new Float32Array(count*3),rgb=new Float32Array(count*3),rise=new Float32Array(count),ids=new Float32Array(count);
+  const edges=new Float32Array(edgeCount*3),edgeRise=new Float32Array(edgeCount),edgeIds=new Float32Array(edgeCount);
+  let vertex=0,edge=0;
+  for(const z of features){
+   const i=z.drawOrder,v=caps[i],end=vertex+v.length/3,color=ink(z.color);
+   pos.set(v,vertex*3);rise.fill(heights[i],vertex,end);ids.fill(i,vertex,end);
+   for(let j=vertex*3;j<end*3;j+=3){rgb[j]=color[0];rgb[j+1]=color[1];rgb[j+2]=color[2];}
+   caps[i]=null;vertex=end;
+  }
+  function outline(a,b,h,id){
+   edges.set(a,edge*3);edges.set(b,edge*3+3);
+   edgeRise[edge]=edgeRise[edge+1]=h;edgeIds[edge]=edgeIds[edge+1]=id;edge+=2;
+  }
+  function wallPoint(p,h,id){
+   pos.set(p,vertex*3);rgb[vertex*3]=-1;rise[vertex]=h;ids[vertex]=id;vertex++;
+  }
+  for(const {x,y,u,v,z,neighbor} of borders.values()){
+   const h=heights[z.drawOrder],n=neighbor?heights[neighbor.drawOrder]:0;
    const steps=Math.ceil(Math.max(Math.abs(x-u),Math.abs(y-v))/.5);
    let a=xyz(x,y);
    for(let i=1;i<=steps;i++){
     const b=xyz(x+(u-x)*i/steps,y+(v-y)*i/steps);
-    edges.push(...a,...b);edgeRise.push(h,h);edgeIds.push(z.drawOrder,z.drawOrder);
+    outline(a,b,h,z.drawOrder);
     if(h!==n){
-     edges.push(...a,...b);edgeRise.push(n,n);edgeIds.push(neighbor?.drawOrder??z.drawOrder,neighbor?.drawOrder??z.drawOrder);
-     pos.push(...a,...b,...a,...b,...b,...a);rise.push(h,h,n,h,n,n);
+     outline(a,b,n,neighbor?.drawOrder??z.drawOrder);
      const id=neighbor&&n>h?neighbor.drawOrder:z.drawOrder;
-     for(let j=0;j<6;j++){rgb.push(-1,0,0);ids.push(id);}
+     wallPoint(a,h,id);wallPoint(b,h,id);wallPoint(a,n,id);
+     wallPoint(b,h,id);wallPoint(b,n,id);wallPoint(a,n,id);
     }
     a=b;
    }
@@ -2235,7 +2272,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   borders.clear();
   // Mask out the actual country footprints so water hides only the seaward side of a recess.
   const land=new THREE.BufferGeometry();
-  land.setAttribute('position',new THREE.Float32BufferAttribute(pos.slice(0,capCount*3),3));
+  land.setAttribute('position',new THREE.BufferAttribute(pos.subarray(0,capCount*3),3));
   const mask=new THREE.Mesh(land,new THREE.ShaderMaterial({transparent:true,side:THREE.DoubleSide,
    vertexShader:'varying float facing;void main(){vec4 eye=modelViewMatrix*vec4(position,1.);facing=dot(mat3(modelViewMatrix)*position,-eye.xyz);gl_Position=projectionMatrix*eye;}',
    fragmentShader:'varying float facing;void main(){if(facing<=0.)discard;gl_FragColor=vec4(0.);}',
@@ -2250,7 +2287,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   mask.renderOrder=3.53;sea.renderOrder=3.54;mask.frustumCulled=sea.frustumCulled=false;mesh.add(mask,sea);
   const picked={value:-1};
   function make(vertices,offsets,indices,line){
-   const geo=new THREE.BufferGeometry(),attr=(a,n)=>new THREE.Float32BufferAttribute(a,n);
+   const geo=new THREE.BufferGeometry(),attr=(a,n)=>new THREE.BufferAttribute(a,n);
    geo.setAttribute('position',attr(vertices,3));geo.setAttribute('region',attr(indices,1));
    geo.setAttribute('tier',attr(offsets,1));
    if(!line)geo.setAttribute('ink',attr(rgb,3));
@@ -2387,16 +2424,20 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   const cache=z.riverLOD||(z.riverLOD=new Map());
   if(cache.has(tolerance))return cache.get(tolerance);
   const paths=z.lines.map(path=>{
+   // Short paths are always kept verbatim by the minimum length rule.
+   if(!tolerance||path.length<=5)return path.slice();
    const keep=new Uint8Array(path.length);keep[0]=keep[path.length-1]=1;
-   const stack=[[0,path.length-1]];
-   while(tolerance&&stack.length){const [lo,hi]=stack.pop(),a=path[lo],b=path[hi],dx=b[0]-a[0],dy=b[1]-a[1],den=dx*dx+dy*dy;let best=tolerance*tolerance,k=-1;
+   const stack=[0,path.length-1];
+   while(stack.length){
+    const hi=stack.pop(),lo=stack.pop(),a=path[lo],b=path[hi],dx=b[0]-a[0],dy=b[1]-a[1],den=dx*dx+dy*dy;
+    let best=tolerance*tolerance,k=-1;
     for(let i=lo+1;i<hi;i++){const p=path[i],t=den?Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/den)):0,d=(p[0]-a[0]-t*dx)**2+(p[1]-a[1]-t*dy)**2;if(d>best){best=d;k=i;}}
-    if(k>=0){keep[k]=1;stack.push([lo,k],[k,hi]);}
+    if(k>=0){keep[k]=1;stack.push(lo,k,k,hi);}
    }
-   const simplified=tolerance?path.filter((_,i)=>keep[i]):path;const result=simplified.length<Math.min(5,path.length)?path.slice():simplified.slice();
-   let l=Infinity,t=Infinity,r=-Infinity,b=-Infinity;
-   for(const p of path){const y=-merc(p[1]);l=Math.min(l,p[0]);r=Math.max(r,p[0]);t=Math.min(t,y);b=Math.max(b,y);}
-   result.bounds=[l,t,r,b];return result;
+   const result=[];
+   for(let i=0;i<path.length;i++)if(keep[i])result.push(path[i]);
+   if(result.length<5)return path.slice();
+   return result;
   });if(cache.size>=2)cache.delete(cache.keys().next().value);cache.set(tolerance,paths);return paths;
  }
  // Match the globe's horizon and viewport clipping without updating the
@@ -2429,8 +2470,16 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    }
    if(pa&&pb&&!(Math.max(pa.x,pb.x)<-12||Math.min(pa.x,pb.x)>w+12||Math.max(pa.y,pb.y)<-12||Math.min(pa.y,pb.y)>h+12))out.push([pa,pb]);
   }
-  for(const part of paths){
-   if(flat){const bounds=part.bounds;const cx=src?.x??view.x,cy=src?.z??view.z,w=src?.w??view.w,h=src?.h??view.h;
+  for(let pi=0;pi<paths.length;pi++){
+   const part=paths[pi];
+   if(flat){
+    if(!part.bounds){
+     let l=Infinity,t=Infinity,r=-Infinity,b=-Infinity;
+     // Use the full path, including any points omitted by simplification.
+     for(const p of z.lines[pi]){const y=-merc(p[1]);l=Math.min(l,p[0]);r=Math.max(r,p[0]);t=Math.min(t,y);b=Math.max(b,y);}
+     part.bounds=[l,t,r,b];
+    }
+    const bounds=part.bounds;const cx=src?.x??view.x,cy=src?.z??view.z,w=src?.w??view.w,h=src?.h??view.h;
     if(bounds&&(bounds[0]>cx+(w/2+12)/ppu||bounds[2]<cx-(w/2+12)/ppu||bounds[1]>cy+(h/2+12)/ppu||bounds[3]<cy-(h/2+12)/ppu))continue;
     // Cache Mercator ordinates per detail level, sharing visible endpoints with hit testing.
     const ys=part.ys??=Float64Array.from(part,c=>-merc(c[1]));
@@ -2765,7 +2814,11 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   fields:[{key:'kind',name:'Road class',nameCs:'Kategorie'},{key:'km',name:'Mapped length (approx. km)',nameCs:'Délka úseku (přibl. km)'}]
  });
  window.rmEarthRivers=window.rmRegisterLayer({id:'69',key:'rivers',selectionParam:'river',geometry:'line',name:'Rivers & Lakes',nameCs:'Řeky a jezera',data:'/data/rivers-ne10m-part-01.geojson?v=20261215-stlawrence-fix',fallback:'https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/rivers-ne10m-part-01.geojson?v=20261215-stlawrence-fix',credit:'Rivers: Natural Earth (public domain)',minFeatures:1,background:false,
-  transformData:async d=>{const parts=await Promise.all(Array.from({length:12},(_,i)=>i+2).map(async i=>{const name='rivers-ne10m-part-'+String(i).padStart(2,'0')+'.geojson?v=20261215-stlawrence-fix';for(const base of ['/data/','https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/'])try{const r=await fetch(base+name,{cache:'no-cache'});if(!r.ok)continue;const p=await r.json();if(Array.isArray(p.features)&&p.features.length)return p.features;}catch(e){}throw Error('Missing river part '+i);}));d.features=d.features.concat(...parts);if(d.features.length<500)throw Error('Incomplete river dataset');let systems=null;for(const url of ['/data/river-systems.json?v=20261215d','https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/river-systems.json'])try{const r=await fetch(url);if(!r.ok)continue;const m=await r.json();if(!m.features||!m.lakes)continue;systems=m;break;}catch(e){console.warn('River system metadata unavailable',e);}if(!systems)throw Error('Missing river system metadata');let basinIds={};for(const url of ['/data/river-basin-colors.json?v=1','https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/river-basin-colors.json'])try{const r=await fetch(url);if(!r.ok)continue;basinIds=await r.json();break;}catch(e){console.warn('River basin colors unavailable',e);}for(const f of d.features)f.properties.riverBasin=basinIds[f.properties.id]||null;for(const f of d.features)Object.assign(f.properties,{riverSystem:null,riverSystemRole:null},systems.features[f.properties.id]||{});for(const f of d.features){if(f.properties.id==='river-708')Object.assign(f.properties,{riverSystem:'ganges',riverSystemRole:'tributary'});if(f.properties.id==='river-453')Object.assign(f.properties,{riverSystem:'ob',riverSystemRole:'tributary'});if(f.properties.id==='river-441')f.properties.scaleRank=Math.min(5,Number(f.properties.scaleRank));}for(const f of d.features){const bridges=systems.connectors?.[f.properties.id]||[];if(bridges.length){if(f.geometry.type==='LineString')f.geometry={type:'MultiLineString',coordinates:[f.geometry.coordinates]};if(f.geometry.type==='MultiLineString')f.geometry.coordinates.push(...bridges.map(b=>b.coordinates));}}/* Generalized reservoir links for the world view, anchored to Natural Earth endpoints. */const worldReservoirLinks=[[252,[-2.576853,40.724392],[-2.732737,40.528388]],[252,[-5.216705,39.81212],[-5.995595,39.851874]],[578,[-4.769683,39.248562],[-5.180653,39.159125]],[942,[31.891205,-27.356378],[32.066498,-27.4131]],[1052,[35.257335,-14.504327],[35.277843,-14.757501]],[946,[18.411794,-1.734714],[18.180349,-2.710626]],[843,[-4.303944,15.507025],[-4.233388,15.233344]],[843,[-3.983306,15.311103],[-3.979482,15.281195]],[952,[8.843191,46.171698],[8.620535,45.726386]],[77,[9.554373,47.511176],[9.182872,47.670681]],[77,[9.127615,47.670681],[8.881114,47.656358]],[77,[9.415538,46.834581],[9.408702,46.834581]],[932,[38.739513,39.078477],[38.767833,38.812812]],[932,[38.471283,38.74079],[39.073334,38.347968]],[932,[38.982677,37.899359],[38.326915,37.490302]],[1020,[38.183849,36.342475],[38.559988,35.863308]],[1369,[39.861257,38.684638],[38.767833,38.812812]],[563,[14.733653,-17.080906],[14.507091,-17.273289]],[1040,[27.020763,-17.958429],[28.760509,-16.532159]],[1040,[30.796397,-15.642022],[32.70753,-15.580011]],[29,[26.090831,-27.603448],[25.622325,-27.668471]],[29,[28.519054,-26.996596],[28.123627,-26.866632]],[184,[83.025401,54.845242],[81.334076,53.885606]],[843,[4.656179,10.607204],[4.625743,9.864529]],[441,[103.374115,53.107245],[101.803233,56.290798]],[489,[102.358165,57.003974],[102.67392,57.943061]],[453,[84.356863,47.732123],[83.36378,49.643866]],[674,[68.222179,58.166124],[68.225841,58.168402]],[137,[-107.169911,33.356024],[-107.181386,33.173163]],[137,[-107.279775,33.11579],[-107.293446,32.910346]],[137,[-106.566274,31.819525],[-106.566314,31.819525]],[137,[-101.303538,29.634101],[-101.038645,29.460273]],[137,[-99.462554,27.057156],[-99.172109,26.564154]],[326,[27.365733,-30.310968],[27.376475,-30.313328]],[326,[25.971772,-30.545424],[25.506114,-30.612156]],[326,[24.977794,-30.263116],[24.730886,-29.979181]],[188,[33.53712,49.002021],[34.570323,48.562283]],[221,[92.408376,55.503119],[91.510916,53.735419]],[811,[72.70696,34.085517],[72.781668,34.622504]],[811,[79.437266,32.738105],[79.429779,32.744981]]];for(const [id,a,b] of worldReservoirLinks){const f=d.features.find(f=>f.properties.id==='river-'+id);if(!f)continue;const g=f.geometry;if(g.type==='LineString')f.geometry={type:'MultiLineString',coordinates:[g.coordinates,[a,b]]};else if(g.type==='MultiLineString')g.coordinates.push([a,b]);}/* Merge only identically named, endpoint-connected source features. Preserve every coordinate and all reservoir connectors. */const mergeSets=[[52,910],[184,369],[234,588],[241,289,301],[261,278],[326,1363],[389,566],[534,1383],[539,1271],[609,696],[630,663,685],[788,1348],[1063,1305],[1075,1213],[1131,1132],[1338,1387],[1390,1453]];const riverById=new Map(d.features.map(f=>[f.properties.id,f]));const removed=new Set();const partsOf=f=>f.geometry.type==='LineString'?[f.geometry.coordinates]:f.geometry.coordinates;const equalEnd=(a,b)=>a[0]===b[0]&&a[1]===b[1];const touching=(a,b)=>partsOf(a).some(p=>partsOf(b).some(q=>[p[0],p[p.length-1]].some(x=>[q[0],q[q.length-1]].some(y=>equalEnd(x,y)))));for(const ids of mergeSets){const group=ids.map(id=>riverById.get('river-'+id));if(group.some(f=>!f))continue;const first=group[0];if(group.some(f=>f.properties.name!==first.properties.name||f.properties.riverSystem!==first.properties.riverSystem||f.properties.riverSystemRole!==first.properties.riverSystemRole))continue;const connected=new Set([first]);let grew=true;while(grew){grew=false;for(const f of group)if(!connected.has(f)&&[...connected].some(g=>touching(f,g))){connected.add(f);grew=true;}}if(connected.size!==group.length)continue;first.geometry={type:'MultiLineString',coordinates:group.flatMap(partsOf)};first.properties.scaleRank=Math.min(...group.map(f=>Number(f.properties.scaleRank)));for(const f of group.slice(1))removed.add(f.properties.id);}/* Explicit cross-lake joins for the same named river; preserve aliases and all source vertices. */for(const ids of [[952,1309],[77,215,227]]){const group=ids.map(id=>riverById.get('river-'+id));if(group.some(f=>!f))continue;const first=group[0];first.geometry={type:'MultiLineString',coordinates:group.flatMap(partsOf)};first.properties.scaleRank=Math.min(...group.map(f=>Number(f.properties.scaleRank)));for(const f of group.slice(1))removed.add(f.properties.id);}d.features=d.features.filter(f=>!removed.has(f.properties.id));return d;},
+  loadSupplement:()=>Promise.all([
+   (async()=>{let systems=null;for(const url of ['/data/river-systems.json?v=20261215d','https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/river-systems.json'])try{const r=await fetch(url);if(!r.ok)continue;const m=await r.json();if(!m.features||!m.lakes)continue;systems=m;break;}catch(e){console.warn('River system metadata unavailable',e);}if(!systems)throw Error('Missing river system metadata');return systems;})(),
+   (async()=>{let basinIds={};for(const url of ['/data/river-basin-colors.json?v=1','https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/river-basin-colors.json'])try{const r=await fetch(url);if(!r.ok)continue;basinIds=await r.json();break;}catch(e){console.warn('River basin colors unavailable',e);}return basinIds;})()
+  ]),
+  transformData:async(d,metadata)=>{const parts=await Promise.all(Array.from({length:12},(_,i)=>i+2).map(async i=>{const name='rivers-ne10m-part-'+String(i).padStart(2,'0')+'.geojson?v=20261215-stlawrence-fix';for(const base of ['/data/','https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/'])try{const r=await fetch(base+name,{cache:'no-cache'});if(!r.ok)continue;const p=await r.json();if(Array.isArray(p.features)&&p.features.length)return p.features;}catch(e){}throw Error('Missing river part '+i);}));d.features=d.features.concat(...parts);if(d.features.length<500)throw Error('Incomplete river dataset');const [systems,basinIds]=await metadata;for(const f of d.features)f.properties.riverBasin=basinIds[f.properties.id]||null;for(const f of d.features)Object.assign(f.properties,{riverSystem:null,riverSystemRole:null},systems.features[f.properties.id]||{});for(const f of d.features){if(f.properties.id==='river-708')Object.assign(f.properties,{riverSystem:'ganges',riverSystemRole:'tributary'});if(f.properties.id==='river-453')Object.assign(f.properties,{riverSystem:'ob',riverSystemRole:'tributary'});if(f.properties.id==='river-441')f.properties.scaleRank=Math.min(5,Number(f.properties.scaleRank));}for(const f of d.features){const bridges=systems.connectors?.[f.properties.id]||[];if(bridges.length){if(f.geometry.type==='LineString')f.geometry={type:'MultiLineString',coordinates:[f.geometry.coordinates]};if(f.geometry.type==='MultiLineString')f.geometry.coordinates.push(...bridges.map(b=>b.coordinates));}}/* Generalized reservoir links for the world view, anchored to Natural Earth endpoints. */const worldReservoirLinks=[[252,[-2.576853,40.724392],[-2.732737,40.528388]],[252,[-5.216705,39.81212],[-5.995595,39.851874]],[578,[-4.769683,39.248562],[-5.180653,39.159125]],[942,[31.891205,-27.356378],[32.066498,-27.4131]],[1052,[35.257335,-14.504327],[35.277843,-14.757501]],[946,[18.411794,-1.734714],[18.180349,-2.710626]],[843,[-4.303944,15.507025],[-4.233388,15.233344]],[843,[-3.983306,15.311103],[-3.979482,15.281195]],[952,[8.843191,46.171698],[8.620535,45.726386]],[77,[9.554373,47.511176],[9.182872,47.670681]],[77,[9.127615,47.670681],[8.881114,47.656358]],[77,[9.415538,46.834581],[9.408702,46.834581]],[932,[38.739513,39.078477],[38.767833,38.812812]],[932,[38.471283,38.74079],[39.073334,38.347968]],[932,[38.982677,37.899359],[38.326915,37.490302]],[1020,[38.183849,36.342475],[38.559988,35.863308]],[1369,[39.861257,38.684638],[38.767833,38.812812]],[563,[14.733653,-17.080906],[14.507091,-17.273289]],[1040,[27.020763,-17.958429],[28.760509,-16.532159]],[1040,[30.796397,-15.642022],[32.70753,-15.580011]],[29,[26.090831,-27.603448],[25.622325,-27.668471]],[29,[28.519054,-26.996596],[28.123627,-26.866632]],[184,[83.025401,54.845242],[81.334076,53.885606]],[843,[4.656179,10.607204],[4.625743,9.864529]],[441,[103.374115,53.107245],[101.803233,56.290798]],[489,[102.358165,57.003974],[102.67392,57.943061]],[453,[84.356863,47.732123],[83.36378,49.643866]],[674,[68.222179,58.166124],[68.225841,58.168402]],[137,[-107.169911,33.356024],[-107.181386,33.173163]],[137,[-107.279775,33.11579],[-107.293446,32.910346]],[137,[-106.566274,31.819525],[-106.566314,31.819525]],[137,[-101.303538,29.634101],[-101.038645,29.460273]],[137,[-99.462554,27.057156],[-99.172109,26.564154]],[326,[27.365733,-30.310968],[27.376475,-30.313328]],[326,[25.971772,-30.545424],[25.506114,-30.612156]],[326,[24.977794,-30.263116],[24.730886,-29.979181]],[188,[33.53712,49.002021],[34.570323,48.562283]],[221,[92.408376,55.503119],[91.510916,53.735419]],[811,[72.70696,34.085517],[72.781668,34.622504]],[811,[79.437266,32.738105],[79.429779,32.744981]]];for(const [id,a,b] of worldReservoirLinks){const f=d.features.find(f=>f.properties.id==='river-'+id);if(!f)continue;const g=f.geometry;if(g.type==='LineString')f.geometry={type:'MultiLineString',coordinates:[g.coordinates,[a,b]]};else if(g.type==='MultiLineString')g.coordinates.push([a,b]);}/* Merge only identically named, endpoint-connected source features. Preserve every coordinate and all reservoir connectors. */const mergeSets=[[52,910],[184,369],[234,588],[241,289,301],[261,278],[326,1363],[389,566],[534,1383],[539,1271],[609,696],[630,663,685],[788,1348],[1063,1305],[1075,1213],[1131,1132],[1338,1387],[1390,1453]];const riverById=new Map(d.features.map(f=>[f.properties.id,f]));const removed=new Set();const partsOf=f=>f.geometry.type==='LineString'?[f.geometry.coordinates]:f.geometry.coordinates;const equalEnd=(a,b)=>a[0]===b[0]&&a[1]===b[1];const touching=(a,b)=>partsOf(a).some(p=>partsOf(b).some(q=>[p[0],p[p.length-1]].some(x=>[q[0],q[q.length-1]].some(y=>equalEnd(x,y)))));for(const ids of mergeSets){const group=ids.map(id=>riverById.get('river-'+id));if(group.some(f=>!f))continue;const first=group[0];if(group.some(f=>f.properties.name!==first.properties.name||f.properties.riverSystem!==first.properties.riverSystem||f.properties.riverSystemRole!==first.properties.riverSystemRole))continue;const connected=new Set([first]);let grew=true;while(grew){grew=false;for(const f of group)if(!connected.has(f)&&[...connected].some(g=>touching(f,g))){connected.add(f);grew=true;}}if(connected.size!==group.length)continue;first.geometry={type:'MultiLineString',coordinates:group.flatMap(partsOf)};first.properties.scaleRank=Math.min(...group.map(f=>Number(f.properties.scaleRank)));for(const f of group.slice(1))removed.add(f.properties.id);}/* Explicit cross-lake joins for the same named river; preserve aliases and all source vertices. */for(const ids of [[952,1309],[77,215,227]]){const group=ids.map(id=>riverById.get('river-'+id));if(group.some(f=>!f))continue;const first=group[0];first.geometry={type:'MultiLineString',coordinates:group.flatMap(partsOf)};first.properties.scaleRank=Math.min(...group.map(f=>Number(f.properties.scaleRank)));for(const f of group.slice(1))removed.add(f.properties.id);}d.features=d.features.filter(f=>!removed.has(f.properties.id));return d;},
   lineFilter:(f,g,w,h)=>Number(f.properties.scaleRank??0)<=(()=>{const scale=g._flatCenter?g._ppu():Math.max(w,h)/180*Math.max(1,1/Math.max(.05,(g._camera?.position?.length?.()||3)-1));return scale<5?3:scale<15?5:scale<40?7:scale<100?9:Infinity;})(),
   color:f=>hydroColor(f.properties.riverBasin,true),
   featureLineWidth:f=>Math.max(.85,Math.min(4.5,1+Number(f.properties.strokeWeight)*1.5+(9-Math.min(9,f.properties.scaleRank))*.15)),
@@ -2920,7 +2973,15 @@ window.rmEarthMarine=window.rmRegisterLayer({id:'63',key:'marine',selectionParam
 
   const bounds=f=>{const out=[];for(const poly of (f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.coordinates)){let x=180,y=90,X=-180,Y=-90;for(const p of poly[0]){x=Math.min(x,p[0]);X=Math.max(X,p[0]);y=Math.min(y,p[1]);Y=Math.max(Y,p[1]);}out.push([x,y,X,Y]);}return out;};
   const nodes=[...fixed,...inland].map(f=>({f,b:bounds(f),neighbors:new Set(),color:inlandFixedColor(f)}));
-  const touches=(a,b)=>a.some(p=>b.some(q=>p[1]<=q[3]+1e-5&&p[3]>=q[1]-1e-5&&[-360,0,360].some(s=>p[0]<=q[2]+s+1e-5&&p[2]>=q[0]+s-1e-5)));
+  function touches(a,b){
+   for(const p of a)for(const q of b){
+    if(p[1]>q[3]+1e-5||p[3]<q[1]-1e-5)continue;
+    for(let shift=-360;shift<=360;shift+=360){
+     if(p[0]<=q[2]+shift+1e-5&&p[2]>=q[0]+shift-1e-5)return true;
+    }
+   }
+   return false;
+  }
   for(let i=0;i<nodes.length;i++)for(let j=0;j<i;j++)if(touches(nodes[i].b,nodes[j].b)){nodes[i].neighbors.add(nodes[j]);nodes[j].neighbors.add(nodes[i]);}
   const pending=nodes.filter(n=>!n.color).sort((a,b)=>b.neighbors.size-a.neighbors.size);
   for(const n of pending){const used=new Set([...n.neighbors].map(v=>v.color));let color=inlandColors.find(v=>!used.has(v));if(!color){for(let k=0;!color;k++){const v='#'+((Math.imul(k+1,2654435761)>>>8)&0xffffff).toString(16).padStart(6,'0');if(!used.has(v))color=v;}}n.color=color;n.f.properties.inlandColor=color;}
@@ -2939,10 +3000,22 @@ window.rmEarthMarine=window.rmRegisterLayer({id:'63',key:'marine',selectionParam
   {value:'chad',color:'#ce9365',name:'Lake Chad',nameCs:'Čadské jezero'},
   {value:'other',color:'#ead9a5',name:'Other endorheic basins',nameCs:'Ostatní bezodtoké oblasti'}
  ];
- async function splitInlandDrainage(d){
+ async function inlandDrainage(){
+  // Exact source features, in source order, filtered by splitInlandDrainage
+  // from river-basins-more.geojson (fb417ca). Regenerate on a data update.
+  try{
+   const subset=await fetch('/data/drainage-inland-fb417ca.geojson');
+   if(subset.ok){
+    const data=await subset.json();
+    if(data?.type==='FeatureCollection'&&Array.isArray(data.features)&&data.features.length===201)return data;
+   }
+  }catch(e){/* Fall back to the full basin dataset. */}
   const response=await fetch('/data/river-basins-more.geojson?v=drainage-coverage-3');
   if(!response.ok)throw Error('Individual inland basins unavailable');
-  const source=await response.json();
+  return response.json();
+ }
+ async function splitInlandDrainage(d,supplement){
+  const source=await supplement;
   const inland=source.features.filter(f=>{
    const p={...f.properties,...basinDrainage[String(f.properties.id)]};
    return /endorheic/i.test(String(p.ocean))&&!/^(caspian sea|aral sea|lake chad)$/i.test(String(p.sea||''))&&!/^(tchad|chad|lake chad)$/i.test(String(p.name||''));
@@ -2957,7 +3030,7 @@ window.rmEarthMarine=window.rmRegisterLayer({id:'63',key:'marine',selectionParam
  window.rmEarthDrainageRegions=window.rmRegisterLayer({
   id:'67',key:'drainage-regions',selectionParam:'drainage',geometry:'polygon',
   data:'/'+drainageData,fallback:'https://raw.githubusercontent.com/kelv-cz/moremaps/main/'+drainageData,
-  minFeatures:drainageGroups.length,transformData:splitInlandDrainage,
+  minFeatures:drainageGroups.length,loadSupplement:inlandDrainage,transformData:splitInlandDrainage,
   color:f=>{if(f.properties.inlandColor)return f.properties.inlandColor;const id=String(f.properties.id);const group=drainageGroups.find(g=>g.value===id);if(group)return group.color;let hash=0;for(const ch of id)hash=(Math.imul(hash,31)+ch.charCodeAt(0))>>>0;return inlandColors[hash%inlandColors.length];},
   featureName:f=>/^cs(?:-|$)/i.test(document.documentElement.lang)?f.properties.nameCs:f.properties.name,
   background:false,globeMode:'texture',outline:'#748e91',outlineWidth:.65,
