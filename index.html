@@ -394,7 +394,7 @@ if(typeof json_coats==='undefined'){var json_coats={type:'FeatureCollection',nam
 function gtag(){dataLayer.push(arguments)}window.dataLayer=window.dataLayer||[],gtag("js",new Date),gtag("config","G-KDYRXM7D01");
 </script>
 <script defer src="support.js?v=20261018-native-host-1"></script>
-<script defer id="earth-thematic-script" src="earth-globe-options.js?v=20261228-atlas6-1"></script>
+<script defer id="earth-thematic-script" src="earth-globe-options.js?v=20261228-last3-1"></script>
 <script>
 document.getElementById('earth-thematic-script').addEventListener('load',function(){
  if(window.RMLayers.get('national-animals'))return;
@@ -851,7 +851,7 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
   if(scene._flatCenter){
    const {x,z}=scene._flatCenter;
    const lat=Math.atan(Math.sinh(-z*radians))/radians;
-   return {lng:x,lat,zoom:scene._flatZoom,revision:nameRevision};
+   return {lng:x,lat,zoom:scene._flatZoom,revision:nameRevision,flat:true};
   }
   const search=location.search;
   if(search!==lastQuery){
@@ -868,10 +868,16 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
     if(!mask.isPointInPath(polygon.path,x+dx,y+dy,'evenodd'))return false;
   return true;
  }
- function drawDetail(context,w,h,available,selected,view){
+ // At a fixed scale the candidate words stay on the same geographic
+ // grid while panning. Keep only the last frame's polygon tests.
+ let previousFits;
+ function drawDetail(context,w,h,available,selected,view,flat){
   const {x,y,scale}=view;
   const left=-x/scale,right=(available-x)/scale,top=-y/scale,bottom=(h-y)/scale;
   const font=11+Math.min(3,Math.max(0,view.zoom-4.1)*.55),lineStep=(font+7)/scale;
+  const prior=flat&&previousFits?.scale===scale&&previousFits.font===font?previousFits.cells:null;
+  const cells=flat?new Map():null;
+  previousFits=flat?{scale,font,cells}:null;
   const visible=[];
   context.font='700 '+font+'px Georgia, serif';
   context.textAlign='center';context.textBaseline='middle';
@@ -899,7 +905,9 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
    const halfWidth=width/(2*scale),halfHeight=font/(2*scale);
    const colStep=(width+7)/scale,words=[];
    for(const polygon of active){
+    const saved=prior?.get(polygon);
     const start=Math.max(polygon.top+halfHeight,top+halfHeight);
+    let tests;
     const end=Math.min(polygon.bottom-halfHeight,bottom-halfHeight);
     for(let row=Math.ceil(start/lineStep);row<=Math.floor(end/lineStep);row++){
      const py=row*lineStep,offset=(row%2)*colStep/2;
@@ -907,7 +915,15 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
      const to=Math.min(polygon.right-halfWidth,right-halfWidth);
      for(let col=Math.ceil((from-offset)/colStep);col<=Math.floor((to-offset)/colStep);col++){
       const px=col*colStep+offset;
-      if(containsWord(px,py,halfWidth,halfHeight,polygon))words.push(box(shape,px,py,width));
+      let inside;
+      if(cells){
+       if(!tests){tests=new Map();cells.set(polygon,{width,tests});}
+       const key=row+','+col;
+       if(saved?.width===width)inside=saved.tests.get(key);
+       if(inside===undefined)inside=containsWord(px,py,halfWidth,halfHeight,polygon);
+       tests.set(key,inside);
+      }else inside=containsWord(px,py,halfWidth,halfHeight,polygon);
+      if(inside)words.push(box(shape,px,py,width));
      }
     }
    }
@@ -967,7 +983,7 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
   const x=gutter+(available-gutter-padding)/2-mapX*scale;
   const y=52+(h-100)/2-mapY*scale;
   view={x,y,scale,zoom};
-  if(zoom>=4.1){drawDetail(context,w,h,available,selected,view);return;}
+  if(zoom>=4.1){drawDetail(context,w,h,available,selected,view,current.flat);return;}
   const item=labels.find(label=>label.id===selected);
   if(item){
    context.fillStyle='#e6eddd';

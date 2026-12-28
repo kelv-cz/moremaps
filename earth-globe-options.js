@@ -1582,7 +1582,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   const flat=z.partialFlat||new Path2D(),polys=polygons(z.f);
   let complete=true;
   for(let i=0;i<polys.length;i++){
-   // Album covers use separate paths for each part of a country.
+   // Country images use separate paths for each part of a country.
    // Defer offscreen islands until they intersect the drawing bounds.
    if(clip){
     const item=z.parts[i];
@@ -2919,7 +2919,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    const west=cx-w/(2*p),east=cx+w/(2*p),top=cy-h/(2*p),bottom=cy+h/(2*p);
    ctx.save();ctx.setTransform(p*r,0,0,p*r,(w/2-cx*p)*r,(h/2-cy*p)*r);ctx.beginPath();ctx.rect(-180,-180,360,360);ctx.clip();if(LAND){ctx.fillStyle=LAND;ctx.fillRect(-180,-180,360,360);}
    visible=features.filter(z=>z.min<=east&&z.max>=west&&z.top<=bottom&&z.bottom>=top);
-   const clip=KEY==='music'?{west,east,top,bottom}:null;
+   const clip=KEY==='music'||KEY==='leaders'||KEY==='landmarks'?{west,east,top,bottom}:null;
    for(const z of visible)ensureFlatPaths(z,clip);
    if(landCoverage&&fillOpacity>0){
     ctx.fillStyle=landCoverage.color;ctx.globalAlpha=fillOpacity;
