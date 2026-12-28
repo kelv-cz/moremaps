@@ -1,0 +1,919 @@
+{
+ "Amazon River": {
+  "ids": [
+   "td-49d2dc07acd9eff5"
+  ],
+  "desc": "The Amazon carries more water than any other river on Earth. It gathers streams from the Andes in Peru and crosses Brazil to the Atlantic. Whether it is also the longest river is still disputed, as the Nile is its great rival.",
+  "descCs": "Amazonka nese víc vody než kterákoli jiná řeka na Zemi. Sbírá přítoky z peruánských And a přes Brazílii teče do Atlantiku. O to, zda je i nejdelší řekou světa, se dodnes vedou spory. Jejím velkým soupeřem je Nil."
+ },
+ "Congo River": {
+  "ids": [
+   "td-0bbfeb155e2239ce"
+  ],
+  "desc": "The Congo is the deepest river ever measured, reaching about 220 m in places. In Africa only the Nile is longer. Its upper part is called the Lualaba and becomes the Congo at Boyoma Falls. An older name for the river is Zaire.",
+  "descCs": "Kongo je nejhlubší změřená řeka světa, místy má kolem 220 m. V Africe je delší už jen Nil. Horní tok se jmenuje Lualaba a jméno Kongo řeka nese až od vodopádů Boyoma. Dříve se jí říkalo také Zair."
+ },
+ "Nile": {
+  "ids": [
+   "td-3223ab722b84e5bc"
+  ],
+  "desc": "The Nile flows north through Africa to the Mediterranean Sea and is usually called the longest river in the world. It has two main branches. The White Nile is longer, but the Blue Nile brings more than twice as much water.",
+  "descCs": "Nil teče Afrikou na sever do Středozemního moře a obvykle se uvádí jako nejdelší řeka světa. Má dvě hlavní větve. Bílý Nil je delší, Modrý Nil ale přináší víc než dvakrát tolik vody."
+ },
+ "Mississippi River": {
+  "ids": [
+   "td-8584ecbb1ea76935"
+  ],
+  "desc": "The Mississippi starts at Lake Itasca in Minnesota and runs south to the Gulf of Mexico. Its basin takes in all or part of 32 US states and two Canadian provinces, from the Rocky Mountains to the Appalachians.",
+  "descCs": "Mississippi začíná u jezera Itasca v Minnesotě a teče na jih do Mexického zálivu. Voda do ní stéká z celého území nebo z části 32 amerických států a dvou kanadských provincií, od Skalnatých hor až po Appalačské pohoří."
+ },
+ "Ob (river)": {
+  "ids": [
+   "td-3dd93c516a24c3ad",
+   "grdc-2108"
+  ],
+  "desc": "The Ob is born where the Biya and Katun rivers meet below the Altai Mountains. It crosses western Siberia and passes Novosibirsk, the largest city in Siberia. At the Arctic Ocean it opens into the longest estuary in the world.",
+  "descCs": "Ob vzniká soutokem řek Bija a Katuň pod Altajem. Protéká západní Sibiří a míjí Novosibirsk, největší sibiřské město. U Severního ledového oceánu se rozšiřuje v nejdelší estuár na světě, Obský záliv."
+ },
+ "Paraná River": {
+  "ids": [
+   "td-03b5571a3c4a8c2c"
+  ],
+  "desc": "The Paraná flows 4,880 km through Brazil, Paraguay and Argentina. In South America only the Amazon is longer. Near the coast it joins the Uruguay River to form the Río de la Plata. In 2021 drought brought its lowest level in 77 years.",
+  "descCs": "Paraná měří 4 880 km a teče Brazílií, Paraguayí a Argentinou. V Jižní Americe je delší jen Amazonka. U pobřeží se spojuje s řekou Uruguay a tvoří Río de la Plata. V roce 2021 klesla kvůli suchu nejníž za 77 let."
+ },
+ "Yenisei": {
+  "ids": [
+   "td-b7711af0023c3d6b"
+  ],
+  "desc": "The Yenisei brings more water to the Arctic Ocean than any other river. It rises in Mongolia and crosses all of Siberia to the Kara Sea. Its basin includes Lake Baikal, the deepest lake in the world.",
+  "descCs": "Jenisej přivádí do Severního ledového oceánu nejvíc vody ze všech řek. Pramení v Mongolsku a teče přes celou Sibiř do Karského moře. K jeho povodí patří i Bajkal, nejhlubší jezero světa."
+ },
+ "Lena River": {
+  "ids": [
+   "td-92c138b84412fa98"
+  ],
+  "desc": "At 4,294 km, the Lena is the longest river that stays entirely within Russia. It is the easternmost of the three great Siberian rivers flowing to the Arctic Ocean. The ground in its whole basin is underlain by permafrost.",
+  "descCs": "Lena je se svými 4 294 km nejdelší řekou, která teče jen na území Ruska. Ze tří velkých sibiřských řek mířících do Severního ledového oceánu leží nejvíc na východě. Pod celým jejím povodím je věčně zmrzlá půda."
+ },
+ "Niger River": {
+  "ids": [
+   "td-2cbebc541f98c7a7"
+  ],
+  "desc": "The Niger makes a huge bend through West Africa. It starts in the Guinea Highlands, turns through Mali and Niger, and reaches the Gulf of Guinea in Nigeria through the vast Niger Delta. In Africa only the Nile and the Congo are longer.",
+  "descCs": "Niger opisuje západní Afrikou obrovský oblouk. Začíná v Guinejské vysočině, stáčí se přes Mali a Niger a v Nigérii ústí rozlehlou deltou do Guinejského zálivu. V Africe jsou delší jen Nil a Kongo."
+ },
+ "Amur": {
+  "ids": [
+   "td-6908373237587692",
+   "grdc-2401"
+  ],
+  "desc": "The Amur, called Heilong in China, forms the border between northeast China and the Russian Far East. Together with the Argun it is over 4,400 km long. Large predatory fish live here, including taimen, Amur pike and northern snakehead.",
+  "descCs": "Amur, čínsky Chej-lung-ťiang, tvoří hranici mezi severovýchodní Čínou a ruským Dálným východem. I s řekou Arguň měří přes 4 400 km. Žijí v něm velké dravé ryby, třeba tajmen, štika amurská nebo hadohlavec."
+ },
+ "Lake Chad": {
+  "ids": [
+   "td-ff8c30057e748e1e"
+  ],
+  "desc": "Lake Chad lies where Nigeria, Niger, Chad and Cameroon meet, and no river flows out of it. Most of its water comes from the Chari River. The lake is shallow, so its size changes a great deal with the seasons.",
+  "descCs": "Čadské jezero leží na pomezí Nigérie, Nigeru, Čadu a Kamerunu a žádná řeka z něj nevytéká. Většinu vody mu přivádí řeka Šari. Jezero je mělké, a tak se jeho rozloha během roku hodně mění."
+ },
+ "Yangtze": {
+  "ids": [
+   "td-22b36f7c20be35e8"
+  ],
+  "desc": "The Yangtze is the longest river in China and the third longest in the world. It runs from the Tibetan Plateau to the East China Sea. Its basin covers a fifth of China and nearly a third of the country’s people live there.",
+  "descCs": "Jang-c’-ťiang je nejdelší řeka Číny a třetí nejdelší na světě. Teče z Tibetské náhorní plošiny do Východočínského moře. Její povodí zabírá pětinu Číny a žije v něm skoro třetina obyvatel země."
+ },
+ "Mackenzie River": {
+  "ids": [
+   "td-5e0a11a6f7067982"
+  ],
+  "desc": "The Mackenzie and its upper rivers form the longest river system in Canada. It crosses a vast, thinly peopled land of forest and tundra. Local peoples call it Deh-Cho or Kuukpak, and both names mean “great river”.",
+  "descCs": "Mackenzie je i se svými zdrojovými řekami nejdelší říční soustavou Kanady. Protéká obrovskou, skoro neobydlenou krajinou lesů a tundry. Místní národy jí říkají Deh-Cho nebo Kuukpak, obojí znamená „velká řeka“."
+ },
+ "Ganges": {
+  "ids": [
+   "td-fad7ed1294ead0dd"
+  ],
+  "desc": "The Ganges rises in the western Himalayas and crosses the plains of northern India to Bangladesh. Much of its water comes from rivers that run down from Nepal. In West Bengal a canal turns half of its flow toward the Hooghly River.",
+  "descCs": "Ganga pramení v západním Himálaji a přes nížiny severní Indie teče do Bangladéše. Hodně vody jí přinášejí řeky z Nepálu. V Západním Bengálsku odvádí kanál polovinu průtoku do řeky Huglí."
+ },
+ "Volga": {
+  "ids": [
+   "td-5fe9fedc30be238c"
+  ],
+  "desc": "The Volga is the longest river in Europe and carries more water than any other on the continent. It flows 3,531 km through Russia and ends in the Caspian Sea, which has no link to the ocean. Many see it as Russia’s national river.",
+  "descCs": "Volha je nejdelší a nejvodnatější řeka Evropy. Teče Ruskem 3 531 km a končí v Kaspickém moři, které nemá spojení s oceánem. Pro mnohé je ruskou národní řekou."
+ },
+ "Zambezi": {
+  "ids": [
+   "td-708020b3563e1002"
+  ],
+  "desc": "The Zambezi rises in Zambia and flows 2,574 km to the Indian Ocean in Mozambique. On the way it touches Angola, Namibia, Botswana and Zimbabwe. It is best known for Victoria Falls on the border of Zambia and Zimbabwe.",
+  "descCs": "Zambezi pramení v Zambii a po 2 574 km ústí v Mosambiku do Indického oceánu. Cestou se dotkne Angoly, Namibie, Botswany a Zimbabwe. Nejznámější jsou její Viktoriiny vodopády na hranici Zambie a Zimbabwe."
+ },
+ "Saint Lawrence River": {
+  "ids": [
+   "td-4f24eef7b2a8c619"
+  ],
+  "desc": "The Saint Lawrence carries water from the Great Lakes to the Atlantic. It flows northeast from Lake Ontario through Ontario, Quebec and New York State. In North America only one river carries more water.",
+  "descCs": "Řeka svatého Vavřince odvádí vodu z Velkých jezer do Atlantiku. Teče na severovýchod od jezera Ontario přes Ontario, Québec a stát New York. V Severní Americe je vodnatější už jen jedna řeka."
+ },
+ "Nelson River": {
+  "ids": [
+   "td-818d0e5ffae3c30d"
+  ],
+  "desc": "The Nelson River drains Lake Winnipeg in Manitoba. After 644 km it reaches Hudson Bay near Port Nelson. Counting its longest source rivers, it measures 2,575 km, and part of its basin lies in the United States.",
+  "descCs": "Řeka Nelson odvádí vodu z jezera Winnipeg v Manitobě. Po 644 km se u Port Nelsonu vlévá do Hudsonova zálivu. S nejdelšími zdrojnicemi měří 2 575 km a část jejího povodí leží v USA."
+ },
+ "Orange River": {
+  "ids": [
+   "td-78e7771b8b46e11d"
+  ],
+  "desc": "The Orange River is the longest river in South Africa. It starts in the Drakensberg mountains of Lesotho and runs west to the Atlantic. On the way it forms parts of the borders with Lesotho and Namibia.",
+  "descCs": "Oranje je nejdelší řeka Jihoafrické republiky. Začíná v Dračích horách v Lesothu a teče na západ do Atlantiku. Cestou tvoří část hranic s Lesothem a Namibií. Z větších měst leží na jejím toku jen Upington."
+ },
+ "Orinoco": {
+  "ids": [
+   "td-310b1d47ab9c5a5f"
+  ],
+  "desc": "The Orinoco drains most of Venezuela and part of Colombia. Heavy rain makes it one of the three largest rivers in the world by volume of water. Boats use it to reach inland Venezuela and the grassy Llanos plains.",
+  "descCs": "Orinoko odvodňuje většinu Venezuely a část Kolumbie. Díky vydatným dešťům patří mezi tři nejvodnatější řeky světa. Lodě po něm plují do venezuelského vnitrozemí a na travnaté pláně Llanos."
+ },
+ "Tarim River": {
+  "ids": [
+   "td-f534c9f505afb18f",
+   "grdc-2914"
+  ],
+  "desc": "The Tarim is the longest inland river in China. It runs along the northern edge of the Taklamakan Desert and never reaches the sea. It once ended in Lop Nur, but today it dries up earlier, at Taitema Lake.",
+  "descCs": "Tarim je nejdelší čínská řeka, která nikdy nedoteče do moře. Vede po severním okraji pouště Taklamakan. Kdysi končila v jezeře Lobnor, dnes vysychá už dřív, u jezera Taitema."
+ },
+ "Indus River": {
+  "ids": [
+   "td-6fb15c4ae6cce6ec"
+  ],
+  "desc": "The Indus rises in Tibet and cuts through Ladakh and Gilgit-Baltistan. Below the peak of Nanga Parbat it bends sharply and heads south across Pakistan. After 3,180 km it enters the Arabian Sea near Karachi.",
+  "descCs": "Indus pramení v Tibetu a prodírá se Ladakem a Gilgit-Baltistánem. Pod horou Nanga Parbat se prudce stáčí a pokračuje Pákistánem na jih. Po 3 180 km se nedaleko Karáčí vlévá do Arabského moře."
+ },
+ "Yukon River": {
+  "ids": [
+   "td-1fae8c6878037e30"
+  ],
+  "desc": "The Yukon starts in British Columbia, crosses the territory of Yukon and flows on through Alaska to the Bering Sea. It was one of the main routes for people heading to the Klondike gold fields between 1896 and 1903.",
+  "descCs": "Yukon začíná v Britské Kolumbii, protéká teritoriem Yukon a přes Aljašku míří do Beringova moře. V letech 1896 až 1903 patřil k hlavním cestám, po kterých se zlatokopové dostávali na Klondike."
+ },
+ "Lake Eyre basin": {
+  "ids": [
+   "td-cdf6246652cccabb",
+   "grdc-5902"
+  ],
+  "desc": "The Lake Eyre basin covers nearly a sixth of Australia, and none of its water reaches the sea. It is dry country where river flow changes greatly from year to year. Only about 60,000 people live here, many of them raising cattle.",
+  "descCs": "Povodí Eyreova jezera zabírá skoro šestinu Austrálie a voda z něj nikdy nedoteče do moře. Je to suchý kraj, kde se průtok řek rok od roku silně mění. Žije tu jen asi 60 000 lidí, často chovatelů dobytka."
+ },
+ "Murray–Darling basin": {
+  "ids": [
+   "td-f53c93b37459ff30",
+   "grdc-5309"
+  ],
+  "desc": "This basin joins the Murray, Australia’s longest river, and the Darling. It covers about a seventh of the continent, west of the Great Dividing Range. Farms here provide roughly a third of Australia’s food.",
+  "descCs": "Povodí spojuje Murray, nejdelší řeku Austrálie, a řeku Darling. Leží na západ od Velkého předělového pohoří a zabírá asi sedminu kontinentu. Místní farmy dodávají zhruba třetinu australských potravin."
+ },
+ "Danube": {
+  "ids": [
+   "td-65bba1ba43327025"
+  ],
+  "desc": "The Danube flows 2,850 km from the Black Forest in Germany to its delta on the Black Sea. In Europe only the Volga is longer. It once marked the edge of the Roman Empire. Today it passes through or along ten countries.",
+  "descCs": "Dunaj měří 2 850 km a teče z německého Schwarzwaldu do delty u Černého moře. V Evropě je delší jen Volha. Kdysi tvořil hranici Římské říše, dnes protéká deseti státy nebo je lemuje."
+ },
+ "Yellow River": {
+  "ids": [
+   "td-e98bdec696c824b1",
+   "grdc-2434"
+  ],
+  "desc": "The Yellow River, or Huang He, is the second-longest river in China. In the middle of its course it makes a great loop around the Ordos Plateau. It then crosses the North China Plain and enters the Bohai Sea.",
+  "descCs": "Žlutá řeka neboli Chuang-che je druhá nejdelší řeka Číny. Uprostřed toku opisuje velkou smyčku kolem plošiny Ordos. Pak teče přes Severočínskou nížinu a vlévá se do Pochajského moře."
+ },
+ "Mekong": {
+  "ids": [
+   "td-bab1aa0cee3fb516"
+  ],
+  "desc": "The Mekong runs about 4,900 km from the Tibetan Plateau through China, Myanmar, Laos, Thailand and Cambodia to southern Vietnam. Rapids, waterfalls and big changes in water level make sailing hard, yet it is a major trade route.",
+  "descCs": "Mekong měří asi 4 900 km. Teče z Tibetské plošiny přes Čínu, Myanmar, Laos, Thajsko a Kambodžu na jih Vietnamu. Plavbu ztěžují peřeje, vodopády i kolísání hladiny, přesto jde o důležitou obchodní cestu."
+ },
+ "Tocantins River": {
+  "ids": [
+   "td-87f9d68c8a17e333"
+  ],
+  "desc": "The Tocantins runs about 2,450 km north through the middle of Brazil. It reaches the Atlantic beside the Amazon, but it is a separate river. In the Tupi language its name means “toucan’s beak”. A Brazilian state is named after it.",
+  "descCs": "Tocantins teče středem Brazílie na sever a měří asi 2 450 km. Do Atlantiku ústí vedle Amazonky, je to ale samostatná řeka. Její jméno znamená v jazyce tupí „tukaní zobák“. Jmenuje se po ní i jeden z brazilských států."
+ },
+ "Okavango River": {
+  "ids": [
+   "td-e2302c9b5b32fee9"
+  ],
+  "desc": "The Okavango never reaches the sea. It rises in the highlands of Angola, passes Namibia and flows into Botswana. After 1,600 km it spreads out into a broad delta in the Kalahari Desert.",
+  "descCs": "Okavango nikdy nedoteče do moře. Pramení na angolské vysočině, míjí Namibii a vtéká do Botswany. Po 1 600 km se uprostřed pouště Kalahari rozlévá do široké delty."
+ },
+ "Ganale Doria River": {
+  "ids": [
+   "td-44c50810ece00321"
+  ],
+  "desc": "The Ganale Doria rises in the mountains of southeastern Ethiopia and flows all year round. At the border with Somalia it meets the Dawa River, and together they form the Jubba. Del Verme Falls lie on its middle course.",
+  "descCs": "Ganale Doria pramení v horách na jihovýchodě Etiopie a teče po celý rok. Na hranici se Somálskem se spojuje s řekou Dawa a společně tvoří řeku Džuba. Na středním toku má vodopády Del Verme."
+ },
+ "Kolyma (river)": {
+  "ids": [
+   "td-3dfd6c4a610121bd"
+  ],
+  "desc": "The Kolyma flows 2,129 km through northeastern Siberia to the East Siberian Sea. Ice several metres thick covers it for about 250 days a year. Its lower course crosses a wide plain dotted with thousands of lakes.",
+  "descCs": "Kolyma teče severovýchodní Sibiří do Východosibiřského moře a měří 2 129 km. Asi 250 dní v roce ji pokrývá několik metrů silný led. Na dolním toku vede širokou nížinou s tisíci jezer."
+ },
+ "Columbia River": {
+  "ids": [
+   "td-baa2c2c97a5c7b29"
+  ],
+  "desc": "The Columbia is the largest river of the Pacific Northwest. It starts in the Rocky Mountains of Canada and turns west between Washington and Oregon to the Pacific. Its basin is about as big as France.",
+  "descCs": "Columbia je největší řeka na severozápadě Severní Ameriky. Začíná v kanadských Skalnatých horách, mezi Washingtonem a Oregonem se stáčí na západ a míří do Pacifiku. Její povodí je velké asi jako Francie."
+ },
+ "São Francisco River": {
+  "ids": [
+   "td-ad98361077a8848f"
+  ],
+  "desc": "The São Francisco is the longest river lying entirely in Brazil, at 2,914 km. It rises in the Canastra hills of Minas Gerais and flows north behind the coastal mountains. Brazilians also call it Velho Chico, “Old Frank”.",
+  "descCs": "São Francisco je se svými 2 914 km nejdelší řekou, která teče jen Brazílií. Pramení v pohoří Canastra v Minas Gerais a míří na sever za pobřežními horami. Lidé jí přezdívají Velho Chico, „starý Franta“."
+ },
+ "Colorado River": {
+  "ids": [
+   "td-3755eec3200c74db"
+  ],
+  "desc": "The Colorado flows from the Rocky Mountains through the Grand Canyon to Lake Mead and on toward Mexico. It drains dry land in seven US states. Its Spanish name means “reddish” and comes from the silt in the water.",
+  "descCs": "Colorado teče ze Skalnatých hor Grand Canyonem do jezera Mead a dál k Mexiku. Sbírá vodu ze suché krajiny sedmi amerických států. Španělské jméno znamená „načervenalá“ a řeka ho dostala podle bahna ve vodě."
+ },
+ "Amu Darya": {
+  "ids": [
+   "td-3c4f962c4bcd9d8f"
+  ],
+  "desc": "The Amu Darya, known in ancient times as the Oxus, starts where the Vakhsh and Panj rivers meet on the Afghan–Tajik border. It once fed the Aral Sea. Today it dries up before it gets there.",
+  "descCs": "Amudarja, ve starověku zvaná Oxus, vzniká soutokem řek Vachš a Pandž na afghánsko-tádžické hranici. Kdysi napájela Aralské jezero. Dnes vysychá dřív, než k němu doteče."
+ },
+ "Senegal River": {
+  "ids": [
+   "td-364e5f6525c75b81"
+  ],
+  "desc": "The Senegal River is 1,086 km long and forms much of the border between Senegal and Mauritania. Below the town of Kaédi it splits into two arms. The left one, the Doué, runs beside the main river.",
+  "descCs": "Řeka Senegal měří 1 086 km a tvoří velkou část hranice mezi Senegalem a Mauritánií. Za městem Kaédi se dělí na dvě ramena. Levé se jmenuje Doué a vede souběžně s hlavním tokem."
+ },
+ "Brahmaputra River": {
+  "ids": [
+   "grdc-2302"
+  ],
+  "desc": "The Brahmaputra begins near Mount Kailash in Tibet, where it is called the Yarlung Tsangpo. It breaks through the Himalayas in deep gorges and enters India. In Bangladesh it is known as the Jamuna.",
+  "descCs": "Brahmaputra začíná nedaleko hory Kailás v Tibetu, kde se jmenuje Jarlung Cangpo. Hlubokými soutěskami se prodírá Himálajem a vtéká do Indie. V Bangladéši nese jméno Jamuna."
+ },
+ "Dnieper": {
+  "ids": [
+   "td-03394d374b5637c0"
+  ],
+  "desc": "The Dnieper rises near Smolensk in Russia and flows about 2,200 km through Belarus and Ukraine to the Black Sea. It is the longest river in both of those countries. In ancient times amber traders used it as a route.",
+  "descCs": "Dněpr pramení u Smolenska v Rusku a přes Bělorusko a Ukrajinu teče asi 2 200 km do Černého moře. V obou těchto zemích je nejdelší řekou. Ve starověku tudy vedla jedna z cest obchodníků s jantarem."
+ },
+ "Rio Grande": {
+  "ids": [
+   "td-a4221c6c12c69f83",
+   "grdc-4231"
+  ],
+  "desc": "The Rio Grande rises in Colorado and flows about 3,050 km to the Gulf of Mexico. In Mexico it is called the Río Bravo. Large parts of the land around it have no outlet to the sea, so their water never joins the river.",
+  "descCs": "Rio Grande pramení v Coloradu a teče asi 3 050 km do Mexického zálivu. V Mexiku mu říkají Río Bravo. Velké části okolní krajiny nemají odtok, takže se jejich voda do řeky nikdy nedostane."
+ },
+ "Pearl River": {
+  "ids": [
+   "td-29c7bf1ec2214861"
+  ],
+  "desc": "The Pearl River is a whole system of rivers in southern China. Its three main branches are the Xi, Bei and Dong, meaning West, North and East. They meet the South China Sea in the Pearl River Delta.",
+  "descCs": "Perlová řeka je celá soustava řek na jihu Číny. Hlavní větve se jmenují Si, Pej a Tung, tedy Západní, Severní a Východní. Do Jihočínského moře ústí společnou deltou."
+ },
+ "Don (river)": {
+  "ids": [
+   "td-ec82b9dbd51b79e0"
+  ],
+  "desc": "The Don is the fifth-longest river in Europe. It rises in Novomoskovsk, south of Moscow, and winds 1,870 km to the Sea of Azov. In the Middle Ages it was an important route for traders from the Byzantine Empire.",
+  "descCs": "Don je pátá nejdelší řeka Evropy. Pramení v Novomoskovsku jižně od Moskvy a klikatí se 1 870 km do Azovského moře. Ve středověku byl důležitou cestou pro obchodníky z Byzantské říše."
+ },
+ "Río de la Plata": {
+  "ids": [
+   "grdc-3243"
+  ],
+  "desc": "The Río de la Plata forms where the Paraná and Uruguay rivers meet. It opens like a funnel, from 2 km wide to about 220 km at the Atlantic. Experts do not agree on whether to call it a river, an estuary, a gulf or a sea.",
+  "descCs": "Río de la Plata vzniká tam, kde se setkávají řeky Paraná a Uruguay. Rozevírá se jako trychtýř, ze 2 km až na 220 km u Atlantiku. Odborníci se neshodnou, zda je to řeka, estuár, záliv nebo moře."
+ },
+ "Lake Balkhash": {
+  "ids": [
+   "td-b1f870b22a16b379"
+  ],
+  "desc": "Lake Balkhash in Kazakhstan is one of the largest lakes in Asia and has no outlet to the sea. Seven rivers feed it, above all the Ili, which carries melted snow from the mountains of China. The lake is shrinking.",
+  "descCs": "Balchaš v Kazachstánu patří k největším jezerům Asie a nemá odtok do moře. Napájí ho sedm řek, hlavně Ili, která přivádí tající sníh z hor v Číně. Jezero se postupně zmenšuje."
+ },
+ "Limpopo River": {
+  "ids": [
+   "td-77ecd589f76250f5"
+  ],
+  "desc": "The Limpopo rises in South Africa and flows about 1,750 km to the Indian Ocean in Mozambique. Among African rivers entering that ocean, only the Zambezi is larger. Vasco da Gama anchored off its mouth in 1498.",
+  "descCs": "Limpopo pramení v Jihoafrické republice a po 1 750 km ústí v Mosambiku do Indického oceánu. Z afrických řek, které do něj tečou, je větší jen Zambezi. V roce 1498 u ústí zakotvil Vasco da Gama."
+ },
+ "Volta River": {
+  "ids": [
+   "td-eaea120fe93f43de"
+  ],
+  "desc": "The Volta is the main river of Ghana. It has three branches, the Black, White and Red Volta, and comes from the highlands of Burkina Faso. A dam holds it back at Akosombo before it reaches the Gulf of Guinea.",
+  "descCs": "Volta je hlavní řeka Ghany. Přitéká z vysočiny v Burkině Faso a má tři větve, Černou, Bílou a Červenou Voltu. U Akosomba ji zadržuje přehrada, pak řeka ústí do Guinejského zálivu."
+ },
+ "Northern Dvina": {
+  "ids": [
+   "td-af3a014ba3cab367"
+  ],
+  "desc": "The Northern Dvina flows across northern Russia to the White Sea. With its tributary, the Sukhona, it is about as long as the Rhine. It has no link to the Western Dvina, although the two rivers share a name.",
+  "descCs": "Severní Dvina teče severem Ruska do Bílého moře. I s přítokem Suchona je dlouhá zhruba jako Rýn. Se Západní Dvinou má společné jen jméno, řeky spolu nejsou nijak spojené."
+ },
+ "Irrawaddy River": {
+  "ids": [
+   "td-76359a8e06be0b5c"
+  ],
+  "desc": "The Irrawaddy runs about 2,170 km from north to south through the middle of Myanmar and is the country’s main waterway. Its basin covers 61% of Myanmar. People were already using it for trade in the sixth century.",
+  "descCs": "Iravadi protéká středem Myanmaru od severu k jihu, měří asi 2 170 km a je hlavní vodní cestou země. Její povodí zabírá 61 % Myanmaru. Už v šestém století po ní lidé vozili zboží."
+ },
+ "Indigirka": {
+  "ids": [
+   "td-3c0a3ce9acfc1191"
+  ],
+  "desc": "The Indigirka flows 1,726 km across Yakutia in Siberia, between the Yana and the Kolyma. In its delta lies the remote village of Russkoye Ustye. Descendants of Russian settlers have kept their own old customs there.",
+  "descCs": "Indigirka teče Jakutskem mezi řekami Jana a Kolyma a měří 1 726 km. V její deltě leží odlehlá vesnice Russkoje Usťje. Potomci ruských osadníků si tam uchovali vlastní staré zvyky."
+ },
+ "Parnaíba River": {
+  "ids": [
+   "td-3d587865addf3fe1"
+  ],
+  "desc": "The Parnaíba forms the border between the Brazilian states of Maranhão and Piauí. It is the longest river that lies entirely in the country’s northeast. The Boa Esperança dam splits its upper and middle parts.",
+  "descCs": "Parnaíba tvoří hranici mezi brazilskými státy Maranhão a Piauí. Je to nejdelší řeka, která celá leží na severovýchodě země. Horní a střední tok od sebe odděluje přehrada Boa Esperança."
+ },
+ "Syr Darya": {
+  "ids": [
+   "td-1b163c12d92e1377"
+  ],
+  "desc": "The Syr Darya, once called the Jaxartes, flows from the Tian Shan mountains to what is left of the northern Aral Sea. In Soviet times, large projects took much of its water to irrigate fields.",
+  "descCs": "Syrdarja, dříve zvaná Jaxartes, teče z pohoří Ťan-šan ke zbytkům severní části Aralského jezera. Za Sovětského svazu z ní velké stavby odváděly spoustu vody na zavlažování polí."
+ },
+ "Ghaggar-Hakra River": {
+  "ids": [
+   "td-0f8666bb06f26bff"
+  ],
+  "desc": "The Ghaggar-Hakra flows strongly only during the monsoon. In India it is called the Ghaggar. Below the Ottu barrage, in the Thar Desert, it becomes the Hakra. The Sutlej fed it until that river changed course thousands of years ago.",
+  "descCs": "Ghaggar-Hakra pořádně teče jen v období monzunu. V Indii se jmenuje Ghaggar, pod hrází Ottu v Thárské poušti pak Hakra. Kdysi ji napájel Satladž, před tisíci lety si ale našel jinou cestu."
+ },
+ "Pechora (river)": {
+  "ids": [
+   "td-1ae8ed837892b76f"
+  ],
+  "desc": "The Pechora flows 1,809 km through northwest Russia to the Arctic Ocean. In Europe only the Volga and the Danube carry more water. Its basin includes the Virgin Komi Forests, the largest untouched forest in Europe.",
+  "descCs": "Pečora teče severozápadem Ruska do Severního ledového oceánu a měří 1 809 km. V Evropě mají víc vody jen Volha a Dunaj. V jejím povodí leží panenské lesy Komi, největší nedotčený les Evropy."
+ },
+ "Godavari River": {
+  "ids": [
+   "td-f59d928d2a6bf925"
+  ],
+  "desc": "The Godavari is the second-longest river in India after the Ganges. It rises at Trimbakeshwar near Nashik and flows 1,465 km east to the Bay of Bengal. There it divides into a wide net of smaller channels.",
+  "descCs": "Gódávarí je po Ganze druhá nejdelší řeka Indie. Pramení v Trimbakéšvaru u Násiku a teče 1 465 km na východ do Bengálského zálivu. U moře se rozvětvuje do husté sítě ramen."
+ },
+ "Churchill River (Hudson Bay)": {
+  "ids": [
+   "td-3c71256a23fcc807"
+  ],
+  "desc": "The Churchill crosses the rocky Canadian Shield through Saskatchewan and Manitoba, linking one lake after another. It is named after a governor of the Hudson’s Bay Company. The Cree call it Missinipi, “big waters”.",
+  "descCs": "Churchill teče skalnatým Kanadským štítem přes Saskatchewan a Manitobu a spojuje jedno jezero s druhým. Jméno má po guvernérovi Společnosti Hudsonova zálivu. Kríové jí říkají Missinipi, „velké vody“."
+ },
+ "Colorado River (Argentina)": {
+  "ids": [
+   "td-949912309912368b"
+  ],
+  "desc": "The Colorado flows from the Andes to the Atlantic through dry country in central Argentina. For much of the way it divides one province from another. The Casa de Piedra dam provides electricity and controls the water level.",
+  "descCs": "Colorado teče z And do Atlantiku suchou krajinou ve středu Argentiny. Na velké části toku od sebe odděluje jednotlivé provincie. Přehrada Casa de Piedra vyrábí elektřinu a hlídá výšku hladiny."
+ },
+ "Khatanga (river)": {
+  "ids": [
+   "grdc-2104"
+  ],
+  "desc": "The Khatanga begins in northern Siberia where the Kotuy and Kheta rivers meet, and flows to the Laptev Sea. There are over 112,000 lakes in its basin. Ice covers the river from about October to early June.",
+  "descCs": "Chatanga vzniká na severu Sibiře soutokem řek Kotuj a Cheta a teče do moře Laptěvů. V jejím povodí je přes 112 000 jezer. Zhruba od října do začátku června je řeka pod ledem."
+ },
+ "Aral Sea": {
+  "ids": [
+   "grdc-2902"
+  ],
+  "desc": "The Aral Sea was once among the largest lakes in the world. It began to shrink in the 1950s, and by 2007 most of it had turned to desert. Its name means “Sea of Islands”, after the many islands that used to dot the water.",
+  "descCs": "Aralské jezero kdysi patřilo k největším na světě. V padesátých letech 20. století se začalo zmenšovat a do roku 2007 se většina změnila v poušť. Jeho jméno znamená „moře ostrovů“, kterých v něm bývalo mnoho."
+ },
+ "Neva": {
+  "ids": [
+   "td-60cf5a891de68d2e"
+  ],
+  "desc": "The Neva flows from Lake Ladoga through Saint Petersburg to the Gulf of Finland. It is only 74 km long, yet it is one of the four European rivers with the most water. Ships use it to travel between the Baltic and the Volga.",
+  "descCs": "Něva teče z Ladožského jezera přes Petrohrad do Finského zálivu. Měří jen 74 km, a přesto patří mezi čtyři nejvodnatější řeky Evropy. Lodě se po ní dostanou z Baltu až k Volze."
+ },
+ "Uruguay River": {
+  "ids": [
+   "td-fe2403f25e8f398e"
+  ],
+  "desc": "The Uruguay River rises in southern Brazil and forms borders between Brazil, Argentina and Uruguay. It gave the country of Uruguay its name. In the south it meets the Paraná, and together they form the Río de la Plata.",
+  "descCs": "Řeka Uruguay pramení na jihu Brazílie a tvoří hranice mezi Brazílií, Argentinou a Uruguayí. Dala jméno i státu Uruguay. Na jihu se potkává s řekou Paraná a společně tvoří Río de la Plata."
+ },
+ "Salween River": {
+  "ids": [
+   "td-0739a293556b8a98"
+  ],
+  "desc": "The Salween rushes from the Tibetan Plateau through deep mountain canyons in China and Myanmar. It is about 3,289 km long, but boats can use only the last 90 km. In China it is called the Nu, in Myanmar the Thanlwin.",
+  "descCs": "Salwin se žene z Tibetské plošiny hlubokými kaňony v Číně a Myanmaru. Měří asi 3 289 km, lodě ale zvládnou jen posledních 90 km. V Číně se jmenuje Nu-ťiang, v Myanmaru Thanlwin."
+ },
+ "Thelon River": {
+  "ids": [
+   "td-6dcefa35f8ca83f9"
+  ],
+  "desc": "The Thelon flows 900 km across northern Canada. It starts at Whitefish Lake in the Northwest Territories and runs east to Baker Lake in Nunavut. From there the water continues through Chesterfield Inlet to Hudson Bay.",
+  "descCs": "Thelon teče severem Kanady a měří 900 km. Začíná v jezeře Whitefish v Severozápadních teritoriích a míří na východ do jezera Baker v Nunavutu. Odtud voda pokračuje zátokou Chesterfield do Hudsonova zálivu."
+ },
+ "Magdalena River": {
+  "ids": [
+   "td-691fb4029db315a5"
+  ],
+  "desc": "The Magdalena is Colombia’s main river, flowing north for about 1,528 km. Two thirds of the country’s people live in its basin. Boats can travel as far as the rapids at Honda. It is named after Mary Magdalene.",
+  "descCs": "Magdalena je hlavní řeka Kolumbie, teče na sever a měří asi 1 528 km. V jejím povodí žijí dvě třetiny obyvatel země. Lodě doplují až k peřejím u města Honda. Jméno dostala po Marii Magdaléně."
+ },
+ "Krishna River": {
+  "ids": [
+   "td-4d9b474d4634b01e"
+  ],
+  "desc": "The Krishna crosses the Deccan Plateau in southern India and is about 1,400 km long. Only the Ganges and the Godavari are longer in India. Farmers in four Indian states use its water to irrigate their fields.",
+  "descCs": "Krišna protéká Dekánskou plošinou na jihu Indie a měří asi 1 400 km. V Indii jsou delší jen Ganga a Gódávarí. Její vodou zavlažují pole zemědělci ve čtyřech indických státech."
+ },
+ "Great Lakes Depression": {
+  "ids": [
+   "td-987cce0b7c864eaf"
+  ],
+  "desc": "This wide, dry basin in western Mongolia lies between the Altai, Khangai and Tannu-Ola mountains. It is named after its six large lakes. Three of them, including Uvs Lake, are salty and the other three are fresh.",
+  "descCs": "Široká suchá pánev na západě Mongolska leží mezi pohořími Altaj, Changaj a Tannu-Ola. Jmenuje se podle šesti velkých jezer. Tři z nich jsou slaná, třeba Uvs núr, ve zbylých třech je voda sladká."
+ },
+ "Ural (river)": {
+  "ids": [
+   "td-abaa3e0e27cdacab"
+  ],
+  "desc": "The Ural rises in the southern Ural Mountains and flows 2,428 km through Russia and Kazakhstan to the Caspian Sea. It is often taken as part of the border between Europe and Asia. An older name for it is the Yaik.",
+  "descCs": "Řeka Ural pramení na jihu stejnojmenného pohoří a přes Rusko a Kazachstán teče 2 428 km do Kaspického moře. Často se bere jako část hranice mezi Evropou a Asií. Dříve se jmenovala Jajik."
+ },
+ "Lake Victoria": {
+  "ids": [
+   "td-d0f784a4b0a79ba7"
+  ],
+  "desc": "Lake Victoria is the largest lake in Africa and the largest tropical lake in the world. Among freshwater lakes only Lake Superior covers a bigger area. It is fairly shallow, with an average depth of just 40 m.",
+  "descCs": "Viktoriino jezero je největší v Africe a zároveň největší tropické jezero světa. Ze sladkovodních jezer má větší plochu jen Hořejší jezero. Je poměrně mělké, průměrná hloubka je jen 40 m."
+ },
+ "Turgay (river)": {
+  "ids": [
+   "grdc-2915"
+  ],
+  "desc": "The Turgay flows 825 km through the dry steppe of Kazakhstan and is fed mostly by melting snow. It does not reach any sea and is lost in the Shalkarteniz basin. In summer it can dry up, and the water left behind turns salty.",
+  "descCs": "Turgaj teče suchou kazašskou stepí, měří 825 km a napájí ho hlavně tající sníh. K žádnému moři nedoteče a ztrácí se v pánvi Šalkarteniz. V létě místy vysychá a zbylá voda je slaná."
+ },
+ "Lake Tanganyika": {
+  "ids": [
+   "td-1e9db79b9d7bf48d"
+  ],
+  "desc": "Lake Tanganyika is the longest freshwater lake in the world. Only Lake Baikal is deeper or holds more fresh water. Tanzania, DR Congo, Burundi and Zambia share its shores. The Lukuga River carries its water to the Congo.",
+  "descCs": "Tanganika je nejdelší sladkovodní jezero světa. Hlubší je jen Bajkal, který má i víc vody. O břehy se dělí Tanzanie, Konžská demokratická republika, Burundi a Zambie. Řeka Lukuga odvádí vodu do Konga."
+ },
+ "Yana (river)": {
+  "ids": [
+   "td-75b6e89e1d5fe85d"
+  ],
+  "desc": "The Yana flows north across Yakutia in Siberia, between the Lena and the Indigirka. Ice covers it from October to late May. Around Verkhoyansk it freezes right to the bottom for 70 to 110 days a year.",
+  "descCs": "Jana teče na sever Jakutskem mezi řekami Lena a Indigirka. Od října do konce května ji pokrývá led. V okolí Verchojansku zamrzá na 70 až 110 dní v roce až ke dnu."
+ },
+ "Fraser River": {
+  "ids": [
+   "td-faf31d6c11c53539"
+  ],
+  "desc": "The Fraser is the longest river lying within British Columbia. It rises in the Rocky Mountains and enters the sea just south of Vancouver after 1,375 km. Every year it washes about 20 million tons of sediment into the ocean.",
+  "descCs": "Fraser je nejdelší řeka, která celá leží v Britské Kolumbii. Pramení ve Skalnatých horách a po 1 375 km ústí do moře hned na jih od Vancouveru. Každý rok do něj odnese asi 20 milionů tun usazenin."
+ },
+ "Flinders River": {
+  "ids": [
+   "td-1d2db610219e1350"
+  ],
+  "desc": "The Flinders is the longest river in Queensland, at about 1,004 km. It flows from the Great Dividing Range over a broad clay plain to the Gulf of Carpentaria. It is named after the explorer Matthew Flinders.",
+  "descCs": "Flinders je se zhruba 1 004 km nejdelší řekou Queenslandu. Teče z Velkého předělového pohoří přes širokou jílovitou pláň do Carpentarského zálivu. Jméno má po mořeplavci Matthewu Flindersovi."
+ },
+ "Pyasina": {
+  "ids": [
+   "td-ef924bcfc260d5cb"
+  ],
+  "desc": "The Pyasina flows 818 km from Lake Pyasino in northern Siberia to the Kara Sea. Its basin holds more than 60,000 lakes. The river freezes in September or October and stays under ice until June.",
+  "descCs": "Pjasina teče z jezera Pjasino na severu Sibiře do Karského moře a měří 818 km. V jejím povodí je přes 60 000 jezer. Řeka zamrzá v září nebo v říjnu a pod ledem zůstává až do června."
+ },
+ "Olenyok (river)": {
+  "ids": [
+   "td-1518635c3244319a"
+  ],
+  "desc": "The Olenyok flows 2,292 km through the far north of Siberia, west of the lower Lena. It is known for its plentiful fish. The climate is harsh and the river stays frozen for more than eight months of the year.",
+  "descCs": "Oleňok teče dalekým severem Sibiře na západ od dolní Leny a měří 2 292 km. Je známý množstvím ryb. Podnebí je tu drsné a řeka bývá zamrzlá víc než osm měsíců v roce."
+ },
+ "Ogooué River": {
+  "ids": [
+   "td-6827bd51df2ae66a"
+  ],
+  "desc": "The Ogooué drains nearly the whole of Gabon and is about 1,200 km long. Among African rivers only three carry more water. The explorer Pierre de Brazza followed it to its source in the 1870s. Its large delta is home to many birds.",
+  "descCs": "Ogooué odvodňuje téměř celý Gabon a měří asi 1 200 km. Z afrických řek mají víc vody jen tři. K prameni ji v 70. letech 19. století sledoval cestovatel Pierre de Brazza. V rozlehlé deltě žije mnoho ptáků."
+ },
+ "Helmand River": {
+  "ids": [
+   "td-974c60bb000c1fcf"
+  ],
+  "desc": "The Helmand is the longest river in Afghanistan. It starts in the Hindu Kush west of Kabul, crosses the desert of Dasht-e Margo and ends in the marshes and shallow lakes of Sistan on the Iranian border.",
+  "descCs": "Hílmand je nejdelší řeka Afghánistánu. Začíná v pohoří Hindúkuš západně od Kábulu, protéká pouští Dašt-e Margo a končí v mokřadech a mělkých jezerech Sístánu na hranici s Íránem."
+ },
+ "Hai River": {
+  "ids": [
+   "td-f6fa7deaffdfb367"
+  ],
+  "desc": "The Hai River flows through the Chinese city of Tianjin to the Bohai Sea. Five waterways join to form it, and two of them are part of the ancient Grand Canal. Its basin includes Beijing. An older Western name for it is Peiho.",
+  "descCs": "Chaj-che protéká čínským městem Tchien-ťin do Pochajského moře. Vzniká spojením pěti toků a dva z nich patří ke starému Velkému kanálu. V jejím povodí leží i Peking. Na Západě se jí dřív říkalo Peiho."
+ },
+ "Oued Guir": {
+  "ids": [
+   "td-813da1798544f6ad"
+  ],
+  "desc": "The Guir is a desert river that flows only part of the time. It starts high in the Atlas Mountains of Morocco and crosses into Algeria. At the town of Igli it joins the Zouzfana, and together they form the Saoura.",
+  "descCs": "Guir je pouštní řeka, která teče jen občas. Začíná vysoko v marockém Atlasu a pokračuje do Alžírska. U města Igli se spojuje s řekou Zouzfana a společně tvoří řeku Saoura."
+ },
+ "Kura (South Caucasus river)": {
+  "ids": [
+   "td-17d6301dd9037164"
+  ],
+  "desc": "The Kura flows between the Greater and Lesser Caucasus. It starts in Turkey, crosses Georgia, where it is called the Mtkvari, and ends in the Caspian Sea in Azerbaijan. People were farming in its valley over 4,500 years ago.",
+  "descCs": "Kura teče mezi Velkým a Malým Kavkazem. Začíná v Turecku, vede přes Gruzii, kde se jí říká Mtkvari, a v Ázerbájdžánu ústí do Kaspického moře. V jejím údolí lidé hospodařili už před 4 500 lety."
+ },
+ "Vistula": {
+  "ids": [
+   "td-259f4d84ab91ed28"
+  ],
+  "desc": "The Vistula is the longest river in Poland and the longest one flowing into the Baltic Sea. It rises on the slopes of Barania Góra in the Beskids. After 1,047 km, past Kraków and Warsaw, it reaches the sea near Gdańsk.",
+  "descCs": "Visla je nejdelší řeka Polska i nejdelší řeka, která ústí do Baltského moře. Pramení na svazích Baraní hory v Beskydech. Měří 1 047 km, protéká Krakovem a Varšavou a do moře se vlévá u Gdaňsku."
+ },
+ "Liao River": {
+  "ids": [
+   "td-b9c6182c329c77e7"
+  ],
+  "desc": "The Liao is the main river in the south of northeast China and is 1,345 km long. People there call it their “mother river”. Its basin is large, but it carries only about a twentieth as much water as the Pearl River.",
+  "descCs": "Liao-che je hlavní řeka na jihu severovýchodní Číny a měří 1 345 km. Místní jí říkají „mateřská řeka“. Povodí má velké, vody ale nese jen asi dvacetinu toho, co Perlová řeka."
+ },
+ "Red River of the South": {
+  "ids": [
+   "td-ba19e9c3d5f49882"
+  ],
+  "desc": "The Red River gets its colour and its name from the red rock and soil it crosses in the southern United States. It once flowed into the Mississippi. Today it joins the Atchafalaya, which takes its water to the Gulf of Mexico.",
+  "descCs": "Red River má barvu i jméno od červených hornin, kterými protéká na jihu USA. Kdysi ústila do Mississippi. Dnes se vlévá do řeky Atchafalaya, která odvádí její vodu do Mexického zálivu."
+ },
+ "Lake Turkana": {
+  "ids": [
+   "td-b9cb09081b85cd83"
+  ],
+  "desc": "Lake Turkana in northern Kenya is the largest permanent desert lake in the world. Its water is salty and alkaline. Most of it arrives by the Omo River from Ethiopia, where a large dam now threatens the lake.",
+  "descCs": "Turkana na severu Keni je největší stálé pouštní jezero světa. Voda v něm je slaná a zásaditá. Většinu přivádí řeka Omo z Etiopie, kde teď jezero ohrožuje velká přehrada."
+ },
+ "Great Ruaha River": {
+  "ids": [
+   "td-f1922e78ef17682b"
+  ],
+  "desc": "The Great Ruaha flows through the Usangu wetlands and Ruaha National Park in Tanzania, then east to the Rufiji River. Most people in its basin depend on irrigated fields, fishing and livestock.",
+  "descCs": "Velká Ruaha protéká tanzanskými mokřady Usangu a národním parkem Ruaha a na východě se vlévá do řeky Rufiji. Lidé v jejím povodí žijí hlavně ze zavlažovaných polí, rybolovu a chovu dobytka."
+ },
+ "Anadyr (river)": {
+  "ids": [
+   "td-fbe2b640472f7748"
+  ],
+  "desc": "The Anadyr flows 1,150 km through Chukotka in the far northeast of Siberia to the Bering Sea. It is frozen from October to late May. In June, when the snow melts, it carries the most water.",
+  "descCs": "Anadyr teče Čukotkou na dalekém severovýchodě Sibiře do Beringova moře a měří 1 150 km. Od října do konce května je zamrzlý. Nejvíc vody má v červnu, když taje sníh."
+ },
+ "Etosha Pan": {
+  "ids": [
+   "td-bcf036dffa050a0a"
+  ],
+  "desc": "Etosha Pan in northern Namibia is a huge dry lakebed covered with salt, about 120 km long. After heavy rain a thin sheet of very salty water covers it. The land around it is protected as Etosha National Park.",
+  "descCs": "Etoša na severu Namibie je obrovské vyschlé dno jezera pokryté solí, dlouhé asi 120 km. Po silných deštích ho zalije tenká vrstva velmi slané vody. Okolní krajinu chrání národní park Etoša."
+ },
+ "Huai River": {
+  "ids": [
+   "grdc-2411"
+  ],
+  "desc": "The Huai River lies midway between the Yellow River and the Yangtze. It used to flow straight to the sea, but floods changed its course and most of its water now ends up in the Yangtze. It still floods easily.",
+  "descCs": "Chuaj-che leží na půli cesty mezi Žlutou řekou a Jang-c’-ťiangem. Dřív tekla přímo do moře, povodně ale změnily její koryto a většina vody dnes končí v Jang-c’-ťiangu. Dodnes se snadno rozvodní."
+ },
+ "Back River (Nunavut)": {
+  "ids": [
+   "td-76900f1bfd16c8d4"
+  ],
+  "desc": "The Back River runs through the far north of Canada for more than 974 km. It rises at an unnamed lake in the Northwest Territories, crosses the empty land of Nunavut and flows into the Arctic Ocean.",
+  "descCs": "Back teče dalekým severem Kanady a měří přes 974 km. Vytéká z bezejmenného jezera v Severozápadních teritoriích, prochází pustou krajinou Nunavutu a vlévá se do Severního ledového oceánu."
+ },
+ "Rhine": {
+  "ids": [
+   "td-d21a06552bb13cd9"
+  ],
+  "desc": "The Rhine rises in the Swiss Alps and flows through Lake Constance. It then forms much of the border between France and Germany. In the Netherlands it turns west to the North Sea. Its basin covers about 185,000 km² in all.",
+  "descCs": "Rýn pramení ve švýcarských Alpách a protéká Bodamským jezerem. Potom tvoří velkou část hranice mezi Francií a Německem. V Nizozemsku se stáčí na západ k Severnímu moři. Jeho povodí měří asi 185 000 km²."
+ },
+ "Red River (Asia)": {
+  "ids": [
+   "td-b53ef07c2544f431"
+  ],
+  "desc": "The Red River flows 1,149 km from Yunnan in China through northern Vietnam to the Gulf of Tonkin. It is quite shallow and carries a lot of reddish silt, which colours the water. The Vietnamese also call it the Hong.",
+  "descCs": "Rudá řeka teče z čínského Jün-nanu přes severní Vietnam do Tonkinského zálivu a měří 1 149 km. Je dost mělká a nese spoustu načervenalého bahna, které barví vodu. Vietnamsky se jmenuje Hong."
+ },
+ "Essequibo River": {
+  "ids": [
+   "td-157acd27c494b54f"
+  ],
+  "desc": "The Essequibo is the largest river between the Orinoco and the Amazon. It flows north for 1,014 km through the forests and grasslands of Guyana to the Atlantic. Venezuela has long claimed the land west of the river.",
+  "descCs": "Essequibo je největší řeka mezi Orinokem a Amazonkou. Teče na sever lesy a savanou Guyany do Atlantiku a měří 1 014 km. Na území západně od řeky si dlouhodobě dělá nárok Venezuela."
+ },
+ "Chu (river)": {
+  "ids": [
+   "grdc-2905"
+  ],
+  "desc": "The Chu flows 1,067 km through Kyrgyzstan and Kazakhstan, and for 221 km it marks the border between them. The Kyrgyz region of Chüy is named after it, and so is the main avenue in the capital, Bishkek.",
+  "descCs": "Ču teče Kyrgyzstánem a Kazachstánem, měří 1 067 km a na úseku 221 km tvoří jejich hranici. Jmenuje se po ní kyrgyzská Čujská oblast i hlavní třída v metropoli Biškeku."
+ },
+ "Ruvuma River": {
+  "ids": [
+   "td-460b08d71fd67389"
+  ],
+  "desc": "The Ruvuma forms most of the border between Tanzania and Mozambique. It is 998 km long and flows to the Indian Ocean. The amount of water in it changes a lot, from about 475 to 2,286 m³ a second at the mouth.",
+  "descCs": "Ruvuma tvoří většinu hranice mezi Tanzanií a Mosambikem. Měří 998 km a teče do Indického oceánu. Množství vody se v ní hodně mění, u ústí protéká 475 až 2 286 m³ za sekundu."
+ },
+ "Cuanza River": {
+  "ids": [
+   "td-8c3492aee1e46a1c"
+  ],
+  "desc": "The Cuanza is the longest river in Angola and meets the Atlantic just south of Luanda. The Portuguese followed its lower course when they invaded the north of the country. Several large dams now produce electricity on it.",
+  "descCs": "Kwanza je nejdelší řeka Angoly a do Atlantiku ústí kousek na jih od Luandy. Po jejím dolním toku postupovali Portugalci, když dobývali sever země. Dnes na ní vyrábí elektřinu několik velkých přehrad."
+ },
+ "Salinas Grandes": {
+  "ids": [
+   "td-3df1ebad82dc5409"
+  ],
+  "desc": "Salinas Grandes is a great salt flat in north-central Argentina, about 4,700 km² in size. It spreads over four provinces and lies only about 180 m above sea level.",
+  "descCs": "Salinas Grandes je velká solná pláň ve střední a severní Argentině s rozlohou asi 4 700 km². Zasahuje do čtyř provincií a leží jen kolem 180 m nad mořem."
+ },
+ "Chott Melrhir": {
+  "ids": [
+   "grdc-1912"
+  ],
+  "desc": "Chott Melrhir in northeastern Algeria is a salt lake with no outlet, the largest lake in the country. Nearly all of it lies below sea level. The lowest point in Algeria is here, 40 m below the level of the sea.",
+  "descCs": "Šott Melrhir na severovýchodě Alžírska je slané jezero bez odtoku a největší jezero v zemi. Skoro celé leží pod úrovní moře. Je tu i nejnižší bod Alžírska, 40 m pod mořskou hladinou."
+ },
+ "Lake Titicaca": {
+  "ids": [
+   "td-3a99c35293cf1e70"
+  ],
+  "desc": "Titicaca lies high in the Andes on the border of Peru and Bolivia, 3,812 m above sea level. It is the largest lake in South America and is often called the highest lake in the world that ships can sail on.",
+  "descCs": "Titicaca leží vysoko v Andách na hranici Peru a Bolívie, 3 812 m nad mořem. Je to největší jezero Jižní Ameriky a často se o něm mluví jako o nejvýše položeném splavném jezeře světa."
+ },
+ "Chao Phraya River": {
+  "ids": [
+   "td-5966fc69bac387ca"
+  ],
+  "desc": "The Chao Phraya is Thailand’s main river. It crosses the low plain in the middle of the country and runs through Bangkok to the Gulf of Thailand. European visitors once called it the Menam, from the Thai word for “river”.",
+  "descCs": "Čaophraja je hlavní řeka Thajska. Teče nížinou ve středu země a přes Bangkok míří do Thajského zálivu. Evropané jí dříve říkali Menam, podle thajského slova pro „řeku“."
+ },
+ "Elbe": {
+  "ids": [
+   "td-0d5adfc65d513ba9"
+  ],
+  "desc": "The Elbe rises in the Giant Mountains and crosses Bohemia, then flows through Germany to the North Sea near Cuxhaven. It is 1,094 km long. Its largest tributaries include the Vltava, the Saale and the Havel.",
+  "descCs": "Labe pramení v Krkonoších, protéká Čechami a přes Německo míří do Severního moře u Cuxhavenu. Měří 1 094 km. K jeho největším přítokům patří Vltava, Sála a Havola."
+ },
+ "Fitzroy River (Queensland)": {
+  "ids": [
+   "td-0a12fe0a2206fddd"
+  ],
+  "desc": "The Fitzroy has the largest basin of any river on Australia’s east coast. It forms where the Mackenzie and Dawson rivers meet and flows through Rockhampton. Its water enters the sea by the Great Barrier Reef.",
+  "descCs": "Fitzroy má největší povodí ze všech řek na východním pobřeží Austrálie. Vzniká soutokem řek Mackenzie a Dawson a protéká městem Rockhampton. Do moře ústí v oblasti Velkého bariérového útesu."
+ },
+ "Caniapiscau River": {
+  "ids": [
+   "td-c76710326fc9cd64"
+  ],
+  "desc": "The Caniapiscau flows 737 km north through a wide glacial valley in Quebec. Its Cree name means “rocky point”. Since 1985 water from its upper course has been sent to the power stations of the La Grande River.",
+  "descCs": "Caniapiscau teče v Québecu na sever širokým ledovcovým údolím a měří 737 km. Její jméno znamená v jazyce Kríů „skalnatý výběžek“. Od roku 1985 vodu z horního toku odvádějí k elektrárnám na řece La Grande."
+ },
+ "Albany River": {
+  "ids": [
+   "td-66a1385f35c6f636"
+  ],
+  "desc": "The Albany flows 982 km northeast through Ontario to James Bay. It shares first place with the Severn as the longest river lying entirely in the province. Its main tributaries are the Kenogami and the Ogoki.",
+  "descCs": "Albany teče provincií Ontario na severovýchod do Jamesovy zátoky a měří 982 km. Spolu se stejně dlouhou řekou Severn je nejdelší řekou, která leží celá v Ontariu. Hlavní přítoky jsou Kenogami a Ogoki."
+ },
+ "Mahanadi": {
+  "ids": [
+   "td-e38f0e03f0a6980f"
+  ],
+  "desc": "The Mahanadi flows about 900 km through the Indian states of Chhattisgarh and Odisha to the Bay of Bengal. On it stands the Hirakud Dam, the first great river project built after India became independent in 1947.",
+  "descCs": "Mahánadí protéká indickými státy Čhattísgarh a Urísa do Bengálského zálivu a měří asi 900 km. Stojí na ní přehrada Hirakud, první velké vodní dílo postavené po získání nezávislosti Indie v roce 1947."
+ },
+ "Sarysu (river)": {
+  "ids": [
+   "grdc-2912"
+  ],
+  "desc": "The Sarysu flows 671 km through the dry middle of Kazakhstan and never reaches the sea. It heads west, turns south and ends among small lakes that often dry up. A canal links the area with the Syr Darya to water the fields.",
+  "descCs": "Sarysu protéká suchým středem Kazachstánu, měří 671 km a nikdy nedoteče do moře. Míří na západ, pak na jih a končí mezi malými, často vyschlými jezery. Kvůli zavlažování je kraj spojen kanálem se Syrdarjou."
+ },
+ "Sanaga River": {
+  "ids": [
+   "td-216667e21b7b04ab"
+  ],
+  "desc": "The Sanaga is the largest river in Cameroon. It starts where the Djérem and Lom rivers meet and runs about 603 km to the Atlantic. Counting the Djérem, its longest source river, it is over 1,000 km long.",
+  "descCs": "Sanaga je největší řeka Kamerunu. Začíná na soutoku řek Djérem a Lom a do Atlantiku jí zbývá asi 603 km. I s nejdelší zdrojnicí, řekou Djérem, měří přes 1 000 km."
+ },
+ "Laguna Mar Chiquita": {
+  "ids": [
+   "td-cbcc71fd76ad76f6"
+  ],
+  "desc": "Mar Chiquita, or “Little Sea”, is the largest natural salt lake in Argentina and has no outlet. It lies mostly in the province of Córdoba. Because the lake is so shallow, its area ranges from 2,000 to 6,000 km².",
+  "descCs": "Mar Chiquita neboli „malé moře“ je největší přírodní slané jezero Argentiny a nemá odtok. Leží hlavně v provincii Córdoba. Protože je velmi mělké, jeho rozloha kolísá od 2 000 do 6 000 km²."
+ },
+ "Burdekin River": {
+  "ids": [
+   "td-7d878a8b4ae12c03"
+  ],
+  "desc": "The Burdekin flows through northern Queensland to the Coral Sea. In flood it carries more water than any other river in Australia. Ludwig Leichhardt’s expedition came upon it in 1845 and named it after a sponsor.",
+  "descCs": "Burdekin teče severem Queenslandu do Korálového moře. Za povodní nese nejvíc vody ze všech australských řek. V roce 1845 na něj narazila výprava Ludwiga Leichhardta a pojmenovala ho po svém podporovateli."
+ },
+ "Lake Malawi": {
+  "ids": [
+   "td-611025cdde0afeea"
+  ],
+  "desc": "Lake Malawi lies between Malawi, Mozambique and Tanzania, where it is called Lake Nyasa. No other lake in the world has so many kinds of fish. At least 700 species of cichlids alone live here.",
+  "descCs": "Jezero Malawi leží mezi Malawi, Mosambikem a Tanzanií, kde mu říkají Ňasa. V žádném jiném jezeře světa nežije tolik druhů ryb. Jen cichlid je tu nejméně 700 druhů."
+ },
+ "Usumacinta River": {
+  "ids": [
+   "td-ac9085d7bd0fc3c4"
+  ],
+  "desc": "The Usumacinta starts in Guatemala where the Pasión and Salinas rivers meet. It forms part of the border between Guatemala and Mexico, then winds across the lowlands of Tabasco to the Gulf of Mexico.",
+  "descCs": "Usumacinta začíná v Guatemale soutokem řek Pasión a Salinas. Tvoří část hranice mezi Guatemalou a Mexikem a potom se klikatí nížinami státu Tabasco k Mexickému zálivu."
+ },
+ "Bear River (Great Salt Lake)": {
+  "ids": [
+   "td-2c25fb1de32e924e"
+  ],
+  "desc": "The Bear River is the largest river flowing into the Great Salt Lake, so its water never reaches the ocean. It makes a loop of about 560 km through Utah, Wyoming and Idaho and ends not far from where it began.",
+  "descCs": "Bear River je největší přítok Velkého Solného jezera, takže její voda nikdy nedoteče do oceánu. Opisuje smyčku dlouhou asi 560 km přes Utah, Wyoming a Idaho a končí nedaleko od místa, kde začala."
+ },
+ "Lerma River": {
+  "ids": [
+   "td-b93967e3fa5d7e10"
+  ],
+  "desc": "The Lerma starts over 3,000 m above sea level and flows 750 km to Chapala, the largest lake in Mexico. From there the Santiago River continues to the Pacific. Pollution was very bad, but the water has become cleaner.",
+  "descCs": "Lerma začíná přes 3 000 m nad mořem a po 750 km ústí do Chapaly, největšího jezera Mexika. Odtud pokračuje k Pacifiku řeka Santiago. Lerma bývala silně znečištěná, voda se ale postupně zlepšuje."
+ },
+ "Lake Hamun": {
+  "ids": [
+   "grdc-2906"
+  ],
+  "desc": "Hamun is a group of shallow lakes and wetlands on the border of Iran and Afghanistan. They fill in spring, when melted snow runs down from the mountains, and shrink again later in the year.",
+  "descCs": "Hámún je skupina mělkých jezer a mokřadů na hranici Íránu a Afghánistánu. Plní se na jaře, když z hor přiteče voda z tajícího sněhu, a během roku se zase zmenšují."
+ },
+ "Oder": {
+  "ids": [
+   "td-44b1d1dc0ae64be4"
+  ],
+  "desc": "The Oder rises in the Czech Republic and flows through western Poland. For 187 km it forms the border between Poland and Germany. North of Szczecin it enters a lagoon and reaches the Baltic Sea in three branches.",
+  "descCs": "Odra pramení v Česku a protéká západním Polskem. Na úseku 187 km tvoří hranici mezi Polskem a Německem. Severně od Štětína se vlévá do zálivu a do Baltského moře ústí třemi rameny."
+ },
+ "Río Negro (Argentina)": {
+  "ids": [
+   "td-3a72c6cc389cc0dd"
+  ],
+  "desc": "The Río Negro is the main river of Patagonia and flows 635 km to the Atlantic. Its name means “black river”, although the water looks green. Many weeping willows grow on its banks, and there are farms along its course.",
+  "descCs": "Río Negro je hlavní řeka Patagonie, teče do Atlantiku a měří 635 km. Její jméno znamená „černá řeka“, voda je ale spíš zelená. Na březích roste spousta smutečních vrb a podél toku se hospodaří."
+ },
+ "Kuskokwim River": {
+  "ids": [
+   "td-fa37ec6d3a2bfc48"
+  ],
+  "desc": "The Kuskokwim flows about 1,130 km through remote southwestern Alaska to the Bering Sea. No other US river system of this length lies within a single state. Its basin reaches up to the snowy peaks of the Alaska Range.",
+  "descCs": "Kuskokwim teče odlehlým jihozápadem Aljašky do Beringova moře a měří asi 1 130 km. Je to nejdelší říční soustava USA, která celá leží v jediném státě. Její povodí sahá až k vrcholům Aljašského pohoří."
+ },
+ "Loire": {
+  "ids": [
+   "td-e151d2d5cc182380"
+  ],
+  "desc": "The Loire is the longest river in France, at 1,006 km. It rises in the Massif Central, flows through Orléans, Tours and Nantes, and reaches the Bay of Biscay. More than a fifth of France lies in its basin.",
+  "descCs": "Loira je se svými 1 006 km nejdelší řekou Francie. Pramení v Centrálním masivu, protéká městy Orléans, Tours a Nantes a ústí do Biskajského zálivu. V jejím povodí leží víc než pětina Francie."
+ },
+ "Lake Gairdner": {
+  "ids": [
+   "grdc-5904"
+  ],
+  "desc": "Lake Gairdner in South Australia is a salt lake over 160 km long, without an outlet. In places the salt crust is more than 1.2 m thick. When it floods, it is thought to be the third-largest salt lake in Australia.",
+  "descCs": "Gairdnerovo jezero v Jižní Austrálii je slané, bez odtoku a dlouhé přes 160 km. Vrstva soli je místy silná víc než 1,2 m. Když se naplní vodou, bývá považováno za třetí největší slané jezero Austrálie."
+ },
+ "Alabama River": {
+  "ids": [
+   "td-1662c025f4b21ece"
+  ],
+  "desc": "The Alabama River forms near Montgomery, where the Tallapoosa and Coosa rivers meet. It winds about 510 km past Selma. Then it joins the Tombigbee, and their water spreads through a delta into Mobile Bay.",
+  "descCs": "Alabama vzniká nedaleko Montgomery soutokem řek Tallapoosa a Coosa. Klikatí se asi 510 km kolem města Selma. Potom se spojí s řekou Tombigbee a jejich voda se deltou rozlévá do zátoky Mobile."
+ },
+ "Pur (Russia)": {
+  "ids": [
+   "grdc-2113"
+  ],
+  "desc": "The Pur flows 389 km across the Yamalo-Nenets region in northwestern Siberia. With its source river, the Pyakupur, it is over 1,000 km long. The Urengoy field, rich in natural gas, lies in its basin.",
+  "descCs": "Pur teče Jamalo-něneckým okruhem na severozápadě Sibiře a měří 389 km. I se zdrojnicí Pjakupur má přes 1 000 km. V jeho povodí leží naleziště zemního plynu Urengoj."
+ },
+ "Balsas River": {
+  "ids": [
+   "td-f17c2a657dfd7690"
+  ],
+  "desc": "The Balsas flows through south-central Mexico and the Sierra Madre del Sur to the Pacific. Rapids make most of it unsuitable for boats. Its dams produce electricity, protect against floods and water the fields.",
+  "descCs": "Balsas teče jižní částí středního Mexika a pohořím Sierra Madre del Sur do Pacifiku. Kvůli peřejím se většinou nehodí pro lodě. Její přehrady vyrábějí elektřinu, chrání před povodněmi a zavlažují pole."
+ },
+ "Qaidam Basin": {
+  "ids": [
+   "td-8f46fd81b562f2cb"
+  ],
+  "desc": "The Qaidam is a very dry basin in the Chinese province of Qinghai. It covers about 120,000 km². A quarter of it is taken up by salt lakes and dry lakebeds, and about a third is desert.",
+  "descCs": "Cajdam je velmi suchá pánev v čínské provincii Čching-chaj a zabírá asi 120 000 km². Čtvrtinu tvoří slaná jezera a jejich vyschlá dna, zhruba třetinu pak poušť."
+ },
+ "Cunene River": {
+  "ids": [
+   "td-0936975dfada3f06"
+  ],
+  "desc": "The Cunene is one of the few rivers in this dry region that flow all year. It comes south from the highlands of Angola, then turns west along the border with Namibia to the Atlantic. Epupa Falls lie on this stretch.",
+  "descCs": "Kunene je jedna z mála řek v tomto suchém kraji, které tečou celý rok. Z angolské vysočiny míří na jih, pak se stáčí na západ a podél hranice s Namibií teče do Atlantiku. Na tomto úseku jsou vodopády Epupa."
+ },
+ "Brazos River": {
+  "ids": [
+   "td-92e0daadad448313"
+  ],
+  "desc": "The Brazos runs about 2,060 km from New Mexico through Texas to the Gulf of Mexico. Spanish explorers named it the “River of the Arms of God”. Some of the first American settlers in Texas made their homes along it.",
+  "descCs": "Brazos teče z Nového Mexika přes Texas do Mexického zálivu a měří asi 2 060 km. Španělé ji pojmenovali „řeka paží Božích“. Podél ní se usazovali jedni z prvních amerických osadníků v Texasu."
+ },
+ "Moose River (Ontario)": {
+  "ids": [
+   "td-63af1f5974e26c12"
+  ],
+  "desc": "The Moose River flows 100 km through northern Ontario to James Bay. In the days of the fur trade it was part of the water route to Lake Superior. The trading post of Moose Factory stood on an island near its mouth.",
+  "descCs": "Moose teče severním Ontariem do Jamesovy zátoky a měří 100 km. V dobách obchodu s kožešinami patřila k vodní cestě k Hořejšímu jezeru. Na ostrově u ústí stála obchodní stanice Moose Factory."
+ },
+ "Hayes River": {
+  "ids": [
+   "grdc-4118"
+  ],
+  "desc": "The Hayes is the longest river in Manitoba that still flows naturally. It runs from Molson Lake to Hudson Bay at York Factory. Fur traders paddled up it in canoes on their way to Lake Winnipeg.",
+  "descCs": "Hayes je nejdelší řeka Manitoby, která dosud teče přirozeně. Vede z jezera Molson do Hudsonova zálivu u York Factory. Obchodníci s kožešinami po ní pádlovali na kánoích k jezeru Winnipeg."
+ },
+ "Colorado River (Texas)": {
+  "ids": [
+   "td-444dd3a08ae9d9a2"
+  ],
+  "desc": "The Texas Colorado is about 1,390 km long. No longer river has both its source and its mouth in Texas. It flows southeast through Austin and enters the Gulf of Mexico at Matagorda Bay.",
+  "descCs": "Texaské Colorado měří asi 1 390 km. Je to nejdelší řeka, která v Texasu pramení i ústí. Teče na jihovýchod přes město Austin a do Mexického zálivu se vlévá v zátoce Matagorda."
+ },
+ "Lake Abbe": {
+  "ids": [
+   "td-e4331de5ccc56153"
+  ],
+  "desc": "Lake Abbe is a salt lake on the border of Ethiopia and Djibouti and the last in a chain of six lakes. The Awash River ends here and never reaches the sea. The place is hard to get to and is known for its flamingos.",
+  "descCs": "Abbe je slané jezero na hranici Etiopie a Džibutska, poslední v řetězu šesti jezer. Končí v něm řeka Awaš, která nikdy nedoteče do moře. Místo je těžko dostupné a známé svými plameňáky."
+ },
+ "Save River (Africa)": {
+  "ids": [
+   "td-1509f561f2416598"
+  ],
+  "desc": "The Save rises south of Harare in Zimbabwe and flows 640 km to the Indian Ocean in Mozambique. It drops over Chivirira Falls and runs through a dry valley, because the Eastern Highlands keep the rain away.",
+  "descCs": "Save pramení v Zimbabwe na jih od Harare a po 640 km ústí v Mosambiku do Indického oceánu. Padá přes vodopády Chivirira a teče suchým údolím, protože Východní vysočina zadržuje déšť."
+ },
+ "Severn River (Hudson Bay)": {
+  "ids": [
+   "td-13d2dd791474bc7c"
+  ],
+  "desc": "The Severn flows 982 km through the north of Ontario to Hudson Bay. It ends at Fort Severn. Several First Nations communities live along the river, among them Sandy Lake and Bearskin Lake.",
+  "descCs": "Severn teče severem Ontaria do Hudsonova zálivu a měří 982 km. Končí u osady Fort Severn. Podél řeky leží několik obcí původních obyvatel, třeba Sandy Lake a Bearskin Lake."
+ },
+ "Shatt al-Arab": {
+  "ids": [
+   "td-b6bbef45cafbf020"
+  ],
+  "desc": "The Shatt al-Arab begins in southern Iraq where the Euphrates and the Tigris meet. It is only about 200 km long. Its last stretch marks the border between Iraq and Iran, and then it enters the Persian Gulf.",
+  "descCs": "Šatt al-Arab začíná na jihu Iráku, kde se spojují Eufrat a Tigris. Měří jen asi 200 km. Poslední úsek tvoří hranici mezi Irákem a Íránem, pak se řeka vlévá do Perského zálivu."
+ }
+}
