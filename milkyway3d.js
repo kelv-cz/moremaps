@@ -351,8 +351,8 @@
       // the galaxy: one PNG, five planes. Additive blending everywhere so the
       // image's black background vanishes against the black scene and the
       // stacked copies read as disk thickness when the camera tilts.
+      // Default mipmap filtering keeps the five overlapping 4000 px layers cheap.
       var tex = new THREE.TextureLoader().load("/images/milkyway.webp");
-      tex.minFilter = THREE.LinearFilter;
       var STACK = [];
       var sliceCount = 5;
       for (var si = 0; si < sliceCount; si++) {
