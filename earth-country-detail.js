@@ -231,12 +231,12 @@ window.rmUpdateEarthCountryDetail=function(g,z){
    return Object.assign({},f,{geometry:{type:g.type,coordinates:g.type==='Polygon'?poly(g.coordinates):g.coordinates.map(poly)}});
   }));
  }
- // The coarsest level that stays within half a device pixel at the globe center.
- function thinLevel(g,data){
+ // The coarsest level that stays within the given device pixels at the globe center.
+ function thinLevel(g,data,pixels){
   if(data.__rmOSMTiled)return 0;
   var h=g._renderer.domElement.height||1,distance=Math.max(1e-3,g._camera.position.z-1);
   var perDegree=h/(2*Math.tan(g._camera.fov*Math.PI/360))/distance*Math.PI/180;
-  return [.1,.05,.025,.012].find(function(t){return t*perDegree<=.5;})||0;
+  return [.2,.1,.05,.025,.012].find(function(t){return t*perDegree<=pixels;})||0;
  }
  function make(data,eez,selected,flagFill,blank,borrowed,tolerance){
   arcStep=Math.max(.5,Math.min(2,(tolerance||0)*20));
@@ -373,8 +373,19 @@ window.rmUpdateEarthCountryDetail=function(g,z){
     state=g.__rmCountryVector={group:null,levels:{},data:data,land:land,parent:g._group,selected:null,selection:null,blank:!!blank};
    }
    if(enabled&&!flagFill){
-    var level=blank?0:thinLevel(g,data),group=state.levels[level];
-    if(!group){group=state.levels[level]=make(data,g._isEez,false,false,blank,null,level);g._group.add(group);}
+    // A moving globe uses the next coarser borders without their soft outer
+    // fringe. Both return when it settles.
+    var moving=!blank&&!!g._labelPainter?.active&&performance.now()-g.__rmLabelMovedAt<180;
+    var level=blank?0:thinLevel(g,data,.5),rough=blank?0:thinLevel(g,data,1),build=function(value){
+     var made=state.levels[value]=make(data,g._isEez,false,false,blank,null,value);made.visible=false;g._group.add(made);return made;
+    };
+    if(moving)level=state.levels[rough]?rough:state.levels[level]?level:rough;
+    else if(!state.levels[rough]&&rough!==level){
+     clearTimeout(state.idle);
+     state.idle=setTimeout(function(){if(g.__rmCountryVector===state&&g._group===state.parent&&!g._drag&&!state.levels[rough]){build(rough);if(state.group&&state.levels[rough]!==state.group)state.levels[rough].visible=false;}},500);
+    }
+    var group=state.levels[level]||build(level);
+    group.children.forEach(function(o){if(o.material.uniforms?.coveragePass?.value===2&&!state.borrowed?.objects.includes(o))o.visible=!moving;});
     if(state.group!==group){if(state.group)state.group.visible=false;state.group=group;}
    }
    if(state.selected!==selected||state.flagFill!==flagFill){

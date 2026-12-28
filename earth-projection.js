@@ -340,11 +340,11 @@ function labelPainter(layer){
   let canvas,ctx,active=false,dpr=1,idle=0;
   const painted=new Map();
   // All pictures share one sheet, so the GPU receives a single image.
-  let sheet,pen,generation=0,sx=0,sy=0,row=0;
+  let sheet,pen,generation=0,sx=0,sy=0,row=0,spare=false;
   function place(w,h){
     if(!sheet){sheet=document.createElement('canvas');pen=sheet.getContext('2d',{willReadFrequently:true});}
     if(!generation||sx+w>sheet.width&&sy+row+h>sheet.height||h>sheet.height-sy&&sx+w<=sheet.width){
-      if(active)return null;
+      if(active||spare)return null;
       sheet.width=sheet.height=1024*Math.ceil(dpr);generation++;sx=sy=row=0;
     }
     if(sx+w>sheet.width){sx=0;sy+=row;row=0;}
@@ -423,9 +423,27 @@ function labelPainter(layer){
     get active(){return active;},
     has:el=>painted.has(el),
     // Prepare the pictures while nothing moves, so that a drag starts at once.
-    prepare(elements){
+    // Hidden labels follow when asked for, in the room that is left. The work is
+    // split so that it never holds up a frame.
+    prepare(elements,hidden){
       clearTimeout(idle);
-      idle=setTimeout(()=>{if(active||!layer.isConnected)return;dpr=Math.min(devicePixelRatio||1,2);for(const el of elements())if(el.isConnected)picture(el);},300);
+      let list,waiting,first=0;
+      const run=()=>{
+        if(active||!layer.isConnected)return;
+        dpr=Math.min(devicePixelRatio||1,2);
+        if(!list){list=elements();waiting=hidden?hidden():[];}
+        const end=performance.now()+7;
+        while(first<list.length&&performance.now()<end){const el=list[first++];if(el.isConnected)picture(el);}
+        if(first>=list.length&&waiting.length){
+          const some=waiting.splice(0,12).filter(el=>el.isConnected&&el.style.display==='none'&&!(el.__rmLabelPicture?.sheet===sheet&&el.__rmLabelPicture.generation===generation));
+          for(const el of some)el.style.display='block';
+          spare=true;
+          try{for(const el of some)picture(el);}
+          finally{spare=false;for(const el of some)el.style.display='none';}
+        }
+        if(first<list.length||waiting.length)idle=setTimeout(run,24);
+      };
+      idle=setTimeout(run,300);
     },
     // Call before any style is written in the frame.
     add(el){

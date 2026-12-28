@@ -5411,7 +5411,8 @@ function rmInit_countries_globe() {
         function plain(item){return !/\brm-(earth-selected-label|selected)\b/.test(item.el.className);}
         if(!this._labelsMoving()||(this._capitalsVisible&&cameraToUrlZoom(this._zoom)>=8)){
           painter.end();
-          painter.prepare(function(){return items.filter(function(item){return item.el.style.display==='block'&&plain(item);}).map(function(item){return item.el;});});
+          var pick=function(shown){return items.filter(function(item){return (item.el.style.display==='block')===shown&&plain(item);}).map(function(item){return item.el;});};
+          painter.prepare(function(){return pick(true);},function(){return pick(false);});
           return;
         }
         for(var item of items){
