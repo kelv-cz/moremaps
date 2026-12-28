@@ -239,7 +239,7 @@ window.rmUpdateEarthCountryDetail=function(g,z){
   return [.1,.05,.025,.012].find(function(t){return t*perDegree<=.5;})||0;
  }
  function make(data,eez,selected,flagFill,blank,borrowed,tolerance){
-  arcStep=tolerance?Math.min(2,tolerance*20):.5;
+  arcStep=Math.max(.5,Math.min(2,(tolerance||0)*20));
   try{return build(data,eez,selected,flagFill,blank,borrowed,tolerance);}finally{arcStep=.5;}
  }
  function build(data,eez,selected,flagFill,blank,borrowed,tolerance){
