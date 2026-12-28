@@ -819,7 +819,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   g._drawCountryOutlines?.(ctx,p,r,w,h,{x:cx,z:cy});
   if(selected){ctx.save();ctx.globalAlpha=1;ctx.strokeStyle=ACTIVE_COLOR;ctx.lineWidth=ACTIVE_WIDTH/p;ctx.lineJoin='round';ctx.lineCap='round';ctx.stroke(boundaryPaths().selectedFlat);ctx.restore();}
   ctx.restore();
-  });
+  },[revision,minute,selected,polygons,land,g.__rmTZCountryFeatures]);
   ctx.setTransform(r,0,0,r,0,0);
   parallelLabels(g,s,(x,y)=>{const q=projection.pick(x,y,view);return q&&Math.abs(q.x)<=180&&Math.abs(q.z)<=180?{lng:q.x,lat:Math.atan(Math.sinh(-q.z*DEG))/DEG}:null;},a=>({...projection.screen(wrap(a.lon),-merc(a.lat),view),span:a.span*p}));
  }
@@ -1251,7 +1251,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   const countryFeatures=g.__rmCountryLODData?.__rmLand?.features||window.json_countries?.features;
   if(g.__rmTZCountryFeatures!==countryFeatures){g.__rmTZCountryFeatures=countryFeatures;frameKey='';}
   const key=globe(g)?[canvas.clientWidth,canvas.clientHeight,devicePixelRatio,revision,minute,selected,...g._group.matrixWorld.elements,...g._camera.matrixWorld.elements,...g._camera.projectionMatrix.elements].join('|'):[canvas.clientWidth,canvas.clientHeight,devicePixelRatio,revision,minute,selected,g._earthProjection.revision,g._flatCenter.x,g._flatCenter.z,g._ppu()].join('|');
-  if(key===frameKey)return;frameKey=key;const s=canvasSize();if(!s)return;
+  if(key===frameKey&&!(!globe(g)&&g._earthProjection.pending(ctx)))return;frameKey=key;const s=canvasSize();if(!s)return;
   if(globe(g))drawGlobe(g,s);else drawFlat(g,s);
  }
  function start(){if(!active()||document.hidden){stop();return;}if(!raf)raf=requestAnimationFrame(tick);}
@@ -2621,6 +2621,13 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    return {x:(1+v.x)*w/2,y:(1-v.y)*h/2};
   };
  }
+ // Use the full path, including any points omitted by simplification.
+ function lineBounds(z,i,part){
+  if(part.bounds)return part.bounds;
+  let l=Infinity,t=Infinity,r=-Infinity,b=-Infinity;
+  for(const p of z.lines[i]){const y=-merc(p[1]);l=Math.min(l,p[0]);r=Math.max(r,p[0]);t=Math.min(t,y);b=Math.max(b,y);}
+  return part.bounds=[l,t,r,b];
+ }
  function projectLine(g,z,w,h,projectGlobe,view){
   const out=[],flat=!!g._flatCenter,ppu=view?.p||0,src=view?.source;
   const project=projectGlobe||(c=>g._earthProjection.screen(c[0],-merc(c[1]),view));
@@ -2638,13 +2645,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   for(let pi=0;pi<paths.length;pi++){
    const part=paths[pi];
    if(flat){
-    if(!part.bounds){
-     let l=Infinity,t=Infinity,r=-Infinity,b=-Infinity;
-     // Use the full path, including any points omitted by simplification.
-     for(const p of z.lines[pi]){const y=-merc(p[1]);l=Math.min(l,p[0]);r=Math.max(r,p[0]);t=Math.min(t,y);b=Math.max(b,y);}
-     part.bounds=[l,t,r,b];
-    }
-    const bounds=part.bounds;const cx=src?.x??view.x,cy=src?.z??view.z,w=src?.w??view.w,h=src?.h??view.h;
+    const bounds=lineBounds(z,pi,part);const cx=src?.x??view.x,cy=src?.z??view.z,w=src?.w??view.w,h=src?.h??view.h;
     if(bounds&&(bounds[0]>cx+(w/2+12)/ppu||bounds[2]<cx-(w/2+12)/ppu||bounds[1]>cy+(h/2+12)/ppu||bounds[3]<cy-(h/2+12)/ppu))continue;
     // Cache Mercator ordinates per detail level, sharing visible endpoints with hit testing.
     const ys=part.ys??=Float64Array.from(part,c=>-merc(c[1]));
@@ -2727,9 +2728,15 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   if(globeRivers&&config.labels===false)return;
   const items=projectedLines(g,w,h,!!globeRivers&&KEY==='rivers'&&riverWorld(g)),id=selected(),occupied=[];
   ctx.setTransform(r,0,0,r,0,0);ctx.lineCap='round';ctx.lineJoin='round';
-  if(!globeRivers)for(const {z,segments} of items.slice().sort((a,b)=>Number(lineSelected(a.z,id))-Number(lineSelected(b.z,id)))){
-   ctx.beginPath();for(const [a,b] of segments){ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);}
-   ctx.strokeStyle=lineSelected(z,id)?'#ffff00':z.color;ctx.lineWidth=riverWidth(z,id,g);ctx.stroke();
+  if(!globeRivers){
+   // One stroke per color and width, selected line last.
+   const groups=new Map();
+   for(const {z,segments} of items){
+    const chosen=lineSelected(z,id),color=chosen?'#ffff00':z.color,width=riverWidth(z,id,g),key=(chosen?'~':'')+width+color;
+    let group=groups.get(key);if(!group)groups.set(key,group={color,width,chosen,path:new Path2D()});
+    for(const [a,b] of segments){group.path.moveTo(a.x,a.y);group.path.lineTo(b.x,b.y);}
+   }
+   for(const group of [...groups.values()].sort((a,b)=>a.chosen-b.chosen)){ctx.strokeStyle=group.color;ctx.lineWidth=group.width;ctx.stroke(group.path);}
   }
   // A fast river download can precede the basin background. As for area
   // labels, insert all nodes before measuring to avoid layout per river.
@@ -2897,18 +2904,73 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  function updateLabelVisibility(){
   for(const item of labelNodes.values()){const display=item.visible?'':'none';if(item.el.style.display!==display)item.el.style.display=display;}
  }
+ // Everything a flat raster of this layer depends on, except the camera.
+ // An explicit frame reset always counts as a changed input.
+ let paintRevision=0;
+ const flatInputs=()=>[paintRevision,features,landCoverage,fillOpacity,selected(),countryBorders(),flatCountryPath];
+ // Lines use the same Mercator raster. Keep their width on screen constant:
+ // undo the local scale of the projection for each part.
+ function paintFlatLines(g,w,h){
+  const p=g._ppu(),id=selected(),{forward,weight}=window.rmEarthProjection,t=weight(g._flatZoom);
+  const shown=features.filter(z=>KEY==='rivers'||!config.lineFilter||z.id===id||config.lineFilter(z.f,g,w,h));
+  const tolerance=riverLOD(g,w,h).tolerance;
+  g._earthProjection.paint(ctx,(ctx,w,h,r,cx,cy)=>{
+   const pad=12/p,west=cx-w/(2*p)-pad,east=cx+w/(2*p)+pad,top=cy-h/(2*p)-pad,bottom=cy+h/(2*p)+pad;
+   // One stroke per color, width and latitude band, selected line last.
+   const groups=new Map();
+   for(const z of shown){
+    const chosen=lineSelected(z,id),color=chosen?'#ffff00':z.color,width=Math.round(riverWidth(z,id,g)*20)/20;
+    const paths=riverPaths(z,tolerance);
+    for(let i=0;i<paths.length;i++){
+     const part=paths[i],bounds=lineBounds(z,i,part);
+     if(bounds[0]>east||bounds[2]<west||bounds[1]>bottom||bounds[3]<top||part.length<2)continue;
+     const band=t?Math.round((bounds[1]+bounds[3])/20):0,key=(chosen?'~':'')+width+color+band;
+     let group=groups.get(key);
+     if(!group){
+      let scale=1;
+      if(t){const y=clamp(band*10,-178,178),x=forward(1,y,t),o=forward(0,y,t),q=forward(0,y+1,t);scale=Math.sqrt(Math.max(.02,(x.x-o.x)*(q.z-o.z)));}
+      groups.set(key,group={color,width:width/scale,path:new Path2D(),chosen});
+     }
+     const ys=part.ys??=Float64Array.from(part,c=>-merc(c[1]));
+     for(let j=1;j<part.length;j++){group.path.moveTo(part[j-1][0],ys[j-1]);group.path.lineTo(part[j][0],ys[j]);}
+    }
+   }
+   ctx.save();ctx.setTransform(p*r,0,0,p*r,(w/2-cx*p)*r,(h/2-cy*p)*r);ctx.beginPath();ctx.rect(-180,-180,360,360);ctx.clip();
+   ctx.lineCap='round';ctx.lineJoin='round';
+   for(const group of [...groups.values()].sort((a,b)=>a.chosen-b.chosen)){ctx.strokeStyle=group.color;ctx.lineWidth=group.width/p;ctx.stroke(group.path);}
+   ctx.restore();
+  },flatInputs());
+ }
+ // While the camera moves, lines use that raster and labels follow their last
+ // anchors. A settled view is drawn directly, sharp and with new placement.
+ let linesMoved=false,linesReady=false;
+ function followLineLabels(g,w,h){
+  const view=g._earthProjection.view();
+  for(const item of labelNodes.values()){
+   if(!item.shown||!item.anchor)continue;
+   const q=g._earthProjection.screen(item.anchor.x,item.anchor.z,view);
+   item.visible=q.x>=0&&q.x<=w&&q.y>=0&&q.y<=h;
+   item.el.style.left=Math.round(q.x)+'px';item.el.style.top=Math.round(q.y)+'px';
+  }
+ }
  function draw(g,w,h,r){
   for(const item of labelNodes.values())item.visible=false;
   ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);
+  if(isLine&&g._flatCenter){
+   linesMoved=g._earthProjection.moving()&&linesReady;
+   if(linesMoved){paintFlatLines(g,w,h);followLineLabels(g,w,h);}
+   else{
+    drawLines(g,w,h,r);linesReady=true;
+    for(const item of labelNodes.values()){
+     item.shown=item.visible;
+     item.anchor=item.visible?g._earthProjection.pick(parseFloat(item.el.style.left),parseFloat(item.el.style.top)):null;
+    }
+   }
+   updateLabelVisibility();return;
+  }
   if(isPoint||isLine){if(isLine)drawLines(g,w,h,r);else drawPoints(g,w,h,r);updateLabelVisibility();return;}
   if(g._flatCenter){
    const p=g._ppu();
-   // Animal and plant atlases are decoded before publishing the features.
-   // The local distortion correction also depends on zoom.
-   const paintKey=KEY==='national-animals'||KEY==='national-plants'
-    ?[features,landCoverage,fillOpacity,selected(),countryBorders(),flatCountryPath,g._flatZoom]
-    :flatRasterCache&&!config.artwork&&!config.relief
-     ?[features,landCoverage,fillOpacity,selected(),countryBorders(),flatCountryPath]:null;
    let visible;
    const painted=g._earthProjection.paint(ctx,(ctx,w,h,r,cx,cy)=>{
    const wrap=(config.relief||config.artwork)&&g._flatZoom>=6,center=cx;
@@ -2938,7 +3000,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    ctx.restore();
    }
    return visible;
-   },paintKey);
+   },flatInputs());
    drawAreaLabels(g,w,h,p,painted||visible||[]);
   }else if(!riverArea||(config.riverUnderlay&&Math.floor(g._zoom)===4)){
    drawAreaLabels(g,w,h,0,features);
@@ -2987,7 +3049,12 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   if(source!==flatCountryFeatures){flatCountryFeatures=source;flatCountryPath=buildFlatCountryPath(source);frame='';}
   const key=g._flatCenter?[w,h,r,selected(),countryBorders(),fillOpacity,g._earthProjection.revision,g._flatCenter.x,g._flatCenter.z,g._ppu()]:[w,h,r,selected(),countryBorders(),...g._group.matrixWorld.elements,...g._camera.matrixWorld.elements,...g._camera.projectionMatrix.elements];
   if(!g._flatCenter&&isLine)key.push(mesh?.userData.style,window.rmEarthRiversBasinUnderlay?.stats().ready);
-  const next=key.concat(basinUnderlay()).join('|');if(next===frame)return;if((config.fillOpacityControl||(isLine&&g._flatCenter))&&performance.now()-(canvas.__lastDraw||0)<(isLine?50:100))return;canvas.__lastDraw=performance.now();frame=next;draw(g,w,h,r);
+  const next=key.concat(basinUnderlay()).join('|');
+  if(next===frame&&!(g._flatCenter&&(isLine?linesMoved&&!g._earthProjection.moving():g._earthProjection.pending(ctx))))return;
+  if(!frame)paintRevision++;
+  // The globe repaints transparent fills from scratch; the flat map reuses its raster.
+  if(!g._flatCenter&&config.fillOpacityControl&&performance.now()-(canvas.__lastDraw||0)<100)return;
+  canvas.__lastDraw=performance.now();frame=next;draw(g,w,h,r);
  }
  function sync(){
   syncControls();
@@ -3484,7 +3551,7 @@ document.currentScript.addEventListener('load', function () {
       const ratio = Math.min(window.devicePixelRatio || 1, 2);
       const width = Math.round(view.w * ratio), height = Math.round(view.h * ratio);
       const signature = [width, height, view.x, view.z, view.p, projection.revision].join('|');
-      if (signature === frame) return;
+      if (signature === frame && !projection.pending(canvas.getContext('2d'))) return;
       frame = signature;
       if (canvas.width !== width || canvas.height !== height) {
         canvas.width = width;

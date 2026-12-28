@@ -80,7 +80,11 @@ function bounds(c,t,w,h,p){
   return {x:(l+r)/2,z:(u+b)/2,width,height,w:width*p,h:height*p};
 }
 function create(scene){
-  let cached,mainPass,overlayPass,overlay,target,cam,texture;
+  let cached,mainPass,overlayPass,overlay,target,cam;
+  // Wait this long after the last camera change before repainting exactly.
+  const SETTLE=180;
+  let movedAt=-Infinity;
+  const moving=()=>performance.now()-movedAt<SETTLE;
   let mainLost=false,overlayLost=false;
   // Three resets its GPU state on restore. The old framebuffer's disposal
   // callbacks still refer to the lost context, so never resize/reuse it.
@@ -89,11 +93,11 @@ function create(scene){
   function setBearing(degrees){
     if(angle===degrees)return;
     angle=degrees;cos=Math.cos(angle*D);sin=Math.sin(angle*D);
-    cached=null;invalidate();
+    cached=null;revision++;movedAt=performance.now();scene._dirty=true;
   }
   function invalidate(){
     revision++;
-    lastPaint=null;
+    rasters.forEach(drop);rasters.clear();
     scene._dirty=true;
     scene._earthVectorFrame=null;
     scene._flagPaintCache=null;
@@ -111,7 +115,7 @@ function create(scene){
   }
   function lostOverlay(e){
     e?.preventDefault();
-    overlayLost=true;overlayPass=null;texture=null;
+    overlayLost=true;overlayPass=null;rasters.forEach(e=>{e.texture=null;});
   }
   function restoredOverlay(){
     overlayLost=false;invalidate();
@@ -132,6 +136,7 @@ function create(scene){
     const sw=Math.abs(cos)*w+Math.abs(sin)*h,sh=Math.abs(sin)*w+Math.abs(cos)*h;
     const source=t?bounds(c,t,sw,sh,p):angle?{x,z,width:sw/p,height:sh/p,w:sw,h:sh}:null;
     const ratio=source?Math.min(devicePixelRatio||1,2,4096/Math.max(source.w,source.h),Math.sqrt(6000000/(source.w*source.h))):1;
+    if(cached&&(cached.x!==x||cached.z!==z||cached.zoom!==zoom))movedAt=performance.now();
     return cached={x,z,w,h,p,t,c,zoom,source,ratio};
   }
   function screen(x,z,v=view()){
@@ -160,7 +165,7 @@ function create(scene){
   }
   // One continuous grid across tile boundaries. The GPU projects vertices
   // and samples the original composited map, preserving each source shader.
-  function warp(renderer,map,v){
+  function warp(renderer,map,v,s=v.source){
     const secondary=renderer===overlay;
     if((secondary?overlayLost:mainLost)||renderer.getContext().isContextLost())return;
     let pass=secondary?overlayPass:mainPass;
@@ -177,7 +182,7 @@ function create(scene){
       pass=new THREE.Mesh(new THREE.PlaneGeometry(1,1,240,240),material);pass.frustumCulled=false;
       if(secondary)overlayPass=pass;else mainPass=pass;
     }
-    const s=v.source,u=pass.material.uniforms;
+    const u=pass.material.uniforms;
     u.turn.value.set(cos,sin);u.src.value=map;u.rect.value.set(s.x,s.z,s.width,-s.height);u.origin.value.set(v.c.x,v.c.z);
     u.scale.value.set(2*v.p/v.w,-2*v.p/v.h);u.blend.value=v.t;
     renderer.render(pass,scene._camera);
@@ -211,53 +216,76 @@ function create(scene){
   }
   // Canvas-backed thematic fills use the same pass, with a transparent
   // destination. Text and interactive DOM symbols stay at screen resolution.
-  function composite(ctx,image,v=view(),reuse=false){
-    if(!reuse)lastPaint=null;
+  function composite(ctx,e,v){
     if(!overlay){
       overlay=new THREE.WebGLRenderer({alpha:true,antialias:false});
       overlay.domElement.addEventListener('webglcontextlost',lostOverlay);
       overlay.domElement.addEventListener('webglcontextrestored',restoredOverlay);
     }
     if(overlayLost||overlay.getContext().isContextLost())return;
-    if(!texture){texture=new THREE.Texture();texture.minFilter=THREE.LinearFilter;texture.generateMipmaps=false;
-      texture.premultiplyAlpha=true;}
+    if(!e.texture){e.texture=new THREE.Texture();e.texture.minFilter=THREE.LinearFilter;e.texture.generateMipmaps=false;
+      e.texture.premultiplyAlpha=true;e.fresh=true;}
     const {width,height}=ctx.canvas;
     if(overlay.domElement.width!==width||overlay.domElement.height!==height)overlay.setSize(width,height,false);
-    if(overlayLost||overlay.getContext().isContextLost()||!texture)return;
-    texture.image=image;
-    if(!reuse)texture.needsUpdate=true;
-    warp(overlay,texture,v);
-    if(overlayLost||overlay.getContext().isContextLost()||!texture)return;
+    if(overlayLost||overlay.getContext().isContextLost()||!e.texture)return;
+    e.texture.image=e.canvas;
+    if(e.fresh)e.texture.needsUpdate=true;
+    e.fresh=false;
+    warp(overlay,e.texture,v,e.rect);
+    if(overlayLost||overlay.getContext().isContextLost()||!e.texture)return;
     ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,width,height);ctx.drawImage(overlay.domElement,0,0);ctx.restore();
-    texture.image=null;
+    e.texture.image=null;
     return true;
   }
-  let scratch,lastPaint;
+  // One Mercator raster per layer canvas, shared by every Earth 2D layer.
+  // While the camera moves, the GPU reprojects the existing raster. It is
+  // painted again only when the view leaves it, its inputs change, or the
+  // camera settles at another scale. No layer needs its own exception.
+  const rasters=new Map();
+  function drop(e){e.canvas.width=e.canvas.height=1;if(e.texture&&!overlayLost)e.texture.dispose();e.texture=null;}
+  const same=(a,b)=>!!a&&!!b&&a.length===b.length&&a.every((v,i)=>v===b[i]);
+  const covers=(a,b)=>a.x-a.width/2<=b.x-b.width/2+1e-7&&a.x+a.width/2>=b.x+b.width/2-1e-7&&
+    a.z-a.height/2<=b.z-b.height/2+1e-7&&a.z+a.height/2>=b.z+b.height/2-1e-7;
+  // Extra margin so that a drag does not leave the raster at once. Zooming
+  // out needs more. Stay inside the world and the shared pixel budget.
+  function padded(s,v,ratio,out){
+    const k=out?1.8:1.35;
+    let l=s.x-s.width*k/2,r=s.x+s.width*k/2,u=s.z-s.height*k/2,b=s.z+s.height*k/2;
+    if(v.t){l=Math.min(clamp(l),s.x-s.width/2);r=Math.max(clamp(r),s.x+s.width/2);u=Math.min(clamp(u),s.z-s.height/2);b=Math.max(clamp(b),s.z+s.height/2);}
+    const width=r-l,height=b-u,w=width*v.p,h=height*v.p;
+    return {rect:{x:(l+r)/2,z:(u+b)/2,width,height,w,h},ratio:Math.min(ratio,4096/Math.max(w,h),Math.sqrt(6000000/(w*h)))};
+  }
   function paint(ctx,draw,inputs){
-    const v=view(),s=v.source;
-    if(!s)return draw(ctx,v.w,v.h,ctx.canvas.width/v.w,v.x,v.z);
-    // Panning can leave the exact same Mercator rectangle on the 5° grid.
-    // Reproject the existing texture, never an old screen image. All other
-    // painters share this one scratch canvas and invalidate it on their turn.
-    const key=inputs&&[s.x,s.z,s.w,s.h,v.p,v.ratio,...inputs];
-    if(key&&lastPaint&&texture&&key.length===lastPaint.key.length&&key.every((n,i)=>n===lastPaint.key[i])){
-      const result=lastPaint.result;
-      composite(ctx,scratch,v,true);
-      return result;
+    const v=view(),active=moving(),canvas=ctx.canvas,needed=v.source||{x:v.x,z:v.z,width:v.w/v.p,height:v.h/v.p,w:v.w,h:v.h};
+    const ratio=v.source?v.ratio:canvas.width/v.w;
+    rasters.forEach((e,key)=>{if(key!==canvas&&!key.isConnected){drop(e);rasters.delete(key);}});
+    let e=rasters.get(canvas);
+    if(e?.ready&&same(e.inputs,inputs)&&covers(e.rect,needed)){
+      const scale=v.p/e.p,exact=!!v.t&&Math.abs(scale-1)<1e-9&&e.ratio>=ratio*.999;
+      if((exact||(active&&scale>.45&&scale<2.3))&&composite(ctx,e,v)){e.stale=!exact;return e.result;}
     }
-    lastPaint=null;
-    scratch=scratch||document.createElement('canvas');
-    const sw=Math.max(1,Math.round(s.w*v.ratio)),sh=Math.max(1,Math.round(s.h*v.ratio));
-    if(scratch.width!==sw||scratch.height!==sh){scratch.width=sw;scratch.height=sh;}
+    // Unprojected views are drawn directly, at exact screen resolution.
+    if(!v.source&&!active){
+      if(e)e.stale=false;
+      return draw(ctx,v.w,v.h,ratio,v.x,v.z);
+    }
+    if(!e)rasters.set(canvas,e={canvas:document.createElement('canvas')});
+    const area=active?padded(needed,v,ratio,e.ready&&v.p<e.p):{rect:needed,ratio},s=area.rect;
+    const sw=Math.max(1,Math.round(s.w*area.ratio)),sh=Math.max(1,Math.round(s.h*area.ratio));
+    if(e.canvas.width!==sw||e.canvas.height!==sh){e.canvas.width=sw;e.canvas.height=sh;}
     // Like riverTile, rasterize dense paths in software. Chrome can lose
     // both GL contexts when tessellating these polygon fills on the GPU.
     // The projected texture is still sampled by the shared WebGL pass.
-    const sc=scratch.getContext('2d',{willReadFrequently:true});
+    const sc=e.canvas.getContext('2d',{willReadFrequently:true});
+    e.ready=false;
     sc.setTransform(1,0,0,1,0,0);sc.clearRect(0,0,sw,sh);
-    const result=draw(sc,s.w,s.h,v.ratio,s.x,s.z);
-    if(composite(ctx,scratch,v)&&key)lastPaint={key,result};
-    return result;
+    Object.assign(e,{result:draw(sc,s.w,s.h,area.ratio,s.x,s.z),rect:s,ratio:area.ratio,p:v.p,inputs,fresh:true,ready:true,
+      stale:!v.source||area.ratio<ratio*.999});
+    composite(ctx,e,v);
+    return e.result;
   }
+  // A settled camera still shows a raster painted for another scale.
+  const pending=ctx=>!!ctx&&!moving()&&!!rasters.get(ctx.canvas)?.stale;
 
   // Find the largest restorable tenth of a level whose projected extent fits.
   function fit(points,area,min,max){
@@ -287,10 +315,11 @@ function create(scene){
     overlay?.domElement.removeEventListener('webglcontextlost',lostOverlay);
     overlay?.domElement.removeEventListener('webglcontextrestored',restoredOverlay);
     if(!mainLost&&!scene._renderer?.getContext().isContextLost()){target?.dispose();mainPass?.geometry.dispose();mainPass?.material.dispose();}
-    if(overlay&&!overlayLost&&!overlay.getContext().isContextLost()){overlayPass?.geometry.dispose();overlayPass?.material.dispose();texture?.dispose();}
+    if(overlay&&!overlayLost&&!overlay.getContext().isContextLost()){overlayPass?.geometry.dispose();overlayPass?.material.dispose();}
+    rasters.forEach(drop);rasters.clear();
     overlay?.dispose();overlay?.forceContextLoss();
   }
-  return {get revision(){return revision;},setBearing,normalize,fit,view,screen,pick,center,pan,zoomAt,render,paint,composite,dispose};
+  return {get revision(){return revision;},setBearing,normalize,fit,view,screen,pick,center,pan,zoomAt,render,paint,pending,moving,dispose};
 }
 window.rmEarthProjection={create,forward,inverse,weight,shader};
 })();
