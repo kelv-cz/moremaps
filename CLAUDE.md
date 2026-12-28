@@ -2,6 +2,14 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+## Working agreement
+
+- The owner writes Czech. Answer in Czech, informally and briefly.
+- Deploy finished and tested changes straight away by pushing to `main`, unless the owner says otherwise. Ask first only when something is irreversible or unclear.
+- A push to `main` deploys moremaps.org. Push the code first, wait for the deploy workflow, then push the new `?v=` versions in `index.html` and `lazy.js`.
+- After deploying, check the live site in a real browser.
+- When measuring speed, a few typical layers are enough.
+
 ## Project Overview
 
 Rawmaps is a static frontend web application for interactive map visualization of world and space data. It uses Leaflet.js as its mapping engine with no build system or bundler.
