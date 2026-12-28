@@ -340,7 +340,7 @@ function labelPainter(layer){
   let canvas,ctx,active=false,dpr=1,idle=0;
   const painted=new Map();
   // All pictures share one sheet, so the GPU receives a single image.
-  let sheet,pen,generation=0,sx=0,sy=0,row=0,spare=false;
+  let sheet,pen,generation=0,sx=0,sy=0,row=0,spare=false,stamp;
   function place(w,h){
     if(!sheet){sheet=document.createElement('canvas');pen=sheet.getContext('2d',{willReadFrequently:true});}
     if(!generation||sx+w>sheet.width&&sy+row+h>sheet.height||h>sheet.height-sy&&sx+w<=sheet.width){
@@ -380,9 +380,14 @@ function labelPainter(layer){
       const q=img.getBoundingClientRect(),s=getComputedStyle(el);
       grow(q,8);
       parts.push(p=>{
-        // Canvas filters use picture pixels, CSS filters use page pixels.
-        p.save();p.globalAlpha=+s.opacity||1;if('filter' in p&&s.filter!=='none')p.filter=s.filter.replace(/(-?[\d.]+)px/g,(_,n)=>n*dpr+'px');
-        p.drawImage(img,q.left,q.top,q.width,q.height);p.restore();
+        // A canvas filter works on the whole canvas, so give it a small one.
+        // Its lengths are picture pixels, while CSS uses page pixels.
+        const w=Math.ceil((q.width+16)*dpr),h=Math.ceil((q.height+16)*dpr);
+        stamp=stamp||document.createElement('canvas');stamp.width=w;stamp.height=h;
+        const c=stamp.getContext('2d',{willReadFrequently:true});
+        if('filter' in c&&s.filter!=='none')c.filter=s.filter.replace(/(-?[\d.]+)px/g,(_,n)=>n*dpr+'px');
+        c.drawImage(img,8*dpr,8*dpr,q.width*dpr,q.height*dpr);
+        p.save();p.globalAlpha=+s.opacity||1;p.drawImage(stamp,q.left-8,q.top-8,w/dpr,h/dpr);p.restore();
       });
     }
     for(const svg of el.querySelectorAll('svg')){
