@@ -2243,8 +2243,8 @@ function rmMergeEarthLayerIds(current, owned, selected) {
                 syncMarineOption();
                 var e = (function () {
                   try {
-                    var e = S();
-                    if (e) return e;
+                    // The link always wins over the remembered layer.
+                    if (ids) return ids;
                   } catch (e) {}
                   return (function () {
                     try {

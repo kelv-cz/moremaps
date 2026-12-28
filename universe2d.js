@@ -71,7 +71,7 @@
       if(key!=='earth'&&this._container.clientWidth<=700)this._responsiveHomeView();
       this._renderer.setClearColor(key==='earth'?(document.documentElement.classList.contains('rm-earth-base-light-canvas')?0xb3d8e6:0x071a2b):0x000000,1);
       this._container.classList.add('rm-universe2d-scene','rm-'+key+'2d-scene');
-      if(key==='universe')this._container.classList.add('rm-universe2d-symbols');
+      if(key==='universe'){this._container.classList.add('rm-universe2d-symbols');this.__rmUniverseLabelLayoutViewKey=null;this.__rmUniversePanLayoutKeepOnce=false;}
       document.documentElement.setAttribute('data-rm-universe-flat','');
       map.on('move zoom moveend zoomend',this._fromHost,this);
       this._fromHost();
