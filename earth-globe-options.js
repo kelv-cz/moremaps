@@ -2784,8 +2784,13 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   if(isPoint||isLine){if(isLine)drawLines(g,w,h,r);else drawPoints(g,w,h,r);updateLabelVisibility();return;}
   if(g._flatCenter){
    const p=g._ppu();
-   const paintKey=flatRasterCache&&!config.artwork&&!config.relief
-    ?[features,landCoverage,fillOpacity,selected(),countryBorders(),flatCountryPath]:null;
+   // Animals decodes the atlas before publishing the feature list. Its
+   // Mercator artwork also depends on zoom (local distortion correction).
+   // Projection.paint checks the exact source rectangle, scale and ratio.
+   const paintKey=KEY==='national-animals'
+    ?[features,landCoverage,fillOpacity,selected(),countryBorders(),flatCountryPath,g._flatZoom]
+    :flatRasterCache&&!config.artwork&&!config.relief
+     ?[features,landCoverage,fillOpacity,selected(),countryBorders(),flatCountryPath]:null;
    let visible;
    const painted=g._earthProjection.paint(ctx,(ctx,w,h,r,cx,cy)=>{
    const wrap=(config.relief||config.artwork)&&g._flatZoom>=6,center=cx;
