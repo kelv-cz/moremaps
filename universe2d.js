@@ -275,11 +275,40 @@
         if(cfg.tick)cfg.tick.call(this);
         if(!this._dirty)return;this._dirty=false;
         this._updateFlatCamera(true);if(this._distanceGrid)window.rmDistanceGrid.update(this,true);if(this._earthProjection)this._earthProjection.render();else this._renderer.render(this._scene,this._camera);
+        if(key!=='earth'&&this._panMarkerLayer()){this._followFlatPopup();return;}
+        // Read the scale before the labels change, so that it forces no extra layout.
+        var scaleLine=window.__rmScaleControl&&window.__rmScaleControl._mLine,scaleKey=[this._flatZoom,this._container.clientWidth,document.documentElement.lang].join('|');
+        if(key==='earth'||this._scaleLine!==scaleLine||this._scaleKey!==scaleKey){this._scaleLine=scaleLine;this._scaleKey=scaleKey;this._updateScale();}
+        this._resetMarkerLayer();
         this.__rmProjectedAfterRender=!!this._scene.autoUpdate;
         try{this._projectMarkers();}finally{this.__rmProjectedAfterRender=false;}
-        if(cfg.project)cfg.project.call(this);this._followFlatPopup();this._updateScale();
+        if(cfg.project)cfg.project.call(this);this._followFlatPopup();
       }finally{this._flatRunning=false;if(this._flatDemand&&(this._dirty||this._solarFlight||this._popupFitFlight||this._solarRotation))this._scheduleFlatFrame();}
     },
+    // Same rule as the Earth map: a pan moves the finished label layer as one
+    // piece. Labels are placed again when the view settles, when it leaves the
+    // margin kept around the screen, or when anything but the center changes.
+    _panMarkerLayer: function(){
+      var c=this._flatCenter,p=this._ppu(),last=this._labelView,el=this._markerLayer,settled=this._labelsSettled;
+      this._labelsSettled=false;
+      var state=[el,this._markers,this._markers.length,this._activeFeature,this._flatZoom,this._container.clientWidth,this._container.clientHeight,this._flatFilterRevision];
+      var x=last?(last.x-c.x)*p:0,y=last?(last.z-c.z)*p:0;
+      if(!last||settled||this._solarRotation||this._mwRotation||(!x&&!y&&!this._labelShift)||Math.abs(x)>80||Math.abs(y)>50||!state.every(function(v,i){return v===last.state[i];})){
+        this._labelView={x:c.x,z:c.z,state:state};return false;
+      }
+      if(this._labelShift&&this._labelShift.x===c.x&&this._labelShift.z===c.z)return false;
+      this._labelShift={x:c.x,z:c.z};
+      el.style.transform='translate('+Math.round(x)+'px,'+Math.round(y)+'px)';
+      var self=this;clearTimeout(this._labelTimer);
+      this._labelTimer=setTimeout(function(){if(self._container&&self._labelShift){self._labelsSettled=true;self._dirty=true;}},120);
+      return true;
+    },
+    _resetMarkerLayer: function(){
+      if(!this._labelShift)return;
+      clearTimeout(this._labelTimer);this._labelShift=null;this._markerLayer.style.transform='';
+      this._labelView={x:this._flatCenter.x,z:this._flatCenter.z,state:this._labelView.state};
+    },
+    _projectMarkers: function(){this._resetMarkerLayer();return Base.prototype._projectMarkers.apply(this,arguments);},
     _followFlatPopup: function(){
       if(!this._popup&&!this._coordsPopupEl)return;
       var self=this,w=this._container.clientWidth,h=this._container.clientHeight;
