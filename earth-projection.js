@@ -366,16 +366,25 @@ function labelPainter(layer){
     return out;
   }
   function picture(el){
-    const key=[dpr,el.className,el.textContent,el.querySelector('.rm-city-label')?.style.cssText,el.querySelector('svg')?.style.width].join('|');
+    const key=[dpr,el.className,el.textContent,el.querySelector('.rm-city-label')?.style.cssText,el.querySelector('svg')?.style.width,el.querySelector('img')?.style.height].join('|');
     const old=el.__rmLabelPicture;
     if(old?.key===key&&old.sheet===sheet&&old.generation===generation)return old;
     const base=el.getBoundingClientRect();
     // Labels another layer hides need no work until the view settles.
     if(!base.width)return {};
-    if(el.querySelector('img'))return null;
     const cx=base.left+base.width/2,cy=base.top+base.height/2,parts=[];
     let l=base.left,t=base.top,r=base.right,b=base.bottom;
     const grow=(q,m)=>{l=Math.min(l,q.left-m);t=Math.min(t,q.top-m);r=Math.max(r,q.right+m);b=Math.max(b,q.top+(q.height??0)+m);};
+    for(const img of el.querySelectorAll('img')){
+      if(!img.complete||!img.naturalWidth)return null;
+      const q=img.getBoundingClientRect(),s=getComputedStyle(el);
+      grow(q,8);
+      parts.push(p=>{
+        // Canvas filters use picture pixels, CSS filters use page pixels.
+        p.save();p.globalAlpha=+s.opacity||1;if('filter' in p&&s.filter!=='none')p.filter=s.filter.replace(/(-?[\d.]+)px/g,(_,n)=>n*dpr+'px');
+        p.drawImage(img,q.left,q.top,q.width,q.height);p.restore();
+      });
+    }
     for(const svg of el.querySelectorAll('svg')){
       const box=svg.getBoundingClientRect(),k=box.width/64;
       for(const c of svg.querySelectorAll('*')){
@@ -424,6 +433,12 @@ function labelPainter(layer){
       dpr=Math.min(devicePixelRatio||1,2);
       const image=picture(el);if(!image)return false;
       painted.set(el,image);return true;
+    },
+    // A label that was hidden can use the picture made for it earlier.
+    recall(el){
+      const old=el.__rmLabelPicture;
+      if(!old?.w||old.sheet!==sheet||old.generation!==generation)return false;
+      painted.set(el,old);return true;
     },
     begin(w,h){
       if(!canvas){

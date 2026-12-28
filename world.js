@@ -5393,7 +5393,45 @@ function rmInit_countries_globe() {
       },
       // Only the globe layout positions these nodes. Hiding a marker for
       // another layer leaves its last rounded coordinates intact.
+      // Same rule as the flat Earth: moving labels are painted from pictures and
+      // return to HTML when the globe settles. The selected one stays HTML.
+      _labelsMoving: function () {
+        var key=[this._rotX,this._rotY,this._camera.position.z,this._camera.fov].join('|'),now=performance.now();
+        if(this.__rmLabelViewKey===undefined)this.__rmLabelMovedAt=-1e9;
+        else if(this.__rmLabelViewKey!==key)this.__rmLabelMovedAt=now;
+        this.__rmLabelViewKey=key;
+        return now-this.__rmLabelMovedAt<180;
+      },
+      _beginLabelPaint: function (rect) {
+        var self=this,painter=this._labelPainter;
+        this.__rmLabelQueue=null;
+        if(!window.rmEarthLabelPainter||!this._labelLayer)return;
+        if(!painter||this.__rmLabelPainterLayer!==this._labelLayer){painter?.dispose();painter=this._labelPainter=window.rmEarthLabelPainter(this._labelLayer);this.__rmLabelPainterLayer=this._labelLayer;}
+        var items=(this._iconMode?this._iconLabels:this._capitalsVisible?this._capitalLabels:this._labels)||[];
+        function plain(item){return !/\brm-(earth-selected-label|selected)\b/.test(item.el.className);}
+        if(!this._labelsMoving()||(this._capitalsVisible&&cameraToUrlZoom(this._zoom)>=8)){
+          painter.end();
+          painter.prepare(function(){return items.filter(function(item){return item.el.style.display==='block'&&plain(item);}).map(function(item){return item.el;});});
+          return;
+        }
+        for(var item of items){
+          if(painter.has(item.el)||!plain(item))continue;
+          if(item.el.style.display==='block')painter.add(item.el);else painter.recall(item.el);
+        }
+        painter.begin(Math.max(1,rect.width),Math.max(1,rect.height));
+        this.__rmLabelQueue=[];
+      },
+      _endLabelPaint: function () {
+        var queue=this.__rmLabelQueue,painter=this._labelPainter;this.__rmLabelQueue=null;if(!queue)return;
+        if(this._capitalsVisible)queue.sort(function(a,b){return a.y-b.y;});
+        queue.forEach(function(q){painter.draw(q.el,q.x,q.y);});
+      },
+      _hideGlobeMarker: function (item) {
+        if(this._labelPainter?.has(item.el))return;
+        if(item.el.style.display!=="none")item.el.style.display="none";
+      },
       _placeGlobeMarker: function (item, x, y) {
+        if(this._labelPainter?.has(item.el)){this.__rmLabelQueue?.push({el:item.el,x:Math.round(x),y:Math.round(y)});return;}
         var style = item.el.style;
         if (style.display !== "block") style.display = "block";
         x = Math.round(x); y = Math.round(y);
@@ -5430,23 +5468,23 @@ function rmInit_countries_globe() {
             window.rmSyncEarthLabelActive(item.el,nameSelected,"globe");
             }
             if ((this._emptyBaseVisible&&!passive) || this._iconMode || this._capitalsVisible || (!nameSelected && !(passive?(z<=2?item.pri==='a1':z<=3?['a1','a'].includes(item.pri):z<=4?['a1','a','b'].includes(item.pri):z<=5?item.pri!=='d':true):this._wantLabel(item.pri,z,item.feature)))) {
-              if (item.el.style.display !== "none") item.el.style.display = "none";
+              this._hideGlobeMarker(item);
               continue;
             }
             var original=item._rmUnitVector||(item._rmUnitVector=this._labelVector(item.lon,item.lat));
             var v=this._rmLabelScratch||(this._rmLabelScratch=new THREE.Vector3());
             v.copy(original).applyMatrix4(this._group.matrixWorld);
             if (!this._isGlobeLabelFront(v)) {
-              if (item.el.style.display !== "none") item.el.style.display = "none";
+              this._hideGlobeMarker(item);
               continue;
             }
             v.project(this._camera);
             if (!isFinite(v.x) || !isFinite(v.y) || v.x < -1.15 || v.x > 1.15 || v.y < -1.15 || v.y > 1.15) {
-              if (item.el.style.display !== "none") item.el.style.display = "none";
+              this._hideGlobeMarker(item);
               continue;
             }
             // Batch new label measurements before collision writes. Preserve source priority.
-            if(!item.width||!item.height)item.el.style.display="block";
+            if((!item.width||!item.height)&&!this._labelPainter?.has(item.el))item.el.style.display="block";
             candidates.push({item:item,selected:nameSelected,x:(v.x*.5+.5)*w,y:(-.5*v.y+.5)*h});
           }
           for(var candidate of candidates){
@@ -5461,7 +5499,7 @@ function rmInit_countries_globe() {
             var box = {left:left - 3, top:y - eh / 2 - 3, right:left + ew + 3, bottom:y + eh / 2 + 3};
             var hidden = box.left < 0 || box.top < 0 || box.right > w || box.bottom > h || occupied.some(function(other) {return box.left < other.right && box.right > other.left && box.top < other.bottom && box.bottom > other.top;});
             if(hidden&&!nameSelected){
-              if (item.el.style.display !== "none") item.el.style.display = "none";
+              this._hideGlobeMarker(item);
               continue;
             }
             occupied.push(box);
@@ -5518,6 +5556,13 @@ function rmInit_countries_globe() {
               if (item.labelEl) item.labelEl.style.setProperty("visibility", "hidden", "important");
               continue;
             }
+            if (this._labelPainter?.has(item.el)) {
+              var p=(this._rmLabelScratch||(this._rmLabelScratch=new THREE.Vector3())).copy(item._rmUnitVector||(item._rmUnitVector=this._labelVector(item.lon,item.lat))).applyMatrix4(this._group.matrixWorld);
+              if(!this._isGlobeLabelFront(p))continue;
+              p.project(this._camera);
+              if(Math.abs(p.x)<=1.15&&Math.abs(p.y)<=1.15)this._placeGlobeMarker(item,(p.x*.5+.5)*w,(-.5*p.y+.5)*h);
+              continue;
+            }
             if (item._cityIconSize !== cityIconSize) {
               item._cityIconSize = cityIconSize;
               item.el.style.setProperty("--rm-city-icon-size", cityIconSize + "px");
@@ -5572,7 +5617,7 @@ function rmInit_countries_globe() {
             var tw = item._capitalLabelWidth || label.offsetWidth || 28, th = item._capitalLabelHeight || 16;
             items.push({key:window.rmEarthCapitalLabelKey(item.feature),name:item.properties.name,label:label,x:Math.round(x),y:Math.round(y),tw:tw,th:th,radius:cityRingRadius,size:cityIconSize,selected:selected,index:i});
           }
-          window.rmEarthLayoutCapitalLabels(this,items,w,h);
+          if(!this._labelPainter?.active)window.rmEarthLayoutCapitalLabels(this,items,w,h);
 
         } catch (_e) {}
       },
@@ -5599,16 +5644,16 @@ function rmInit_countries_globe() {
             var v=this._rmLabelScratch||(this._rmLabelScratch=new THREE.Vector3());
             v.copy(original).applyMatrix4(this._group.matrixWorld);
             if (!this._isGlobeLabelFront(v)) {
-              if (item.el.style.display !== "none") item.el.style.display = "none";
+              this._hideGlobeMarker(item);
               continue;
             }
             v.project(this._camera);
             if (!isFinite(v.x) || !isFinite(v.y) || v.x < -1.15 || v.x > 1.15 || v.y < -1.15 || v.y > 1.15) {
-              if (item.el.style.display !== "none") item.el.style.display = "none";
+              this._hideGlobeMarker(item);
               continue;
             }
             this._placeGlobeMarker(item, (v.x * 0.5 + 0.5) * w, (-v.y * 0.5 + 0.5) * h);
-            if(item._rmSize!==size){
+            if(item._rmSize!==size&&!this._labelPainter?.has(item.el)){
               item._rmSize=size;
               var image=item.el.querySelector("img");
               if(image){image.style.setProperty("height",size+"px","important");image.style.setProperty("width","auto","important");}
@@ -5635,8 +5680,10 @@ function rmInit_countries_globe() {
           self._animate(nextNow);
         });
         if (!this._renderer || !this._scene || !this._camera || !this._group) return;
-        if (now && this._lastRenderAt && now - this._lastRenderAt < 33) return;
+        // A globe moved by hand is not held to the frame rate of idle effects.
+        if (now && this._lastRenderAt && now - this._lastRenderAt < (this._drag||this._labelPainter?.active?12:33)) return;
         this._lastRenderAt = now || 0;
+        if(this._labelPainter?.active&&performance.now()-this.__rmLabelMovedAt>=180){this.__rmGlobeTilesDirty=true;this.__rmLabelFrameState=null;}
         if (this.layerName === "layer_countries_globe" || this.layerName === "layer_eez_globe") {
           var earthEffectActive = false;
           try {
@@ -5702,7 +5749,10 @@ function rmInit_countries_globe() {
             }
           }
         } catch (_eOsmZoomStyle) {}
-        this._renderer.render(this._scene, this._camera);
+        // A fully transparent sphere still costs a full pass over the globe.
+        var clear=this._group.children.filter(function(o){return o.visible&&o.material&&o.material.transparent&&o.material.opacity===0&&!o.material.isShaderMaterial;});
+        clear.forEach(function(o){o.visible=false;});
+        try{this._renderer.render(this._scene, this._camera);}finally{clear.forEach(function(o){o.visible=true;});}
         window.rmEarthGraticule?.afterGlobeRender(this);
         // A lighting/texture-only frame must not reproject every DOM marker.
         var labelState=[this._rotX,this._rotY,this._camera.position.z,this._camera.fov,this._camera.aspect,
@@ -5712,9 +5762,11 @@ function rmInit_countries_globe() {
         if(!previousLabels||labelState.some(function(value,i){return value!==previousLabels[i];})){
           this.__rmLabelFrameState=labelState;
           var frameRect=this._renderer.domElement.getBoundingClientRect();
+          this._beginLabelPaint(frameRect);
           this._updateLabels(frameRect);
           this._updateCapitalLabels(frameRect);
           this._updateIconLabels(frameRect);
+          this._endLabelPaint();
         }
         this._updateToolOverlay();
         try {

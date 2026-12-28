@@ -77,6 +77,9 @@ window.rmUpdateEarthCountryDetail=function(g,z){
  ' if(centerOnly<.5)alpha*=clamp(edgePoint.y*edgeSide+.5,0.,1.);',
  ' if(alpha<=.001||(coveragePass==1.&&alpha<.999)||(coveragePass==2.&&alpha>=.999))discard;gl_FragColor=vec4(centerOnly>.5?centerColor:vColor,alpha*opacity);',
  '}'].join('\n');
+ // Degrees per straight piece. Two degrees bend by less than a tenth of a
+ // pixel in the whole-globe views that use thinned borders.
+ var arcStep=.5;
  function lonDelta(a,b){return ((b-a+540)%360)-180;}
  function vector(lon,lat){var a=(lon+180)*Math.PI/180,b=lat*Math.PI/180,cl=Math.cos(b);return [-Math.cos(a)*cl,Math.sin(b),Math.sin(a)*cl];}
  function geometry(features,override){
@@ -95,7 +98,7 @@ window.rmUpdateEarthCountryDetail=function(g,z){
      if(skip?.has(j)||rmGlobeDateLineCut(ring[j],ring[(j+1)%ring.length]))continue;
      var p=pts[j],q=pts[(j+1)%pts.length],dx=lonDelta(p[0],q[0]),dy=q[1]-p[1];
      if(!isFinite(dx)||!isFinite(dy)||Math.abs(dx)+Math.abs(dy)<1e-8)continue;
-     var steps=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dy))/.5));
+     var steps=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dy))/arcStep));
      for(var k=0;k<steps;k++){
       var a=vector(p[0]+dx*k/steps,p[1]+dy*k/steps),b=vector(p[0]+dx*(k+1)/steps,p[1]+dy*(k+1)/steps);
       if(Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])<1e-8)continue;
@@ -128,7 +131,7 @@ window.rmUpdateEarthCountryDetail=function(g,z){
    var out=[];
    for(var i=0;i<pts.length;i++){
     var a=pts[i],b=pts[(i+1)%pts.length],dx=canonical?b.x-a.x:lonDelta(a.x,b.x),dy=b.y-a.y;
-    var steps=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dy))/.5));
+    var steps=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dy))/arcStep));
     if(canonical)out.push(a);
     for(var j=canonical?1:0;j<steps;j++)out.push(new THREE.Vector2(a.x+dx*j/steps,a.y+dy*j/steps));
    }
@@ -193,7 +196,54 @@ window.rmUpdateEarthCountryDetail=function(g,z){
   m.stencilWriteMask=core?128:0;
   return obj;
  }
- function make(data,eez,selected,flagFill,blank,borrowed){
+ // Whole-globe views do not need every point of a coast: most segments are
+ // shorter than a pixel. Drop points that move the line by less than the
+ // tolerance (degrees). Date line and pole points keep their exact place.
+ var simplified=new WeakMap();
+ function thinRing(ring,tolerance){
+  var n=ring.length;if(n<6)return ring;
+  var keep=new Uint8Array(n),limit=tolerance*tolerance,stack=[],far=0,best=-1;
+  for(var i=0;i<n;i++){
+   var x=ring[i][0],y=ring[i][1],d=(x-ring[0][0])*(x-ring[0][0])+(y-ring[0][1])*(y-ring[0][1]);
+   if(d>best){best=d;far=i;}
+   if(Math.abs(x)>179.9||Math.abs(y)>89)keep[i]=1;
+  }
+  keep[0]=keep[far]=keep[n-1]=1;
+  for(var s=0,e=1;e<n;e++)if(keep[e]){stack.push(s,e);s=e;}
+  while(stack.length){
+   var b=stack.pop(),a=stack.pop();if(b-a<2)continue;
+   var ax=ring[a][0],ay=ring[a][1],dx=ring[b][0]-ax,dy=ring[b][1]-ay,len=dx*dx+dy*dy,max=0,at=0;
+   for(var i=a+1;i<b;i++){
+    var px=ring[i][0]-ax,py=ring[i][1]-ay,t=len?Math.max(0,Math.min(1,(px*dx+py*dy)/len)):0,ex=px-t*dx,ey=py-t*dy,q=ex*ex+ey*ey;
+    if(q>max){max=q;at=i;}
+   }
+   if(max>limit){keep[at]=1;stack.push(a,at,at,b);}
+  }
+  var out=ring.filter(function(_,i){return keep[i];});
+  return out.length<4?ring:out;
+ }
+ function thin(features,tolerance){
+  if(!tolerance)return features;
+  var levels=simplified.get(features);if(!levels)simplified.set(features,levels={});
+  return levels[tolerance]||(levels[tolerance]=features.map(function(f){
+   var g=f.geometry||{};if(g.type!=='Polygon'&&g.type!=='MultiPolygon')return f;
+   function poly(p){return p.map(function(ring){return thinRing(ring,tolerance);});}
+   return Object.assign({},f,{geometry:{type:g.type,coordinates:g.type==='Polygon'?poly(g.coordinates):g.coordinates.map(poly)}});
+  }));
+ }
+ // The coarsest level that stays within half a device pixel at the globe center.
+ function thinLevel(g,data){
+  if(data.__rmOSMTiled)return 0;
+  var h=g._renderer.domElement.height||1,distance=Math.max(1e-3,g._camera.position.z-1);
+  var perDegree=h/(2*Math.tan(g._camera.fov*Math.PI/360))/distance*Math.PI/180;
+  return [.1,.05,.025,.012].find(function(t){return t*perDegree<=.5;})||0;
+ }
+ function make(data,eez,selected,flagFill,blank,borrowed,tolerance){
+  arcStep=tolerance?Math.min(2,tolerance*20):.5;
+  try{return build(data,eez,selected,flagFill,blank,borrowed,tolerance);}finally{arcStep=.5;}
+ }
+ function build(data,eez,selected,flagFill,blank,borrowed,tolerance){
+  if(tolerance)data={features:thin(data.features,tolerance),__rmLand:data.__rmLand};
   var group=new THREE.Group();
   if(blank){
    if(selected){group.add(polygonMask(data.features,127,2.7,'#ffff00'));return group;}
@@ -241,7 +291,7 @@ window.rmUpdateEarthCountryDetail=function(g,z){
   }
   const outlines=data.__rmLand||window.json_countries;
   if(eez&&outlines?.features?.length){
-   group.add(mesh(geometry(outlines.features,'#7a7a7a'),.5,true,1,5.1,'#7a7a7a'));
+   group.add(mesh(geometry(thin(outlines.features,tolerance),'#7a7a7a'),.5,true,1,5.1,'#7a7a7a'));
   }
   return group;
  }
@@ -319,10 +369,14 @@ window.rmUpdateEarthCountryDetail=function(g,z){
   }
   try{
    if(!state||state.data!==data||state.land!==land||state.parent!==g._group||state.blank!==!!blank){
-    if(state){release(state.selection);release(state.group);}
-    state=g.__rmCountryVector={group:null,data:data,land:land,parent:g._group,selected:null,selection:null,blank:!!blank};
+    if(state){release(state.selection);Object.values(state.levels).forEach(release);}
+    state=g.__rmCountryVector={group:null,levels:{},data:data,land:land,parent:g._group,selected:null,selection:null,blank:!!blank};
    }
-   if(enabled&&!flagFill&&!state.group){state.group=make(data,g._isEez,false,false,blank);g._group.add(state.group);}
+   if(enabled&&!flagFill){
+    var level=blank?0:thinLevel(g,data),group=state.levels[level];
+    if(!group){group=state.levels[level]=make(data,g._isEez,false,false,blank,null,level);g._group.add(group);}
+    if(state.group!==group){if(state.group)state.group.visible=false;state.group=group;}
+   }
    if(state.selected!==selected||state.flagFill!==flagFill){
     state.flagFill=flagFill;
     release(state.selection);state.selection=null;state.selected=null;
