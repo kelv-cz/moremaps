@@ -459,7 +459,7 @@
       dotTex.minFilter = THREE.LinearFilter; dotTex.magFilter = THREE.LinearFilter;
       var stems = [];
       var feats = this._features();
-      this._featureSprites = [];
+      var dots = [];
       for (var j = 0; j < feats.length; j++) {
         var p = feats[j].properties || {};
         var p3 = this._p3(feats[j]);
@@ -468,21 +468,10 @@
           y = p3[2],
           z = -p3[1];
         if (Math.abs(y) > 0.04) stems.push(x, 0, z, x, y, z);
-        var sp = new THREE.Sprite(
-          new THREE.SpriteMaterial({
-            map: dotTex,
-            color: new THREE.Color(featureTint(p)),
-            transparent: true,
-            depthWrite: false,
-          }),
-        );
-        sp.position.set(x, y, z);
-        sp.__rmSize = featureSizeUnits(p);
-        sp.__rmLz = featureLz(p);
-        sp.renderOrder = 10;
-        g.add(sp);
-        this._featureSprites.push(sp);
+        dots.push({ x: x, y: y, z: z, color: new THREE.Color(featureTint(p)), opacity: 1, size: featureSizeUnits(p), lz: featureLz(p) });
       }
+      this._featurePoints = window.rmAstroPoints(dotTex, dots, { renderOrder: 10 });
+      g.add(this._featurePoints);
       var sg = new THREE.BufferGeometry();
       sg.setAttribute("position", new THREE.Float32BufferAttribute(stems, 3));
       g.add(
@@ -558,23 +547,7 @@
         this._projectMarkers();
       } catch (e) {}
     },
-    _projectOne: function (el, w, hgt, fade) {
-      var p = el.__rmP3;
-      var v = this.__rmProjectScratch||(this.__rmProjectScratch=new THREE.Vector3());
-      v.set(Number(p[0]) || 0, Number(p[2]) || 0, -(Number(p[1]) || 0));
-      v.applyMatrix4(this._group.matrixWorld);
-      v.project(this._camera);
-      var cx = (0.5 * v.x + 0.5) * w,
-        cy = (0.5 * -v.y + 0.5) * hgt;
-      if (v.z < -1 || v.z > 1 || cx < -90 || cx > w + 90 || cy < -60 || cy > hgt + 60) {if(el.style.display!=="none")el.style.display="none";}
-      else {
-        if(el.style.display!=="")el.style.display="";
-        var transform="translate(" + Math.round(cx) + "px," + Math.round(cy) + "px) translate(-50%,-50%)";if(el.style.transform!==transform)el.style.transform=transform;
-        if (fade) {
-          if(el.style.opacity!=="1")el.style.opacity = "1";
-        }
-      }
-    },
+    _projectOne: function (el, w, hgt, fade) {window.rmProjectAstroMarker(this,el,w,hgt,fade&&window.rmAstroFade.none);},
     _lzMax: function () {
       return this._dist < 26 ? 7 : this._dist < 55 ? 6 : this._dist < 110 ? 5 : 4;
     },
@@ -711,13 +684,8 @@
         // lz zoom gates as their labels so the Sun's neighbours don't pile up
         var minS = 0.011 * this._dist,
           lzMax = this._lzMax();
-        if (this._featureSprites && (!window.rmAstroScaleChanged || window.rmAstroScaleChanged(this,'milkyway',this._featureSprites,lzMax)))
-          for (var i = 0; i < this._featureSprites.length; i++) {
-            var sp = this._featureSprites[i];
-            sp.visible = (sp.__rmLz || 3) <= lzMax;
-            var s = Math.max(sp.__rmSize, 0.8 * minS);
-            sp.scale.set(s, s, 1);
-          }
+        if (this._featurePoints && window.rmAstroScaleChanged(this,'milkyway',this._featurePoints,lzMax))
+          this._featurePoints.setSizes(function (dot) { return (dot.lz || 3) <= lzMax ? Math.max(dot.size, 0.8 * minS) : 0; });
         if(this._mwGridEnabled&&(!window.rmAstroScaleChanged||window.rmAstroScaleChanged(this,'mwGrid',this._mwGrid,this._container.clientHeight)))mwGridLabels(this._mwGrid,Math.max(.00001,this._dist*28/Math.max(1,this._container.clientHeight)));
         this._renderer.render(this._scene, this._camera);
         this.__rmProjectedAfterRender=true;try{this._projectMarkers();}finally{this.__rmProjectedAfterRender=false;}

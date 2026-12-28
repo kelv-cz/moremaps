@@ -359,13 +359,14 @@
       g.add(new THREE.Points(contextExtraGeo,new THREE.PointsMaterial({map:glowTex,color:0x61769e,size:0.21,sizeAttenuation:true,transparent:true,opacity:0.38,alphaTest:0.025,depthWrite:false,blending:THREE.AdditiveBlending})));
 
       // Named structure markers remain separate from both galaxy samples.
-      this._galaxySprites=[];
+      var cores=[];
       for(var k=0;k<feats.length;k++){
         var p=feats[k].properties||{},p3=this._p3(p);if(!p3)continue;
         var name2=String(p.name||""),major=/Great Attractor|Norma Cluster|Virgo Cluster|Centaurus Cluster/.test(name2),warm2=/Great Attractor|Norma/i.test(name2);
-        var core=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:warm2?0xffa45c:0xc5d9ff,transparent:true,depthWrite:false,opacity:major?0.38:0.13,blending:THREE.AdditiveBlending}));
-        core.position.set(p3[0],p3[2],-p3[1]);core.__rmSize=major?0.9:0.38;core.__rmFlat=1;g.add(core);this._galaxySprites.push(core);
+        cores.push({x:p3[0],y:p3[2],z:-p3[1],color:new THREE.Color(warm2?0xffa45c:0xc5d9ff),opacity:major?0.38:0.13,size:major?0.9:0.38});
       }
+      this._structurePoints=window.rmAstroPoints(glowTex,cores,{blending:THREE.AdditiveBlending});
+      g.add(this._structurePoints);
     },
     refreshMarkers: function () {
       try {
@@ -430,26 +431,7 @@
         this._projectMarkers();
       } catch (e) {}
     },
-    _projectOne: function (el, w, hgt, fade) {
-      var p = el.__rmP3;
-      var v = this.__rmProjectScratch||(this.__rmProjectScratch=new THREE.Vector3());
-      v.set(Number(p[0]) || 0, Number(p[2]) || 0, -(Number(p[1]) || 0));
-      v.applyMatrix4(this._group.matrixWorld);
-      var dCam = fade ? v.distanceTo(this._camera.position) : 0;
-      v.project(this._camera);
-      var off = el.__rmOffset || [0, 0],
-        cx = (0.5 * v.x + 0.5) * w + off[0],
-        cy = (0.5 * -v.y + 0.5) * hgt + off[1];
-      if (v.z < -1 || v.z > 1 || cx < -90 || cx > w + 90 || cy < -60 || cy > hgt + 60) {if(el.style.display!=="none")el.style.display="none";}
-      else {
-        if(el.style.display!=="")el.style.display="";
-        var transform="translate(" + Math.round(cx) + "px," + Math.round(cy) + "px) translate(-50%,-50%)";if(el.style.transform!==transform)el.style.transform=transform;
-        if (fade) {
-          var t = (dCam - (this._dist - 30)) / 60;
-          var opacity=String(Math.max(0.4, Math.min(1, 1.05 - 0.65 * Math.max(0, Math.min(1, t)))));if(el.style.opacity!==opacity)el.style.opacity=opacity;
-        }
-      }
-    },
+    _projectOne: function (el, w, hgt, fade) {window.rmProjectAstroMarker(this,el,w,hgt,fade&&window.rmAstroFade.depth);},
     _projectMarkers: function () {
       try {
         if (!this._camera || !this._group || !this._container) return;
@@ -577,12 +559,8 @@
         this._camera.lookAt(0, 0, 0);
         // world-true sizes, with a screen-size floor so dwarfs stay visible
         var minS = 0.0135 * this._dist;
-        if (this._galaxySprites && (!window.rmAstroScaleChanged || window.rmAstroScaleChanged(this,'laniakea',this._galaxySprites)))
-          for (var i = 0; i < this._galaxySprites.length; i++) {
-            var sp = this._galaxySprites[i],
-              s = Math.max(sp.__rmSize, minS * (sp.__rmSize > 0.8 ? 1 : 0.75));
-            sp.scale.set(s, s * sp.__rmFlat, 1);
-          }
+        if (this._structurePoints && window.rmAstroScaleChanged(this,'laniakea',this._structurePoints))
+          this._structurePoints.setSizes(function (core) { return Math.max(core.size, minS * (core.size > 0.8 ? 1 : 0.75)); });
         window.rmDistanceGrid.update(this,false);
         this._renderer.render(this._scene, this._camera);
         this.__rmProjectedAfterRender=true;try{this._projectMarkers();}finally{this.__rmProjectedAfterRender=false;}

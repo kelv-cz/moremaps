@@ -7069,7 +7069,8 @@ window.rmSpaceTimelineUpdate=function(container,min,max,from,to){
   };
   var checkboxObserver=new MutationObserver(function(records){
    records.forEach(function(record){
-    if(record.type==='attributes')cleanMissionCheckboxes(record.target);
+    // Only the changed element itself: moving 3D labels report hundreds of style changes.
+    if(record.type==='attributes'){if(record.target.matches('.rm-moon-type-cb,.rm-mars-type-cb')&&record.target.hasAttribute('style'))record.target.removeAttribute('style');}
     else Array.prototype.forEach.call(record.addedNodes,cleanMissionCheckboxes);
    });
   });
