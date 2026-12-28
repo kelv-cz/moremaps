@@ -3320,49 +3320,71 @@ document.currentScript.addEventListener('load', function () {
       });
     }
 
-    function* globeCells(block) {
-      const { width, height, cells } = grid;
-      for (let row = 0; row < height; row += block) {
-        for (let col = 0; col < width; col += block) {
-          let peak = -Infinity, sum = 0, count = 0;
-          for (let y = 0; y < block; y++) {
-            const start = (row + y) * width + col;
-            for (let x = 0; x < block; x++) {
-              const value = cells[start + x];
-              if (value === missing) continue;
-              if (signed) { sum += value; count++; }
-              else if (value > peak) peak = value;
+    // Keep source order without allocating a separate JS array for each column.
+    // The full-resolution grid already has one value per cell. All valid
+    // temperatures and precipitation values pass the first band threshold.
+    function globeCells(block) {
+      const w = grid.width / block, h = grid.height / block;
+      const values = block === 1 ? grid.cells : new Float64Array(w * h);
+      const min = signed ? -Infinity : bands[0].min;
+      let count = 0;
+      if (block === 1) {
+        for (let i = 0; i < values.length; i++) {
+          if (values[i] !== missing && values[i] >= min) count++;
+        }
+      } else {
+        const { cells, width } = grid;
+        for (let row = 0, i = 0; row < grid.height; row += block) {
+          for (let col = 0; col < width; col += block, i++) {
+            let peak = -Infinity, sum = 0, valid = 0;
+            for (let y = 0; y < block; y++) {
+              const start = (row + y) * width + col;
+              for (let x = 0; x < block; x++) {
+                const value = cells[start + x];
+                if (value === missing) continue;
+                if (signed) { sum += value; valid++; }
+                else if (value > peak) peak = value;
+              }
             }
+            const value = valid ? sum / valid : peak;
+            if (value === -Infinity || value < min) values[i] = missing;
+            else { values[i] = value; count++; }
           }
-          if (count) yield [row, col, sum / count];
-          else if (peak >= bands[0].min) yield [row, col, peak];
         }
       }
+      return { w, h, count, values, min };
     }
 
-    // A signed grid shares the same cells and LOD as the positive columns.
-    // Join adjacent caps with walls, including the edge of a below-sea-level basin.
+    // Only the higher land cell owns an interior wall. At the coast the
+    // land cell always owns it, even where the sea is higher.
     function signedColumns(block, cells, box) {
-      const T = window.THREE, w = grid.width / block, h = grid.height / block;
+      const T = window.THREE, { w, h, count, values } = cells;
       const heights = new Float32Array(w * h), land = new Uint8Array(w * h);
-      const caps = new Float32Array(cells.length * 3), edges = new Float32Array(cells.length * 4);
-      const colors = new Uint8Array(cells.length * 3);
-      cells.forEach(([row, col, value], i) => {
-        const y = row / block, x = col / block, k = y * w + x;
+      const caps = new Float32Array(count * 3), edges = new Float32Array(count * 4);
+      const colors = new Uint8Array(count * 3);
+      for (let k = 0, i = 0; k < values.length; k++) {
+        const value = values[k];
+        if (value === missing) continue;
         land[k] = 255;
         heights[k] = columnHeight(value);
-        caps.set([x, y, heights[k]], 3 * i);
+        caps[i] = k % w;
+        caps[i + 1] = Math.floor(k / w);
+        caps[i + 2] = heights[k];
         const c = bandOf(value).hex;
-        colors.set([c >> 16, (c >> 8) & 255, c & 255], 3 * i);
-      });
-      // Only the higher land cell owns an interior wall. At the coast the
-      // land cell always owns it, even where the sea is higher.
-      cells.forEach(([row, col], i) => {
-        const x = col / block, k = row / block * w + x;
-        const edge = n => land[n] ? Math.min(heights[k], heights[n]) : 0;
-        edges.set([edge(k + (x ? -1 : w - 1)), edge(k + (x === w - 1 ? 1 - w : 1)),
-          edge(k - w), edge(k + w)], i * 4);
-      });
+        colors[i] = c >> 16;
+        colors[i + 1] = (c >> 8) & 255;
+        colors[i + 2] = c & 255;
+        i += 3;
+      }
+      const edge = (k, n) => land[n] ? Math.min(heights[k], heights[n]) : 0;
+      for (let k = 0, i = 0; k < land.length; k++) {
+        if (!land[k]) continue;
+        const x = k % w;
+        edges[i++] = edge(k, k + (x ? -1 : w - 1));
+        edges[i++] = edge(k, k + (x === w - 1 ? 1 - w : 1));
+        edges[i++] = edge(k, k - w);
+        edges[i++] = edge(k, k + w);
+      }
       const geom = new T.InstancedBufferGeometry();
       geom.setAttribute('position', box.attributes.position);
       geom.setAttribute('normal', box.attributes.normal);
@@ -3373,7 +3395,7 @@ document.currentScript.addEventListener('load', function () {
       geom.setAttribute('cell', new T.InstancedBufferAttribute(caps, 3));
       geom.setAttribute('edges', new T.InstancedBufferAttribute(edges, 4));
       geom.setAttribute('tint', new T.InstancedBufferAttribute(colors, 3, true));
-      geom.instanceCount = cells.length;
+      geom.instanceCount = count;
       const scale = { value: 1 };
       // As in the Fertility relief, reserve a front depth range for the
       // displaced surface. The ocean writes depth only at radius one.
@@ -3427,7 +3449,7 @@ document.currentScript.addEventListener('load', function () {
     function columns(block) {
       const THREE = window.THREE;
       const geometry = new THREE.BoxGeometry(1, 1, 1);
-      const cells = Array.from(globeCells(block));
+      const cells = globeCells(block);
       if (signed) return signedColumns(block, cells, geometry);
       const vertexColors = geometry.attributes.normal.array.map((_, i, normals) => {
         const vertex = i - i % 3;
@@ -3439,27 +3461,47 @@ document.currentScript.addEventListener('load', function () {
       const material = new THREE.MeshBasicMaterial({
         vertexColors: true, transparent: true, blending: THREE.NoBlending
       });
-      const mesh = new THREE.InstancedMesh(geometry, material, cells.length);
+      const { w, h, count, values, min } = cells;
+      const mesh = new THREE.InstancedMesh(geometry, material, count);
       const transform = new THREE.Object3D();
       const radial = new THREE.Vector3(), east = new THREE.Vector3(), south = new THREE.Vector3();
       const basis = new THREE.Matrix4(), color = new THREE.Color();
       const pitch = grid.step * block * radians;
-      cells.forEach(([row, col, value], i) => {
-        const phi = (90 - (grid.north - (row + block / 2) * grid.step)) * radians;
-        const theta = (grid.west + (col + block / 2) * grid.step + 180) * radians;
-        // Match the native globe's longitude convention.
-        radial.set(-Math.sin(phi) * Math.cos(theta), Math.cos(phi), Math.sin(phi) * Math.sin(theta));
-        east.set(Math.sin(theta), 0, Math.cos(theta));
-        south.crossVectors(east, radial);
-        basis.makeBasis(east, radial, south);
-        const height = 0.0008 + columnHeight(value);
-        transform.position.copy(radial).multiplyScalar(1.002 + height / 2);
-        transform.quaternion.setFromRotationMatrix(basis);
-        transform.scale.set(Math.max(pitch * Math.sin(phi), pitch * 0.08) * 0.84, height, pitch * 0.84);
-        transform.updateMatrix();
-        mesh.setMatrixAt(i, transform.matrix);
-        mesh.setColorAt(i, color.setHex(bandOf(value).hex));
-      });
+      const sin = new Float64Array(w), cos = new Float64Array(w);
+      for (let x = 0; x < w; x++) {
+        const theta = (grid.west + (x * block + block / 2) * grid.step + 180) * radians;
+        sin[x] = Math.sin(theta);
+        cos[x] = Math.cos(theta);
+      }
+      // Only integer-valued positive grids reach this path. Repeated values
+      // have identical heights and colors, independent of latitude.
+      const heights = new Float64Array(65536), colors = new Uint32Array(65536);
+      let i = 0;
+      for (let y = 0; y < h; y++) {
+        const phi = (90 - (grid.north - (y * block + block / 2) * grid.step)) * radians;
+        const sp = Math.sin(phi), cp = Math.cos(phi);
+        const size = Math.max(pitch * sp, pitch * 0.08) * 0.84;
+        for (let x = 0; x < w; x++) {
+          const value = values[y * w + x];
+          if (value === missing || value < min) continue;
+          if (!heights[value]) {
+            heights[value] = 0.0008 + columnHeight(value);
+            colors[value] = bandOf(value).hex;
+          }
+          const height = heights[value];
+          radial.set(-sp * cos[x], cp, sp * sin[x]);
+          east.set(sin[x], 0, cos[x]);
+          south.crossVectors(east, radial);
+          basis.makeBasis(east, radial, south);
+          transform.position.copy(radial).multiplyScalar(1.002 + height / 2);
+          transform.quaternion.setFromRotationMatrix(basis);
+          transform.scale.set(size, height, pitch * 0.84);
+          transform.updateMatrix();
+          mesh.setMatrixAt(i, transform.matrix);
+          mesh.setColorAt(i, color.setHex(colors[value]));
+          i++;
+        }
+      }
       mesh.instanceMatrix.needsUpdate = true;
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
       mesh.frustumCulled = false;
