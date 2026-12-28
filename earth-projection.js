@@ -255,7 +255,8 @@ function create(scene){
     const width=r-l,height=b-u,w=width*v.p,h=height*v.p;
     return {rect:{x:(l+r)/2,z:(u+b)/2,width,height,w,h},ratio:Math.min(ratio,4096/Math.max(w,h),Math.sqrt(6000000/(w*h)))};
   }
-  function paint(ctx,draw,inputs){
+  let direct;
+  function paint(ctx,draw,inputs,software){
     const v=view(),active=moving(),canvas=ctx.canvas,needed=v.source||{x:v.x,z:v.z,width:v.w/v.p,height:v.h/v.p,w:v.w,h:v.h};
     const ratio=v.source?v.ratio:canvas.width/v.w;
     rasters.forEach((e,key)=>{if(key!==canvas&&!key.isConnected){drop(e);rasters.delete(key);}});
@@ -267,7 +268,15 @@ function create(scene){
     // Unprojected views are drawn directly, at exact screen resolution.
     if(!v.source&&!active){
       if(e)e.stale=false;
-      return draw(ctx,v.w,v.h,ratio,v.x,v.z);
+      if(!software)return draw(ctx,v.w,v.h,ratio,v.x,v.z);
+      // Dense paths stay off the GPU here too; only the result goes there.
+      direct=direct||document.createElement('canvas');
+      if(direct.width!==canvas.width||direct.height!==canvas.height){direct.width=canvas.width;direct.height=canvas.height;}
+      const dc=direct.getContext('2d',{willReadFrequently:true});
+      dc.setTransform(1,0,0,1,0,0);dc.clearRect(0,0,canvas.width,canvas.height);
+      const result=draw(dc,v.w,v.h,ratio,v.x,v.z);
+      ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(direct,0,0);ctx.restore();
+      return result;
     }
     if(!e)rasters.set(canvas,e={canvas:document.createElement('canvas')});
     // A settled view keeps full sharpness, so pad it only within the budget.
@@ -324,5 +333,102 @@ function create(scene){
   }
   return {get revision(){return revision;},setBearing,normalize,fit,view,screen,pick,center,pan,zoomAt,render,paint,padded:(rect,ratio,out)=>padded(rect,view(),ratio,out),pending,moving,dispose};
 }
+// Labels are HTML, which the browser lays out one by one. While the camera
+// moves, each label is therefore drawn from its own small picture on one
+// canvas. A settled view shows the original HTML again.
+function labelPainter(layer){
+  let canvas,ctx,active=false,dpr=1;
+  const painted=new Map();
+  const visible=c=>c&&c!=='transparent'&&!/,\s*0\)$/.test(c);
+  // Line breaks as the browser made them, with the box of each line.
+  function lines(node){
+    const range=document.createRange(),text=node.data,out=[];
+    let last=null;
+    for(const m of text.matchAll(/\S+/g)){
+      range.setStart(node,m.index);range.setEnd(node,m.index+m[0].length);
+      const q=range.getBoundingClientRect();
+      if(!q.width)continue;
+      if(last&&Math.abs(q.top-last.top)<2){last.text+=text.slice(last.end,m.index).replace(/\s+/g,' ')+m[0];last.right=q.right;}
+      else out.push(last={text:m[0],left:q.left,right:q.right,top:q.top,height:q.height});
+      last.end=m.index+m[0].length;
+    }
+    return out;
+  }
+  function picture(el){
+    const key=[dpr,el.className,el.textContent,el.querySelector('.rm-city-label')?.style.cssText,el.querySelector('svg')?.style.width].join('|');
+    if(el.__rmLabelPicture?.key===key)return el.__rmLabelPicture;
+    const base=el.getBoundingClientRect();
+    if(!base.width||el.querySelector('img'))return null;
+    const cx=base.left+base.width/2,cy=base.top+base.height/2,parts=[];
+    let l=base.left,t=base.top,r=base.right,b=base.bottom;
+    const grow=(q,m)=>{l=Math.min(l,q.left-m);t=Math.min(t,q.top-m);r=Math.max(r,q.right+m);b=Math.max(b,q.top+(q.height??0)+m);};
+    for(const svg of el.querySelectorAll('svg')){
+      const box=svg.getBoundingClientRect(),k=box.width/64;
+      for(const c of svg.querySelectorAll('*')){
+        const s=getComputedStyle(c);if(s.display==='none')continue;
+        if(c.tagName!=='circle')return null;
+        const w=parseFloat(s.strokeWidth)*k||0,x=box.left+c.cx.baseVal.value*k,y=box.top+c.cy.baseVal.value*k,rad=c.r.baseVal.value*k;
+        grow({left:x-rad,right:x+rad,top:y-rad,height:rad*2},w+1);
+        parts.push(p=>{p.beginPath();p.arc(x,y,rad,0,7);if(s.fill!=='none'){p.fillStyle=s.fill;p.fill();}if(w&&s.stroke!=='none'){p.strokeStyle=s.stroke;p.lineWidth=w;p.stroke();}});
+      }
+    }
+    const walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);
+    for(let node;node=walker.nextNode();){
+      const s=getComputedStyle(node.parentElement);if(s.visibility==='hidden'||s.display==='none')continue;
+      const stroke=parseFloat(s.webkitTextStrokeWidth)||0,shadows=[];
+      if(s.textShadow!=='none')for(const m of s.textShadow.matchAll(/(rgba?\([^)]*\)) (-?[\d.]+)px (-?[\d.]+)px ([\d.]+)px/g))shadows.push([m[1],+m[2],+m[3]]);
+      const font=[s.fontStyle,s.fontWeight,s.fontSize,s.fontFamily].join(' ');
+      for(const line of lines(node)){
+        grow(line,5+stroke);
+        parts.push(p=>{
+          p.font=font;p.textAlign='left';p.textBaseline='alphabetic';p.lineJoin='round';
+          if('letterSpacing' in p)p.letterSpacing=s.letterSpacing==='normal'?'0px':s.letterSpacing;
+          const m=p.measureText(line.text),x=line.left,y=line.top+(line.height-m.fontBoundingBoxAscent-m.fontBoundingBoxDescent)/2+m.fontBoundingBoxAscent;
+          for(const [color,dx,dy] of shadows){p.fillStyle=color;p.fillText(line.text,x+dx,y+dy);}
+          if(stroke&&visible(s.webkitTextStrokeColor)){p.strokeStyle=s.webkitTextStrokeColor;p.lineWidth=stroke;p.strokeText(line.text,x,y);}
+          p.fillStyle=s.webkitTextFillColor||s.color;p.fillText(line.text,x,y);
+        });
+      }
+    }
+    if(!parts.length)return null;
+    const image=document.createElement('canvas');
+    image.width=Math.ceil((r-l)*dpr)+2;image.height=Math.ceil((b-t)*dpr)+2;
+    const p=image.getContext('2d');p.setTransform(dpr,0,0,dpr,-l*dpr,-t*dpr);
+    parts.forEach(f=>f(p));
+    return el.__rmLabelPicture={key,image,dx:l-cx,dy:t-cy};
+  }
+  return {
+    get active(){return active;},
+    has:el=>painted.has(el),
+    // Call before any style is written in the frame.
+    add(el){
+      if(painted.has(el))return true;
+      dpr=Math.min(devicePixelRatio||1,2);
+      const image=picture(el);if(!image)return false;
+      painted.set(el,image);return true;
+    },
+    begin(w,h){
+      if(!canvas){
+        canvas=document.createElement('canvas');canvas.setAttribute('aria-hidden','true');
+        canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:'+getComputedStyle(layer).zIndex;
+        layer.after(canvas);ctx=canvas.getContext('2d');
+      }
+      const cw=Math.round(w*dpr),ch=Math.round(h*dpr);
+      if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch;}
+      else ctx.clearRect(0,0,cw,ch);
+      for(const el of painted.keys())if(!el.__rmLabelHidden){el.__rmLabelHidden=true;el.style.setProperty('opacity','0','important');}
+      active=true;
+    },
+    draw(el,x,y){const s=painted.get(el);if(s)ctx.drawImage(s.image,Math.round((x+s.dx)*dpr),Math.round((y+s.dy)*dpr));},
+    end(){
+      if(!active)return;active=false;
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      for(const el of painted.keys()){el.__rmLabelHidden=false;el.style.removeProperty('opacity');}
+      painted.clear();
+    },
+    dispose(){this.end();canvas?.remove();canvas=ctx=null;}
+  };
+}
+window.rmEarthLabelPainter=labelPainter;
 window.rmEarthProjection={create,forward,inverse,weight,shader};
 })();
