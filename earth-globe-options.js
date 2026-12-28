@@ -1986,8 +1986,8 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   }if(isPoint)return pickPoint(g,e);if(isLine)return pickLine(g,e);const ll=point(e);return ll&&pick(ll.lng,ll.lat);}
  function mapClick(g,e){if(!active()||g!==scene())return false;if(data){attach(g);const z=pickEvent(g,e);if(z){if(panel&&(!panel.isConnected||g._popup!==panel))hidePanel();write(z.id);frame='';showPanel();}else close();}return true;}
  function dispose(){leaveSurface?.();leaveSurface=null;const api=window.rmEarthGlobeVectorTools;if(rasterGlobe&&mesh)for(const m of mesh.children)m.material.map?.dispose();api?.release(mesh);api?.release(selection);mesh=selection=null;meshSelected='';countryMesh=null;countryMeshFeatures=null;flatCountryFeatures=null;flatCountryPath=null;if(owner)owner.__rmGlobeTilesDirty=true;}
- function detach(){leaveFrame?.();leaveFrame=null;if(canvas){canvas.width=1;canvas.height=1;}lineCache=null;hidePanel();dispose();if(owner){if(owner._container&&![...owner._container.querySelectorAll('canvas.rm-earth-marine-canvas:not([data-rm-vector-layer="fertility"])')].some(el=>el!==canvas))owner._container?.classList.remove('rm-marine-country-labels');owner.__rmLabelFrameState=null;owner.__rmGlobeTilesDirty=true;owner._dirty=true;}canvas?.remove();labelLayer?.remove();labelNodes.clear();labelLayer=null;canvas=ctx=owner=null;frame='';}
- function attach(g){if(owner===g&&canvas?.parentNode===g._container)return;detach();owner=g;if(!config.relief)g._container.classList.add('rm-marine-country-labels');g.__rmLabelFrameState=null;g.__rmGlobeTilesDirty=true;g._dirty=true;canvas=document.createElement('canvas');canvas.className='rm-earth-marine-canvas';canvas.setAttribute('aria-hidden','true');canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none';canvas.dataset.rmVectorLayer=KEY;const riverCanvas=(KEY==='river-basins'||config.riverUnderlay)&&g._container.querySelector('canvas[data-rm-vector-layer="rivers"]');if(riverCanvas)g._container.insertBefore(canvas,riverCanvas);else g._container.appendChild(canvas);ctx=canvas.getContext('2d',{willReadFrequently:!!g._flatCenter&&(riverArea||KEY==='drainage-regions')});labelLayer=document.createElement('div');labelLayer.className='rm-countries-globe-label-layer rm-marine-label-layer';labelLayer.setAttribute('aria-hidden','true');g._container.appendChild(labelLayer);}
+ function detach(){leaveFrame?.();leaveFrame=null;if(canvas){canvas.width=1;canvas.height=1;}lineCache=null;hidePanel();dispose();if(owner){if(owner._container&&![...owner._container.querySelectorAll('canvas.rm-earth-marine-canvas:not([data-rm-vector-layer="fertility"])')].some(el=>el!==canvas))owner._container?.classList.remove('rm-marine-country-labels');owner.__rmLabelFrameState=null;owner.__rmGlobeTilesDirty=true;owner._dirty=true;}labelPainter?.dispose();labelPainter=null;canvas?.remove();labelLayer?.remove();labelNodes.clear();labelLayer=null;canvas=ctx=owner=null;frame='';}
+ function attach(g){if(owner===g&&canvas?.parentNode===g._container)return;detach();owner=g;if(!config.relief)g._container.classList.add('rm-marine-country-labels');g.__rmLabelFrameState=null;g.__rmGlobeTilesDirty=true;g._dirty=true;canvas=document.createElement('canvas');canvas.className='rm-earth-marine-canvas';canvas.setAttribute('aria-hidden','true');canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none';canvas.dataset.rmVectorLayer=KEY;const riverCanvas=(KEY==='river-basins'||config.riverUnderlay)&&g._container.querySelector('canvas[data-rm-vector-layer="rivers"]');if(riverCanvas)g._container.insertBefore(canvas,riverCanvas);else g._container.appendChild(canvas);ctx=canvas.getContext('2d');labelLayer=document.createElement('div');labelLayer.className='rm-countries-globe-label-layer rm-marine-label-layer';labelLayer.setAttribute('aria-hidden','true');g._container.appendChild(labelLayer);}
  // Large polygon datasets share the exact same GeoJSON, picking and popup
  // logic. Rasterize the static fills once instead of triangulating millions
  // of vertices on the globe; keep the active outline as a screen-space vector.
@@ -2577,7 +2577,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  function positionLabel(item,x,y,occupied){
   const ew=item.w||28,eh=item.h||16,rect={l:x-ew/2-4,r:x+ew/2+4,t:y-eh/2-2,b:y+eh/2+2};
   if(occupied.some(o=>rect.l<o.r&&rect.r>o.l&&rect.t<o.b&&rect.b>o.t))return;
-  occupied.push(rect);item.visible=true;item.el.style.left=Math.round(x)+'px';item.el.style.top=Math.round(y)+'px';
+  occupied.push(rect);item.visible=true;item.x=Math.round(x);item.y=Math.round(y);
  }
  // Picking and labels use the same level of detail as the rendered lines.
  function interpolate(a,b,t){return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];}
@@ -2895,14 +2895,32 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   for(const {item,x,y} of pending){
    const ew=item.w||28,eh=item.h||16,rect={l:x-ew/2-4,r:x+ew/2+4,t:y-eh/2-2,b:y+eh/2+2};
    if(occupied.some(o=>rect.l<o.r&&rect.r>o.l&&rect.t<o.b&&rect.b>o.t))continue;
-   occupied.push(rect);item.visible=true;
-   const px=Math.round(x)+'px',py=Math.round(y)+'px';
-   if(item.el.style.left!==px)item.el.style.left=px;
-   if(item.el.style.top!==py)item.el.style.top=py;
+   occupied.push(rect);item.visible=true;item.x=Math.round(x);item.y=Math.round(y);
   }
  }
+ let labelPainter=null;
  function updateLabelVisibility(){
-  for(const item of labelNodes.values()){const display=item.visible?'':'none';if(item.el.style.display!==display)item.el.style.display=display;}
+  const g=owner,paint=!!g?._flatCenter&&g._earthProjection.moving()&&!!window.rmEarthLabelPainter;
+  if(paint){
+   labelPainter=labelPainter||window.rmEarthLabelPainter(labelLayer);
+   for(const item of labelNodes.values())if(item.visible&&!labelPainter.has(item.el)&&!item.el.classList.contains('rm-earth-selected-label')){
+    if(item.el.style.display)item.el.style.display='';
+    labelPainter.add(item.el);
+   }
+   labelPainter.begin(canvas.clientWidth,canvas.clientHeight);
+  }else{
+   labelPainter?.end();
+   if(g?._flatCenter&&window.rmEarthLabelPainter){
+    labelPainter=labelPainter||window.rmEarthLabelPainter(labelLayer);
+    labelPainter.prepare(()=>[...labelNodes.values()].filter(item=>item.visible&&!item.el.classList.contains('rm-earth-selected-label')).map(item=>item.el));
+   }
+  }
+  for(const item of labelNodes.values()){
+   if(paint&&labelPainter.has(item.el)){if(item.visible)labelPainter.draw(item.el,item.x,item.y);continue;}
+   const style=item.el.style,display=item.visible?'':'none';
+   if(item.visible){const x=item.x+'px',y=item.y+'px';if(style.left!==x)style.left=x;if(style.top!==y)style.top=y;}
+   if(style.display!==display)style.display=display;
+  }
  }
  // Everything a flat raster of this layer depends on, except the camera.
  // An explicit frame reset always counts as a changed input.
@@ -2950,7 +2968,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    if(!item.shown||!item.anchor)continue;
    const q=g._earthProjection.screen(item.anchor.x,item.anchor.z,view);
    item.visible=q.x>=0&&q.x<=w&&q.y>=0&&q.y<=h;
-   item.el.style.left=Math.round(q.x)+'px';item.el.style.top=Math.round(q.y)+'px';
+   item.x=Math.round(q.x);item.y=Math.round(q.y);
   }
  }
  function draw(g,w,h,r){
@@ -2963,7 +2981,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
     drawLines(g,w,h,r);linesReady=true;
     for(const item of labelNodes.values()){
      item.shown=item.visible;
-     item.anchor=item.visible?g._earthProjection.pick(parseFloat(item.el.style.left),parseFloat(item.el.style.top)):null;
+     item.anchor=item.visible?g._earthProjection.pick(item.x,item.y):null;
     }
    }
    updateLabelVisibility();return;
@@ -3000,7 +3018,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    ctx.restore();
    }
    return visible;
-   },flatInputs());
+   },flatInputs(),riverArea||KEY==='drainage-regions');
    drawAreaLabels(g,w,h,p,painted||visible||[]);
   }else if(!riverArea||(config.riverUnderlay&&Math.floor(g._zoom)===4)){
    drawAreaLabels(g,w,h,0,features);
@@ -3050,7 +3068,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   const key=g._flatCenter?[w,h,r,selected(),countryBorders(),fillOpacity,g._earthProjection.revision,g._flatCenter.x,g._flatCenter.z,g._ppu()]:[w,h,r,selected(),countryBorders(),...g._group.matrixWorld.elements,...g._camera.matrixWorld.elements,...g._camera.projectionMatrix.elements];
   if(!g._flatCenter&&isLine)key.push(mesh?.userData.style,window.rmEarthRiversBasinUnderlay?.stats().ready);
   const next=key.concat(basinUnderlay()).join('|');
-  if(next===frame&&!(g._flatCenter&&(isLine?linesMoved&&!g._earthProjection.moving():g._earthProjection.pending(ctx))))return;
+  if(next===frame&&!(g._flatCenter&&((labelPainter?.active&&!g._earthProjection.moving())||(isLine?linesMoved&&!g._earthProjection.moving():g._earthProjection.pending(ctx)))))return;
   if(!frame)paintRevision++;
   // The globe repaints transparent fills from scratch; the flat map reuses its raster.
   if(!g._flatCenter&&config.fillOpacityControl&&performance.now()-(canvas.__lastDraw||0)<100)return;
