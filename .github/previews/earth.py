@@ -30,6 +30,8 @@ def mosaic():
     for (x, y), image in tiles.items(): whole.paste(image, (x * size, y * size))
     whole.save("/tmp/earth-mosaic.png"); return np.asarray(whole)
 
+SEA = np.array([170, 211, 223])
+
 def ice(rgb):
     """The same Greenland correction as rmBasicGlobeIceTile in globe.js."""
     size = rgb.shape[0]
@@ -52,7 +54,12 @@ def without_lettering(rgb):
             closed = cv2.morphologyEx(light, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (13, 13)))
             blue = piece[..., 2].astype(int) - piece[..., 0] > 25
             narrow = (closed.astype(int) - light > 12) & (~blue | (light < 172))
-            mask = cv2.dilate(narrow.astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7))) > 0
+            letters = narrow.astype(np.uint8); shape = lambda n: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (n, n))
+            opened = cv2.morphologyEx(light, cv2.MORPH_OPEN, shape(11))
+            rim = (light.astype(int) - opened > 4) & (cv2.dilate(letters, shape(9)) > 0)
+            # Clean sea stays sea, so a name on the coast does not move it.
+            sea = (np.abs(piece.astype(int) - SEA).max(axis=2) <= 5)
+            mask = ((cv2.dilate(letters, shape(3)) > 0) | rim) & ~sea
             if mask.any() and not mask.all():
                 near = ndimage.distance_transform_edt(mask, return_distances=False, return_indices=True)
                 piece = piece[near[0], near[1]]
@@ -69,7 +76,11 @@ def globe(rgb, width):
     at = lambda y: total[np.floor(y).astype(int)] + (y % 1)[:, None, None] * narrow[np.minimum(np.floor(y).astype(int), size - 1)]
     a, b = rows[:-1], rows[1:]; flat = b - a < 1  # the caps beyond the tiles repeat their edge
     a = np.where(flat, np.clip((a + b) / 2 - .5, 0, size - 1), a); b = np.where(flat, a + 1, b)
-    return np.clip((at(b) - at(a)) / (b - a)[:, None, None] + .5, 0, 255).astype(np.uint8)
+    out = np.clip((at(b) - at(a)) / (b - a)[:, None, None] + .5, 0, 255).astype(np.uint8)
+    # No tiles there: open sea around the North Pole, ice around the South Pole.
+    out[:int(height * 4.95 / 180)] = np.median(out[int(height * 4.95 / 180) + 1], axis=0)
+    south = int(height * 175.05 / 180) - 2; out[south:] = np.median(out[south - 1], axis=0)
+    return out
 
 if __name__ == "__main__":
     import cv2
