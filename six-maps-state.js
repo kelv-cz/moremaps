@@ -1,3 +1,34 @@
+/* Two-finger zoom shared by the 3D stars, Milky Way, Local Galaxies and Laniakea.
+   Wraps the scene's own one-finger handlers; mouse input passes straight through. */
+window.rmSpacePinch=function(layer,min,max){
+ var down=layer._onDown,move=layer._onMove,up=layer._onUp,points=new Map(),pinch=null;
+ function gap(){var a=points.get(pinch.a),b=points.get(pinch.b);return Math.max(1,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY));}
+ function point(ev){return {clientX:ev.clientX,clientY:ev.clientY,pointerId:ev.pointerId,pointerType:'touch',button:0,buttons:1,target:layer._container,preventDefault:function(){}};}
+ layer._onDown=function(ev){
+  if(ev.pointerType!=='touch')return down.call(this,ev);
+  if(ev.isPrimary){points.clear();pinch=null;}
+  points.set(ev.pointerId,point(ev));
+  if(points.size<2)return down.call(this,ev);
+  if(!pinch){var ids=Array.from(points.keys());pinch={a:ids[0],b:ids[1]};pinch.gap=gap();pinch.dist=layer._dist;}
+  layer._drag=null;layer._dragMoved=true;ev.preventDefault();
+ };
+ layer._onMove=function(ev){
+  if(ev.pointerType==='touch'&&points.has(ev.pointerId)){
+   points.set(ev.pointerId,point(ev));
+   if(pinch){layer._dist=Math.max(min,Math.min(max,pinch.dist*pinch.gap/gap()));layer._syncUrl(false);return;}
+  }
+  return move.call(this,ev);
+ };
+ layer._onUp=function(ev){
+  if(ev&&ev.type==='pointercancel')layer._dragMoved=true;
+  if(!ev||!points.delete(ev.pointerId)||!pinch)return up.apply(this,arguments);
+  if(points.has(pinch.a)&&points.has(pinch.b))return;
+  pinch=null;layer._syncUrl(true);
+  // The finger that stays down continues as an ordinary drag, never as a tap.
+  if(points.size){down.call(layer,points.values().next().value);layer._dragMoved=true;}
+ };
+};
+
 /* Shared state and mobile layout for the six astronomical 3D scenes. */
 (function(){
  var css=document.createElement('style');css.textContent=':root[data-rm-scene3d]:not([data-rm-scene3d=""]) #map>.mm-map-pane{display:none!important;}@media(max-width:700px){#map .rm-stars3d-popup::after{display:none!important;}#map:has(.rm-solar3d-popup) .rm-solar3d-size-control{display:none!important;}}';document.head.appendChild(css);

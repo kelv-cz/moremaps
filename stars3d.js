@@ -463,9 +463,11 @@
         self._syncUrl(false);
         ev.preventDefault();
       };
+      if(window.rmSpacePinch)window.rmSpacePinch(this,15,200);
       this._container.addEventListener("pointerdown", this._onDown);
       window.addEventListener("pointermove", this._onMove);
       window.addEventListener("pointerup", this._onUp);
+      window.addEventListener("pointercancel", this._onUp);
       this._container.addEventListener("wheel", this._onWheel, { passive: false });
     },
     _unbindEvents: function () {
@@ -473,6 +475,7 @@
       this._container.removeEventListener("pointerdown", this._onDown);
       window.removeEventListener("pointermove", this._onMove);
       window.removeEventListener("pointerup", this._onUp);
+      window.removeEventListener("pointercancel", this._onUp);
       this._container.removeEventListener("wheel", this._onWheel);
     },
     _resize: function () {

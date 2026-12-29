@@ -47,6 +47,19 @@ const detail = name => {
 };
 const scene = () => [...document.querySelectorAll('#map canvas')].some(el => el.width > 200 && el.height > 200 && el.getClientRects().length);
 
+// Two fingers moving apart on a phone must bring the map closer.
+const pinch = async page => {
+  const zoom = () => Number(new URL(page.url()).searchParams.get('z'));
+  await page.waitForTimeout(4000);
+  const touch = await page.context().newCDPSession(page), before = zoom();
+  const send = (type, gap) => touch.send('Input.dispatchTouchEvent', { type, touchPoints: gap ? [{ x: 187 - gap, y: 560, id: 1 }, { x: 187 + gap, y: 560, id: 2 }] : [] });
+  await send('touchStart', 40);
+  for (let gap = 50; gap <= 120; gap += 10) { await send('touchMove', gap); await page.waitForTimeout(40); }
+  await send('touchEnd', 0);
+  await page.waitForFunction(z => Number(new URL(location.href).searchParams.get('z')) > z + .5, before, { timeout: 15000 })
+    .catch(() => { throw Error(`two fingers did not zoom the map (${before} to ${zoom()})`); });
+};
+
 // name, address, steps after the map is up
 const CASES = [
   ['Home page', '/', async page => {
@@ -67,13 +80,15 @@ const CASES = [
   }],
   ['Moon 3D', '/moon?g=1'], ['Mars', '/mars'], ['Solar System', '/solar'], ['Nearest Stars', '/stars'], ['Milky Way', '/milkyway'],
   ['Local Galaxies', '/local-group'], ['Laniakea', '/laniakea'], ['Universe', '/universe'], ['Universe 3D', '/universe?v=2'],
+  ['Phone Earth', '/', pinch], ['Phone Solar System 3D', '/solar?v=2', pinch], ['Phone Stars 3D', '/stars?v=2', pinch], ['Phone Milky Way 3D', '/milkyway?v=2', pinch],
+  ['Phone Local Galaxies 3D', '/local-group?v=2', pinch], ['Phone Laniakea 3D', '/laniakea?v=2', pinch], ['Phone Universe 3D', '/universe?v=2', pinch],
 ];
 
 // The runner has no graphics card. These globes get it for themselves.
 const HEAVY = /^(Earth|Biomes|Oceans) 3D$/;
 
 async function run(browser, [name, url, steps]) {
-  const context = await browser.newContext({ viewport: HEAVY.test(name) ? { width: 820, height: 560 } : { width: 1100, height: 700 } }), page = await context.newPage(), errors = [], missing = [];
+  const context = await browser.newContext(/^Phone/.test(name) ? { viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true } : { viewport: HEAVY.test(name) ? { width: 820, height: 560 } : { width: 1100, height: 700 } }), page = await context.newPage(), errors = [], missing = [];
   // Statistics and weather must neither count this visit nor decide it.
   await page.route(/googletagmanager|google-analytics|smartlook|rainviewer|matteason|open-meteo/, route => route.abort());
   page.on('pageerror', error => errors.push(String(error.stack || error).split('\n').slice(0, 3).join(' ')));
