@@ -30,8 +30,6 @@ def mosaic():
     for (x, y), image in tiles.items(): whole.paste(image, (x * size, y * size))
     whole.save("/tmp/earth-mosaic.png"); return np.asarray(whole)
 
-SEA = np.array([170, 211, 223])
-
 def ice(rgb):
     """The same Greenland correction as rmBasicGlobeIceTile in globe.js."""
     size = rgb.shape[0]
@@ -76,7 +74,7 @@ def without_lettering(rgb, ground):
             opened = cv2.morphologyEx(light, cv2.MORPH_OPEN, shape(11))
             rim = (light.astype(int) - opened > 4) & (cv2.dilate(letters, shape(9)) > 0)
             # Clean sea stays sea, so a name on the coast does not move it.
-            sea = (np.abs(piece.astype(int) - SEA).max(axis=2) <= 5)
+            sea = blue & (light > 188)
             mask = ((cv2.dilate(letters, shape(3)) > 0) | rim) & ~sea
             if mask.any() and not mask.all():
                 near = ndimage.distance_transform_edt(mask, return_distances=False, return_indices=True)
@@ -112,7 +110,6 @@ if __name__ == "__main__":
         name = "earth-map-%d.webp" % width
         Image.fromarray(globe(clean, width)).save(name, quality=quality, method=6); print(name, os.path.getsize(name) // 1024, "kB")
     if len(sys.argv) > 1:  # pictures to look at: before and after
-        g = land(whole.shape[0]); print('ground', g.mean(), g[2500:3200, 4100:5000].mean()); test = whole[2500:3200, 4100:5000].copy(); test[~g[2500:3200, 4100:5000]] //= 2; os.makedirs(sys.argv[1], exist_ok=True); Image.fromarray(test).save(sys.argv[1] + '/ground.jpg')
         os.makedirs(sys.argv[1], exist_ok=True)
         for name, x, y, w, h in (("europe", 4100, 2500, 900, 700), ("asia", 6100, 2900, 900, 700), ("islands", 6700, 3900, 900, 700)):
             both = np.concatenate([whole[y:y + h, x:x + w], clean[y:y + h, x:x + w]], axis=1); Image.fromarray(both).save("%s/%s.jpg" % (sys.argv[1], name), quality=85)
