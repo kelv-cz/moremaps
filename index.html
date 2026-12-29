@@ -311,7 +311,11 @@ window.__rmCountriesDataReady=false;
 </script>
 <script defer src="data/flags.js?v=20261129-flag-wiki-1">
 </script>
-<script defer src="data/centroids.js?v=20261018-native-host-1">
+<script>
+/* Only the globe reads these label points. The flat map must not wait for them. */
+(function(){var ids=String(new URLSearchParams(location.search).get('v')||'').split('-'),src="data/centroids.js?v=20261018-native-host-1";
+if(ids.includes('1')||ids.includes('8')){document.write('<script defer src="'+src+'"><\/script>');return;}
+var s=document.createElement('script');s.async=true;s.fetchPriority='low';s.src=src;document.head.appendChild(s);})();
 </script>
 <script defer src="data/cities.js?v=20261129-city-wiki-1">
 </script>
@@ -1115,13 +1119,6 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
 
 }function later(){if(window.requestIdleCallback)requestIdleCallback(start,{timeout:5000});else setTimeout(start,1500);}if(document.readyState==='complete')later();else window.addEventListener('load',later,{once:true});})();
 </script>
-<svg style="position:absolute;width:0;height:0" aria-hidden="true">
-<defs>
-<pattern id="tex-jupiter" patternUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
-<image id="tex-jupiter-image" href="/images/solar/jupiter.webp" xlink:href="/images/solar/jupiter.webp" x="0" y="0" width="100" height="100" preserveAspectRatio="xMidYMid slice" />
-</pattern>
-</defs>
-</svg>
 <script defer src="/cz/language-switch.js?v=20261125-1"></script>
 </body>
 </html>

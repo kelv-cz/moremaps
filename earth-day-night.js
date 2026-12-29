@@ -116,7 +116,8 @@
   if(!T){stopSolarLightingLoop();return;}
   var simulated=earthLightingViewActive()&&enabled?(window.rmEarthWeather?.getDate()||playbackDate(performance.now())):null;
   var sun=solarDirection(simulated||new Date(),T);
-  if(!dayTexture){dayTexture=new T.TextureLoader().load("/images/earth/basemaps/photo-4096.webp");dayTexture.wrapS=T.RepeatWrapping;dayTexture.minFilter=T.LinearFilter;dayTexture.magFilter=T.LinearFilter;}
+  // The photo is over 1 MB. Fetch it only for a globe that shows the night.
+  if(!dayTexture&&active.some(function(g){return enabled||g._baseKey==="night";})){dayTexture=new T.TextureLoader().load("/images/earth/basemaps/photo-4096.webp");dayTexture.wrapS=T.RepeatWrapping;dayTexture.minFilter=T.LinearFilter;dayTexture.magFilter=T.LinearFilter;}
   active.forEach(function(g){
    if(!enabled&&g._baseKey!=="night")return;
    var detail=window.rmEarthNightDetail?window.rmEarthNightDetail(g,T):null;

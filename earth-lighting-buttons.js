@@ -456,7 +456,9 @@
     var mobileStyles = {display:'flex', 'flex-direction':'column', 'flex-wrap':'nowrap', 'align-items':mobileExpanded?'flex-start':'center', width:mobileExpanded&&((kind==='earth'&&!weatherBlock.hidden)||((kind==='moon'||kind==='mars')&&satelliteApi()?.available()))?'56px':'30px', 'min-width':'0', 'max-width':'none', gap:'0', padding:'1px', top:'auto', bottom:'57px', left:'5px', right:'auto', 'z-index':'1000'};
     Object.keys(mobileStyles).forEach(function (key) {
       if (compact) group.style.setProperty(key, mobileStyles[key], 'important');
-      else group.style.removeProperty(key);
+      // Earth sets its own edges below. Clearing them first made this timer lay
+      // out the whole page twice each time, although nothing had moved.
+      else if (!(kind === 'earth' && /^(left|right|top|bottom)$/.test(key)) && group.style.getPropertyPriority(key)) group.style.removeProperty(key);
     });
     group.classList.toggle('rm-earth-side-icons',kind==='earth');
     layoutDesktopIcons(compact);

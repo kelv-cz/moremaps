@@ -34,8 +34,13 @@
    status=image?'Cloud refresh unavailable · showing last loaded image':'Clouds unavailable · retrying';
   }).finally(function(){clearTimeout(timeout);liveController=null;busy=false;if(!document.hidden){updateRows();schedule();}});
  }
+ // The live image is large. Prepare it when the pointer or focus reaches the
+ // control, not for every visitor.
+ var wanted=false;
+ function want(e){if(!wanted&&e.target.closest?.('.rm-lighting-icon-clouds,.rm-clouds-row')){wanted=true;preload();}}
+ document.addEventListener('pointerover',want,{passive:true});document.addEventListener('focusin',want);
  function preload(){
-  if(window.rmEarthWeather?.getFrame()||preloadPending||busy||document.hidden||!earth()||(image&&Date.now()-lastLoad<1800000)||Date.now()-lastAttempt<60000)return;
+  if(!wanted||window.rmEarthWeather?.getFrame()||preloadPending||busy||document.hidden||!earth()||(image&&Date.now()-lastLoad<1800000)||Date.now()-lastAttempt<60000)return;
   preloadPending=true;var run=function(){preloadPending=false;if(!busy&&earth()&&!document.hidden&&(!image||Date.now()-lastLoad>=1800000))load();};
   if(window.requestIdleCallback)window.requestIdleCallback(run,{timeout:1500});else setTimeout(run,250);
  }
