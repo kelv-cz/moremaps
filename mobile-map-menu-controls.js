@@ -116,11 +116,15 @@
   function queueSync() {
     if (queued) return;
     queued = true;
-    requestAnimationFrame(function () {
+    function run() {
+      if (!queued) return;
       queued = false;
       syncControls();
       syncEarthFilterGap();
-    });
+    }
+    requestAnimationFrame(run);
+    // A slow graphics card can hold frames back for seconds; the menu does not wait.
+    setTimeout(run, 250);
   }
 
   function syncEarthFilterGap() {
