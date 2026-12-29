@@ -1,8 +1,6 @@
 name: Missing files
 on:
   workflow_dispatch:
-  push:
-    branches: [missing-files]
 permissions:
   contents: read
 jobs:
@@ -12,4 +10,4 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: npm install --no-save --no-package-lock playwright@1.56.1 && npx playwright install --with-deps --only-shell chromium
-      - run: ONLY=paths node tests/missing.cjs
+      - run: node tests/missing.cjs
