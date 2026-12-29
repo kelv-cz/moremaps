@@ -1,5 +1,5 @@
 name: Build GDP density grid
-# Kummu et al. total GDP (PPP) 2024, 5' -> 0.25 deg USD per km2 of the whole
+# Kummu et al. total GDP (PPP) 2024, 30" -> 0.25 deg USD per km2 of the whole
 # cell, sea included. The result is committed to the branch it runs on.
 on:
   workflow_dispatch:
