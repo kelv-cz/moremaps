@@ -306,6 +306,7 @@
     image.removeAttribute("src");
   }
 
+  let iceScratch=null;
   // The Basic Map overview tiles bake a pale green tint into northeast
   // Greenland at some scales. Match the surrounding ice as each tile loads.
   window.rmBasicGlobeIceTile = function(image,z,x,y) {
@@ -317,13 +318,16 @@
     const top=Math.max(0,Math.floor((row(84)-y)*h));
     const bottom=Math.min(h,Math.ceil((row(70)-y)*h));
     if (left>=right || top>=bottom) return image;
-    const canvas=document.createElement('canvas');
-    canvas.width=w;canvas.height=h;
-    const ctx=canvas.getContext('2d');
-    if (!ctx) return image;
-    ctx.drawImage(image,0,0);
+    // Read only the Greenland part, from memory: reading back from the graphics
+    // card stalls the page for every tile.
+    iceScratch=iceScratch||document.createElement('canvas').getContext('2d',{willReadFrequently:true});
+    if (!iceScratch) return image;
+    iceScratch.canvas.width=right-left;iceScratch.canvas.height=bottom-top;
     let region;
-    try {region=ctx.getImageData(left,top,right-left,bottom-top);} catch(e){return image;}
+    try {
+      iceScratch.drawImage(image,left,top,right-left,bottom-top,0,0,right-left,bottom-top);
+      region=iceScratch.getImageData(0,0,right-left,bottom-top);
+    } catch(e){return image;}
     const pixels=region.data;
     let changed=false;
     for(let i=0;i<pixels.length;i+=4){
@@ -337,6 +341,11 @@
       changed=true;
     }
     if(!changed)return image;
+    const canvas=document.createElement('canvas');
+    canvas.width=w;canvas.height=h;
+    const ctx=canvas.getContext('2d');
+    if (!ctx) return image;
+    ctx.drawImage(image,0,0);
     ctx.putImageData(region,left,top);
     return canvas;
   };

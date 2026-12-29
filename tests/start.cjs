@@ -37,7 +37,7 @@ const middle = list => list.sort((a, b) => a - b)[list.length >> 1];
       await cdp.send('Network.enable'); await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 100, downloadThroughput: 4e6 / 8, uploadThroughput: 1e6 / 8 });
       await page.addInitScript(() => {
         const mark = window.__mark = {}, once = key => { if (!mark[key]) mark[key] = Math.round(performance.now()); };
-        window.__long = []; new PerformanceObserver(l => l.getEntries().forEach(e => __long.push([Math.round(e.startTime), Math.round(e.duration)]))).observe({ type: 'longtask', buffered: true });
+        performance.setResourceTimingBufferSize(3000); window.__long = []; new PerformanceObserver(l => l.getEntries().forEach(e => __long.push([Math.round(e.startTime), Math.round(e.duration)]))).observe({ type: 'longtask', buffered: true });
         const timer = setInterval(() => {
           if (document.querySelector('.rm-maps-control')?.offsetWidth) once('controls');
           const scene = [...document.querySelectorAll('#map canvas')].find(c => c.width > 200 && c.height > 200 && c.getClientRects().length); if (scene) once('scene');
