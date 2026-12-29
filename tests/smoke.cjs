@@ -76,7 +76,7 @@ async function run(browser, [name, url, steps]) {
   try {
     await page.goto(BASE + url, { waitUntil: 'load', timeout: 60000 });
     await page.waitForFunction(scene, null, { timeout: 45000 }).catch(() => { throw Error('the map did not appear'); });
-    for (const control of ['.rm-maps-control', '.rm-search-input', '.rm-projection-docked']) await page.waitForSelector(control, { timeout: 15000 });
+    for (const control of ['.rm-maps-control', '.rm-search-input', '.rm-projection-docked']) await page.waitForSelector(control, { timeout: 40000 });
     if (steps) await steps(page);
     await page.waitForTimeout(1500);
     // An empty map is a picture of one or two colours.

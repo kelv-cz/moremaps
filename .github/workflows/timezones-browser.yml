@@ -1,17 +1,16 @@
 name: Time Zones browser regression
+# Tests the live site, so it has to wait until the deployment is finished.
 on:
   workflow_dispatch:
-  push:
+  workflow_run:
+    workflows: ['MoreMaps SFTP deployment']
+    types: [completed]
     branches: [main]
-    paths:
-      - '.github/workflows/timezones-browser.yml'
-      - 'tests/timezones.spec.cjs'
-      - 'tests/marine.spec.cjs'
-      - 'earth-globe-options.js'
 permissions:
   contents: read
 jobs:
   browser:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
@@ -19,6 +18,7 @@ jobs:
         with:
           sparse-checkout: |
             tests
+            index.html
             ui.js
             world.js
             earth-flat2d.js

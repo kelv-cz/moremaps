@@ -7,6 +7,10 @@ on:
         description: 'Compare only (do not upload)'
         type: boolean
         default: true
+      skip_check:
+        description: 'Emergency only: deploy without opening the maps first'
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths:
@@ -25,8 +29,16 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  check:
+    if: github.ref == 'refs/heads/main' && !(github.event_name == 'workflow_dispatch' && inputs.skip_check)
+    uses: ./.github/workflows/check.yml
   deploy:
-    if: github.ref == 'refs/heads/main'
+    needs: check
+    # Runs only after a passed check, or when a person skipped it by hand.
+    if: >-
+      !cancelled() && github.ref == 'refs/heads/main' &&
+      (needs.check.result == 'success' ||
+      (needs.check.result == 'skipped' && github.event_name == 'workflow_dispatch' && inputs.skip_check))
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -47,7 +59,8 @@ jobs:
           printf '%s\n' '37.205.8.44 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICiDksZ3wdz8PV2mYhxNGqta/WuqeiExkHZF4DsYtgEl' > known_hosts
           ssh-keygen -y -f key >/dev/null
           git init -q
-          git fetch --quiet --depth=1 "https://github.com/${GITHUB_REPOSITORY}.git" refs/heads/main
+          # Exactly the commit that was checked, not a newer one.
+          git fetch --quiet --depth=1 "https://github.com/${GITHUB_REPOSITORY}.git" "$GITHUB_SHA"
           echo "Deploy source: $(git rev-parse FETCH_HEAD)"
           mkdir desired before verified
           # Select regular, tracked web assets from the repository root.
