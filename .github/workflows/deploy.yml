@@ -137,6 +137,10 @@ jobs:
               echo "Landforms content matches, but HTTP 403 requires permission repair."
             fi
           fi
+          # The pages that name the new versions go last, so nobody can get old
+          # code under a new number. One push can then carry both.
+          { grep -vxE 'lazy\.js|index\.html' changed || true; grep -Fx lazy.js changed || true; grep -Fx index.html changed || true; } > ordered
+          mv ordered changed
           echo "Different files: $(wc -l < changed)"
           cat changed
           if [[ "$DRY_RUN" == "true" ]]; then
@@ -200,6 +204,11 @@ jobs:
           : > failed_uploads
           while IFS= read -r name; do
             [[ "$name" != landforms-data.js && -f "before/$name" ]] || continue
+            if [[ "$name" == index.html && -s failed_uploads ]]; then
+              echo "index.html stays as it was, because something before it failed."
+              echo "$name" >> failed_uploads
+              continue
+            fi
             printf 'put desired/%s /web/%s\nget /web/%s verified/%s\n' "$name" "$name" "$name" "$name" > one.batch
             if transfer one.batch && cmp -s "desired/$name" "verified/$name"; then
               echo "Verified: $name"

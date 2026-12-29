@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 - The owner writes Czech. Answer in Czech, informally and briefly.
 - Deploy finished and tested changes straight away by pushing to `main`, unless the owner says otherwise. Ask first only when something is irreversible or unclear.
-- A push to `main` deploys moremaps.org. Push the code first, wait for the deploy workflow, then push the new `?v=` versions in `index.html` and `lazy.js`.
+- A push to `main` deploys moremaps.org. Put the code and the new `?v=` versions (`index.html`, `lazy.js`) in one push: the workflow uploads `index.html` last.
 - After deploying, check the live site in a real browser.
 - When measuring speed, a few typical layers are enough.
 
