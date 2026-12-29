@@ -89,6 +89,14 @@ function send(el,type,Kind,extra){
  target.dispatchEvent(new Kind(type,Object.assign({bubbles:true,cancelable:true,composed:true,view:window,clientX:c.x,clientY:c.y},extra)));
 }
 function openCentre(el){
+ // Space objects are small marks. Take the nearest one inside a short reach.
+ var c=centre(el),best=null,reach=48;
+ el.querySelectorAll('.rm-stars3d-marker,.rm-planet-flat-marker,.rm-moon-globe-marker,.rm-mars-globe-marker,.rm-earth-flat-marker').forEach(function(mark){
+  if(!shown(mark))return;
+  var r=mark.getBoundingClientRect(),d=Math.hypot(r.left+r.width/2-c.x,r.top+r.height/2-c.y);
+  if(r.width<120&&d<reach&&getComputedStyle(mark).pointerEvents!=='none'){reach=d;best=mark;}
+ });
+ if(best){best.click();return;}
  var press={pointerId:1,pointerType:'mouse',isPrimary:true,button:0};
  send(el,'pointerdown',PointerEvent,Object.assign({buttons:1},press));
  send(el,'pointerup',PointerEvent,press);send(el,'click',MouseEvent,{button:0,detail:1});
