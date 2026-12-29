@@ -345,7 +345,7 @@ function labelPainter(layer){
     if(!sheet){sheet=document.createElement('canvas');pen=sheet.getContext('2d',{willReadFrequently:true});}
     if(!generation||sx+w>sheet.width&&sy+row+h>sheet.height||h>sheet.height-sy&&sx+w<=sheet.width){
       if(active||spare)return null;
-      sheet.width=sheet.height=1024*Math.ceil(dpr);generation++;sx=sy=row=0;
+      sheet.width=1024*Math.ceil(dpr);sheet.height=sheet.width+1024;generation++;sx=sy=row=0;
     }
     if(sx+w>sheet.width){sx=0;sy+=row;row=0;}
     const at={x:sx,y:sy};sx+=w;row=Math.max(row,h);return at;
@@ -441,7 +441,7 @@ function labelPainter(layer){
         const end=performance.now()+7;
         while(first<list.length&&performance.now()<end){const el=list[first++];if(el.isConnected)picture(el);}
         if(first>=list.length&&waiting.length){
-          const some=waiting.splice(0,12).filter(el=>el.isConnected&&el.style.display==='none'&&!(el.__rmLabelPicture&&el.__rmLabelPicture.sheet===sheet&&el.__rmLabelPicture.generation===generation));
+          const some=waiting.splice(0,40).filter(el=>el.isConnected&&el.style.display==='none'&&!(el.__rmLabelPicture&&el.__rmLabelPicture.sheet===sheet&&el.__rmLabelPicture.generation===generation));
           for(const el of some)el.style.display='block';
           spare=true;
           try{for(const el of some)picture(el);}

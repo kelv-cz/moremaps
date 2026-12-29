@@ -2908,7 +2908,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   if(!g||g._flatCenter||!labelLayer||labelPainter?.active||config.labels===false||labelsBuilt===labelLayer)return;
   labelsBuilt=labelLayer;
   const list=(isPoint||isLine?features:features.filter(z=>z.best&&z.best.score>20)).filter(z=>z.f?.properties?.name&&!labelNodes.has(z.id)&&(!config.labelFilter||config.labelFilter(z.f)));
-  if(list.length>300)return;
+  if(list.length>1000)return;
   const made=list.map(z=>{const name=z.f.properties.name,el=window.rmCreateMapTooltip(labelLayer,name,'rm-countries-globe-label'),item={el,w:null,h:null,name,visible:false};labelNodes.set(z.id,item);return item;});
   for(const item of made){item.w=item.el.offsetWidth;item.h=item.el.offsetHeight;}
   for(const item of made)item.el.style.display='none';
@@ -2932,7 +2932,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
     labelPainter=labelPainter||window.rmEarthLabelPainter(labelLayer);
     const pick=shown=>()=>[...labelNodes.values()].filter(item=>!!item.visible===shown&&!item.el.classList.contains('rm-earth-selected-label')).map(item=>item.el);
     labelPainter.prepare(pick(true),g._flatCenter?null:pick(false));
-    if(!g._flatCenter&&labelsBuilt!==labelLayer){clearTimeout(labelIdle);labelIdle=setTimeout(buildGlobeLabels,700);}
+    if(!g._flatCenter&&labelsBuilt!==labelLayer){clearTimeout(labelIdle);labelIdle=setTimeout(buildGlobeLabels,250);}
    }
   }
   for(const item of labelNodes.values()){
