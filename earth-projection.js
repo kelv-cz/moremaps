@@ -355,7 +355,8 @@ function labelPainter(layer){
   function lines(node){
     const range=document.createRange(),text=node.data,out=[];
     let last=null;
-    for(const m of text.matchAll(/\S+/g)){
+    // A line can also break after a hyphen or a slash.
+    for(const m of text.matchAll(/[^\s\-\u2010\u2013\u2014\/]*[\-\u2010\u2013\u2014\/]+|[^\s\-\u2010\u2013\u2014\/]+/g)){
       range.setStart(node,m.index);range.setEnd(node,m.index+m[0].length);
       const q=range.getBoundingClientRect();
       if(!q.width)continue;
