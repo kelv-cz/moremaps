@@ -8,8 +8,12 @@ permissions:
 jobs:
   look:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 14
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2, 3, 4, 5]
     steps:
       - uses: actions/checkout@v4
       - run: npm install --no-save --no-package-lock playwright@1.56.1 && npx playwright install --with-deps --only-shell chromium
-      - run: node tests/classes.cjs
+      - run: PART=${{ matrix.part }} OF=6 node tests/classes.cjs
