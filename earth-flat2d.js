@@ -115,8 +115,30 @@ function overviewHit(scene,fs,ctx,v){
 // also a DOM marker, which keeps its highlight.
 var iconImages=new Map(),iconLoads=0;
 function iconKind(){var k=markerKind();return k==='coats'||(k==='flags'&&!window.rmEarthFlagFill?.active())?k:null;}
-function iconImage(k,f){
+// Small icons come from one ready-made sheet per kind, not from some 250
+// files. The separate, larger pictures are loaded only for a closer view.
+var iconVersion='?v=20261229-1',iconSheetHeight=60,iconSheets={};
+function iconSheet(k){
+ var s=iconSheets[k];if(s)return s;
+ s=iconSheets[k]={image:new Image(),items:null,done:false};
+ var waiting=2,failed=false,step=function(ok){
+  failed=failed||!ok;if(--waiting)return;
+  s.done=true;if(!failed)s.items=window.rmIconSheets&&window.rmIconSheets[k]||null;
+  iconLoads++;var scene=window.layer_earth_2d;if(scene&&scene._container)scene._dirty=true;
+ };
+ s.image.onload=function(){step(true);};s.image.onerror=function(){step(false);};s.image.src=k+'-icons.webp'+iconVersion;
+ window.rmLoadScriptOnce('icon-sheets.js'+iconVersion,function(ok){step(ok!==false);});
+ return s;
+}
+function iconSource(k,f,height){
  var name=String(f.properties[k==='flags'?'s_flags':'s_coats']||'').toLowerCase();if(!name)return null;
+ var small=height<=iconSheetHeight,sheet=small?iconSheet(k):iconSheets[k],at=sheet&&sheet.items&&sheet.items[name];
+ if(small&&!sheet.done)return null;
+ var image=small&&at?null:iconImage(k,name);
+ if(image)return {image:image,x:0,y:0,w:image.naturalWidth,h:image.naturalHeight,width:image.naturalWidth,height:image.naturalHeight};
+ return at?{image:sheet.image,x:at[0],y:at[1],w:at[2],h:at[3],width:at[4],height:at[5]}:null;
+}
+function iconImage(k,name){
  var url=rmIconUrl(k,name,'.png'),image=iconImages.get(url);
  if(!image){
   image=new Image();iconImages.set(url,image);
@@ -128,16 +150,16 @@ function iconImage(k,f){
 function disposeIcons(scene){var o=scene._icons;scene._icons=null;scene._iconHits=null;if(!o)return;clearTimeout(o.timer);o.texture?.dispose();o.mesh.geometry.dispose();o.mesh.material.dispose();}
 function buildIconAtlas(o,k,fs,size,dpr){
  var items=[],limit=4096,width=1024,height=0,scale=1;
- fs.forEach(function(f,index){if(!f.geometry)return;var image=iconImage(k,f);if(image)items.push({f:f,index:index,image:image,x:f.geometry.coordinates[0],z:-merc(f.geometry.coordinates[1]),aspect:image.naturalWidth/image.naturalHeight});});
+ fs.forEach(function(f,index){if(!f.geometry)return;var source=iconSource(k,f,size*dpr);if(source)items.push({f:f,index:index,source:source,x:f.geometry.coordinates[0],z:-merc(f.geometry.coordinates[1]),aspect:source.width/source.height});});
  function pack(){
   var x=2,y=2,row=0;
-  items.forEach(function(i){i.h=Math.max(1,Math.round(Math.min(size*dpr,i.image.naturalHeight)*scale));i.w=Math.max(1,Math.round(i.h*i.aspect));});
+  items.forEach(function(i){i.h=Math.max(1,Math.round(Math.min(size*dpr,i.source.height)*scale));i.w=Math.max(1,Math.round(i.h*i.aspect));});
   items.slice().sort(function(a,b){return b.h-a.h;}).forEach(function(i){if(x+i.w+2>width){x=2;y+=row+2;row=0;}i.u=x;i.v=y;x+=i.w+2;row=Math.max(row,i.h);});
   height=y+row+2;
  }
  pack();while(height>width&&width<limit){width*=2;pack();}while(height>limit&&scale>.1){scale*=.8;pack();}
  var canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;var ctx=canvas.getContext('2d');ctx.imageSmoothingQuality='high';
- items.forEach(function(i){ctx.drawImage(i.image,i.u,i.v,i.w,i.h);});
+ items.forEach(function(i){var s=i.source;ctx.drawImage(s.image,s.x,s.y,s.w,s.h,i.u,i.v,i.w,i.h);});
  o.texture?.dispose();var t=o.texture=new THREE.CanvasTexture(canvas);t.flipY=false;t.premultiplyAlpha=true;t.minFilter=t.magFilter=THREE.LinearFilter;t.generateMipmaps=false;
  o.items=items;o.mesh.material.uniforms.atlas.value=t;o.mesh.material.uniforms.atlasSize.value.set(width,height);
  var n=items.length,g=o.mesh.geometry,index=[];g.dispose();g=o.mesh.geometry=new THREE.BufferGeometry();

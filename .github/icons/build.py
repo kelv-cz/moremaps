@@ -1,9 +1,9 @@
 """Pack the small flag and coat of arms pictures into one sheet per kind.
 
 Reads the PNG files from the live site and writes flags-icons.webp,
-coats-icons.webp and icon-sheets.js to the repository root.
+coats-icons.webp and icon-sheets.js to the repository root. After a rebuild, change iconVersion in earth-flat2d.js.
 """
-import concurrent.futures, hashlib, io, json, math, re, urllib.request
+import concurrent.futures, io, json, re, urllib.request
 from PIL import Image
 
 SITE = "https://www.moremaps.org"
@@ -55,12 +55,12 @@ for kind in ("flags", "coats"):
     for name, _, _, small in icons:
         sheet.paste(small, tuple(places[name][:2]))
     out = io.BytesIO()
-    sheet.save(out, "WEBP", quality=88, alpha_quality=95, method=6)
+    sheet.save(out, "WEBP", quality=75, alpha_quality=60, method=6)
     data = out.getvalue()
     path = kind + "-icons.webp"
     open(path, "wb").write(data)
     print(path, sheet.size, len(icons), "icons", len(data) // 1024, "kB, was", sum(map(len, files)) // 1024, "kB")
-    sheets[kind] = {"src": path + "?v=" + hashlib.sha256(data).hexdigest()[:10], "height": HEIGHT, "items": places}
+    sheets[kind] = places
 
 with open("icon-sheets.js", "w", encoding="utf-8", newline="\n") as out:
     out.write("/* Built by .github/icons/build.py. Name: x, y, width, height in the sheet, then the original size. */\n")
