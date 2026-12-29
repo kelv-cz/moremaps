@@ -5,7 +5,7 @@ is too small to read on a whole globe, and writes earth-map-2048.webp and
 earth-map-4096.webp (longitude/latitude, 2:1) to the repository root. Run the
 workflow "Build picture previews" again if those tiles change.
 """
-import io, os, sys, time, urllib.request
+import io, json, os, sys, time, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from PIL import Image
@@ -43,7 +43,25 @@ def ice(rgb):
     white = np.minimum(255, g + 24 * tint)
     for i, value in enumerate((white, white, white - 2)): part[..., i][pale] = value[pale]
 
-def without_lettering(rgb):
+def land(size):
+    """Where the country shapes of the map are, in the same Web Mercator square."""
+    request = urllib.request.Request("https://www.moremaps.org/data/countries.js", headers={"User-Agent": "moremaps-previews"})
+    text = urllib.request.urlopen(request, timeout=60).read().decode("utf-8")
+    shapes = json.JSONDecoder().raw_decode(text[text.index("{"):])[0]["features"]
+    mask = np.zeros((size, size), np.uint8)
+    for shape in shapes:
+        kind, places = shape["geometry"]["type"], shape["geometry"]["coordinates"]
+        for polygon in [places] if kind == "Polygon" else places:
+            rings = []
+            for ring in polygon:
+                at = np.array([point[:2] for point in ring], float); lat = np.radians(np.clip(at[:, 1], -85.05, 85.05))
+                rings.append(np.stack([(at[:, 0] + 180) / 360 * size, (1 - np.arcsinh(np.tan(lat)) / np.pi) / 2 * size], axis=1).round().astype(np.int32))
+            x0, y0 = np.min([r.min(axis=0) for r in rings], axis=0); x1, y1 = np.max([r.max(axis=0) for r in rings], axis=0)
+            one = np.zeros((y1 - y0 + 1, x1 - x0 + 1), np.uint8); cv2.fillPoly(one, [r - [x0, y0] for r in rings], 1)
+            view = mask[max(0, y0):y1 + 1, max(0, x0):x1 + 1]; view |= one[max(0, -y0):, max(0, -x0):][:view.shape[0], :view.shape[1]]
+    return mask > 0
+
+def without_lettering(rgb, ground):
     """Letters, dots and thin lines are dark and narrow. Fill them, and the pale
     rim around them, with the colour of the nearest place that is not one."""
     out = rgb.copy(); size = rgb.shape[0]; step = 2048; edge = 64
@@ -62,7 +80,11 @@ def without_lettering(rgb):
             mask = ((cv2.dilate(letters, shape(3)) > 0) | rim) & ~sea
             if mask.any() and not mask.all():
                 near = ndimage.distance_transform_edt(mask, return_distances=False, return_indices=True)
-                piece = piece[near[0], near[1]]
+                filled = piece[near[0], near[1]]; dry = mask | sea
+                if not dry.all():  # inside a country take the nearest land, not the sea
+                    near = ndimage.distance_transform_edt(dry, return_distances=False, return_indices=True)
+                    here = mask & ground[a:b, c:d]; filled[here] = piece[near[0], near[1]][here]
+                piece = filled
             out[top:top + step, left:left + step] = piece[top - a:top - a + step, left - c:left - c + step]
     return out
 
@@ -85,7 +107,7 @@ def globe(rgb, width):
 if __name__ == "__main__":
     import cv2
     from scipy import ndimage
-    whole = mosaic().copy(); ice(whole); clean = without_lettering(whole)
+    whole = mosaic().copy(); ice(whole); clean = without_lettering(whole, land(whole.shape[0]))
     for width, quality in ((2048, 82), (4096, 80)):
         name = "earth-map-%d.webp" % width
         Image.fromarray(globe(clean, width)).save(name, quality=quality, method=6); print(name, os.path.getsize(name) // 1024, "kB")
