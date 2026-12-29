@@ -85,6 +85,7 @@ function create(scene){
   const SETTLE=180;
   let movedAt=-Infinity;
   const moving=()=>performance.now()-movedAt<SETTLE;
+  const ocean=new THREE.Color();
   let mainLost=false,overlayLost=false;
   // Three resets its GPU state on restore. The old framebuffer's disposal
   // callbacks still refer to the lost context, so never resize/reuse it.
@@ -165,31 +166,41 @@ function create(scene){
   }
   // One continuous grid across tile boundaries. The GPU projects vertices
   // and samples the original composited map, preserving each source shader.
-  function warp(renderer,map,v,s=v.source){
+  function warp(renderer,map,v,s=v.source,fade=0){
     const secondary=renderer===overlay;
     if((secondary?overlayLost:mainLost)||renderer.getContext().isContextLost())return;
     let pass=secondary?overlayPass:mainPass;
     if(!pass){
       const material=new THREE.ShaderMaterial({
-        uniforms:{src:{value:null},rect:{value:new THREE.Vector4()},origin:{value:new THREE.Vector2()},scale:{value:new THREE.Vector2()},turn:{value:new THREE.Vector2()},blend:{value:0}},
+        uniforms:{src:{value:null},rect:{value:new THREE.Vector4()},origin:{value:new THREE.Vector2()},scale:{value:new THREE.Vector2()},turn:{value:new THREE.Vector2()},blend:{value:0},fade:{value:0},ocean:{value:ocean}},
         depthTest:false,depthWrite:false,
         vertexShader:shader+`
-          uniform vec4 rect;uniform vec2 origin,scale,turn;uniform float blend;varying vec2 tex;
-          void main(){tex=uv;vec2 m=rect.xy+(uv-.5)*rect.zw;
+          uniform vec4 rect;uniform vec2 origin,scale,turn;uniform float blend;varying vec2 tex,place;
+          void main(){tex=uv;vec2 m=rect.xy+(uv-.5)*rect.zw;place=m;
           gl_Position=vec4((mat2(turn.x,turn.y,-turn.y,turn.x)*(earthPlane(m,blend)-origin))*scale,0.,1.);}`,
-        fragmentShader:'uniform sampler2D src;varying vec2 tex;void main(){gl_FragColor=texture2D(src,tex);}'
+        fragmentShader:`uniform sampler2D src;uniform float fade;uniform vec3 ocean;varying vec2 tex,place;
+          void main(){vec4 c=texture2D(src,tex);
+          if(fade>0.){
+            float sea=smoothstep(0.,.03,c.b-c.g)*smoothstep(-.03,0.,c.g-c.r);
+            float edge=180.-max(abs(place.x),abs(place.y));
+            c.rgb=mix(c.rgb,ocean,sea*(1.-smoothstep(0.,fade,edge)));
+          }
+          gl_FragColor=c;}`
       });
       pass=new THREE.Mesh(new THREE.PlaneGeometry(1,1,240,240),material);pass.frustumCulled=false;
       if(secondary)overlayPass=pass;else mainPass=pass;
     }
     const u=pass.material.uniforms;
     u.turn.value.set(cos,sin);u.src.value=map;u.rect.value.set(s.x,s.z,s.width,-s.height);u.origin.value.set(v.c.x,v.c.z);
-    u.scale.value.set(2*v.p/v.w,-2*v.p/v.h);u.blend.value=v.t;
+    u.scale.value.set(2*v.p/v.w,-2*v.p/v.h);u.blend.value=v.t;u.fade.value=fade;
     renderer.render(pass,scene._camera);
   }
   function render(){
     const v=view(),s=v.source,r=scene._renderer;
     if(mainLost||r.getContext().isContextLost())return;
+    const base=scene._earthBase;
+    // Missing tiles and the surround share the ocean colour, so the map has no edge.
+    if(base){ocean.set(window.rmEarthOceanColor(base,v.zoom));r.setClearColor(ocean,1);}
     if(!s){
       if(target){target.dispose();target=null;}
       r.render(scene._scene,scene._camera);return;
@@ -204,15 +215,8 @@ function create(scene){
     r.setRenderTarget(target);
     try{r.render(scene._scene,cam);}finally{if(!mainLost&&!r.getContext().isContextLost())r.setRenderTarget(null);}
     if(mainLost||r.getContext().isContextLost()||!target)return;
-    const color=r.getClearColor(new THREE.Color()),alpha=r.getClearAlpha();
-    // Change the 2D surround after drawing the basemap texture.
-    const base=scene._earthBase;
-    const surround=base==='blank'?0x071a2b
-      :base==='light'?0xb5c4c9
-      :base==='dark'||base==='night'?0x435665
-      :0x849eaa;
-    r.setClearColor(surround,1);
-    try{warp(r,target.texture,v);}finally{r.setClearColor(color,alpha);}
+    // Oceans with relief differ along the edge. Dissolve their last pixels.
+    warp(r,target.texture,v,s,base==='physical'||base==='photo'?90*Math.min(1,v.t*4)/v.p:0);
   }
   // Canvas-backed thematic fills use the same pass, with a transparent
   // destination. Text and interactive DOM symbols stay at screen resolution.

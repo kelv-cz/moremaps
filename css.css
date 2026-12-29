@@ -2497,7 +2497,7 @@ body.rm-ui-right #map .rm-lighting-icon-group .rm-lighting-icon-item .rm-lightin
  }
 }
 html.rm-earth-base-light-canvas body.earth{
- & #map,& .mm-container{background-color:#b3d8e6!important}
+ & #map,& .mm-container{background-color:var(--rm-earth-ocean,#b3d8e6)!important}
 }
 html.rm-earth-base-blank-canvas body.earth{
  & #map,& .mm-container{background-color:#071a2b!important}
