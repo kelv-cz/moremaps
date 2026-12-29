@@ -30,5 +30,56 @@ def mosaic():
     for (x, y), image in tiles.items(): whole.paste(image, (x * size, y * size))
     whole.save("/tmp/earth-mosaic.png"); return np.asarray(whole)
 
+def ice(rgb):
+    """The same Greenland correction as rmBasicGlobeIceTile in globe.js."""
+    size = rgb.shape[0]
+    row = lambda lat: int((1 - np.arcsinh(np.tan(np.radians(lat))) / np.pi) / 2 * size)
+    part = rgb[row(84):row(70), int((180 - 65) / 360 * size):int((180 - 10) / 360 * size)]
+    r, g, b = (part[..., i].astype(np.float32) for i in range(3))
+    tint = np.minimum(1, (g - b) / 33)
+    pale = (r >= 185) & (g >= 201) & (b >= 166) & (g - r >= 2) & (g - b >= 4) & (np.abs(g - r - 16 * tint) <= 9) & (np.abs(g - 253 + 24 * tint) <= 18) & (g - b <= 45)
+    white = np.minimum(255, g + 24 * tint)
+    for i, value in enumerate((white, white, white - 2)): part[..., i][pale] = value[pale]
+
+def without_lettering(rgb):
+    """Letters, dots and thin lines are dark and narrow. Fill them, and the pale
+    rim around them, with the colour of the nearest place that is not one."""
+    out = rgb.copy(); size = rgb.shape[0]; step = 2048; edge = 64
+    for top in range(0, size, step):
+        for left in range(0, size, step):
+            a, b, c, d = max(0, top - edge), min(size, top + step + edge), max(0, left - edge), min(size, left + step + edge)
+            piece = rgb[a:b, c:d]; light = cv2.cvtColor(piece, cv2.COLOR_RGB2GRAY)
+            closed = cv2.morphologyEx(light, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (13, 13)))
+            blue = piece[..., 2].astype(int) - piece[..., 0] > 25
+            narrow = (closed.astype(int) - light > 12) & (~blue | (light < 172))
+            mask = cv2.dilate(narrow.astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7))) > 0
+            if mask.any() and not mask.all():
+                near = ndimage.distance_transform_edt(mask, return_distances=False, return_indices=True)
+                piece = piece[near[0], near[1]]
+            out[top:top + step, left:left + step] = piece[top - a:top - a + step, left - c:left - c + step]
+    return out
+
+def globe(rgb, width):
+    """Web Mercator to longitude/latitude, averaging every source row it covers."""
+    height, size = width // 2, rgb.shape[0]
+    narrow = cv2.resize(rgb, (width, size), interpolation=cv2.INTER_AREA).astype(np.float64)
+    total = np.concatenate([np.zeros((1, width, 3)), np.cumsum(narrow, axis=0)])
+    lat = np.radians(np.clip(90 - np.arange(height + 1) * 180 / height, -85.0511, 85.0511))
+    rows = np.clip((1 - np.arcsinh(np.tan(lat)) / np.pi) / 2 * size, 0, size)
+    at = lambda y: total[np.floor(y).astype(int)] + (y % 1)[:, None, None] * narrow[np.minimum(np.floor(y).astype(int), size - 1)]
+    a, b = rows[:-1], rows[1:]; flat = b - a < 1  # the caps beyond the tiles repeat their edge
+    a = np.where(flat, np.clip((a + b) / 2 - .5, 0, size - 1), a); b = np.where(flat, a + 1, b)
+    return np.clip((at(b) - at(a)) / (b - a)[:, None, None] + .5, 0, 255).astype(np.uint8)
+
 if __name__ == "__main__":
-    mosaic()
+    import cv2
+    from scipy import ndimage
+    whole = mosaic().copy(); ice(whole); clean = without_lettering(whole)
+    for width, quality in ((2048, 82), (4096, 80)):
+        name = "earth-map-%d.webp" % width
+        Image.fromarray(globe(clean, width)).save(name, quality=quality, method=6); print(name, os.path.getsize(name) // 1024, "kB")
+    if len(sys.argv) > 1:  # pictures to look at: before and after
+        os.makedirs(sys.argv[1], exist_ok=True)
+        for name, x, y, w, h in (("europe", 4100, 2500, 900, 700), ("asia", 6100, 2900, 900, 700), ("islands", 6700, 3900, 900, 700)):
+            both = np.concatenate([whole[y:y + h, x:x + w], clean[y:y + h, x:x + w]], axis=1); Image.fromarray(both).save("%s/%s.jpg" % (sys.argv[1], name), quality=85)
+        Image.fromarray(globe(whole, 2048)).save("%s/raw-2048.webp" % sys.argv[1], quality=85)
