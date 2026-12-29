@@ -1,0 +1,16 @@
+name: Live look
+on:
+  push:
+    branches: [live-look]
+permissions:
+  contents: read
+jobs:
+  look:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save playwright && npx playwright install --with-deps chromium
+      - run: node tests/live.cjs
+      - uses: actions/upload-artifact@v4
+        with: { name: shots, path: shots/ }
