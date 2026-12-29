@@ -548,7 +548,7 @@
         }, 5000);
         if (!ready) return false;
       }
-      var source = window[layer ? layer.data : "json_" + short];
+      var source = window[layer ? layer.data : route === "solar" ? "json_planet" : "json_" + short];
       var feature = featureFor(item, source && source.features);
       if (!feature) return false;
       // Keep the present view one step back in the browser history.
