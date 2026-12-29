@@ -440,7 +440,7 @@ function labelPainter(layer){
         const end=performance.now()+7;
         while(first<list.length&&performance.now()<end){const el=list[first++];if(el.isConnected)picture(el);}
         if(first>=list.length&&waiting.length){
-          const some=waiting.splice(0,12).filter(el=>el.isConnected&&el.style.display==='none'&&!(el.__rmLabelPicture?.sheet===sheet&&el.__rmLabelPicture.generation===generation));
+          const some=waiting.splice(0,12).filter(el=>el.isConnected&&el.style.display==='none'&&!(el.__rmLabelPicture&&el.__rmLabelPicture.sheet===sheet&&el.__rmLabelPicture.generation===generation));
           for(const el of some)el.style.display='block';
           spare=true;
           try{for(const el of some)picture(el);}
