@@ -1,7 +1,7 @@
 """Pack the small flag and coat of arms pictures into one sheet per kind.
 
 Reads the PNG files from the live site and writes flags-icons.webp,
-coats-icons.webp and icon-sheets.js to the repository root. After a rebuild, change iconVersion in earth-flat2d.js.
+coats-icons.webp and icon-sheets.js to the repository root. After a rebuild, change the version in rmIconSheet in world.js.
 """
 import concurrent.futures, io, json, re, urllib.request
 from PIL import Image

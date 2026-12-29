@@ -115,24 +115,14 @@ function overviewHit(scene,fs,ctx,v){
 // also a DOM marker, which keeps its highlight.
 var iconImages=new Map(),iconLoads=0;
 function iconKind(){var k=markerKind();return k==='coats'||(k==='flags'&&!window.rmEarthFlagFill?.active())?k:null;}
-// Small icons come from one ready-made sheet per kind, not from some 250
-// files. The separate, larger pictures are loaded only for a closer view.
-var iconVersion='?v=20261229-1',iconSheetHeight=60,iconSheets={};
+// The shared sheet is in world.js. Without it every icon has its own file.
+var iconSheets={};
 function iconSheet(k){
- var s=iconSheets[k];if(s)return s;
- s=iconSheets[k]={image:new Image(),items:null,done:false};
- var waiting=2,failed=false,step=function(ok){
-  failed=failed||!ok;if(--waiting)return;
-  s.done=true;if(!failed)s.items=window.rmIconSheets&&window.rmIconSheets[k]||null;
-  iconLoads++;var scene=window.layer_earth_2d;if(scene&&scene._container)scene._dirty=true;
- };
- s.image.onload=function(){step(true);};s.image.onerror=function(){step(false);};s.image.src=k+'-icons.webp'+iconVersion;
- window.rmLoadScriptOnce('icon-sheets.js'+iconVersion,function(ok){step(ok!==false);});
- return s;
+ return iconSheets[k]=iconSheets[k]||(window.rmIconSheet?window.rmIconSheet(k,function(){iconLoads++;var scene=window.layer_earth_2d;if(scene&&scene._container)scene._dirty=true;}):{done:true,items:null});
 }
 function iconSource(k,f,height){
  var name=String(f.properties[k==='flags'?'s_flags':'s_coats']||'').toLowerCase();if(!name)return null;
- var small=height<=iconSheetHeight,sheet=small?iconSheet(k):iconSheets[k],at=sheet&&sheet.items&&sheet.items[name];
+ var small=height<=60,sheet=small?iconSheet(k):iconSheets[k],at=sheet&&sheet.items&&sheet.items[name];
  if(small&&!sheet.done)return null;
  var image=small&&at?null:iconImage(k,name);
  if(image)return {image:image,x:0,y:0,w:image.naturalWidth,h:image.naturalHeight,width:image.naturalWidth,height:image.naturalHeight};

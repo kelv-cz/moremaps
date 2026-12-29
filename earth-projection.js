@@ -368,7 +368,7 @@ function labelPainter(layer){
     return out;
   }
   function picture(el){
-    const key=[dpr,el.className,el.textContent,el.querySelector('.rm-city-label')?.style.cssText,el.querySelector('svg')?.style.width,el.querySelector('img')?.style.height].join('|');
+    const key=[dpr,el.className,el.textContent,el.querySelector('.rm-city-label')?.style.cssText,el.querySelector('svg')?.style.width,el.querySelector('img')?.style.height,el.querySelector('img')?.src].join('|');
     const old=el.__rmLabelPicture;
     if(old?.key===key&&old.sheet===sheet&&old.generation===generation)return old;
     const base=el.getBoundingClientRect();

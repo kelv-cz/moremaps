@@ -4935,9 +4935,9 @@ function rmInit_countries_globe() {
               this._labelLayer,
             );
             var img = document.createElement("img");
-            img.alt = String(p.name || "");
-            img.src =
-              typeof rmIconUrl === "function" ? rmIconUrl(mode, id, ".png") : "markers/" + mode + "/" + id + ".png";
+            // The picture is set when the icon first faces the viewer. Until
+            // it is there, the name would show instead of it.
+            img.onload = (function (name) { return function () { this.alt = name; }; })(String(p.name || ""));
             el.appendChild(img);
             el.style.display = "none";
             el.style.transform = "translate(-50%,-50%)";
@@ -5627,6 +5627,13 @@ function rmInit_countries_globe() {
 
         } catch (_e) {}
       },
+      _setIconPicture: function (item, picture) {
+        var image=item.el.querySelector("img"),file=rmIconUrl(item.mode,item.id,".png");
+        item._rmPicture=picture;
+        if(!image)return;
+        if(picture==="large"){image.src=file;return;}
+        window.rmIconPicture(item.mode,item.id).then(function(url){if(item._rmPicture==="small")image.src=url||file;});
+      },
       _updateIconLabels: function (frameRect) {
         try {
           if (!this._iconLabels || !this._iconLabels.length || !this._camera || !this._group || !this._renderer) return;
@@ -5643,6 +5650,7 @@ function rmInit_countries_globe() {
           }
           this.__rmHiddenIconLabels=null;
           var size=window.rmEarthMarkerSize(this._iconMode,z);
+          var picture=size*Math.min(2,window.devicePixelRatio||1)<=60?"small":"large";
           if(!frameRect)this._group.updateWorldMatrix(true,false);
           for (var i = 0; i < this._iconLabels.length; i++) {
             var item = this._iconLabels[i];
@@ -5659,6 +5667,7 @@ function rmInit_countries_globe() {
               continue;
             }
             this._placeGlobeMarker(item, (v.x * 0.5 + 0.5) * w, (-v.y * 0.5 + 0.5) * h);
+            if(item._rmPicture!=="large"&&item._rmPicture!==picture)this._setIconPicture(item,picture);
             if(item._rmSize!==size&&!this._labelPainter?.has(item.el)){
               item._rmSize=size;
               var image=item.el.querySelector("img");
@@ -6173,6 +6182,44 @@ function style_stredy_1_0() {
 function style_coaty_1_0() {
   return { pane: "pane_coaty_1", interactive: true };
 }
+/* Small flags and coats of arms come from one ready-made sheet per kind, not
+   from some 250 files. Both Earth projections share it. The separate, larger
+   pictures are only for a closer view. */
+window.rmIconSheet=(function(){
+ var version='?v=20261229-1',sheets={};
+ return function(kind,changed){
+  var s=sheets[kind];
+  if(!s){
+   s=sheets[kind]={image:new Image(),items:null,done:false,height:60,waiting:[]};
+   var left=2,failed=false,step=function(ok){
+    failed=failed||!ok;if(--left)return;
+    s.done=true;if(!failed)s.items=window.rmIconSheets&&window.rmIconSheets[kind]||null;
+    s.waiting.splice(0).forEach(function(call){call();});
+   };
+   s.image.onload=function(){step(true);};s.image.onerror=function(){step(false);};s.image.src=kind+'-icons.webp'+version;
+   window.rmLoadScriptOnce('icon-sheets.js'+version,function(ok){step(ok!==false);});
+  }
+  if(changed&&!s.done)s.waiting.push(changed);
+  return s;
+ };
+})();
+// One icon cut from the sheet as an address for an <img>, or null without one.
+window.rmIconPicture=(function(){
+ var pictures=new Map();
+ return function(kind,name){
+  var key=kind+'/'+name;
+  if(!pictures.has(key))pictures.set(key,new Promise(function(resolve){
+   function cut(){
+    var s=window.rmIconSheet(kind),at=s.items&&s.items[name];if(!at)return resolve(null);
+    var c=document.createElement('canvas');c.width=at[2];c.height=at[3];
+    c.getContext('2d').drawImage(s.image,at[0],at[1],at[2],at[3],0,0,at[2],at[3]);
+    c.toBlob(function(blob){resolve(blob?URL.createObjectURL(blob):null);});
+   }
+   if(window.rmIconSheet(kind,cut).done)cut();
+  }));
+  return pictures.get(key);
+ };
+})();
 function rmIconUrl(folder, id, ext) {
   if (!id) return "";
   try {
