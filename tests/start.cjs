@@ -26,7 +26,7 @@ versions.forEach(v => serve(v[1], v[2]));
 const middle = list => list.sort((a, b) => a - b)[list.length >> 1];
 (async () => {
   const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-  for (const url of process.argv.slice(2).length ? process.argv.slice(2) : ['/']) { const results = versions.map(() => []);
+  for (const url of process.argv.slice(2).length ? process.argv.slice(2) : ['/']) { const results = versions.map(() => []), controls = {};
     // The first round only fills the memory of the server.
     for (let run = -1; run < runs; run++) for (const [index, [label, , port]] of versions.entries()) {
       const context = await browser.newContext({ ignoreHTTPSErrors: true, viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true }), page = await context.newPage(), errors = [];
@@ -52,12 +52,18 @@ const middle = list => list.sort((a, b) => a - b)[list.length >> 1];
         const shot = (await page.screenshot({ type: 'jpeg', quality: 40, clip: { x: 60, y: 200, width: 250, height: 400 } }).catch(() => Buffer.alloc(0))).length;
         if (shot > 6000) seen = await page.evaluate(() => Math.round(performance.now())); else await page.waitForTimeout(60);
       }
-      await page.waitForTimeout(2500);
+      await page.waitForTimeout(process.env.SAME ? 9000 : 2500);
+      // SAME=1: once everything has loaded, both versions must offer the same controls.
+      if (process.env.SAME) controls[label] = await page.evaluate(() => [...document.querySelectorAll('button,a,input,label')].map(e => { const r = e.getBoundingClientRect(); return [e.tagName, (e.getAttribute('aria-label') || e.textContent || '').trim().slice(0, 30), e.checked, r.width && !e.closest('.rm-stars3d-layer,.mm-popup') ? [r.left, r.top, r.width].map(Math.round) : ''].join('|'); }).sort());
       const result = await page.evaluate(() => ({ ...__mark, paint: Math.round(performance.getEntriesByName('first-contentful-paint')[0]?.startTime), long: __long, list: performance.getEntriesByType('resource').map(r => [r.name.replace(/^https:\/\/(www\.)?moremaps\.org\/|^https:\/\/127\.0\.0\.1:\d+\//, '').replace(/\?.*/, '').slice(-60), Math.round(r.startTime), Math.round(r.responseStart), Math.round(r.responseEnd), Math.round(r.encodedBodySize / 1024), r.initiatorType]) }));
       result.map = seen; result.kB = result.list.reduce((a, r) => a + r[4], 0); if (run >= 0) results[index].push(result);
       if (errors.length) console.log('  errors:', errors.join(' | '));
       if (detail && run === runs - 1 && label === 'now') { console.log('long tasks', JSON.stringify(result.long)); result.list.filter(r => r[1] < seen).forEach(r => console.log('  ' + r.join(' '))); }
       await context.close();
+    }
+    if (process.env.SAME && controls.before) {
+      const lost = controls.before.filter(x => !controls.now.includes(x)), added = controls.now.filter(x => !controls.before.includes(x));
+      console.log('SAME', url, controls.before.length, controls.now.length, 'lost', JSON.stringify(lost.slice(0, 8)), 'added', JSON.stringify(added.slice(0, 8)));
     }
     versions.forEach(([label], index) => console.log('RESULT', label, url, JSON.stringify(Object.fromEntries(['paint', 'controls', 'countries', 'scene', 'map', 'names', 'kB'].map(k => [k, middle(results[index].map(r => r[k] || 99999))])))));
   }
