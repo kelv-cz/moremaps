@@ -201,7 +201,8 @@ function rmNavigationPolygonAnchor(layer){
       var sync=function(){
         var on=active(),cs=root.lang==="cs";
         var label=cs?(on?"Ukončit celou obrazovku":"Celá obrazovka"):(on?"Exit Full Screen":"Full Screen");
-        button.querySelector("span").textContent=label;
+        // The menu is narrow: the visible text stays short, the icon shows the state.
+        button.querySelector("span").textContent=cs?"Celá obrazovka":"Full Screen";
         button.title=label;button.setAttribute("aria-label",label);
         button.querySelector("path").setAttribute("d",on?"M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5":"M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5");
       };
