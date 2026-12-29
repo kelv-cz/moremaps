@@ -3665,7 +3665,7 @@ window.rmEarthMarine=window.rmRegisterLayer({id:'63',key:'marine',selectionParam
 document.currentScript.addEventListener('load', function () {
   'use strict';
 
-  function registerGrid({ id, key, name, nameCs, priority, groupName, dataUrl, bands, columnHeight, note, noteCs, signed = false }) {
+  function registerGrid({ id, key, name, nameCs, priority, groupName, dataUrl, bands, columnHeight, note, noteCs, signed = false, blockMean = false }) {
     const missing = signed ? -32768 : 65535;
     const radians = Math.PI / 180;
     const translucentZoom = 13;
@@ -3830,11 +3830,12 @@ document.currentScript.addEventListener('load', function () {
               for (let x = 0; x < block; x++) {
                 const value = cells[start + x];
                 if (value === missing) continue;
-                if (signed) { sum += value; valid++; }
+                if (signed || blockMean) { sum += value; valid++; }
                 else if (value > peak) peak = value;
               }
             }
-            const value = valid ? sum / valid : peak;
+            // Density counts the sea too, so missing cells are zeros there.
+            const value = !valid ? peak : blockMean ? Math.round(sum / (block * block)) : sum / valid;
             if (value === -Infinity || value < min) values[i] = missing;
             else { values[i] = value; count++; }
           }
@@ -4121,7 +4122,7 @@ document.currentScript.addEventListener('load', function () {
 
   registerGrid({
     id: '80', key: 'population-density', name: 'Population Density', nameCs: 'Hustota obyvatelstva', priority: 51,
-    groupName: 'rmPopulationDensity', dataUrl: '/data/population-density-2020-grid.json',
+    groupName: 'rmPopulationDensity', dataUrl: '/data/population-density-2020-grid.json?v=20261229-whole-cell-1', blockMean: true,
     bands: [
       { min: 1, hex: 0x805995 }, { min: 5, hex: 0x75a7e8 },
       { min: 10, hex: 0x4bd4dc }, { min: 50, hex: 0xb9e987 },
@@ -4129,8 +4130,8 @@ document.currentScript.addEventListener('load', function () {
       { min: 1000, hex: 0xdc4936 }
     ],
     columnHeight: value => 0.072 * Math.pow(Math.log1p(value) / Math.log1p(30631), 2.45),
-    note: 'People per km² · 2020 · GPW v4. Columns use a logarithmic height scale. The zoomed-out globe shows the densest cell in each 2×2 block.',
-    noteCs: 'Obyvatelé na km² · 2020 · GPW v4. Výška sloupců je logaritmická. Oddálený glóbus ukazuje nejhustší buňku z každého bloku 2×2.'
+    note: 'People per km² of the whole cell, sea included · 2020 · GPW v4. Column height shows the same density as the color, on a compressed scale. The zoomed-out globe averages each 2×2 block.',
+    noteCs: 'Obyvatelé na km² celé buňky včetně moře · 2020 · GPW v4. Výška sloupce ukazuje stejnou hustotu jako barva, ve zmenšeném měřítku. Oddálený glóbus průměruje bloky 2×2.'
   });
 
   registerGrid({
