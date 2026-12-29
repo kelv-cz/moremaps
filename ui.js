@@ -183,6 +183,41 @@ function rmNavigationPolygonAnchor(layer){
       button.addEventListener("pointerleave",function(){button.style.background="transparent";});
     }
     if(hideControl.nextElementSibling!==button)hideControl.insertAdjacentElement("afterend",button);
+    ensureFullscreen(button);
+  }
+
+  // Full screen row under Hard Reload. Browsers without the API (iPhone) get no row.
+  function ensureFullscreen(reloadButton) {
+    var root=document.documentElement,request=root.requestFullscreen||root.webkitRequestFullscreen;
+    if(!request||!(document.fullscreenEnabled||document.webkitFullscreenEnabled))return;
+    var button=menu.querySelector(".rm-fullscreen-toggle");
+    if(!button){
+      button=document.createElement("button");
+      button.type="button";button.className="rm-fullscreen-toggle";
+      button.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path/></svg><span></span>';
+      button.style.cssText=reloadButton.style.cssText;
+      button.querySelector("svg").style.cssText=reloadButton.querySelector("svg").style.cssText;
+      var active=function(){return !!(document.fullscreenElement||document.webkitFullscreenElement);};
+      var sync=function(){
+        var on=active(),cs=root.lang==="cs";
+        var label=cs?(on?"Ukončit celou obrazovku":"Celá obrazovka"):(on?"Exit Full Screen":"Full Screen");
+        button.querySelector("span").textContent=label;
+        button.title=label;button.setAttribute("aria-label",label);
+        button.querySelector("path").setAttribute("d",on?"M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5":"M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5");
+      };
+      button.addEventListener("click",function(event){
+        event.preventDefault();event.stopPropagation();
+        var result=active()?(document.exitFullscreen||document.webkitExitFullscreen).call(document):request.call(root);
+        if(result&&result.catch)result.catch(function(){});
+        closeMenu();
+      });
+      button.addEventListener("pointerenter",function(){button.style.background="#e6e3d9";});
+      button.addEventListener("pointerleave",function(){button.style.background="transparent";});
+      document.addEventListener("fullscreenchange",sync);
+      document.addEventListener("webkitfullscreenchange",sync);
+      sync();
+    }
+    if(reloadButton.nextElementSibling!==button)reloadButton.insertAdjacentElement("afterend",button);
   }
 
   function install() {
