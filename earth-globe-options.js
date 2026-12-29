@@ -3180,9 +3180,9 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   fields:[{key:'kind',name:'Landform',nameCs:'Typ reliéfu'}],
   color:f=>styles.get(f.properties.sourceClass)[f.properties.id%3],
   async data(){
-   const {default:rows}=await import('./landforms-data.js?v=33842-restored');
+   const {default:rows,details}=await import('./landforms-data.js?v=20261229-landforms-details-1');
    return {type:'FeatureCollection',features:rows.map(([id,name,kind,area,multi,coordinates])=>({
-    type:'Feature',properties:{id,name,sourceClass:kind,kind:kind==='Range/mtn'?'Mountain range':kind,area},geometry:{type:multi?'MultiPolygon':'Polygon',coordinates}
+    type:'Feature',properties:{id,name,...details[id],sourceClass:kind,kind:kind==='Range/mtn'?'Mountain range':kind,area},geometry:{type:multi?'MultiPolygon':'Polygon',coordinates}
    }))};
   }
  });
