@@ -1,21 +1,37 @@
-/* How soon does a map appear on a slow phone? Measures the live site, or this
-   checkout with LOCAL=1. Run: node tests/start.cjs [address...] */
-const fs = require('fs'), path = require('path'), { chromium } = require('playwright');
+/* How soon does a map appear on a slow phone? Compares two checkouts fairly:
+   one HTTP/2 server, the same slowed line. Data that is not in the repository
+   comes from the live site and is kept in memory.
+   Run: BEFORE=/path/to/other/checkout node tests/start.cjs [address...] */
+const fs = require('fs'), path = require('path'), http2 = require('http2'), zlib = require('zlib'), { execSync } = require('child_process'), { chromium } = require('playwright');
 const ROOT = path.join(__dirname, '..'), LIVE = 'https://www.moremaps.org', runs = +(process.env.RUNS || 5), detail = process.env.DETAIL;
-const TYPES = { js: 'text/javascript', css: 'text/css', html: 'text/html' };
+const TYPES = { js: 'text/javascript', css: 'text/css', html: 'text/html', svg: 'image/svg+xml', png: 'image/png', webp: 'image/webp', jpg: 'image/jpeg', json: 'application/json', geojson: 'application/json' };
+execSync('openssl req -x509 -newkey rsa:2048 -nodes -keyout /tmp/start-key.pem -out /tmp/start-cert.pem -days 2 -subj /CN=localhost', { stdio: 'pipe' });
+const keep = new Map();
+function serve(root, port) {
+  http2.createSecureServer({ key: fs.readFileSync('/tmp/start-key.pem'), cert: fs.readFileSync('/tmp/start-cert.pem') }, async (request, response) => {
+    const name = decodeURIComponent(request.url.split('?')[0]), file = path.join(root, /\.\w+$/.test(name) ? path.normalize(name) : 'index.html');
+    const local = fs.existsSync(file) && fs.statSync(file).isFile(), key = local ? file : request.url;
+    if (!keep.has(key)) keep.set(key, (async () => {
+      let type, body, status = 200;
+      if (local) { type = TYPES[file.split('.').pop()] || 'application/octet-stream'; body = fs.readFileSync(file); }
+      else { const answer = await fetch(LIVE + request.url); status = answer.status; type = answer.headers.get('content-type') || ''; body = Buffer.from(await answer.arrayBuffer()); }
+      return { status, type, body: /javascript|css|html|json|svg/.test(type) ? zlib.gzipSync(body) : body, gzip: /javascript|css|html|json|svg/.test(type) };
+    })());
+    const answer = await keep.get(key);
+    response.writeHead(answer.status, { 'content-type': answer.type, 'content-length': answer.body.length, 'cache-control': 'max-age=600', ...(answer.gzip ? { 'content-encoding': 'gzip' } : {}) }); response.end(answer.body);
+  }).listen(port, '127.0.0.1');
+}
+const versions = [...(process.env.BEFORE ? [['before', process.env.BEFORE, 8461]] : []), ['now', ROOT, 8462]];
+versions.forEach(v => serve(v[1], v[2]));
 const middle = list => list.sort((a, b) => a - b)[list.length >> 1];
 (async () => {
   const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-  for (const url of process.argv.slice(2).length ? process.argv.slice(2) : ['/']) for (const local of process.env.BOTH ? [0, 1] : [+(process.env.LOCAL || 0)]) {
-    const all = [];
-    for (let run = 0; run < runs; run++) {
-      const context = await browser.newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true }), page = await context.newPage(), errors = [];
+  for (const url of process.argv.slice(2).length ? process.argv.slice(2) : ['/']) { const results = versions.map(() => []);
+    // The first round only fills the memory of the server.
+    for (let run = -1; run < runs; run++) for (const [index, [label, , port]] of versions.entries()) {
+      const context = await browser.newContext({ ignoreHTTPSErrors: true, viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true }), page = await context.newPage(), errors = [];
       page.on('pageerror', e => errors.push(String(e).slice(0, 160)));
       await page.route(/googletagmanager|google-analytics|smartlook|rainviewer|matteason|open-meteo/, r => r.abort());
-      if (local) await page.route(u => u.href.startsWith(LIVE), r => {
-        const name = decodeURIComponent(new URL(r.request().url()).pathname), file = path.join(ROOT, /\.\w+$/.test(name) ? name : 'index.html');
-        return fs.existsSync(file) && /\.(js|css|html)$/.test(file) ? r.fulfill({ body: fs.readFileSync(file), contentType: TYPES[file.split('.').pop()] }) : r.continue();
-      });
       const cdp = await context.newCDPSession(page);
       await cdp.send('Emulation.setCPUThrottlingRate', { rate: +(process.env.CPU || 4) });
       await cdp.send('Network.enable'); await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 100, downloadThroughput: 4e6 / 8, uploadThroughput: 1e6 / 8 });
@@ -29,21 +45,21 @@ const middle = list => list.sort((a, b) => a - b)[list.length >> 1];
           if ([...document.querySelectorAll('.rm-stars3d-tip,.rm-earth-flat-label,.rm-country-label-clickable,.rm-earth-flat-marker')].some(e => e.offsetWidth)) once('names');
         }, 25);
       });
-      await page.goto(LIVE + url, { waitUntil: 'commit' });
+      await page.goto(`https://127.0.0.1:${port}` + url, { waitUntil: 'commit' });
       // The first moment the middle of the page is not one flat colour.
       let seen = 0; const start = Date.now();
-      while (!seen && Date.now() - start < 30000) {
+      while (!seen && Date.now() - start < 15000) {
         const shot = (await page.screenshot({ type: 'jpeg', quality: 40, clip: { x: 60, y: 200, width: 250, height: 400 } }).catch(() => Buffer.alloc(0))).length;
         if (shot > 6000) seen = await page.evaluate(() => Math.round(performance.now())); else await page.waitForTimeout(60);
       }
       await page.waitForTimeout(2500);
-      const result = await page.evaluate(() => ({ ...__mark, paint: Math.round(performance.getEntriesByName('first-contentful-paint')[0]?.startTime), long: __long, list: performance.getEntriesByType('resource').map(r => [r.name.replace(/^https:\/\/(www\.)?moremaps\.org\//, '').replace(/\?.*/, '').slice(-60), Math.round(r.startTime), Math.round(r.responseStart), Math.round(r.responseEnd), Math.round(r.encodedBodySize / 1024), r.initiatorType]) }));
-      result.map = seen; result.kB = result.list.reduce((a, r) => a + r[4], 0); all.push(result);
+      const result = await page.evaluate(() => ({ ...__mark, paint: Math.round(performance.getEntriesByName('first-contentful-paint')[0]?.startTime), long: __long, list: performance.getEntriesByType('resource').map(r => [r.name.replace(/^https:\/\/(www\.)?moremaps\.org\/|^https:\/\/127\.0\.0\.1:\d+\//, '').replace(/\?.*/, '').slice(-60), Math.round(r.startTime), Math.round(r.responseStart), Math.round(r.responseEnd), Math.round(r.encodedBodySize / 1024), r.initiatorType]) }));
+      result.map = seen; result.kB = result.list.reduce((a, r) => a + r[4], 0); if (run >= 0) results[index].push(result);
       if (errors.length) console.log('  errors:', errors.join(' | '));
-      if (detail && run === runs - 1) { console.log('long tasks', JSON.stringify(result.long)); result.list.filter(r => r[1] < seen).forEach(r => console.log('  ' + r.join(' '))); }
+      if (detail && run === runs - 1 && label === 'now') { console.log('long tasks', JSON.stringify(result.long)); result.list.filter(r => r[1] < seen).forEach(r => console.log('  ' + r.join(' '))); }
       await context.close();
     }
-    console.log(local ? 'new ' : 'live', url, Object.fromEntries(['paint', 'controls', 'countries', 'scene', 'map', 'names', 'kB'].map(k => [k, middle(all.map(r => r[k] || 99999))])));
+    versions.forEach(([label], index) => console.log('RESULT', label, url, JSON.stringify(Object.fromEntries(['paint', 'controls', 'countries', 'scene', 'map', 'names', 'kB'].map(k => [k, middle(results[index].map(r => r[k] || 99999))])))));
   }
-  await browser.close();
+  await browser.close(); process.exit();
 })();
