@@ -367,10 +367,10 @@
   }
 
   function updateGlobeTiles(layer) {
-    if (bordersFirst()) return;
     var base = layer._baseKey;
     var profile = window.rmEarthGlobeHasDetailedTiles(base) ? globeTileSources[base] : null;
     updateGlobeBasemapAttribution(layer, layer._container ? base : false);
+    if (bordersFirst()) return;
     var camera = layer._camera;
     // Use the identical regional z5 artwork from URL z2 onward.
     // Other basemaps retain their established detail thresholds.
