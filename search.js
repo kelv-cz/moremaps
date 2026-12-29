@@ -535,7 +535,11 @@
         if (!layer) return false;
         var box = document.querySelector(layer.box);
         if (!box) return false;
-        if (!box.checked) box.click();
+        if (!box.checked) {
+          // An open detail of the previous layer would keep its own list.
+          if (window.rmCloseAllPopups) window.rmCloseAllPopups();
+          box.click();
+        }
         var id = String(item[FIELD.layer]);
         var ready = await until(function () {
           var data = window[layer.data];
@@ -555,8 +559,11 @@
       var p = feature.properties;
       var pick = window.rmCountriesNavData && window.rmCountriesNavData.pickId;
       var ids = [p.id, route === "earth" && pick && pick(p), item[FIELD.slug]].filter(Boolean);
+      if (scene && route === "earth") scene._earthKind = null;
+      var cityOnGlobe = !flat && item[FIELD.kind] === "Capital";
       for (var i = 0; i < ids.length; i++) {
-        nav.route(route === "earth" ? "countries" : route, String(ids[i]), 0);
+        if (cityOnGlobe) window.rmOpenEarthGlobeDetail("city-" + String(ids[i]).replace(/^city-/, ""));
+        else nav.route(route === "earth" ? "countries" : route, String(ids[i]), 0);
         if (await until(function () { return openedDetail(item[FIELD.name]); }, i + 1 < ids.length ? 350 : 1200)) {
           input.blur();
           setCompactSearchOpen(false);
