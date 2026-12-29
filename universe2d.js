@@ -27,6 +27,16 @@
     try{new THREE.ImageLoader().load(url,function(image){finish(image);},undefined,function(e){finish(null,e);});}catch(e){finish(null,e);}
   };
   window.rmFlatTextureLoad=function(url,success,progress,error){window.rmFlatImageLoad(url,function(image){var texture=new THREE.Texture(image);texture.needsUpdate=true;success(texture);},error);};
+  // A small picture first, the full one in its place once it arrives. Texture,
+  // extent and callbacks stay the same; sharp() asks the scene for a new frame.
+  window.rmFlatTextureStaged=function(small,full,success,sharp,error){
+    function whole(){window.rmFlatTextureLoad(full,success,undefined,error);}
+    if(artCache.has('image|'+full)){whole();return;}
+    window.rmFlatImageLoad(small,function(image){
+      var texture=new THREE.Texture(image);texture.needsUpdate=true;success(texture);
+      window.rmFlatImageLoad(full,function(picture){texture.image=picture;texture.needsUpdate=true;if(sharp)sharp();});
+    },whole);
+  };
   window.rmRegisterSpaceFlat = function(cfg) {
   var key=cfg.key,groupKey=cfg.group||key,routeKey=cfg.route||key,title=cfg.title,flatName='layer_'+key+'_2d',sphereName=cfg.sphereName||'layer_'+key+'_3d',api=cfg.api;
   if(window[api+'Installed'])return;window[api+'Installed']=true;

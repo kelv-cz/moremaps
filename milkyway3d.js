@@ -352,7 +352,10 @@
       // image's black background vanishes against the black scene and the
       // stacked copies read as disk thickness when the camera tilts.
       // Default mipmap filtering keeps the five overlapping 4000 px layers cheap.
-      var tex = new THREE.TextureLoader().load("/images/milkyway.webp");
+      // A small copy first; the full picture replaces it in the same texture.
+      var tex = new THREE.Texture(), redraw = function () { window.__rm3dUiRevision = (window.__rm3dUiRevision || 0) + 1; };
+      var showPicture = function (img) { tex.image = img; tex.needsUpdate = true; redraw(); };
+      var fullPicture = function () { new THREE.ImageLoader().load("/images/milkyway.webp", showPicture); };
       var STACK = [];
       var sliceCount = 5;
       for (var si = 0; si < sliceCount; si++) {
@@ -370,8 +373,9 @@
       }
       // Build the 3D stellar volume strictly from bright pixels of the
       // original ESA/Gaia image. No procedural arms may extend beyond it.
-      new THREE.ImageLoader().load("/images/milkyway.webp", function (img) {
+      new THREE.ImageLoader().load("/milkyway-preview.webp?v=1", function (img) {
         if (!g || !img) return;
+        showPicture(img); fullPicture();
         var mask = document.createElement("canvas"), mw = 420, mh = 420;
         mask.width = mw; mask.height = mh;
         var mx = mask.getContext("2d", { willReadFrequently: true });
@@ -411,7 +415,8 @@
         }));
         volume.renderOrder = 7;
         g.add(volume);
-      });
+        redraw();
+      }, undefined, fullPicture);
       // bulge: warm halo + bright core sprite over Sgr A*
       var cx = 0,
         cy = 0,

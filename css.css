@@ -2794,6 +2794,8 @@ img.mm-marker-icon.rm-earth-point-icon.rm-selected[src*="markers/gold.svg"]{back
  body>.rm-support{
   &,& .rm-support-link{width:36px!important;min-width:36px!important;max-width:36px!important;height:36px!important;min-height:36px!important;max-height:36px!important;box-sizing:border-box!important;overflow:hidden!important;border-radius:6px!important}
   & .rm-support-link{background:#ffdd00!important;position:relative!important}
+  /* The Czech page writes its label after the link; here the icon stands alone. */
+  &.rm-support.rm-support.rm-support .rm-support-link.rm-support-link::after{content:none!important}
   & .rm-support-img{display:none!important}
   & .rm-support-link::before{content:"";position:absolute;inset:8px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23222222' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M5 8h14l-2 13H7L5 8zM4 5h16v3H4zM7 5l1-3h8l1 3M7 12h10'/%3E%3C/svg%3E")}
  }

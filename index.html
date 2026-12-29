@@ -63,12 +63,20 @@
       script.async=false;script.src=url;if(i)document.body.appendChild(script);
     });
   };
-  window.rmTailLate=/^(|earth)$/.test(key||'')&&!location.hash&&(!location.search||key&&q.has('v'))&&
+  // The Czech page opens plain /earth in a frame. Start it like the home page.
+  try{if(key==='earth'&&!location.search&&!location.hash&&/^\/earth\/?$/.test(location.pathname)&&window!==parent&&/^\/cz(\/|$)/.test(parent.location.pathname)){
+    history.replaceState(null,'','/earth?v=33-37');q=new URLSearchParams(location.search);ids=['33','37'];
+  }}catch(e){}
+  var plainEarth=/^(|earth)$/.test(key||'')&&(!location.search||key&&q.has('v'))&&
     ids.every(function(id){return /^(|31|33|37)$/.test(id);});
+  // Maps of space without an opened object, and not the Moon and Mars globes.
+  var plainSpace=/^\/(solar|stars|milkyway|local-group|laniakea|universe|moon|mars)\/?$/.test(location.pathname)&&
+    Array.from(q.keys()).every(function(name){return /^(v|m|z|lat|lng|space3d)$/.test(name);});
+  window.rmTailLate=!location.hash&&(plainEarth||plainSpace);
   if(window.rmTailLate){
     var waited=0,timer=setInterval(function(){
       waited+=50;
-      var drawn=window.__rmCountriesDataReady&&document.querySelector('.rm-earth-flat-scene canvas');
+      var drawn=plainSpace?document.querySelector('#map .rm-stars3d-marker'):window.__rmCountriesDataReady&&document.querySelector('.rm-earth-flat-scene canvas');
       if(!drawn&&waited<20000)return;
       clearInterval(timer);requestAnimationFrame(function(){requestAnimationFrame(function(){setTimeout(window.rmTailLoad,60);});});
     },50);
@@ -142,8 +150,8 @@
     var is3d=String(q.get('v')||'').split('-').includes('2');
     if(is3d&&key==='laniakea')space[key]=space[key].filter(function(url){return !url.includes('laniakea2d-snapshot');}).concat('data/laniakea3d-cf4-basin.js?v=20261116-cf4-neighbor-basins-3');
     window.rmPreloadPlanetScripts(['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js','space3d-measure.js?v=20261018-native-host-1','universe3d.js?v=20261228-label-pan-1','universe2d.js?v=20261228-layer-link-1'].concat(space[key]));
-    var backgrounds={solar:'/images/solar_background.jpg',stars:'/images/nearest-stars_backround.jpg',milkyway:'/images/milkyway.webp',universe:'/images/universe.svg?v=20261015-laniakea-size-1'};
-    if(!is3d&&backgrounds[key]){var image=document.createElement('link');image.rel='preload';image.as='image';image.href=backgrounds[key];image.crossOrigin='anonymous';document.head.appendChild(image);}
+    var backgrounds={solar:'/images/solar_background.jpg',stars:'/images/nearest-stars_backround.jpg',milkyway:'/milkyway-preview.webp?v=1',universe:'/images/universe.svg?v=20261015-laniakea-size-1'};
+    if((!is3d||key==='milkyway')&&backgrounds[key]){var image=document.createElement('link');image.rel='preload';image.as='image';image.href=backgrounds[key];image.crossOrigin='anonymous';document.head.appendChild(image);}
     return;
   }
   if(!/^(moon|mars)$/.test(key)||q.get('g')==='1')return;
