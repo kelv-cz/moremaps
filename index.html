@@ -28,6 +28,52 @@
   };
   var key=location.pathname.replace(/^\/cz(?=\/|$)/,'').split('/')[1];
   var q=new URLSearchParams(location.search),ids=String(q.get('v')||'').split('-');
+  // Thematic layers, weather, lighting and similar tools. The plain country map
+  // does not need them to appear, so there they load once it is on the screen
+  // (or at the first touch or key). Every other address gets them in order at once.
+  var tail=window.rmTailScripts=[
+    'earth-globe-options.js?v=20261229-icon-sheets-1',
+    'earth-clouds.js?v=20261229-fast-start-1',
+    'earth-precipitation.js?v=20261229-fast-start-1',
+    'earth-atmosphere.js?v=20261018-native-host-1',
+    'earth-rotation.js?v=20261216-river-fast-1',
+    'earth-night-detail.js?v=20261018-native-host-1',
+    'earth-day-night.js?v=20261229-fast-start-1',
+    'moon-mars-lighting.js?v=20261229-globe-layers-1',
+    'earth-graticule.js?v=20261226-grid-1',
+    'earth-lighting-buttons.js?v=20261229-fast-start-1',
+    'mobile-map-menu-controls.js?v=20261210-regression-fix-1',
+    'mars-html-detail.js?v=20261105-mars-html-details-1',
+    'keyboard.js?v=20261229-search-in-place-1'
+  ];
+  var tailId=function(i){return i?'':' id="earth-thematic-script"';};
+  window.rmTailWrite=function(from,to){
+    tail.slice(from,to).forEach(function(url,i){
+      if(!window.rmTailLate){document.write('<script defer'+tailId(from+i)+' src="'+url+'"><\/script>');return;}
+      if(from+i)return;
+      // Others wait for this element to load, so it exists from the beginning.
+      var first=document.createElement('script');first.id='earth-thematic-script';document.body.appendChild(first);
+    });
+  };
+  window.rmTailLoad=function(){
+    if(!window.rmTailLate||window.rmTailLate===2)return;window.rmTailLate=2;
+    if(window.rmTailMore)window.rmTailMore();
+    tail.forEach(function(url,i){
+      var script=i?document.createElement('script'):document.getElementById('earth-thematic-script');
+      script.async=false;script.src=url;if(i)document.body.appendChild(script);
+    });
+  };
+  window.rmTailLate=/^(|earth)$/.test(key||'')&&!location.hash&&(key?q.has('v'):!location.search)&&
+    ids.every(function(id){return !id||id==='33'||id==='37';});
+  if(window.rmTailLate){
+    var waited=0,timer=setInterval(function(){
+      waited+=50;
+      var drawn=window.__rmCountriesDataReady&&document.querySelector('.rm-earth-flat-scene canvas');
+      if(!drawn&&waited<20000)return;
+      clearInterval(timer);requestAnimationFrame(function(){requestAnimationFrame(function(){setTimeout(window.rmTailLoad,60);});});
+    },50);
+    ['pointerdown','keydown'].forEach(function(type){window.addEventListener(type,function(){if(document.readyState!=='loading')window.rmTailLoad();},{capture:true,once:true});});
+  }
   if(/^(|earth|countries|eez|flags|coats)$/.test(key||'')){
     var globe=ids.includes('1')||ids.includes('8');
     var urls=['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js','data/countries.js?v=20261208-countries-en-1'];
@@ -109,6 +155,10 @@
     key+'-flat2d.js?v=20261129-earth-horizontal-wrap-1',
     'data/'+key+'.js?v=20261129-space-wiki-3'
   ]);
+  // Same early start as ordinary tags would have, behind the map itself.
+  if(!window.rmTailLate)tail.forEach(function(url){
+    var link=document.createElement('link');link.rel='preload';link.as='script';link.fetchPriority='low';link.href=url;document.head.appendChild(link);
+  });
 })();
 </script>
 <script>window.__rmHyperionDetailDeepLink=location.hash==='#hyperion-detail';</script>
@@ -315,7 +365,8 @@ window.__rmCountriesDataReady=false;
 /* Only the globe reads these label points. The flat map must not wait for them. */
 (function(){var ids=String(new URLSearchParams(location.search).get('v')||'').split('-'),src="data/centroids.js?v=20261018-native-host-1";
 if(ids.includes('1')||ids.includes('8')){document.write('<script defer src="'+src+'"><\/script>');return;}
-var s=document.createElement('script');s.async=true;s.fetchPriority='low';s.src=src;document.head.appendChild(s);})();
+function load(){var s=document.createElement('script');s.async=true;s.fetchPriority='low';s.src=src;document.head.appendChild(s);}
+if(window.rmTailLate)window.rmTailMore=load;else load();})();
 </script>
 <script defer src="data/cities.js?v=20261129-city-wiki-1">
 </script>
@@ -398,7 +449,7 @@ if(typeof json_coats==='undefined'){var json_coats={type:'FeatureCollection',nam
 function gtag(){dataLayer.push(arguments)}window.dataLayer=window.dataLayer||[],gtag("js",new Date),gtag("config","G-KDYRXM7D01");
 </script>
 <script defer src="support.js?v=20261018-native-host-1"></script>
-<script defer id="earth-thematic-script" src="earth-globe-options.js?v=20261229-icon-sheets-1"></script>
+<script>rmTailWrite(0,1);</script>
 <script>
 document.getElementById('earth-thematic-script').addEventListener('load',function(){
  if(window.RMLayers.get('national-animals'))return;
@@ -1093,17 +1144,7 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
  });
 },{once:true});
 </script>
-<script defer src="earth-clouds.js?v=20261229-fast-start-1"></script>
-<script defer src="earth-precipitation.js?v=20261229-fast-start-1"></script>
-<script defer src="earth-atmosphere.js?v=20261018-native-host-1"></script>
-<script defer src="earth-rotation.js?v=20261216-river-fast-1"></script>
-<script defer src="earth-night-detail.js?v=20261018-native-host-1"></script>
-<script defer src="earth-day-night.js?v=20261229-fast-start-1"></script>
-<script defer src="moon-mars-lighting.js?v=20261229-globe-layers-1"></script>
-<script defer src="earth-graticule.js?v=20261226-grid-1"></script>
-<script defer src="earth-lighting-buttons.js?v=20261229-fast-start-1"></script>
-<script defer src="mobile-map-menu-controls.js?v=20261210-regression-fix-1"></script>
-<script defer src="mars-html-detail.js?v=20261105-mars-html-details-1"></script>
+<script>rmTailWrite(1);</script>
 <div id="basemap-tiles">
 <div class="tile" data-map="physical">
 </div>
@@ -1119,7 +1160,6 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
 
 }function later(){if(window.requestIdleCallback)requestIdleCallback(start,{timeout:5000});else setTimeout(start,1500);}if(document.readyState==='complete')later();else window.addEventListener('load',later,{once:true});})();
 </script>
-<script defer src="keyboard.js?v=20261229-search-in-place-1"></script>
 <script defer src="/cz/language-switch.js?v=20261125-1"></script>
 </body>
 </html>
