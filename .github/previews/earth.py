@@ -112,6 +112,7 @@ if __name__ == "__main__":
         name = "earth-map-%d.webp" % width
         Image.fromarray(globe(clean, width)).save(name, quality=quality, method=6); print(name, os.path.getsize(name) // 1024, "kB")
     if len(sys.argv) > 1:  # pictures to look at: before and after
+        g = land(whole.shape[0]); print('ground', g.mean(), g[2500:3200, 4100:5000].mean()); test = whole[2500:3200, 4100:5000].copy(); test[~g[2500:3200, 4100:5000]] //= 2; os.makedirs(sys.argv[1], exist_ok=True); Image.fromarray(test).save(sys.argv[1] + '/ground.jpg')
         os.makedirs(sys.argv[1], exist_ok=True)
         for name, x, y, w, h in (("europe", 4100, 2500, 900, 700), ("asia", 6100, 2900, 900, 700), ("islands", 6700, 3900, 900, 700)):
             both = np.concatenate([whole[y:y + h, x:x + w], clean[y:y + h, x:x + w]], axis=1); Image.fromarray(both).save("%s/%s.jpg" % (sys.argv[1], name), quality=85)
