@@ -61,15 +61,15 @@ async function pool(list, size, work) { const queue = [...list]; await Promise.a
       const features = (box['json_' + name] || box.window['json_' + name] || {}).features || [];
       console.log(name, features.length, JSON.stringify(features[5]?.properties || {}).slice(0, 420));
       for (const { properties: p = {} } of features) {
-        if (name === 'flags' || name === 'coats') { const id = String(p.id || '').toLowerCase(); if (id) for (const x of ['svg', 'png']) out.push([`/markers/${name}/${id}.${x}`, p.name]); }
+        if (name === 'flags' || name === 'coats') { const id = String(p['s_' + name] || p.s_flags || p.s_coats || '').toLowerCase(); if (id) for (const x of ['svg', 'png']) out.push([`/markers/${name}/${id}.${x}`, p.name]); }
         if (name === 'countries') { const file = p.img ? (p.img.includes('/') ? p.img : 'images/countries/' + p.img) : p.code2 ? `images/countries/${String(p.code2).toLowerCase()}.jpg` : ''; if (file) out.push(['/' + file, p.name], ['/' + file.replace(/^images\/countries\//, 'images/countries/thumbs/'), p.name]); }
         if (name === 'cities' && p.name && p.country) out.push([`/images/cities/${slug(p.name)}-${slug(p.country)}.jpg`, p.name]);
       }
     }
-    const tiles = [['osmblank-webp-20261208', 'webp', 0, 3], ['osmblank', 'png', 0, 3], ['osm-globe-mid-20261207', 'webp', 4, 5], ['earth-webp-20261208', 'webp', 4, 7], ['globe-bases-20261208/night', 'webp', 4, 8], ['globe-bases-20261208/dark', 'webp', 4, 7], ['globe-bases-20261208/koppen', 'webp', 4, 7], ['rail-native-20261208', 'webp', 4, 5], ['geology-native-20261208', 'webp', 4, 5], ['soil-native-20261208', 'webp', 4, 5], ['koppen', 'png', 0, 7], ['ice', 'webp', 0, 5]];
+    const tiles = [['osmblank-webp-20261208', 'webp', 0, 3], ['osmblank', 'png', 0, 3], ['osm-globe-mid-20261207', 'webp', 4, 5], ['earth-webp-20261208', 'webp', 4, 7], ['globe-bases-20261208/night', 'webp', 4, 8], ['globe-bases-20261208/dark', 'webp', 4, 7], ['globe-bases-20261208/koppen', 'webp', 4, 7], ['rail-native-20261208', 'webp', 4, 5], ['geology-native-20261208', 'webp', 4, 5], ['soil-native-20261208', 'webp', 4, 5], ['koppen', 'png', 0, 4], ['ice', 'webp', 4, 4], ['ice', 'png', 0, 5], ['nasanight', 'jpg', 0, 8]];
     for (const [set, x, from, to] of tiles) for (let z = from; z <= to; z++) for (const [lon, lat] of [[15, 50], [-100, 40], [135, -25], [-60, -15], [100, 60], [-40, 72], [0, 0]]) {
       const n = 2 ** z, tx = Math.floor((lon + 180) / 360 * n), ty = Math.floor((1 - Math.asinh(Math.tan(lat * Math.PI / 180)) / Math.PI) / 2 * n);
-      out.push([`/tiles/${set}/${z}/${tx}/${ty}.${x}`, `tiles ${set} zoom ${z}`]);
+      out.push([`/tiles/${set}/${z}/${set === 'nasanight' ? ty + '/' + tx : tx + '/' + ty}.${x}`, `tiles ${set} zoom ${z}`]);
     }
     return out;
   })();
