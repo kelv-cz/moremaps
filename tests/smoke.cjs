@@ -128,3 +128,4 @@ function finish() {
   await Promise.all([worker(queue), worker(queue)]); await worker(heavy);
   await browser.close(); finish();
 })().catch(error => { problems.push(String(error.stack || error)); finish(); });
+// run 3
