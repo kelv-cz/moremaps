@@ -4614,16 +4614,14 @@ function createCustomIcon(e, t) {
       qsa(".rm-map-row,label", mapsPanel).forEach(function (el) {
         Array.prototype.forEach.call(el.childNodes || [], function (node) {
           if (node && node.nodeType === 3) {
-            node.nodeValue = String(node.nodeValue || "")
-              .replace("Laniakea Supercluster", "Laniakea")
-              .replace("Universe", "Universe");
+            var text = String(node.nodeValue || "").replace("Laniakea Supercluster", "Laniakea");
+            if (text !== node.nodeValue) node.nodeValue = text;
           }
         });
         qsa("span", el).forEach(function (span) {
           if (span && span.childNodes && span.childNodes.length === 1 && span.firstChild.nodeType === 3) {
-            span.firstChild.nodeValue = String(span.firstChild.nodeValue || "")
-              .replace("Laniakea Supercluster", "Laniakea")
-              .replace("Universe", "Universe");
+            var text = String(span.firstChild.nodeValue || "").replace("Laniakea Supercluster", "Laniakea");
+            if (text !== span.firstChild.nodeValue) span.firstChild.nodeValue = text;
           }
         });
       });
@@ -5072,8 +5070,8 @@ function rmUiMutationAffects(records, selector) {
       if (button.closest(".rm-planet-lighting-control")) return;
       var buttonLabel = button.closest(".rm-earth-basemaps-control") ? "Map backgrounds" : label;
       if (button.textContent !== buttonLabel) button.textContent = buttonLabel;
-      button.setAttribute("aria-label", buttonLabel);
-      button.setAttribute("title", buttonLabel);
+      if (button.getAttribute("aria-label") !== buttonLabel) button.setAttribute("aria-label", buttonLabel);
+      if (button.getAttribute("title") !== buttonLabel) button.setAttribute("title", buttonLabel);
     });
   }
   window.rmSyncLayerButtonLabels = sync;

@@ -1986,7 +1986,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   }if(isPoint)return pickPoint(g,e);if(isLine)return pickLine(g,e);const ll=point(e);return ll&&pick(ll.lng,ll.lat);}
  function mapClick(g,e){if(!active()||g!==scene())return false;if(data){attach(g);const z=pickEvent(g,e);if(z){if(panel&&(!panel.isConnected||g._popup!==panel))hidePanel();write(z.id);frame='';showPanel();}else close();}return true;}
  function dispose(){leaveSurface?.();leaveSurface=null;const api=window.rmEarthGlobeVectorTools;if(rasterGlobe&&mesh)for(const m of mesh.children)m.material.map?.dispose();api?.release(mesh);api?.release(selection);mesh=selection=null;meshSelected='';countryMesh=null;countryMeshFeatures=null;flatCountryFeatures=null;flatCountryPath=null;if(owner)owner.__rmGlobeTilesDirty=true;}
- function detach(){leaveFrame?.();leaveFrame=null;if(canvas){canvas.width=1;canvas.height=1;}lineCache=null;hidePanel();dispose();if(owner){if(owner._container&&![...owner._container.querySelectorAll('canvas.rm-earth-marine-canvas:not([data-rm-vector-layer="fertility"])')].some(el=>el!==canvas))owner._container?.classList.remove('rm-marine-country-labels');owner.__rmLabelFrameState=null;owner.__rmGlobeTilesDirty=true;owner._dirty=true;}labelPainter?.dispose();labelPainter=null;canvas?.remove();labelLayer?.remove();labelNodes.clear();labelLayer=null;canvas=ctx=owner=null;frame='';}
+ function detach(){leaveFrame?.();leaveFrame=null;if(canvas){canvas.width=1;canvas.height=1;}lineCache=null;hidePanel();dispose();if(owner){if(owner._container&&![...owner._container.querySelectorAll('canvas.rm-earth-marine-canvas:not([data-rm-vector-layer="fertility"])')].some(el=>el!==canvas))owner._container?.classList.remove('rm-marine-country-labels');owner.__rmLabelFrameState=null;owner.__rmGlobeTilesDirty=true;owner._dirty=true;}clearTimeout(labelIdle);labelsBuilt=null;labelPainter?.dispose();labelPainter=null;canvas?.remove();labelLayer?.remove();labelNodes.clear();labelLayer=null;canvas=ctx=owner=null;frame='';}
  function attach(g){if(owner===g&&canvas?.parentNode===g._container)return;detach();owner=g;if(!config.relief)g._container.classList.add('rm-marine-country-labels');g.__rmLabelFrameState=null;g.__rmGlobeTilesDirty=true;g._dirty=true;canvas=document.createElement('canvas');canvas.className='rm-earth-marine-canvas';canvas.setAttribute('aria-hidden','true');canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none';canvas.dataset.rmVectorLayer=KEY;const riverCanvas=(KEY==='river-basins'||config.riverUnderlay)&&g._container.querySelector('canvas[data-rm-vector-layer="rivers"]');if(riverCanvas)g._container.insertBefore(canvas,riverCanvas);else g._container.appendChild(canvas);ctx=canvas.getContext('2d');labelLayer=document.createElement('div');labelLayer.className='rm-countries-globe-label-layer rm-marine-label-layer';labelLayer.setAttribute('aria-hidden','true');g._container.appendChild(labelLayer);}
  // Large polygon datasets share the exact same GeoJSON, picking and popup
  // logic. Rasterize the static fills once instead of triangulating millions
@@ -2767,7 +2767,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   for(const z of features){if(!pointVisible(z))continue;const q=project(z.lon,z.lat,z);if(!q||q.x<0||q.x>w||q.y<0||q.y>h)continue;visible.push({z,q});}
   visible.sort((a,b)=>Number(a.z.id===id)-Number(b.z.id===id)||(config.pointRadius?pointRadius(b.z)-pointRadius(a.z):0));
   for(const {z,q} of visible){const chosen=z.id===id,pr=pointRadius(z);if(config.pointGlow){ctx.beginPath();ctx.arc(q.x,q.y,pr+3,0,2*Math.PI);ctx.fillStyle=z.color+'35';ctx.fill();}ctx.beginPath();ctx.arc(q.x,q.y,pr,0,2*Math.PI);ctx.fillStyle=z.color;ctx.fill();ctx.strokeStyle=chosen?'#ffff00':config.pointGlow?'#ffffff':'#26343c';ctx.lineWidth=chosen?3:config.pointGlow?1.4:1;ctx.stroke();}
-  if(config.labels!==false){for(const {z,q} of visible.slice().sort((a,b)=>Number(b.z.id===id)-Number(a.z.id===id)||(config.pointRadius?pointRadius(b.z)-pointRadius(a.z):0))){label(z,q.x,q.y-pointRadius(z)-10,w,h,occupied);const item=labelNodes.get(z.id);if(item)window.rmSyncEarthLabelActive?.(item.el,z.id===id,'globe');}}
+  if(config.labels!==false){for(const {z,q} of visible.slice().sort((a,b)=>Number(b.z.id===id)-Number(a.z.id===id)||(config.pointRadius?pointRadius(b.z)-pointRadius(a.z):0))){label(z,q.x,q.y-pointRadius(z)-10,w,h,occupied);const item=labelNodes.get(z.id);if(item&&item.active!==(z.id===id)){item.active=z.id===id;window.rmSyncEarthLabelActive?.(item.el,item.active,'globe');}}}
  }
  // Cache only the static 2D fills/outlines in bounded Mercator tiles.
  // The existing projection (including Winkel Tripel and rotation) composites
@@ -2898,21 +2898,41 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    occupied.push(rect);item.visible=true;item.x=Math.round(x);item.y=Math.round(y);
   }
  }
- let labelPainter=null;
+ let labelPainter=null,labelIdle=0,labelsBuilt=null;
+ // Both projections: labels are pictures while the view moves, HTML at rest.
+ const labelsMoving=g=>!!(g?._flatCenter?g._earthProjection.moving():g?._labelsMoving?.());
+ // Turning the globe brings in labels that were never shown. Create and
+ // measure them at rest, because each new one lays out the whole page again.
+ function buildGlobeLabels(){
+  const g=owner;
+  if(!g||g._flatCenter||!labelLayer||labelPainter?.active||config.labels===false||labelsBuilt===labelLayer)return;
+  labelsBuilt=labelLayer;
+  const list=(isPoint||isLine?features:features.filter(z=>z.best&&z.best.score>20)).filter(z=>z.f?.properties?.name&&!labelNodes.has(z.id)&&(!config.labelFilter||config.labelFilter(z.f)));
+  if(list.length>1000)return;
+  const made=list.map(z=>{const name=z.f.properties.name,el=window.rmCreateMapTooltip(labelLayer,name,'rm-countries-globe-label'),item={el,w:null,h:null,name,visible:false};labelNodes.set(z.id,item);return item;});
+  for(const item of made){item.w=item.el.offsetWidth;item.h=item.el.offsetHeight;}
+  for(const item of made)item.el.style.display='none';
+  updateLabelVisibility();
+ }
  function updateLabelVisibility(){
-  const g=owner,paint=!!g?._flatCenter&&g._earthProjection.moving()&&!!window.rmEarthLabelPainter;
+  const g=owner,paint=labelsMoving(g)&&!!window.rmEarthLabelPainter;
   if(paint){
+   const fresh=[];
    labelPainter=labelPainter||window.rmEarthLabelPainter(labelLayer);
    for(const item of labelNodes.values())if(item.visible&&!labelPainter.has(item.el)&&!item.el.classList.contains('rm-earth-selected-label')){
+    if(labelPainter.recall(item.el))continue;
     if(item.el.style.display)item.el.style.display='';
-    labelPainter.add(item.el);
+    fresh.push(item.el);
    }
+   fresh.forEach(el=>labelPainter.add(el));
    labelPainter.begin(canvas.clientWidth,canvas.clientHeight);
   }else{
    labelPainter?.end();
-   if(g?._flatCenter&&window.rmEarthLabelPainter){
+   if(g&&window.rmEarthLabelPainter){
     labelPainter=labelPainter||window.rmEarthLabelPainter(labelLayer);
-    labelPainter.prepare(()=>[...labelNodes.values()].filter(item=>item.visible&&!item.el.classList.contains('rm-earth-selected-label')).map(item=>item.el));
+    const pick=shown=>()=>[...labelNodes.values()].filter(item=>!!item.visible===shown&&!item.el.classList.contains('rm-earth-selected-label')).map(item=>item.el);
+    labelPainter.prepare(pick(true),g._flatCenter?null:pick(false));
+    if(!g._flatCenter&&labelsBuilt!==labelLayer){clearTimeout(labelIdle);labelIdle=setTimeout(buildGlobeLabels,250);}
    }
   }
   for(const item of labelNodes.values()){
@@ -3068,7 +3088,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   const key=g._flatCenter?[w,h,r,selected(),countryBorders(),fillOpacity,g._earthProjection.revision,g._flatCenter.x,g._flatCenter.z,g._ppu()]:[w,h,r,selected(),countryBorders(),...g._group.matrixWorld.elements,...g._camera.matrixWorld.elements,...g._camera.projectionMatrix.elements];
   if(!g._flatCenter&&isLine)key.push(mesh?.userData.style,window.rmEarthRiversBasinUnderlay?.stats().ready);
   const next=key.concat(basinUnderlay()).join('|');
-  if(next===frame&&!(g._flatCenter&&((labelPainter?.active&&!g._earthProjection.moving())||(isLine?linesMoved&&!g._earthProjection.moving():g._earthProjection.pending(ctx)))))return;
+  if(next===frame&&!(labelPainter?.active&&!labelsMoving(g))&&!(g._flatCenter&&(isLine?linesMoved&&!g._earthProjection.moving():g._earthProjection.pending(ctx))))return;
   if(!frame)paintRevision++;
   // The globe repaints transparent fills from scratch; the flat map reuses its raster.
   if(!g._flatCenter&&config.fillOpacityControl&&performance.now()-(canvas.__lastDraw||0)<100)return;

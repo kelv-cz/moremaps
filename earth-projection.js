@@ -340,12 +340,13 @@ function labelPainter(layer){
   let canvas,ctx,active=false,dpr=1,idle=0;
   const painted=new Map();
   // All pictures share one sheet, so the GPU receives a single image.
-  let sheet,pen,generation=0,sx=0,sy=0,row=0,spare=false,stamp;
+  let sheet,pen,generation=0,sx=0,sy=0,row=0,spare=false,full=false,stamp;
   function place(w,h){
     if(!sheet){sheet=document.createElement('canvas');pen=sheet.getContext('2d',{willReadFrequently:true});}
     if(!generation||sx+w>sheet.width&&sy+row+h>sheet.height||h>sheet.height-sy&&sx+w<=sheet.width){
+      if(active)full=true;
       if(active||spare)return null;
-      sheet.width=sheet.height=1024*Math.ceil(dpr);generation++;sx=sy=row=0;
+      sheet.width=1024*Math.ceil(dpr);sheet.height=sheet.width+2048;generation++;sx=sy=row=0;
     }
     if(sx+w>sheet.width){sx=0;sy+=row;row=0;}
     const at={x:sx,y:sy};sx+=w;row=Math.max(row,h);return at;
@@ -355,7 +356,8 @@ function labelPainter(layer){
   function lines(node){
     const range=document.createRange(),text=node.data,out=[];
     let last=null;
-    for(const m of text.matchAll(/\S+/g)){
+    // A line can also break after a hyphen or a slash.
+    for(const m of text.matchAll(/[^\s\-\u2010\u2013\u2014\/]*[\-\u2010\u2013\u2014\/]+|[^\s\-\u2010\u2013\u2014\/]+/g)){
       range.setStart(node,m.index);range.setEnd(node,m.index+m[0].length);
       const q=range.getBoundingClientRect();
       if(!q.width)continue;
@@ -440,7 +442,7 @@ function labelPainter(layer){
         const end=performance.now()+7;
         while(first<list.length&&performance.now()<end){const el=list[first++];if(el.isConnected)picture(el);}
         if(first>=list.length&&waiting.length){
-          const some=waiting.splice(0,12).filter(el=>el.isConnected&&el.style.display==='none'&&!(el.__rmLabelPicture?.sheet===sheet&&el.__rmLabelPicture.generation===generation));
+          const some=waiting.splice(0,40).filter(el=>el.isConnected&&el.style.display==='none'&&!(el.__rmLabelPicture&&el.__rmLabelPicture.sheet===sheet&&el.__rmLabelPicture.generation===generation));
           for(const el of some)el.style.display='block';
           spare=true;
           try{for(const el of some)picture(el);}
@@ -453,6 +455,8 @@ function labelPainter(layer){
     // Call before any style is written in the frame.
     add(el){
       if(painted.has(el))return true;
+      // No room left. The label stays HTML until the view settles.
+      if(full)return false;
       dpr=Math.min(devicePixelRatio||1,2);
       const image=picture(el);if(!image)return false;
       painted.set(el,image);return true;
@@ -477,7 +481,7 @@ function labelPainter(layer){
     },
     draw(el,x,y){const s=painted.get(el);if(s?.w)ctx.drawImage(sheet,s.sx,s.sy,s.w,s.h,Math.round((x+s.dx)*dpr),Math.round((y+s.dy)*dpr),s.w,s.h);},
     end(){
-      if(!active)return;active=false;
+      full=false;if(!active)return;active=false;
       ctx.clearRect(0,0,canvas.width,canvas.height);
       for(const el of painted.keys())if(el.__rmLabelHidden){el.__rmLabelHidden=false;el.style.removeProperty('opacity');}
       painted.clear();

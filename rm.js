@@ -2932,7 +2932,9 @@ try {
    var rounded=(ratio>=5?5:ratio>=2?2:1)*power;
    var lo=0,hi=max;for(var i=0;i<30;i++){var mid=(lo+hi)/2;if(distance(mid)<rounded)lo=mid;else hi=mid;}
    control._mLine.style.display='';control._mLine.style.width=((lo+hi)/2)+'px';
-   control._mLine.textContent=rounded>=1000?(rounded/1000)+' km':rounded+' m';
+   // This runs on a timer. New text makes every panel check itself again.
+   var text=rounded>=1000?(rounded/1000)+' km':rounded+' m';
+   if(control._mLine.textContent!==text)control._mLine.textContent=text;
    control._mLine.title=rmIsCzechUI()?'Vzdálenost na povrchu uprostřed zobrazení':'Surface distance at the centre of the globe';
   }catch(e){control._mLine.style.display='none';}
  };

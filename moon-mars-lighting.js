@@ -50,6 +50,10 @@
  '#map#map#map#map#map .rm-subcontrol .rm-planet-terrain .rm-lbl{min-width:0!important;white-space:nowrap!important;gap:3px!important;}'+
  '#map#map#map#map#map .rm-subcontrol .rm-planet-terrain img{width:18px!important;height:18px!important;margin:0!important;}';
  document.head.appendChild(layoutStyle);
+ function setTitle(el,text){
+  if(el.textContent===text&&el.title===text&&el.getAttribute('aria-label')===text)return;
+  el.textContent=text;el.setAttribute('aria-label',text);el.title=text;
+ }
  function earthLightingControls(panelList){
   if(!earthPage()||!panelList)return;
   var baseList=document.querySelector('.rm-earth-basemaps-control .mm-control-layers-list');if(!baseList)return;
@@ -66,7 +70,7 @@
   });
   var dayToggle=wrap.querySelector('.rm-day-night-row input');if(dayToggle)dayToggle.setAttribute('aria-label','Day / Night');
   var basemapToggle=document.querySelector('.rm-earth-basemaps-control .mm-control-layers-toggle');
-  if(basemapToggle){basemapToggle.textContent='Map backgrounds';basemapToggle.setAttribute('aria-label','Map backgrounds');basemapToggle.title='Map backgrounds';}
+  if(basemapToggle)setTitle(basemapToggle,'Map backgrounds');
  }
  function lightingList(){
   var panel=document.querySelector('.rm-planet-lighting-control');
@@ -83,7 +87,7 @@
   var earth=earthPage(),active=!!body()||earth;
   if(panel)panel.style.display=active?'':'none';
   var title=earth?'Night · Rotation · Clouds':'Night & Rotation',toggle=panel&&panel.querySelector('.mm-control-layers-toggle');
-  if(toggle){toggle.textContent=title;toggle.setAttribute('aria-label',title);toggle.title=title;}
+  if(toggle)setTitle(toggle,title);
   return panel&&panel.querySelector('.mm-control-layers-list');
  }
  function controls(b){
