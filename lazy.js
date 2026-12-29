@@ -231,10 +231,10 @@ var rmFeatureCodeForBasemap = (function() {
     'Moon': planet.concat(['moon-flat2d.js' + version]),
     'Mars': planet.concat(['mars-flat2d.js' + version]),
     'Solar System': ['solar3d.js?v=20261228-space-fast-1'].concat(flat, ['solar-flat2d.js?v=20261212-solar-spacecraft-1-tooltip-core-nav-core-selection-core']),
-    'Nearest Stars': ['stars3d.js?v=20261228-space-fast-1'].concat(flat, ['stars-flat2d.js?v=20261210-wide-active-1']),
-    'Milky Way': ['milkyway3d.js?v=20261228-space-fast-1'].concat(flat, ['milkyway2d.js?v=20261212-shared-layer-state-1']),
-    'Local Galaxies': ['localgroup3d.js?v=20261228-space-fast-1'].concat(flat, ['localgroup2d.js?v=20261212-shared-layer-state-1']),
-    'Laniakea Supercluster': ['laniakea3d.js?v=20261228-space-fast-1'].concat(flat, ['laniakea2d.js?v=20261210-wide-active-1']),
+    'Nearest Stars': ['stars3d.js?v=20261229-touch-1'].concat(flat, ['stars-flat2d.js?v=20261210-wide-active-1']),
+    'Milky Way': ['milkyway3d.js?v=20261229-touch-1'].concat(flat, ['milkyway2d.js?v=20261212-shared-layer-state-1']),
+    'Local Galaxies': ['localgroup3d.js?v=20261229-touch-1'].concat(flat, ['localgroup2d.js?v=20261212-shared-layer-state-1']),
+    'Laniakea Supercluster': ['laniakea3d.js?v=20261229-touch-1'].concat(flat, ['laniakea2d.js?v=20261210-wide-active-1']),
     'Universe': ['universe3d.js?v=20261228-label-pan-1', 'universe2d.js?v=20261228-layer-link-1', 'hyperion-explorer.js?v=20261213-popup-lifecycle-1', 'saraswati-explorer.js?v=20261213-popup-lifecycle-1', 'shapley-explorer.js?v=20261213-popup-lifecycle-1', 'sloan-explorer.js?v=20261213-popup-lifecycle-1', 'coma-explorer.js?v=20261213-popup-lifecycle-1', 'perseus-pisces-explorer.js?v=20261213-popup-lifecycle-1', 'universe-catalog-explorer.js?v=20261213-popup-lifecycle-1']
   };
   return function(name) {
