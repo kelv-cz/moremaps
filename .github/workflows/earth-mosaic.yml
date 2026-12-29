@@ -1,0 +1,17 @@
+name: Earth mosaic
+on:
+  push:
+    branches: [one-earth]
+    paths: ['.github/previews/earth.py']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m pip install --disable-pip-version-check pillow==11.3.0 numpy
+      - run: python3 .github/previews/earth.py
+      - uses: actions/upload-artifact@v4
+        with: { name: mosaic, path: /tmp/earth-mosaic.png }
