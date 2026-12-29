@@ -1,8 +1,6 @@
 name: Start time
 on:
   workflow_dispatch:
-  push:
-    branches: [space-start]
 permissions:
   contents: read
 jobs:
