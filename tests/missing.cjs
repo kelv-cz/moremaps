@@ -31,6 +31,7 @@ async function pool(list, size, work) { const queue = [...list]; await Promise.a
   for (const id of [1, 2, 3, 4, 5, 6, 7, 8, 9]) urls.push(`/moon?v=${id}`, `/mars?v=${id}`, `/moon?g=1&v=${id}`, `/mars?g=1&v=${id}`);
   urls.push('/', '/cz/', '/credits.html', '/moon?g=1', '/mars?g=1', '/earth/egypt?lat=26&lng=30&z=4&v=37-33', '/earth/prague?v=4-33');
   console.log('layers', layers.length, 'addresses', urls.length);
+  if (process.env.ONLY === 'paths') urls.length = 0;
   let done = 0; const stop = Date.now() + 14 * 60000;
   await pool(urls, 4, async url => {
     if (Date.now() > stop) return; done++;
@@ -46,10 +47,34 @@ async function pool(list, size, work) { const queue = [...list]; await Promise.a
   const paths = new Map(), find = new RegExp(`(\\+\\s*)?["'\`(]((?:https://(?:www\\.)?moremaps\\.org)?/?[\\w%.-]+(?:/[\\w%.-]+)*\\.(?:${EXT}))(\\?[^"'\`)\\s]*)?["'\`)]`, 'gi');
   for (const [file, text] of texts) for (const m of text.matchAll(find)) {
     const name = m[2].replace(/^https:\/\/(www\.)?moremaps\.org/, '');
-    if (m[1] || name.startsWith('.') || !(name.includes('/') || m[3])) continue;
+    if (m[1] || name.startsWith('.') || /^\/?[0-9a-f]\/[0-9a-f]{2}\//.test(name) || !(name.includes('/') || m[3])) continue;
     note(paths, '/' + name.replace(/^\//, ''), file);
   }
   console.log('paths in code and data', paths.size, 'data files read', data.size);
+  // Paths the code puts together from the data, and tiles of every zoom level.
+  const built = await (async () => {
+    const vm = require('vm'), out = [], box = vm.createContext({ window: {} });
+    const slug = v => String(v || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’']/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    for (const name of ['countries', 'flags', 'coats', 'cities']) {
+      const r = await fetch(`${LIVE}/data/${name}.js`), text = await r.text();
+      try { vm.runInContext(text, box); } catch (e) { console.log('  cannot read', name, String(e).slice(0, 100)); continue; }
+      const features = (box['json_' + name] || box.window['json_' + name] || {}).features || [];
+      console.log(name, features.length, JSON.stringify(features[5]?.properties || {}).slice(0, 420));
+      for (const { properties: p = {} } of features) {
+        if (name === 'flags' || name === 'coats') { const id = String(p.id || '').toLowerCase(); if (id) for (const x of ['svg', 'png']) out.push([`/markers/${name}/${id}.${x}`, p.name]); }
+        if (name === 'countries') { const file = p.img ? (p.img.includes('/') ? p.img : 'images/countries/' + p.img) : p.code2 ? `images/countries/${String(p.code2).toLowerCase()}.jpg` : ''; if (file) out.push(['/' + file, p.name], ['/' + file.replace(/^images\/countries\//, 'images/countries/thumbs/'), p.name]); }
+        if (name === 'cities' && p.name && p.country) out.push([`/images/cities/${slug(p.name)}-${slug(p.country)}.jpg`, p.name]);
+      }
+    }
+    const tiles = [['osmblank-webp-20261208', 'webp', 0, 3], ['osmblank', 'png', 0, 3], ['osm-globe-mid-20261207', 'webp', 4, 5], ['earth-webp-20261208', 'webp', 4, 7], ['globe-bases-20261208/night', 'webp', 4, 8], ['globe-bases-20261208/dark', 'webp', 4, 7], ['globe-bases-20261208/koppen', 'webp', 4, 7], ['rail-native-20261208', 'webp', 4, 5], ['geology-native-20261208', 'webp', 4, 5], ['soil-native-20261208', 'webp', 4, 5], ['koppen', 'png', 0, 7], ['ice', 'webp', 0, 5]];
+    for (const [set, x, from, to] of tiles) for (let z = from; z <= to; z++) for (const [lon, lat] of [[15, 50], [-100, 40], [135, -25], [-60, -15], [100, 60], [-40, 72], [0, 0]]) {
+      const n = 2 ** z, tx = Math.floor((lon + 180) / 360 * n), ty = Math.floor((1 - Math.asinh(Math.tan(lat * Math.PI / 180)) / Math.PI) / 2 * n);
+      out.push([`/tiles/${set}/${z}/${tx}/${ty}.${x}`, `tiles ${set} zoom ${z}`]);
+    }
+    return out;
+  })();
+  console.log('paths put together', built.length);
+  built.forEach(([name, where]) => note(paths, name, where));
   await pool([...paths.keys()], 6, async name => {
     try { const r = await fetch(LIVE + name, { method: 'HEAD', signal: AbortSignal.timeout(20000) }); if (r.status >= 400 || /text\/html/.test(r.headers.get('content-type') || '')) paths.get(name).forEach(f => note(missing, name, 'written in ' + f)); }
     catch (e) { console.log('  no answer', name); }
