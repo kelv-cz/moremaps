@@ -1,0 +1,35 @@
+name: Do all maps work
+# Deployment calls this first. Other branches run it on their own.
+on:
+  workflow_call:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main]
+    paths: ['*.js', '*.css', '*.html', 'tests/smoke.cjs', '.github/workflows/check.yml']
+permissions:
+  contents: read
+jobs:
+  maps:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-1.56.1
+      - run: npm install --no-save --no-package-lock playwright@1.56.1
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: node tests/smoke.cjs
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: smoke-report
+          path: smoke-report/
+          if-no-files-found: ignore
+          retention-days: 7
