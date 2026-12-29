@@ -94,7 +94,8 @@
  var routes=new Map();
  function index(current,count,direction,step=1){
   if(!Number.isInteger(current)||current<0||current>=count||!Number.isInteger(count)||count<=0)return -1;
-  return ((current+(direction<0?-1:1)*step)%count+count)%count;
+  // Zero opens the given object itself, as the search does.
+  return ((current+(direction===0?0:direction<0?-1:1)*step)%count+count)%count;
  }
  function next(items,current,direction,matches){
   if(!items||!items.length)return null;

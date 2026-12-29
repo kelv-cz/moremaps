@@ -129,6 +129,10 @@ function enter(p){
  p.tabIndex=-1;p.setAttribute('role','dialog');p.setAttribute('aria-label',title&&title.textContent.trim()||tr('Detail','Detail'));
  focus(p);
 }
+var keys=false;
+window.addEventListener('keydown',function(){keys=true;},true);window.addEventListener('pointerdown',function(){keys=false;},true);
+// The search opens a detail without a new page. Follow it only from the keyboard.
+window.rmFocusDetail=function(){var p=panel();if(keys&&p)enter(p);};
 function twin(text,within){
  if(!text)return null;
  return Array.prototype.find.call(within.querySelectorAll('button,a[href],select,input,[role="button"]'),function(el){return el.tabIndex>=0&&shown(el)&&!el.disabled&&name(el)===text;})||null;

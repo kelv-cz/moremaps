@@ -471,7 +471,100 @@
     input.value = selectedName;
     rememberQuery(selectedName);
     closePanel();
-    location.assign(resultUrl(item));
+    var url = resultUrl(item);
+    openInPlace(item).then(function (ok) {
+      if (!ok) location.assign(url);
+      else if (window.rmFocusDetail) window.rmFocusDetail();
+    });
+  }
+
+  /* An object on the open map needs no new page. It opens as the Previous and
+     Next buttons do. Anything unusual returns false and loads the page. */
+  var EARTH_LAYERS = {
+    37: { box: ".rm-countries-base-cb", data: "json_countries" },
+    3: { box: ".rm-countries-eez-cb", data: "json_eez" },
+    4: { box: ".rm-countries-capitals-cb", data: "json_cities" },
+  };
+
+  function until(test, limit) {
+    return new Promise(function (resolve) {
+      var end = performance.now() + limit;
+      (function look() {
+        var value = null;
+        try { value = test(); } catch (_e) {}
+        if (value || performance.now() > end) resolve(value || null);
+        else setTimeout(look, 50);
+      })();
+    });
+  }
+
+  function featureFor(item, features) {
+    var slug = normalize(item[FIELD.slug]);
+    var name = normalize(item[FIELD.name]);
+    var byName = null;
+    for (var i = 0; i < (features || []).length; i++) {
+      var p = features[i] && features[i].properties;
+      if (!p) continue;
+      if (slug && normalize(p.id) === slug) return features[i];
+      if (!byName && normalize(p.name) === name) byName = features[i];
+    }
+    return byName;
+  }
+
+  function openedDetail(name) {
+    var wanted = normalize(name);
+    return Array.prototype.some.call(document.querySelectorAll(".rm-countries-globe-popup,.mm-popup"), function (panel) {
+      if (!panel.getClientRects().length) return false;
+      var title = panel.querySelector(".pop-title,.rm-pop-head,h2,h3,b");
+      var text = title && normalize(title.textContent);
+      return !!text && (text.indexOf(wanted) !== -1 || wanted.indexOf(text) !== -1);
+    });
+  }
+
+  async function openInPlace(item) {
+    try {
+      var route = String(item[FIELD.route] || "");
+      var now = window.RMRouteIdentity && window.RMRouteIdentity.resolve(location.href);
+      var nav = window.rmObjectNavigation;
+      if (!now || !nav || now.key !== route || !item[FIELD.slug] || /^spacecraft-/.test(item[FIELD.slug])) return false;
+      var flat = now.projection === "2d";
+      var short = route === "local-group" ? "localgroup" : route;
+      var layer = null;
+      if (route === "earth") {
+        layer = EARTH_LAYERS[item[FIELD.layer]];
+        if (!layer) return false;
+        var box = document.querySelector(layer.box);
+        if (!box) return false;
+        if (!box.checked) box.click();
+        var id = String(item[FIELD.layer]);
+        var ready = await until(function () {
+          var data = window[layer.data];
+          return document.querySelector(layer.box).checked && data && data.features && data.features.length > 1 &&
+            window.RMRouteIdentity.activeLayer(id);
+        }, 5000);
+        if (!ready) return false;
+      }
+      var source = window[layer ? layer.data : "json_" + short];
+      var feature = featureFor(item, source && source.features);
+      if (!feature) return false;
+      // Keep the present view one step back in the browser history.
+      history.pushState(history.state, "", location.href);
+      var scene = flat && window["layer_" + short + "_2d"];
+      var zoom = Number(item[FIELD.zoom]);
+      if (scene && item[FIELD.kind] !== "Country" && item[FIELD.kind] !== "EEZ" && zoom > scene._flatZoom) scene._flatZoom = zoom;
+      var p = feature.properties;
+      var pick = window.rmCountriesNavData && window.rmCountriesNavData.pickId;
+      var ids = [p.id, route === "earth" && pick && pick(p), item[FIELD.slug]].filter(Boolean);
+      for (var i = 0; i < ids.length; i++) {
+        nav.route(route === "earth" ? "countries" : route, String(ids[i]), 0);
+        if (await until(function () { return openedDetail(item[FIELD.name]); }, i + 1 < ids.length ? 350 : 1200)) {
+          input.blur();
+          setCompactSearchOpen(false);
+          return true;
+        }
+      }
+    } catch (error) { console.warn("Search opens a new page", error); }
+    return false;
   }
 
   mobileToggle.addEventListener("click", function () {
