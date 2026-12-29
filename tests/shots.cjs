@@ -12,6 +12,19 @@ function serve(root, port) {
     const name = decodeURIComponent(request.url.split('?')[0]), file = path.join(root, /\.\w+$/.test(name) ? path.normalize(name) : 'index.html');
     const local = fs.existsSync(file) && fs.statSync(file).isFile(), key = local ? file : request.url;
     if (!keep.has(key)) keep.set(key, (async () => {
+      let type, body, status = 200;
+      if (local) { type = TYPES[file.split('.').pop()] || 'application/octet-stream'; body = fs.readFileSync(file); }
+      else { const answer = await fetch(LIVE + request.url); status = answer.status; type = answer.headers.get('content-type') || ''; body = Buffer.from(await answer.arrayBuffer()); }
+      return { status, type, body: /javascript|css|html|json|svg/.test(type) ? zlib.gzipSync(body) : body, gzip: /javascript|css|html|json|svg/.test(type) };
+    })());
+    const answer = await keep.get(key);
+    response.writeHead(answer.status, { 'content-type': answer.type, 'content-length': answer.body.length, 'cache-control': 'max-age=600', ...(answer.gzip ? { 'content-encoding': 'gzip' } : {}) }); response.end(answer.body);
+  }).listen(port, '127.0.0.1');
+}
+const versions = [...(process.env.BEFORE ? [['before', process.env.BEFORE, 8461]] : []), ['now', ROOT, 8462]];
+versions.forEach(v => serve(v[1], v[2]));
+const middle = list => list.sort((a, b) => a - b)[list.length >> 1];
+(async () => {
   const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); fs.mkdirSync('shots', { recursive: true });
   for (const [name, w, h, dpr, view] of [['desk', 1280, 800, 1, 'z=3&lat=40&lng=11'], ['desk2', 1280, 800, 2, 'z=3&lat=40&lng=11'], ['near', 1280, 800, 1, 'z=3.9&lat=48&lng=11'], ['tiles', 1280, 800, 1, 'z=4.6&lat=48&lng=11'], ['phone', 375, 812, 2, 'z=3&lat=26&lng=11'], ['pole', 900, 800, 1, 'z=3&lat=80&lng=0']])
     for (const [label, , port] of versions) {
