@@ -2917,12 +2917,14 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  function updateLabelVisibility(){
   const g=owner,paint=labelsMoving(g)&&!!window.rmEarthLabelPainter;
   if(paint){
+   const fresh=[];
    labelPainter=labelPainter||window.rmEarthLabelPainter(labelLayer);
    for(const item of labelNodes.values())if(item.visible&&!labelPainter.has(item.el)&&!item.el.classList.contains('rm-earth-selected-label')){
     if(labelPainter.recall(item.el))continue;
     if(item.el.style.display)item.el.style.display='';
-    labelPainter.add(item.el);
+    fresh.push(item.el);
    }
+   fresh.forEach(el=>labelPainter.add(el));
    labelPainter.begin(canvas.clientWidth,canvas.clientHeight);
   }else{
    labelPainter?.end();

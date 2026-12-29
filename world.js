@@ -5398,9 +5398,14 @@ function rmInit_countries_globe() {
       _labelsMoving: function () {
         var key=[this._rotX,this._rotY,this._camera.position.z,this._camera.fov].join('|'),now=performance.now();
         if(this.__rmLabelViewKey===undefined)this.__rmLabelMovedAt=-1e9;
-        else if(this.__rmLabelViewKey!==key)this.__rmLabelMovedAt=now;
+        else if(this.__rmLabelViewKey!==key){
+          // On a slow computer one frame can outlast the usual pause.
+          var gap=now-this.__rmLabelMovedAt;
+          this.__rmLabelPause=gap<600?Math.max(180,gap*1.5):180;
+          this.__rmLabelMovedAt=now;
+        }
         this.__rmLabelViewKey=key;
-        return now-this.__rmLabelMovedAt<180;
+        return now-this.__rmLabelMovedAt<(this.__rmLabelPause||180);
       },
       _beginLabelPaint: function (rect) {
         var self=this,painter=this._labelPainter;
@@ -5684,7 +5689,7 @@ function rmInit_countries_globe() {
         // A globe moved by hand is not held to the frame rate of idle effects.
         if (now && this._lastRenderAt && now - this._lastRenderAt < (this._drag||this._labelPainter?.active?12:33)) return;
         this._lastRenderAt = now || 0;
-        if(this._labelPainter?.active&&performance.now()-this.__rmLabelMovedAt>=180){this.__rmGlobeTilesDirty=true;this.__rmLabelFrameState=null;}
+        if(this._labelPainter?.active&&performance.now()-this.__rmLabelMovedAt>=(this.__rmLabelPause||180)){this.__rmGlobeTilesDirty=true;this.__rmLabelFrameState=null;}
         if (this.layerName === "layer_countries_globe" || this.layerName === "layer_eez_globe") {
           var earthEffectActive = false;
           try {

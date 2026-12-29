@@ -40,6 +40,9 @@
   if(window.requestIdleCallback)window.requestIdleCallback(run,{timeout:1500});else setTimeout(run,250);
  }
  function insertControls(){
+  // The tools panel already owns the row. A second one would be removed as a
+  // duplicate at once, and each round rebuilt all the panels again.
+  if(earth()&&document.querySelector('.rm-tools-earth-lighting>.rm-clouds-row'))return;
   document.querySelectorAll('.rm-countries-overlay-control .mm-control-layers-list').forEach(function(types){
    var parent=types;if(parent.querySelector('.rm-clouds-row'))return;
    var row=document.createElement('div');row.className='rm-clouds-row';

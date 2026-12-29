@@ -375,7 +375,7 @@ window.rmUpdateEarthCountryDetail=function(g,z){
    if(enabled&&!flagFill){
     // A moving globe uses the next coarser borders without their soft outer
     // fringe. Both return when it settles.
-    var moving=!blank&&!!g._labelPainter?.active&&performance.now()-g.__rmLabelMovedAt<180;
+    var moving=!blank&&!!g._labelPainter?.active&&performance.now()-g.__rmLabelMovedAt<(g.__rmLabelPause||180);
     var level=blank?0:thinLevel(g,data,.5),rough=blank?0:thinLevel(g,data,1),build=function(value){
      var made=state.levels[value]=make(data,g._isEez,false,false,blank,null,value);made.visible=false;g._group.add(made);return made;
     };
