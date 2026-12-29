@@ -68,11 +68,15 @@
     history.replaceState(null,'','/earth?v=33-37');q=new URLSearchParams(location.search);ids=['33','37'];
   }}catch(e){}
   var plainEarth=/^(|earth)$/.test(key||'')&&(!location.search||key&&q.has('v'))&&
-    ids.every(function(id){return /^(|1|31|33|37)$/.test(id);});
+    ids.every(function(id){return /^(|1|3[1-7])$/.test(id);});
   // Maps of space without an opened object, and not the Moon and Mars globes.
   var plainSpace=/^\/(solar|stars|milkyway|local-group|laniakea|universe|moon|mars)\/?$/.test(location.pathname)&&
     Array.from(q.keys()).every(function(name){return /^(v|m|z|lat|lng|space3d)$/.test(name);});
   window.rmTailLate=!location.hash&&(plainEarth||plainSpace);
+  // The satellite globe starts with this picture; ask for it before the code does.
+  if(plainEarth&&ids.includes('1')&&ids.includes('32')){
+    var photo=document.createElement('link');photo.rel='preload';photo.as='image';photo.href='/images/earth/basemaps/photo-2048.webp';document.head.appendChild(photo);
+  }
   if(window.rmTailLate){
     var waited=0,timer=setInterval(function(){
       waited+=50;

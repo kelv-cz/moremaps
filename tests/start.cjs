@@ -65,6 +65,7 @@ const middle = list => list.sort((a, b) => a - b)[list.length >> 1];
         for (const [title, list] of [['OWN', own], ['TOTAL', total]]) Object.entries(list).sort((a, b) => b[1] - a[1]).slice(0, 34).forEach(([l, ms]) => console.log(title, Math.round(ms), l));
       }
       const result = await page.evaluate(() => ({ ...__mark, paint: Math.round(performance.getEntriesByName('first-contentful-paint')[0]?.startTime), long: __long, list: performance.getEntriesByType('resource').map(r => [r.name.replace(/^https:\/\/(www\.)?moremaps\.org\/|^https:\/\/127\.0\.0\.1:\d+\//, '').replace(/\?.*/, '').slice(-60), Math.round(r.startTime), Math.round(r.responseStart), Math.round(r.responseEnd), Math.round(r.encodedBodySize / 1024), r.initiatorType]) }));
+      result.photo = result.list.find(r => /photo-2048/.test(r[0]))?.[3];
       result.map = seen; result.kB = result.list.reduce((a, r) => a + r[4], 0); if (run >= 0) results[index].push(result);
       if (errors.length) console.log('  errors:', errors.join(' | '));
       if (detail && run === runs - 1 && label === 'now') { console.log('long tasks', JSON.stringify(result.long)); result.list.filter(r => r[1] < seen).forEach(r => console.log('  ' + r.join(' '))); }
@@ -74,7 +75,7 @@ const middle = list => list.sort((a, b) => a - b)[list.length >> 1];
       const lost = controls.before.filter(x => !controls.now.includes(x)), added = controls.now.filter(x => !controls.before.includes(x));
       console.log('SAME', url, controls.before.length, controls.now.length, 'lost', JSON.stringify(lost.slice(0, 8)), 'added', JSON.stringify(added.slice(0, 8)));
     }
-    versions.forEach(([label], index) => console.log('RESULT', label, url, JSON.stringify(Object.fromEntries(['paint', 'controls', 'countries', 'scene', 'map', 'names', 'kB'].map(k => [k, middle(results[index].map(r => r[k] || 99999))])))));
+    versions.forEach(([label], index) => console.log('RESULT', label, url, JSON.stringify(Object.fromEntries(['paint', 'controls', 'countries', 'scene', 'map', 'names', 'photo', 'kB'].map(k => [k, middle(results[index].map(r => r[k] || 99999))])))));
   }
   await browser.close(); process.exit();
 })();
