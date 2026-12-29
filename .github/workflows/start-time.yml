@@ -1,6 +1,8 @@
 name: Start time
 on:
   workflow_dispatch:
+  push:
+    branches: [space-start]
 permissions:
   contents: read
 jobs:
@@ -14,4 +16,4 @@ jobs:
           node-version: 22
       - run: npm install --no-save playwright && npx playwright install --with-deps chromium
       - run: git clone -q --depth 1 --branch main "https://github.com/$GITHUB_REPOSITORY.git" /tmp/before
-      - run: BEFORE=/tmp/before RUNS=5 DETAIL=1 node tests/start.cjs / /milkyway "/earth?lat=20&lng=0&z=2.7&v=5-33"
+      - run: RUNS=1 DETAIL=1 node tests/start.cjs /milkyway /stars /solar /universe /moon /mars "/universe?v=2" "/solar?v=2"
