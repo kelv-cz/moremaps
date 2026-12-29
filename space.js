@@ -13,11 +13,12 @@ function rmBindSpacePopup(r, t, e) {
   } catch (r) {}
 }
 // Labels have one permanent marker-relative anchor. Collision handling only
-// changes visibility, never the side or offset of a label.
+// changes visibility, never the side or offset of a label. A name also waits
+// for a closer zoom while the symbol of another marker lies across it.
 window.rmFixedPlanetLabels=function(layer,kind,flat){
  var markers=layer&&layer._markers,root=layer&&layer._container;if(!markers||!root)return;
  var selector=flat?'.rm-stars3d-tip':kind==='moon'?'.rm-moon-globe-tip':'.rm-mars-globe-tip';
- var activeClass=flat?'rm-space3d-selected':'rm-globe-selected',items=[],occupied=[];
+ var activeClass=flat?'rm-space3d-selected':'rm-globe-selected',items=[],occupied=[],symbols=[];
  markers.forEach(function(marker,index){
    var tip=marker.querySelector(selector);if(!tip)return;
    if(!marker.__rmFixedPlanetHover){
@@ -26,12 +27,13 @@ window.rmFixedPlanetLabels=function(layer,kind,flat){
      marker.addEventListener('pointerleave',function(){var t=this.querySelector(selector);if(t&&t.dataset.rmLabelSuppressed==='1'&&!this.classList.contains(activeClass))t.style.setProperty('visibility','hidden','important');});
    }
    if(marker.style.display==='none')return;
+   symbols.push({marker:marker,rect:marker.getBoundingClientRect()});
    var r=tip.getBoundingClientRect();if(!r.width||!r.height)return;
    items.push({marker:marker,tip:tip,rect:r,index:index,selected:marker.classList.contains(activeClass)});
  });
  items.sort(function(a,b){return Number(b.selected)-Number(a.selected)||a.index-b.index;});
  items.forEach(function(item){
-   var r=item.rect,hide=!item.selected&&occupied.some(function(o){return r.left<o.right+3&&r.right>o.left-3&&r.top<o.bottom+3&&r.bottom>o.top-3;});
+   var r=item.rect,hide=!item.selected&&occupied.some(function(o){return r.left<o.right+3&&r.right>o.left-3&&r.top<o.bottom+3&&r.bottom>o.top-3;})||!item.selected&&symbols.some(function(s){var o=s.rect;return s.marker!==item.marker&&r.left<o.right-3&&r.right>o.left+3&&r.top<o.bottom-3&&r.bottom>o.top+3;});
    var visible=!hide||item.marker.matches(':hover,:focus-visible');
    var value=visible?'visible':'hidden';
    if(item.tip.style.getPropertyValue('visibility')!==value)item.tip.style.setProperty('visibility',value,'important');
