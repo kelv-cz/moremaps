@@ -70,27 +70,31 @@ const CASES = [
 ];
 
 async function run(browser, [name, url, steps]) {
-  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } }), page = await context.newPage(), errors = [], missing = [];
+  const context = await browser.newContext({ viewport: { width: 1100, height: 700 } }), page = await context.newPage(), errors = [], missing = [];
   // Statistics and weather must neither count this visit nor decide it.
   await page.route(/googletagmanager|google-analytics|smartlook|rainviewer|matteason|open-meteo/, route => route.abort());
   page.on('pageerror', error => errors.push(String(error.stack || error).split('\n').slice(0, 3).join(' ')));
   page.on('response', r => { if (r.url().startsWith(BASE) && r.status() >= 400 && /\.(js|css)$/.test(r.url().split('?')[0])) missing.push(`${r.status()} ${r.url().slice(BASE.length)}`); });
   try {
-    await page.goto(BASE + url, { waitUntil: 'load', timeout: 60000 });
-    await page.waitForFunction(scene, null, { timeout: 45000 }).catch(() => { throw Error('the map did not appear'); });
+    // Not the load event: a globe goes on fetching tiles long after it is usable.
+    await page.goto(BASE + url, { waitUntil: 'domcontentloaded', timeout: 60000 });
+    await page.waitForFunction(scene, null, { timeout: 60000 }).catch(() => { throw Error('the map did not appear'); });
     // An open detail covers the search, so it only has to exist.
     for (const control of ['.rm-maps-control', '.rm-search-input', '.rm-projection-docked']) await page.waitForSelector(control, { state: 'attached', timeout: 40000 });
     if (steps) await steps(page);
-    await page.waitForTimeout(1500);
-    // An empty map is a picture of one or two colours.
-    const colours = await page.evaluate(async data => {
+    // An empty map is a picture of one or two colours. Give it time to fill.
+    let colours = 0;
+    for (const end = Date.now() + 40000; colours < 12 && Date.now() < end;) {
+      await page.waitForTimeout(1500);
+      colours = await page.evaluate(async data => {
       const image = new Image(); image.src = data; await image.decode();
       const canvas = document.createElement('canvas'); canvas.width = 160; canvas.height = 100;
-      const context = canvas.getContext('2d'); context.drawImage(image, 350, 150, 500, 450, 0, 0, 160, 100);
+      const context = canvas.getContext('2d'); context.drawImage(image, 300, 130, 450, 400, 0, 0, 160, 100);
       const pixels = context.getImageData(0, 0, 160, 100).data, seen = new Set();
       for (let i = 0; i < pixels.length; i += 4) seen.add((pixels[i] >> 3) << 10 | (pixels[i + 1] >> 3) << 5 | pixels[i + 2] >> 3);
       return seen.size;
     }, 'data:image/png;base64,' + (await page.screenshot()).toString('base64'));
+    }
     if (colours < 12) throw Error(`the map looks empty (${colours} colours)`);
     if (missing.length) throw Error('missing files: ' + missing.join(', '));
     if (errors.length) throw Error('script errors: ' + errors.join(' | '));
@@ -118,6 +122,6 @@ function finish() {
       if (problem) problems.push(`${item[0]} (${item[1]}): ${problem}`);
     }
   }
-  await Promise.all([worker(), worker(), worker()]);
+  await Promise.all([worker(), worker()]);
   await browser.close(); finish();
 })().catch(error => { problems.push(String(error.stack || error)); finish(); });
