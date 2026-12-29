@@ -63,8 +63,8 @@
       script.async=false;script.src=url;if(i)document.body.appendChild(script);
     });
   };
-  window.rmTailLate=/^(|earth)$/.test(key||'')&&!location.hash&&(key?q.has('v'):!location.search)&&
-    ids.every(function(id){return !id||id==='33'||id==='37';});
+  window.rmTailLate=/^(|earth)$/.test(key||'')&&!location.hash&&(!location.search||key&&q.has('v'))&&
+    ids.every(function(id){return /^(|31|33|37)$/.test(id);});
   if(window.rmTailLate){
     var waited=0,timer=setInterval(function(){
       waited+=50;
