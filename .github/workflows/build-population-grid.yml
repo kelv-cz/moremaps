@@ -1,0 +1,24 @@
+name: Build population density grid
+# GPWv4 Population Count 2020 (30") -> 0.25 deg people per km2 of the WHOLE
+# cell, sea included. The result is committed to the branch it runs on.
+on:
+  workflow_dispatch:
+  push:
+    branches: [population-count-grid]
+    paths: ['.github/workflows/build-population-grid.yml', 'scripts/build_population_grid.py']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m pip install --disable-pip-version-check numpy rasterio
+      - run: python3 scripts/build_population_grid.py
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/population-density-2020-grid.json
+          git diff --cached --quiet || git commit -m "Population density: people per whole cell area, from GPW v4 population count"
+          git push origin "HEAD:$GITHUB_REF_NAME"
