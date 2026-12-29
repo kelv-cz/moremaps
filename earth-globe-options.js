@@ -3238,8 +3238,8 @@ window.rmEarthPhysiography=window.rmRegisterLayer({
 window.rmEarthBiomes=window.rmRegisterLayer({
  id:'84',key:'biomes',selectionParam:'biome',geometry:'polygon',
  name:'Biomes',nameCs:'Biomy',priority:34.75,
- data:'/data/biomes.geojson?v=20261221-1',
- fallback:'https://raw.githubusercontent.com/kelv-cz/moremaps/a89850de5276daa967ed5325be4b8aab6a4601ad/data/biomes.geojson',
+ data:'/data/biomes.geojson?v=20261229-desc-1',
+ fallback:'https://raw.githubusercontent.com/kelv-cz/moremaps/da9e9c9f99943377921c54db93eda31da80f87ab/data/biomes.geojson',
  minFeatures:846,selectionOuterOnly:true,flatRasterCache:true,background:false,globeMode:'texture',tiledGlobe:true,outline:'#716e66',outlineWidth:.65,
  credit:'Biomes: <a href="https://doi.org/10.1093/biosci/bix014">RESOLVE · Dinerstein et al. (2017)</a> · <a href="https://github.com/gentopia/ecoregions-geojson">web polygons</a>, adapted · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>',
  legend:'note',legendRows:[
