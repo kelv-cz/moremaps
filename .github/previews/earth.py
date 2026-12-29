@@ -3,7 +3,7 @@
 Joins the regional Basic Map tiles of the live site, takes out lettering that
 is too small to read on a whole globe, and writes earth-map-2048.webp and
 earth-map-4096.webp (longitude/latitude, 2:1) to the repository root. Run the
-workflow "Build picture previews" again if those tiles change.
+workflow "Earth picture" (branch earth-picture) again if those tiles change.
 """
 import io, json, os, sys, time, urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -111,8 +111,3 @@ if __name__ == "__main__":
     for width, quality in ((2048, 82), (4096, 80)):
         name = "earth-map-%d.webp" % width
         Image.fromarray(globe(clean, width)).save(name, quality=quality, method=6); print(name, os.path.getsize(name) // 1024, "kB")
-    if len(sys.argv) > 1:  # pictures to look at: before and after
-        os.makedirs(sys.argv[1], exist_ok=True)
-        for name, x, y, w, h in (("europe", 4100, 2500, 900, 700), ("asia", 6100, 2900, 900, 700), ("islands", 6700, 3900, 900, 700)):
-            both = np.concatenate([whole[y:y + h, x:x + w], clean[y:y + h, x:x + w]], axis=1); Image.fromarray(both).save("%s/%s.jpg" % (sys.argv[1], name), quality=85)
-        Image.fromarray(globe(whole, 2048)).save("%s/raw-2048.webp" % sys.argv[1], quality=85)

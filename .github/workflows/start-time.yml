@@ -4,7 +4,7 @@ on:
   push:
     branches: [one-earth]
 permissions:
-  contents: write
+  contents: read
 jobs:
   measure:
     runs-on: ubuntu-24.04
@@ -16,8 +16,4 @@ jobs:
           node-version: 22
       - run: npm install --no-save playwright && npx playwright install --with-deps chromium
       - run: git clone -q --depth 1 --branch main "https://github.com/$GITHUB_REPOSITORY.git" /tmp/before
-      - run: BEFORE=/tmp/before node tests/shots.cjs
-      - run: |
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git checkout -q -B earth-look && git add -f shots && git commit -qm 'Look' && git push -qf origin earth-look
+      - run: BEFORE=/tmp/before SAME=1 RUNS=5 node tests/start.cjs "/earth?z=3&lat=26&lng=11&v=1-37-33"
