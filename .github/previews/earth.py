@@ -30,6 +30,8 @@ def mosaic():
     for (x, y), image in tiles.items(): whole.paste(image, (x * size, y * size))
     whole.save("/tmp/earth-mosaic.png"); return np.asarray(whole)
 
+SEA = np.array([169, 208, 220])
+
 def ice(rgb):
     """The same Greenland correction as rmBasicGlobeIceTile in globe.js."""
     size = rgb.shape[0]
@@ -74,11 +76,11 @@ def without_lettering(rgb, ground):
             opened = cv2.morphologyEx(light, cv2.MORPH_OPEN, shape(11))
             rim = (light.astype(int) - opened > 4) & (cv2.dilate(letters, shape(9)) > 0)
             # Clean sea stays sea, so a name on the coast does not move it.
-            sea = blue & (light > 188)
+            sea = np.abs(piece.astype(int) - SEA).max(axis=2) <= 6
             mask = ((cv2.dilate(letters, shape(3)) > 0) | rim) & ~sea
             if mask.any() and not mask.all():
                 near = ndimage.distance_transform_edt(mask, return_distances=False, return_indices=True)
-                filled = piece[near[0], near[1]]; dry = mask | sea
+                filled = piece[near[0], near[1]]; dry = mask | (piece[..., 2] > piece[..., 0]) | (light < 205)
                 if not dry.all():  # inside a country take the nearest land, not the sea
                     near = ndimage.distance_transform_edt(dry, return_distances=False, return_indices=True)
                     here = mask & ground[a:b, c:d]; filled[here] = piece[near[0], near[1]][here]
