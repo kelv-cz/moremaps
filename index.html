@@ -74,6 +74,10 @@
     },50);
     ['pointerdown','keydown'].forEach(function(type){window.addEventListener(type,function(){if(document.readyState!=='loading')window.rmTailLoad();},{capture:true,once:true});});
   }
+  // Same early start as ordinary tags would have, behind the map itself.
+  if(!window.rmTailLate)tail.forEach(function(url){
+    var link=document.createElement('link');link.rel='preload';link.as='script';link.fetchPriority='low';link.href=url;document.head.appendChild(link);
+  });
   if(/^(|earth|countries|eez|flags|coats)$/.test(key||'')){
     var globe=ids.includes('1')||ids.includes('8');
     var urls=['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js','data/countries.js?v=20261208-countries-en-1'];
@@ -155,10 +159,6 @@
     key+'-flat2d.js?v=20261129-earth-horizontal-wrap-1',
     'data/'+key+'.js?v=20261129-space-wiki-3'
   ]);
-  // Same early start as ordinary tags would have, behind the map itself.
-  if(!window.rmTailLate)tail.forEach(function(url){
-    var link=document.createElement('link');link.rel='preload';link.as='script';link.fetchPriority='low';link.href=url;document.head.appendChild(link);
-  });
 })();
 </script>
 <script>window.__rmHyperionDetailDeepLink=location.hash==='#hyperion-detail';</script>
