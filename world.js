@@ -2859,7 +2859,8 @@ function rmInit_countries_globe() {
           if(this._highlightSphere)this._highlightSphere.material.visible=false;
           return;
         }
-        if((visible||backOpacity>0)&&(!front.map||this._frontGlobeOverlayStyleKey!==style)){
+        // Before the country data arrives this picture would be 8192x4096 of nothing.
+        if((visible||backOpacity>0)&&this._sourceData?.features?.length&&(!front.map||this._frontGlobeOverlayStyleKey!==style)){
           var previous=front.map;
           var tex=makeTextureWithBase(this._baseKey,this._sourceData,this._rmBaseTextureSourceZoom,null,this);
           front.map=back.map=tex;front.needsUpdate=back.needsUpdate=true;
@@ -7507,7 +7508,7 @@ function rmInit_earth_globe() {
           staticTexture.needsUpdate = true;
           staticState.ready = true;
           notifyStatic();
-          setTimeout(loadStaticDetail, 800);
+          setTimeout(function () { window.rmAfterTail ? window.rmAfterTail(loadStaticDetail) : loadStaticDetail(); }, 800);
         };
         preview.onerror = function () {
           if (staticDetailSize > 2048) loadStaticDetail();
