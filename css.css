@@ -3684,3 +3684,13 @@ body.earth #map .rm-typography-native:focus-visible{outline:2px solid #527f50;ou
 @media(min-width:791px) and (min-height:521px),(min-width:1101px){
  body.earth:not(.rm-ui-right) #map#map#map:has(>.rm-popup-docked:not([hidden]):not([style*="display: none"]):not([style*="display:none"]))>.rm-lighting-icon-group.rm-earth-side-icons{display:none!important}
 }
+/* Keyboard use: skip link, visible focus and the point that Enter opens. */
+#map>.rm-skip-link{position:fixed;left:50%;top:8px;z-index:2147483000;transform:translate(-50%,-80px);padding:10px 16px;border-radius:9px;background:#fff;color:#17452b;font:600 14px/1.2 Arial,sans-serif;text-decoration:none;box-shadow:0 2px 10px rgba(0,0,0,.45)}
+#map>.rm-skip-link:focus{transform:translate(-50%,0);outline:3px solid #005fcc;outline-offset:2px}
+#map>.rm-key-cross{position:absolute;z-index:900;width:26px;height:26px;margin:-13px 0 0 -13px;border:2px solid #005fcc;border-radius:50%;box-shadow:0 0 0 2px #fff,inset 0 0 0 2px #fff;pointer-events:none}
+#map>.rm-key-cross[hidden]{display:none}
+#map :is(.rm-universe-scene,.rm-stars3d-layer,.rm-countries-globe-layer,.rm-moon-globe-layer,.rm-mars-globe-layer):focus-visible{outline:3px solid #005fcc!important;outline-offset:-3px}
+#map label:has(>input:focus-visible),#map label:has(>span>input:focus-visible){outline:3px solid #005fcc!important;outline-offset:-3px;border-radius:9px}
+#map .rm-lighting-real-row.rm-left-to-right{direction:ltr}
+#map [role="dialog"][tabindex="-1"]:focus{outline:none}
+.rm-search-input:focus-visible{outline:3px solid #005fcc!important;outline-offset:-3px}
