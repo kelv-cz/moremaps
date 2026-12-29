@@ -521,6 +521,18 @@
     });
   }
 
+  // A layer is created when it is first switched on, some time after its box.
+  function earthLayerShown(id, flat) {
+    var on = function (name) { return !!(window[name] && window.map.hasLayer(window[name])); };
+    if (!flat) {
+      var globe = id === "3" ? window.layer_eez_globe : window.layer_countries_globe;
+      return !!(globe && globe._container && !!globe._capitalsVisible === (id === "4") && !globe._iconMode);
+    }
+    if (id === "3") return on("layer_eez_map");
+    if (id === "4") return on("layer_capitals") && !on("layer_eez_map");
+    return !["layer_eez_map", "layer_capitals", "layer_centroids_map", "layer_coaty_1"].some(on);
+  }
+
   async function openInPlace(item) {
     try {
       var route = String(item[FIELD.route] || "");
@@ -544,7 +556,7 @@
         var ready = await until(function () {
           var data = window[layer.data];
           return document.querySelector(layer.box).checked && data && data.features && data.features.length > 1 &&
-            window.RMRouteIdentity.activeLayer(id);
+            window.RMRouteIdentity.activeLayer(id) && earthLayerShown(id, flat);
         }, 5000);
         if (!ready) return false;
       }
