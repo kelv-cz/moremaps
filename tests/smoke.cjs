@@ -59,6 +59,8 @@ const CASES = [
   ['Earth 3D', '/earth?z=3&lat=26&lng=11&v=1-37-33'],
   ['Flags', '/earth?lat=20&lng=0&z=2.7&v=5-33'],
   ['Biomes 3D', '/earth?z=3&lat=26&lng=11&v=1-84-33', page => page.waitForFunction(() => document.querySelectorAll('.rm-marine-label-layer>*').length > 5, null, { timeout: 40000 })],
+  ['Time Zones', '/earth?lat=20&lng=0&z=2.7&v=61-33', page => page.waitForFunction(() => window.rmEarthTimeZones?.stats()?.ready, null, { timeout: 40000 })],
+  ['Oceans 3D', '/earth?z=3&lat=26&lng=11&v=1-63-33', page => page.waitForFunction(() => window.rmEarthMarine?.stats()?.ready, null, { timeout: 40000 })],
   ['Map menu', '/earth', async page => {
     await page.click('.rm-maps-control .mm-control-layers-toggle'); await page.click('.rm-maps-control .rm-map-row:has-text("Moon")');
     await page.waitForFunction(() => location.pathname.startsWith('/moon'), null, { timeout: 30000 }); await page.waitForFunction(scene, null, { timeout: 40000 });
@@ -76,7 +78,8 @@ async function run(browser, [name, url, steps]) {
   try {
     await page.goto(BASE + url, { waitUntil: 'load', timeout: 60000 });
     await page.waitForFunction(scene, null, { timeout: 45000 }).catch(() => { throw Error('the map did not appear'); });
-    for (const control of ['.rm-maps-control', '.rm-search-input', '.rm-projection-docked']) await page.waitForSelector(control, { timeout: 40000 });
+    // An open detail covers the search, so it only has to exist.
+    for (const control of ['.rm-maps-control', '.rm-search-input', '.rm-projection-docked']) await page.waitForSelector(control, { state: 'attached', timeout: 40000 });
     if (steps) await steps(page);
     await page.waitForTimeout(1500);
     // An empty map is a picture of one or two colours.

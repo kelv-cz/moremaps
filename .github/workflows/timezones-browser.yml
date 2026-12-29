@@ -1,16 +1,12 @@
 name: Time Zones browser regression
-# Tests the live site, so it has to wait until the deployment is finished.
+# By hand only. Its expectations are older than the present map and menu.
+# The check before each deployment (tests/smoke.cjs) covers both layers.
 on:
   workflow_dispatch:
-  workflow_run:
-    workflows: ['MoreMaps SFTP deployment']
-    types: [completed]
-    branches: [main]
 permissions:
   contents: read
 jobs:
   browser:
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
