@@ -18,6 +18,42 @@
   }
   var result=original.apply(this,arguments);if(!writingScene){var a=active();if(a&&wantsScene()&&a.layer._syncUrl)a.layer._syncUrl(true);}return result;};});
  window.addEventListener('popstate',function(){window.__rmRequestedMapRoot=null;});
+ // Names are much wider than their marks. Where two would overlap, only the
+ // more important one stays; the other returns when the camera comes closer,
+ // or when the pointer or focus reaches its mark.
+ var crowdStyle=document.createElement('style');crowdStyle.textContent='#map#map#map#map#map#map#map#map .rm-stars3d-marker:not(:hover,:focus-visible,.rm-space3d-selected)>.rm-crowded-name{visibility:hidden!important}#map .rm-stars3d-marker:is(:hover,:focus-visible):has(>.rm-crowded-name){z-index:3000}';document.head.appendChild(crowdStyle);
+ var sizeOrder=[/supercluster|superstructure|wall/,/large|void|proto/,/cluster/,/quasar/];
+ function nameRank(el){
+  if(el.__rmNameRank!=null)return el.__rmNameRank;
+  var p=el.__rmFeature&&el.__rmFeature.properties||{},type=String(p.category||p.type||''),size=sizeOrder.findIndex(function(test){return test.test(type)&&!(test===sizeOrder[0]&&/proto|candidate/.test(type));});
+  return el.__rmNameRank=el.querySelector('.rm-stars3d-tip-sun')?-1:(Number(el.__rmLz)||0)*10+(size<0?sizeOrder.length:size);
+ }
+ function crowdedNames(layer){
+  var selected=window.rmObjectSelection.isSelected,items=[];
+  (layer._markers||[]).forEach(function(el,index){
+   var tip=el.querySelector('.rm-stars3d-tip');
+   if(!tip||el.style.display==='none'||el.style.visibility==='hidden'||tip.style.display==='none')return;
+   items.push({el:el,tip:tip,index:index,selected:selected(el)});
+  });
+  // The place of a name relative to its mark never changes: measure it once,
+  // all new ones together. A selected name is larger, so it is measured apart.
+  items.forEach(function(i){
+   var key=(i.selected?'*':'')+i.tip.textContent;i.box=i.tip.__rmNameBox;
+   if(i.box&&i.box.key===key)return;
+   var a=i.el.getBoundingClientRect(),b=i.tip.getBoundingClientRect();if(!b.width)return;
+   var x=a.left+a.width/2,y=a.top+a.height/2;
+   i.box=i.tip.__rmNameBox={key:key,left:b.left-x,right:b.right-x,top:b.top-y,bottom:b.bottom-y};
+  });
+  items.sort(function(a,b){return Number(b.selected)-Number(a.selected)||nameRank(a.el)-nameRank(b.el)||a.index-b.index;});
+  var taken=[];
+  items.forEach(function(i){
+   if(!i.box)return;
+   var x=i.el.__rmScreenX,y=i.el.__rmScreenY,l=x+i.box.left-3,r=x+i.box.right+3,t=y+i.box.top,b=y+i.box.bottom;
+   var hide=!i.selected&&taken.some(function(o){return l<o[1]&&r>o[0]&&t<o[3]&&b>o[2];});
+   if(!hide)taken.push([l,r,t,b]);
+   if(i.tip.classList.contains('rm-crowded-name')!==hide)i.tip.classList.toggle('rm-crowded-name',hide);
+  });
+ }
  // Every 3D marker is an 18 px box around its projected position, so collisions
  // need no layout reads. Laniakea intentionally keeps all of its labels.
  function markerCollision(layer,spec){
@@ -35,6 +71,7 @@
    // Hidden labels skip projection styles; place this one before it is shown.
    if(!value&&el.style.display!=='none')layer._projectOne(el,layer._container.clientWidth||1,layer._container.clientHeight||1,true);
   });
+  if(spec.name!=='laniakea')crowdedNames(layer);
  }
  function patch(layer,spec){
   if(layer.__rmSixStatePatched)return;layer.__rmSixStatePatched=true;
