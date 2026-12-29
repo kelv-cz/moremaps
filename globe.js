@@ -372,6 +372,22 @@
     updateGlobeBasemapAttribution(layer, layer._container ? base : false);
     if (bordersFirst()) return;
     var camera = layer._camera;
+    // The one picture of the Earth is enough until a closer view needs clearly
+    // more pixels around the equator than it has.
+    var picture = base === "osm" && window.rmEarthPicture;
+    if (picture && !picture.failed && camera && layer._container && layer._renderer) {
+      var around = 2 * Math.PI * layer._container.clientHeight * layer._renderer.getPixelRatio() /
+        (2 * Math.tan(camera.fov * Math.PI / 360) * Math.max(.000001, camera.position.z - 1));
+      if (around > 2048 && !picture.sharpAsked) {
+        (window.rmAfterTail || function (run) { run(); })(function () {
+          picture.sharpen(function () { layer.__rmGlobeTilesDirty = true; });
+        });
+      }
+      if (around < (detailedTiles.layer === layer ? 4700 : 5500)) {
+        if (detailedTiles.layer === layer) disposeDetailedTiles(layer);
+        return;
+      }
+    }
     // Use the identical regional z5 artwork from URL z2 onward.
     // Other basemaps retain their established detail thresholds.
     if (!camera || !layer._group || !profile || (base==="osm"?rmEarthGlobeStateToZoom(layer._zoom)<2:layer._zoom > (base === "rail" ? 2.225 : 1.875))) {

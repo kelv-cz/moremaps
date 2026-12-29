@@ -77,9 +77,9 @@
   var plainSpace=/^\/(solar|stars|milkyway|local-group|laniakea|universe|moon|mars)\/?$/.test(location.pathname)&&
     Array.from(q.keys()).every(function(name){return /^(v|m|z|lat|lng|space3d)$/.test(name);});
   window.rmTailLate=!location.hash&&(plainEarth||plainSpace);
-  // The satellite globe starts with this picture; ask for it before the code does.
-  if(plainEarth&&ids.includes('1')&&ids.includes('32')){
-    var photo=document.createElement('link');photo.rel='preload';photo.as='image';photo.href='/images/earth/basemaps/photo-2048.webp';document.head.appendChild(photo);
+  // The satellite and the basic globe start with one picture; ask for it before the code does.
+  if(plainEarth&&ids.includes('1')&&(ids.includes('32')||ids.includes('33'))){
+    var photo=document.createElement('link');photo.rel='preload';photo.as='image';photo.href=ids.includes('32')?'/images/earth/basemaps/photo-2048.webp':'/earth-map-2048.webp?v=1';document.head.appendChild(photo);
   }
   if(window.rmTailLate){
     var waited=0,timer=setInterval(function(){

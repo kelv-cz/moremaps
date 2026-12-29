@@ -2,8 +2,7 @@ name: Earth picture
 on:
   workflow_dispatch:
   push:
-    branches: [one-earth]
-    paths: ['.github/previews/earth.py']
+    branches: [earth-picture]
 permissions:
   contents: write
 jobs:
