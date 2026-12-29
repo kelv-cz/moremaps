@@ -79,7 +79,7 @@
 ;(function(){
  window.rmEarthPlateTectonics=window.rmRegisterLayer({
   id:'72',key:'plate-tectonics',selectionParam:'plate',geometry:'polygon',name:'Tectonic',nameCs:'Tektonika',priority:35,
-  data:'/data/tectonic-plates.geojson?v=20261229-tectonic-details-1',fallback:'https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/tectonic-plates.geojson?v=20261229-tectonic-details-1',
+  data:'/data/tectonic-plates.geojson?v=20261229-tectonic-details-2',fallback:'https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/tectonic-plates.geojson?v=20261229-tectonic-details-2',
   minFeatures:52,background:false,fillOpacityControl:true,globeMode:'texture',color:f=>f.properties.color,outline:'#665d68',outlineWidth:.8,
   featureName:f=>f.properties.name+' Plate',
   fields:[{key:'Code',name:'Plate code',nameCs:'Kód desky'}],
@@ -89,7 +89,7 @@
  window.rmEarthPlateTectonics.setFillOpacity(0.5);
  window.rmEarthVolcanoes=window.rmRegisterLayer({
   id:'72',detailOf:'plate-tectonics',key:'volcanoes',selectionParam:'volcano',geometry:'point',name:'Volcanoes',nameCs:'Sopky',
-  data:'/data/volcanoes.geojson?v=20261229-tectonic-details-1',fallback:'https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/volcanoes.geojson?v=20261229-tectonic-details-1',
+  data:'/data/volcanoes.geojson?v=20261229-tectonic-details-2',fallback:'https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/volcanoes.geojson?v=20261229-tectonic-details-2',
   minFeatures:350,background:false,radius:4,pointZoom:8,labels:false,color:()=> '#d32f2f',
   fields:[{key:'Country',name:'Country',nameCs:'Stát'},{key:'Elevation (m)',name:'Elevation (m)',nameCs:'Nadmořská výška (m)'},{key:'Primary Volcano Type',name:'Volcano type',nameCs:'Typ sopky'},{key:'Last Known Eruption',name:'Last known eruption',nameCs:'Poslední známá erupce'},{key:'Activity Evidence',name:'Activity evidence',nameCs:'Doklad aktivity'},{key:'Tectonic Setting',name:'Tectonic setting',nameCs:'Tektonické prostředí'}]
  });
