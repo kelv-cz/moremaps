@@ -357,7 +357,17 @@
     return source + "/" + first.z + "/" + first.x + "/" + first.y + "/" + last.y + "/" + tiles.length;
   }
 
+  // On the first load the overview texture already shows the map. Let the
+  // country borders and names through before hundreds of sharper tiles.
+  var bordersSince = 0;
+  function bordersFirst() {
+    if (window.__rmCountriesDataReady) return false;
+    bordersSince = bordersSince || performance.now();
+    return performance.now() - bordersSince < 8000;
+  }
+
   function updateGlobeTiles(layer) {
+    if (bordersFirst()) return;
     var base = layer._baseKey;
     var profile = window.rmEarthGlobeHasDetailedTiles(base) ? globeTileSources[base] : null;
     updateGlobeBasemapAttribution(layer, layer._container ? base : false);
