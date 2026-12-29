@@ -55,12 +55,16 @@
       var first=document.createElement('script');first.id='earth-thematic-script';document.body.appendChild(first);
     });
   };
+  // Heavy extras, such as a sharper globe picture, wait until the tools stand.
+  var tailReady=false,afterTail=[];
+  window.rmAfterTail=function(run){if(!window.rmTailLate||tailReady)run();else afterTail.push(run);};
+  function tailDone(){requestAnimationFrame(function(){setTimeout(function(){tailReady=true;afterTail.splice(0).forEach(function(run){run();});},150);});}
   window.rmTailLoad=function(){
     if(!window.rmTailLate||window.rmTailLate===2)return;window.rmTailLate=2;
     if(window.rmTailMore)window.rmTailMore();
     tail.forEach(function(url,i){
       var script=i?document.createElement('script'):document.getElementById('earth-thematic-script');
-      script.async=false;script.src=url;if(i)document.body.appendChild(script);
+      script.async=false;if(i===tail.length-1)script.onload=script.onerror=tailDone;script.src=url;if(i)document.body.appendChild(script);
     });
   };
   // The Czech page opens plain /earth in a frame. Start it like the home page.

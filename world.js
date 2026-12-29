@@ -7507,7 +7507,7 @@ function rmInit_earth_globe() {
           staticTexture.needsUpdate = true;
           staticState.ready = true;
           notifyStatic();
-          setTimeout(loadStaticDetail, 800);
+          setTimeout(function () { window.rmAfterTail ? window.rmAfterTail(loadStaticDetail) : loadStaticDetail(); }, 800);
         };
         preview.onerror = function () {
           if (staticDetailSize > 2048) loadStaticDetail();
