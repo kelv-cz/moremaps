@@ -1,0 +1,25 @@
+name: Page structure
+on:
+  push:
+    branches: [css-clean]
+    paths: ['tests/classes.cjs']
+permissions:
+  contents: write
+jobs:
+  look:
+    if: github.ref != 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock playwright@1.56.1 && npx playwright install --with-deps --only-shell chromium
+      - run: PART=${{ matrix.part }} OF=8 node tests/classes.cjs
+      - run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add dom && git commit -qm "Page structure ${{ matrix.part }}"
+          for i in $(seq 12); do git pull -q --rebase origin css-clean && git push -q origin HEAD:css-clean && exit 0; sleep $((RANDOM % 7 + 2)); done; exit 1
