@@ -26,7 +26,7 @@ versions.forEach(v => serve(v[1], v[2]));
 const middle = list => list.sort((a, b) => a - b)[list.length >> 1];
 (async () => {
   const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); fs.mkdirSync('shots', { recursive: true });
-  for (const [name, w, h, dpr, view] of [['desk', 1280, 800, 1, 'z=3&lat=40&lng=11'], ['desk2', 1280, 800, 2, 'z=3&lat=40&lng=11'], ['near', 1280, 800, 1, 'z=3.9&lat=48&lng=11'], ['tiles', 1280, 800, 1, 'z=4.6&lat=48&lng=11'], ['phone', 375, 812, 2, 'z=3&lat=26&lng=11'], ['pole', 900, 800, 1, 'z=3&lat=80&lng=0']])
+  for (const [name, w, h, dpr, view] of [['desk', 1280, 800, 1, 'z=3&lat=40&lng=11'], ['desk2', 1280, 800, 2, 'z=3&lat=40&lng=11'], ['near', 1280, 800, 1, 'z=6&lat=48&lng=11'], ['tiles', 1280, 800, 1, 'z=8&lat=48&lng=11'], ['phone', 375, 812, 2, 'z=3&lat=26&lng=11'], ['pole', 900, 800, 1, 'z=3&lat=80&lng=0']])
     for (const [label, , port] of versions) {
       const page = await (await browser.newContext({ ignoreHTTPSErrors: true, viewport: { width: w, height: h }, deviceScaleFactor: dpr })).newPage(), errors = []; page.on('pageerror', e => errors.push(String(e).slice(0, 150)));
       await page.addInitScript(() => performance.setResourceTimingBufferSize(4000));

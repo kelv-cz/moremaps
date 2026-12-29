@@ -7300,6 +7300,57 @@ function rmInit_earth_globe() {
     /* Initialize this before exposing rmEarthGlobeMakeTexture: globe layer
        creation can request a static base texture immediately. */
     var __rmEarthGlobeStaticStates = {};
+    // Basic Map: the whole Earth is one picture (.github/previews/earth.py), a
+    // small one at once and a sharper one later in the same texture. The tiles
+    // of globe.js take over only when a closer view needs more than that.
+    var rmEarthPicture = (window.rmEarthPicture = window.rmEarthPicture || {
+      width: 0, failed: false, texture: null, waiting: [], sharpAsked: false,
+      show: function (image) {
+        this.width = image.width;
+        this.texture.image = image;
+        this.texture.needsUpdate = true;
+        this.texture.__rmOsmReady = true;
+      },
+      get: function (z, cb) {
+        var self = this;
+        if (!this.texture) {
+          var blank = document.createElement("canvas");
+          blank.width = 2; blank.height = 1;
+          var paint = blank.getContext("2d");
+          paint.fillStyle = "#001428"; paint.fillRect(0, 0, 2, 1);
+          var texture = this.texture = new THREE.Texture(blank);
+          texture.colorSpace = THREE.SRGBColorSpace || texture.colorSpace;
+          texture.anisotropy = 8;
+          texture.generateMipmaps = true;
+          texture.minFilter = THREE.LinearMipmapLinearFilter;
+          texture.magFilter = THREE.LinearFilter;
+          texture.needsUpdate = true;
+          var image = new Image();
+          image.decoding = "async";
+          image.onload = function () {
+            self.show(image);
+            self.waiting.splice(0).forEach(function (item) { item[1](texture); });
+          };
+          image.onerror = function () {
+            // Without the picture the globe is put together from tiles as before.
+            self.failed = true;
+            self.waiting.splice(0).forEach(function (item) { rmEarthGlobeMakeTexture("osm", item[0], item[1]); });
+          };
+          image.src = "/earth-map-2048.webp?v=1";
+        }
+        if (cb && this.width) setTimeout(function () { cb(self.texture); }, 0);
+        else if (cb) this.waiting.push([z, cb]);
+        return this.texture;
+      },
+      sharpen: function (done) {
+        if (this.sharpAsked || !this.width) return;
+        this.sharpAsked = true;
+        var self = this, image = new Image();
+        image.decoding = "async";
+        image.onload = function () { self.show(image); done(); };
+        image.src = "/earth-map-4096.webp?v=1";
+      }
+    });
     try {
       window.rmEarthGlobeNormBaseKey = rmEarthGlobeNormBaseKey;
       window.rmEarthGlobeSourceZoomFor = rmEarthGlobeSourceZoomFor;
@@ -7414,57 +7465,6 @@ function rmInit_earth_globe() {
       if (baseKey === "night") return viewZoom >= 8 ? 4 : 3;
       return 4;
     }
-    // Basic Map: the whole Earth is one picture (.github/previews/earth.py), a
-    // small one at once and a sharper one later in the same texture. The tiles
-    // of globe.js take over only when a closer view needs more than that.
-    var rmEarthPicture = (window.rmEarthPicture = {
-      width: 0, failed: false, texture: null, waiting: [], sharpAsked: false,
-      show: function (image) {
-        this.width = image.width;
-        this.texture.image = image;
-        this.texture.needsUpdate = true;
-        this.texture.__rmOsmReady = true;
-      },
-      get: function (z, cb) {
-        var self = this;
-        if (!this.texture) {
-          var blank = document.createElement("canvas");
-          blank.width = 2; blank.height = 1;
-          var paint = blank.getContext("2d");
-          paint.fillStyle = "#001428"; paint.fillRect(0, 0, 2, 1);
-          var texture = this.texture = new THREE.Texture(blank);
-          texture.colorSpace = THREE.SRGBColorSpace || texture.colorSpace;
-          texture.anisotropy = 8;
-          texture.generateMipmaps = true;
-          texture.minFilter = THREE.LinearMipmapLinearFilter;
-          texture.magFilter = THREE.LinearFilter;
-          texture.needsUpdate = true;
-          var image = new Image();
-          image.decoding = "async";
-          image.onload = function () {
-            self.show(image);
-            self.waiting.splice(0).forEach(function (item) { item[1](texture); });
-          };
-          image.onerror = function () {
-            // Without the picture the globe is put together from tiles as before.
-            self.failed = true;
-            self.waiting.splice(0).forEach(function (item) { rmEarthGlobeMakeTexture("osm", item[0], item[1]); });
-          };
-          image.src = "/earth-map-2048.webp?v=1";
-        }
-        if (cb && this.width) setTimeout(function () { cb(self.texture); }, 0);
-        else if (cb) this.waiting.push([z, cb]);
-        return this.texture;
-      },
-      sharpen: function (done) {
-        if (this.sharpAsked || !this.width) return;
-        this.sharpAsked = true;
-        var self = this, image = new Image();
-        image.decoding = "async";
-        image.onload = function () { self.show(image); done(); };
-        image.src = "/earth-map-4096.webp?v=1";
-      }
-    });
     function rmEarthGlobeMakeTexture(baseKey, sourceZoom, cb) {
       baseKey = rmEarthGlobeNormBaseKey(baseKey);
       if (typeof sourceZoom === "function") {
