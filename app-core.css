@@ -34,7 +34,7 @@ html,body{margin:0;padding:0}
 .mm-control-layers-selector{position:relative;top:1px;margin-top:2px}
 .mm-control-layers-separator{height:0;border-top:1px solid #ddd;margin:5px -10px 5px -6px}
 .mm-control-scale-line{border:2px solid #777;border-top:0;color:#333;font:11px/1.1 Arial;padding:2px 5px 1px;box-sizing:border-box;white-space:nowrap;overflow:hidden}
-.mm-control-attribution{background:#fffc;padding:0 5px;margin:0!important;font:11px/1.4 Arial;color:#333;
+.mm-control-attribution{background:#fffc;padding:0 5px;margin:0;font:11px/1.4 Arial;color:#333;
  & a{color:#0078a8}
 }
 .mm-popup{position:absolute;pointer-events:auto;min-width:50px}
@@ -50,28 +50,28 @@ html,body{margin:0;padding:0}
 /* Shared planet dock: Night / Weather pair / Grid and rotation pair.
    Explicit rows collapse to zero height when a planet has no controls in them. */
 #map#map .rm-lighting-icon-group{
- &:not([hidden]){display:grid!important;grid-template-columns:repeat(2,26px)!important;grid-auto-rows:auto!important;justify-content:center!important;align-items:start!important;gap:0!important;width:56px!important;height:auto!important}
- &>.rm-lighting-icon-item{width:26px!important;
-  &:has(>.rm-lighting-icon-night){grid-area:1 / 1 / 2 / 3!important;width:52px!important}
+ &:not([hidden]){display:grid!important;grid-template-columns:repeat(2,26px);grid-auto-rows:auto;justify-content:center;align-items:start;gap:0;width:56px;height:auto}
+ &>.rm-lighting-icon-item{width:26px;
+  &:has(>.rm-lighting-icon-night){grid-area:1 / 1 / 2 / 3;width:52px}
  }
- & .rm-lighting-icon-night{margin:0 auto!important}
+ & .rm-lighting-icon-night{margin:0 auto}
  &>.rm-lighting-icon-item{
   &:has(>.rm-lighting-icon-clouds){grid-area:2 / 1!important}
   &:has(>.rm-lighting-icon-precipitation){grid-area:2 / 2!important}
   &:has(>.rm-lighting-icon-graticule){grid-area:3 / 1!important}
   &:has(>.rm-lighting-icon-rotation){grid-area:3 / 2!important}
  }
- & .rm-lighting-icon-item>.rm-lighting-icon-button::after{display:none!important}
+ & .rm-lighting-icon-item>.rm-lighting-icon-button::after{display:none}
 }
 /* Keep auxiliary playback and speed controls outside the two-column dock. */
 #map#map .rm-lighting-icon-group .rm-lighting-icon-item{
- & .rm-lighting-icon-day{top:0!important;left:calc(100% + 8px)!important}
+ & .rm-lighting-icon-day{top:0;left:calc(100% + 8px)}
  & .rm-lighting-day-time{top:50%!important;left:calc(100% + 50px)!important;right:auto!important;transform:translateY(-50%)!important}
 }
 body.rm-ui-right #map#map .rm-lighting-icon-group{
  & .rm-lighting-icon-item{
-  & .rm-lighting-icon-day{left:auto!important;right:calc(100% + 8px)!important}
+  & .rm-lighting-icon-day{left:auto;right:calc(100% + 8px)}
   & .rm-lighting-day-time{left:auto!important;right:calc(100% + 50px)!important}
  }
- & .rm-lighting-icon-rotation-tray{right:calc(100% + 34px)!important;left:auto!important}
+ & .rm-lighting-icon-rotation-tray{right:calc(100% + 34px);left:auto}
 }
