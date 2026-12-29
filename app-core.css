@@ -50,16 +50,16 @@ html,body{margin:0;padding:0}
 /* Shared planet dock: Night / Weather pair / Grid and rotation pair.
    Explicit rows collapse to zero height when a planet has no controls in them. */
 #map#map .rm-lighting-icon-group{
- &:not([hidden]){display:grid!important;grid-template-columns:repeat(2,26px);grid-auto-rows:auto;justify-content:center;align-items:start;gap:0;width:56px;height:auto}
+ &:not([hidden]){display:grid;grid-template-columns:repeat(2,26px);grid-auto-rows:auto;justify-content:center;align-items:start;gap:0;width:56px;height:auto}
  &>.rm-lighting-icon-item{width:26px;
   &:has(>.rm-lighting-icon-night){grid-area:1 / 1 / 2 / 3;width:52px}
  }
  & .rm-lighting-icon-night{margin:0 auto}
  &>.rm-lighting-icon-item{
-  &:has(>.rm-lighting-icon-clouds){grid-area:2 / 1!important}
-  &:has(>.rm-lighting-icon-precipitation){grid-area:2 / 2!important}
-  &:has(>.rm-lighting-icon-graticule){grid-area:3 / 1!important}
-  &:has(>.rm-lighting-icon-rotation){grid-area:3 / 2!important}
+  &:has(>.rm-lighting-icon-clouds){grid-area:2 / 1}
+  &:has(>.rm-lighting-icon-precipitation){grid-area:2 / 2}
+  &:has(>.rm-lighting-icon-graticule){grid-area:3 / 1}
+  &:has(>.rm-lighting-icon-rotation){grid-area:3 / 2}
  }
  & .rm-lighting-icon-item>.rm-lighting-icon-button::after{display:none}
 }

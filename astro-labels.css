@@ -1,16 +1,15 @@
 /* Shared map labels, including Earth and Solar in both projections. */
 :root{--rm-astro-font:Arial, Helvetica, sans-serif;--rm-astro-text:#cfd8ea;--rm-astro-selected:#ffd54a;--rm-astro-home:#a8efb0;--rm-astro-ring:#ffff00;--rm-astro-glow:0 0 7px 3px rgba(255,235,0,.55)}
 html[data-rm-astro-map]:not([data-rm-astro-map=""]) #map{
- &#map :is(
-  .rm-star2d-label, .rm-stars3d-tip, .rm-laniakea-tip.mm-tooltip,
-  .rm-milkyway-tip.mm-tooltip, .rm-universe-static-label,
-  .rm-universe-active-name, .rm-moon-tip.mm-tooltip, .rm-mars-tip.mm-tooltip,
+ &#map :is( .rm-stars3d-tip, .rm-laniakea-tip.mm-tooltip,
+  .rm-milkyway-tip.mm-tooltip,
+  .rm-universe-active-name,
   .rm-moon-globe-tip, .rm-mars-globe-tip
-){font-family:var(--rm-astro-font);font-size:10.5px;font-weight:400;font-style:normal;font-stretch:normal;font-variant:normal;line-height:1.2!important;letter-spacing:normal;color:var(--rm-astro-text)!important;-webkit-text-fill-color:currentColor!important;background:transparent!important;border:0;border-radius:0!important;box-shadow:none!important;padding:0;text-shadow:0 0 4px #000,0 0 8px #000!important}
+){font-family:var(--rm-astro-font);font-size:10.5px;font-weight:400;font-style:normal;font-stretch:normal;font-variant:normal;line-height:1.2;letter-spacing:normal;color:var(--rm-astro-text);-webkit-text-fill-color:currentColor;background:transparent!important;border:0;border-radius:0;box-shadow:none!important;padding:0;text-shadow:0 0 4px #000,0 0 8px #000!important}
  &#map :is(
   .rm-astro-home-label .rm-star2d-label, .rm-stars3d-tip-sun,
   .rm-milkyway-tip-sun, .rm-laniakea-tip-local, .rm-universe-static-label-laniakea
-){color:var(--rm-astro-home)!important;font-weight:700}
+){color:var(--rm-astro-home);font-weight:700}
  &#map :is(
   .rm-star2d-label-marker.rm-star2d-active .rm-star2d-label,
   .rm-space-label-active.mm-tooltip, .rm-space-selected-label.mm-tooltip,
@@ -18,43 +17,41 @@ html[data-rm-astro-map]:not([data-rm-astro-map=""]) #map{
   .rm-space3d-selected .rm-stars3d-tip, .rm-astro-selected-label .rm-stars3d-tip,
   .rm-universe-active-name,
   .rm-globe-selected .rm-moon-globe-tip, .rm-globe-selected .rm-mars-globe-tip
-){font-size:15.75px;font-weight:700;color:var(--rm-astro-selected)!important}
+){font-size:15.75px;font-weight:700;color:var(--rm-astro-selected)}
  & :is(
-  .rm-milkyway-tip, .rm-moon-tip, .rm-mars-tip, .rm-moon-globe-tip, .rm-mars-globe-tip
-)::before,& :is(
-  .rm-moon-tip, .rm-mars-tip, .rm-moon-globe-tip, .rm-mars-globe-tip
+  .rm-milkyway-tip, .rm-moon-globe-tip, .rm-mars-globe-tip
+)::before,& :is( .rm-moon-globe-tip, .rm-mars-globe-tip
 )::after{display:none}
 }
 .rm-astro-selected-ring,.rm-astro-home-ring{border:3px solid var(--rm-astro-ring);border-radius:50%;box-sizing:border-box;background:transparent;box-shadow:var(--rm-astro-glow);pointer-events:none!important}
 .rm-astro-home-ring{border-color:var(--rm-astro-home);box-shadow:0 0 7px 3px rgba(168,239,176,.35)}
 /* Flags already show selection with their rectangular border. */
 #map#map .rm-moon-globe-marker.rm-globe-selected:has(.rm-moon-flag-marker)::after,#map#map .rm-mars-globe-marker.rm-globe-selected:has(.rm-mars-flag-marker)::after{display:none}
-.rm-star2d-ring,.rm-universe2d-active-ring,html[data-rm-astro-map]:not([data-rm-astro-map=""]) #map :is(
+.rm-universe2d-active-ring,html[data-rm-astro-map]:not([data-rm-astro-map=""]) #map :is(
   .rm-stars3d-marker.rm-space3d-selected,
   .rm-moon-globe-marker.rm-globe-selected,.rm-mars-globe-marker.rm-globe-selected
 )::after{border-width:3px!important;box-shadow:var(--rm-astro-glow)!important}
 /* Match the current 12px space-map labels without touching their geometry. */
 body:is(.earth,.countries,.eez,.flags,.coats,.solar) #map#map#map#map :is(
- .rm-country-label-clickable,.rm-country-label-inactive,.rm-countries-base-label,
+ .rm-country-label-clickable,.rm-countries-base-label,
  .rm-eez-base-label,.rm-countries-globe-label,.rm-city-label,.rm-country-codes-tip,.rm-code-tip,
- .rm-balls-label-hit,.rm-balls-label,.rm-balls-moon-label,.rm-balls-dwarf-label,.rm-balls-sun-label,
  .rm-stars3d-tip
-){font-family:var(--rm-astro-font)!important;font-size:12px!important;font-weight:400!important;font-style:normal;line-height:1.2!important;letter-spacing:normal;color:var(--rm-astro-text)!important;background:transparent!important;border:0;border-radius:0!important;box-shadow:none!important;padding:0!important;text-shadow:0 0 4px #000,0 0 8px #000!important}
+){font-family:var(--rm-astro-font);font-size:12px;font-weight:400;font-style:normal;line-height:1.2;letter-spacing:normal;color:var(--rm-astro-text);background:transparent!important;border:0;border-radius:0!important;box-shadow:none!important;padding:0!important;text-shadow:0 0 4px #000,0 0 8px #000!important}
 body:is(.earth,.countries,.eez,.flags,.coats) #map :is(
- .rm-country-label-clickable,.rm-country-label-inactive,.rm-countries-base-label,
+ .rm-country-label-clickable,.rm-countries-base-label,
  .rm-eez-base-label,.rm-country-codes-tip,.rm-code-tip
 )::before{display:none}
-body.solar #map#map#map#map :is(.rm-balls-sun-label .rm-balls-label-hit,.rm-stars3d-tip-sun){color:var(--rm-astro-home)!important;font-weight:700!important}
+body.solar #map#map#map#map :is(.rm-balls-sun-label .rm-balls-label-hit,.rm-stars3d-tip-sun){color:var(--rm-astro-home);font-weight:700}
 body:is(.earth,.countries,.eez,.flags,.coats,.solar) #map#map#map#map :is(
- .rm-earth-selected-label,.rm-solar-selected .rm-balls-label-hit,
+ .rm-earth-selected-label,
  .rm-space3d-selected .rm-stars3d-tip
-){font-weight:700!important;color:var(--rm-astro-selected)!important}
+){font-weight:700;color:var(--rm-astro-selected)}
 /* Country-name fill and outline only; preserve font, weight, size and layout. */
 body:is(.earth,.countries,.eez,.flags,.coats) #map#map#map#map :is(
- .rm-country-label-clickable,.rm-country-label-inactive,.rm-countries-base-label,
+ .rm-country-label-clickable,.rm-countries-base-label,
  .rm-eez-base-label,.rm-countries-globe-label
 ){text-shadow:none!important;-webkit-text-stroke:4px rgba(255,255,255,.8);paint-order:stroke fill;
- &:not(.rm-earth-selected-label){color:#202b34!important}
+ &:not(.rm-earth-selected-label){color:#202b34}
 }
 /* Country selection changes only the text outline, matching the polygon. */
 body:is(.earth,.countries,.eez,.flags,.coats) #map#map#map#map :is(
@@ -62,7 +59,7 @@ body:is(.earth,.countries,.eez,.flags,.coats) #map#map#map#map :is(
  .rm-eez-base-label.rm-earth-selected-label,
  .rm-countries-globe-label.rm-earth-selected-label,
  .rm-country-label-clickable.rm-earth-selected-label
-){color:#202b34!important;font-weight:400!important;-webkit-text-stroke:6px #ffff00}
+){color:#202b34!important;font-weight:400;-webkit-text-stroke:6px #ffff00}
 /* One crisp selection casing on every native astronomy marker. The inner
    diameter belongs to the underlying object; the casing is always 1/7/1 CSS px.
    Earth and planetary image markers already use this same variable. */
@@ -77,6 +74,6 @@ body:is(.earth,.countries,.eez,.flags,.coats) #map#map#map#map :is(
 /* Native flags remain rectangular, including the 2D planet mode. */
 #map#map#map#map#map#map#map{
  & .rm-planet-flat-marker.rm-space3d-selected :is(.rm-moon-flag-marker,.rm-mars-flag-marker) img,& :is(.rm-moon-globe-marker,.rm-mars-globe-marker).rm-globe-selected :is(.rm-moon-flag-marker,.rm-mars-flag-marker) img{border-radius:1px!important;box-shadow:var(--rm-point-casing)!important}
- & :is(.rm-moon-globe-marker,.rm-mars-globe-marker).rm-globe-selected>img{border-radius:50%!important;outline:none;box-shadow:var(--rm-point-casing)!important;filter:none!important}
+ & :is(.rm-moon-globe-marker,.rm-mars-globe-marker).rm-globe-selected>img{border-radius:50%;outline:none;box-shadow:var(--rm-point-casing);filter:none}
 }
 #map#map :is(.rm-moon-globe-marker,.rm-mars-globe-marker).rm-globe-selected::after{content:none;display:none}
