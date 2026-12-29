@@ -14,4 +14,4 @@ jobs:
           node-version: 22
       - run: npm install --no-save playwright && npx playwright install --with-deps chromium
       - run: git clone -q --depth 1 --branch main "https://github.com/$GITHUB_REPOSITORY.git" /tmp/before
-      - run: BEFORE=/tmp/before SAME=1 RUNS=3 node tests/start.cjs /moon /mars /
+      - run: BEFORE=/tmp/before RUNS=3 SAME=1 node tests/start.cjs "/earth?z=3&lat=26&lng=11&v=1-37-33" "/earth?v=1-37-33"

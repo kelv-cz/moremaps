@@ -37,7 +37,7 @@ const middle = list => list.sort((a, b) => a - b)[list.length >> 1];
       await cdp.send('Network.enable'); await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 100, downloadThroughput: 4e6 / 8, uploadThroughput: 1e6 / 8 });
       await page.addInitScript(() => {
         const mark = window.__mark = {}, once = key => { if (!mark[key]) mark[key] = Math.round(performance.now()); };
-        window.__long = []; new PerformanceObserver(l => l.getEntries().forEach(e => __long.push([Math.round(e.startTime), Math.round(e.duration)]))).observe({ type: 'longtask', buffered: true });
+        performance.setResourceTimingBufferSize(3000); window.__long = []; new PerformanceObserver(l => l.getEntries().forEach(e => __long.push([Math.round(e.startTime), Math.round(e.duration)]))).observe({ type: 'longtask', buffered: true });
         const timer = setInterval(() => {
           if (document.querySelector('.rm-maps-control')?.offsetWidth) once('controls');
           const scene = [...document.querySelectorAll('#map canvas')].find(c => c.width > 200 && c.height > 200 && c.getClientRects().length); if (scene) once('scene');
@@ -45,6 +45,7 @@ const middle = list => list.sort((a, b) => a - b)[list.length >> 1];
           if ([...document.querySelectorAll('.rm-stars3d-tip,.rm-earth-flat-label,.rm-country-label-clickable,.rm-earth-flat-marker')].some(e => e.offsetWidth)) once('names');
         }, 25);
       });
+      if (process.env.PROFILE) { await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 1000 }); await cdp.send('Profiler.start'); }
       await page.goto(`https://127.0.0.1:${port}` + url, { waitUntil: 'commit' });
       // The first moment the middle of the page is not one flat colour.
       let seen = 0; const start = Date.now();
@@ -55,6 +56,14 @@ const middle = list => list.sort((a, b) => a - b)[list.length >> 1];
       await page.waitForTimeout(process.env.SAME ? 9000 : 2500);
       // SAME=1: once everything has loaded, both versions must offer the same controls.
       if (process.env.SAME) controls[label] = await page.evaluate(() => [...document.querySelectorAll('button,a,input,label')].map(e => { const r = e.getBoundingClientRect(); return [e.tagName, (e.getAttribute('aria-label') || e.textContent || '').trim().slice(0, 30), e.checked, r.width && !e.closest('.rm-stars3d-layer,.mm-popup') ? [r.left, r.top, r.width].map(Math.round) : ''].join('|'); }).sort());
+      // PROFILE=1: which functions the time went to, with everything they called.
+      if (process.env.PROFILE && run === runs - 1) {
+        const { profile } = await cdp.send('Profiler.stop'), nodes = new Map(profile.nodes.map(n => [n.id, n])), parent = new Map(), own = {}, total = {};
+        profile.nodes.forEach(n => (n.children || []).forEach(c => parent.set(c, n.id)));
+        const label = n => `${n.callFrame.url.split('/').pop().replace(/\?.*/, '') || '-'}:${n.callFrame.lineNumber + 1} ${n.callFrame.functionName}`;
+        profile.samples.forEach((id, i) => { const ms = profile.timeDeltas[i] / 1000, seen = new Set(); own[label(nodes.get(id))] = (own[label(nodes.get(id))] || 0) + ms; for (let n = id; n; n = parent.get(n)) { const l = label(nodes.get(n)); if (!seen.has(l)) { seen.add(l); total[l] = (total[l] || 0) + ms; } } });
+        for (const [title, list] of [['OWN', own], ['TOTAL', total]]) Object.entries(list).sort((a, b) => b[1] - a[1]).slice(0, 34).forEach(([l, ms]) => console.log(title, Math.round(ms), l));
+      }
       const result = await page.evaluate(() => ({ ...__mark, paint: Math.round(performance.getEntriesByName('first-contentful-paint')[0]?.startTime), long: __long, list: performance.getEntriesByType('resource').map(r => [r.name.replace(/^https:\/\/(www\.)?moremaps\.org\/|^https:\/\/127\.0\.0\.1:\d+\//, '').replace(/\?.*/, '').slice(-60), Math.round(r.startTime), Math.round(r.responseStart), Math.round(r.responseEnd), Math.round(r.encodedBodySize / 1024), r.initiatorType]) }));
       result.map = seen; result.kB = result.list.reduce((a, r) => a + r[4], 0); if (run >= 0) results[index].push(result);
       if (errors.length) console.log('  errors:', errors.join(' | '));

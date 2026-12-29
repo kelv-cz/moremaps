@@ -7353,9 +7353,9 @@ function rmInit_earth_globe() {
           "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/" + z + "/" + y + "/" + x
         );
       if (key === "osm")
-        return z < 2
+        // The coloured regional tiles of globe.js cover this from zoom 2.
+        return z <= 3
           ? "/tiles/osmblank-webp-20261208/" + z + "/" + x + "/" + y + ".webp"
-          : z <= 3 ? "/tiles/osm-globe-mid-20261207/" + z + "/" + x + "/" + y + ".webp"
           : "https://tile.openstreetmap.org/" + z + "/" + x + "/" + y + ".png";
       if (key === "rail") return "https://" + ["a", "b", "c"][Math.abs(x + y) % 3] + ".tiles.openrailwaymap.org/standard/" + z + "/" + x + "/" + y + ".png";
       if (key === "hot") return "https://a.tile.openstreetmap.fr/hot/" + z + "/" + x + "/" + y + ".png";

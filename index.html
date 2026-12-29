@@ -68,7 +68,7 @@
     history.replaceState(null,'','/earth?v=33-37');q=new URLSearchParams(location.search);ids=['33','37'];
   }}catch(e){}
   var plainEarth=/^(|earth)$/.test(key||'')&&(!location.search||key&&q.has('v'))&&
-    ids.every(function(id){return /^(|31|33|37)$/.test(id);});
+    ids.every(function(id){return /^(|1|31|33|37)$/.test(id);});
   // Maps of space without an opened object, and not the Moon and Mars globes.
   var plainSpace=/^\/(solar|stars|milkyway|local-group|laniakea|universe|moon|mars)\/?$/.test(location.pathname)&&
     Array.from(q.keys()).every(function(name){return /^(v|m|z|lat|lng|space3d)$/.test(name);});
@@ -76,7 +76,7 @@
   if(window.rmTailLate){
     var waited=0,timer=setInterval(function(){
       waited+=50;
-      var drawn=plainSpace?document.querySelector('#map .rm-stars3d-marker'):window.__rmCountriesDataReady&&document.querySelector('.rm-earth-flat-scene canvas');
+      var drawn=plainSpace?document.querySelector('#map .rm-stars3d-marker'):window.__rmCountriesDataReady&&document.querySelector('.rm-earth-flat-scene canvas,.rm-countries-globe-layer canvas');
       if(!drawn&&waited<20000)return;
       clearInterval(timer);requestAnimationFrame(function(){requestAnimationFrame(function(){setTimeout(window.rmTailLoad,60);});});
     },50);
