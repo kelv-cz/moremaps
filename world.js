@@ -5448,7 +5448,7 @@ function rmInit_countries_globe() {
           var z = cameraToUrlZoom(this._zoom);
           if (window.rmUpdateEarthCountryDetail) window.rmUpdateEarthCountryDetail(this, z);
           var passive=!!(window.rmEarthThematicActive?.());
-          if((this._emptyBaseVisible&&!passive)||this._iconMode||this._capitalsVisible){
+          if((this._emptyBaseVisible&&!passive)||this._iconMode||this._capitalsVisible||this._container.classList.contains('rm-marine-country-labels')){
             if(this.__rmHiddenCountryLabels!==this._labels){
               this._labels.forEach(function(item){item.el.style.display="none";});
               this.__rmHiddenCountryLabels=this._labels;
