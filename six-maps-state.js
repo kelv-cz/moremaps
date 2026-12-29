@@ -55,7 +55,7 @@
   });
  }
  // Every 3D marker is an 18 px box around its projected position, so collisions
- // need no layout reads. Laniakea intentionally keeps all of its labels.
+ // need no layout reads. Laniakea keeps all of its marks.
  function markerCollision(layer,spec){
   var selected=window.rmObjectSelection.isSelected,boxes=[],ordered=(layer._markers||[]).slice();
   ordered.sort(function(a,b){return Number(selected(b))-Number(selected(a));});
@@ -71,7 +71,7 @@
    // Hidden labels skip projection styles; place this one before it is shown.
    if(!value&&el.style.display!=='none')layer._projectOne(el,layer._container.clientWidth||1,layer._container.clientHeight||1,true);
   });
-  if(spec.name!=='laniakea')crowdedNames(layer);
+  crowdedNames(layer);
  }
  function patch(layer,spec){
   if(layer.__rmSixStatePatched)return;layer.__rmSixStatePatched=true;
