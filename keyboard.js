@@ -142,7 +142,8 @@ function follow(from,had){
 }
 function stop(){clearInterval(timer);timer=0;}
 document.addEventListener('pointerdown',function(e){if(e.isTrusted)stop();},true);
-document.addEventListener('keydown',function(e){
+// On the window, so that it runs before Escape has closed the panel.
+window.addEventListener('keydown',function(e){
  var el=e.target;if(!e.isTrusted||!el||!el.closest)return;
  if(e.key==='Tab'){stop();return;}
  if(e.key===' '&&el.matches('a[role="button"],a.mm-control-layers-toggle')){e.preventDefault();el.click();}
@@ -155,11 +156,13 @@ document.addEventListener('keydown',function(e){
 // A search result opens a new page. Continue in its detail, not at the top.
 (function(){
  var tries=0,first=setInterval(function(){
-  var at=document.activeElement;
-  if(++tries>40||at&&at!==document.body&&at!==root){clearInterval(first);return;}
-  var p=panel();if(p){clearInterval(first);enter(p);}
+  var at=document.activeElement,p;
+  if(++tries>40){clearInterval(first);return;}
+  // The panel can be built twice while the page starts.
+  if((!at||at===document.body||at===root)&&(p=panel()))enter(p);
  },200);
- document.addEventListener('pointerdown',function(e){if(e.isTrusted)clearInterval(first);},{capture:true,once:true});
+ function end(e){if(e.isTrusted)clearInterval(first);}
+ window.addEventListener('pointerdown',end,{capture:true,once:true});window.addEventListener('keydown',end,{capture:true,once:true});
 })();
 
 // ---- Say what changed: the title holds the map and the open object.

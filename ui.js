@@ -5283,7 +5283,7 @@ window.rmOpenAstroDetail=function(space,id,centerForNavigation){
     if(sortable&&!arrows.querySelector('.rm-country-order'))nextArrow.before(countryOrderControl(type,p));
     var header=p.querySelector(':scope > .rm-expanded-sheet-header');
     if(!expanded){if(header)header.remove();return;}
-    if(!header){header=document.createElement('nav');header.className='rm-expanded-sheet-header';header.setAttribute('aria-label','Detail controls');p.appendChild(header);}
+    if(!header){header=document.createElement('nav');header.className='rm-expanded-sheet-header';header.setAttribute('aria-label','Detail controls');p.insertBefore(header,p.firstChild);}
     var sources=arrows?Array.from(arrows.querySelectorAll('button,a')).filter(function(el){return !el.hidden&&!el.matches('.rm-pop-share')&&(desktop||(getComputedStyle(el).display!=='none'&&el.getClientRects().length));}):[];
     var close=mobileClose(p);if(close)sources.push(close);
     var old=header.__rmSources||[];
