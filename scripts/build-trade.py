@@ -1,4 +1,4 @@
-"""Build data/trade-2025.json.gz: goods trade between countries in 2025.
+"""Build data/trade-2025-top30.json.gz: goods trade between countries in 2025.
 
   python scripts/build-trade.py imts.txt
 
@@ -13,7 +13,7 @@ of partners. Taiwan does not report to the IMF; its trade is what partners repor
 """
 import gzip, json, sys, urllib.request
 
-TOP = 15
+TOP = 30
 NE = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_admin_0_%s.geojson"
 place = {"WBG": ("PS", 35.27, 31.95)}
 shapes = [f["properties"] for part in ("countries", "map_units") for f in json.load(urllib.request.urlopen(NE % part, timeout=120))["features"]]
@@ -38,5 +38,5 @@ for c in codes:
     both = sorted(((p, xs.get(p, 0), ms.get(p, 0)) for p in {*xs, *ms} if p in number), key=lambda e: (-e[1] - e[2], e[0]))
     links.append([[number[p], round(a, 1), round(b, 1)] for p, a, b in both if a + b >= .1][:TOP])  # partner, exports, imports
 out = {"type": "FeatureCollection", "scale": 100, "features": features, "links": links}
-with open("data/trade-2025.json.gz", "wb") as f, gzip.GzipFile(fileobj=f, mode="wb", mtime=0) as z: z.write(json.dumps(out, separators=(",", ":")).encode())
+with open("data/trade-2025-top30.json.gz", "wb") as f, gzip.GzipFile(fileobj=f, mode="wb", mtime=0) as z: z.write(json.dumps(out, separators=(",", ":")).encode())
 print(len(codes), "countries")

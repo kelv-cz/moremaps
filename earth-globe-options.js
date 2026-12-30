@@ -2911,7 +2911,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    for(const l of parts){
     const end=at+angle*l.width/sum;
     ctx.beginPath();ctx.arc(home.q.x,home.q.y,R+pad,at,end);ctx.arc(home.q.x,home.q.y,Math.max(0,R-pad),end,at,true);ctx.closePath();
-    ctx.fillStyle=l.color;ctx.fill();ctx.strokeStyle='#26343c';ctx.lineWidth=1;ctx.stroke();at=end;
+    ctx.fillStyle=l.color;ctx.globalAlpha=.5;ctx.fill();ctx.globalAlpha=1;ctx.strokeStyle='#26343c';ctx.lineWidth=1;ctx.stroke();at=end;
    }
   }
  }
@@ -3414,7 +3414,7 @@ window.rmEarthRoads=window.rmRegisterLayer({
  }
  window.rmEarthTrade=window.rmRegisterLayer({
   id:'103',key:'trade',type:'trade',selectionParam:'trade',geometry:'point',name:'Trade',nameCs:'Obchod',priority:53.5,
-  compact:['/data/trade-2025.json.gz?v=1'],minFeatures:200,background:false,radius:3,pointZoom:4,
+  compact:['/data/trade-2025-top30.json.gz?v=1'],minFeatures:200,background:false,radius:3,pointZoom:4,
   categoryField:'c',categories:[
    {value:1,color:OUT,name:'More exports',nameCs:'Větší vývoz'},
    {value:0,color:IN,name:'More imports',nameCs:'Větší dovoz'}
