@@ -7376,9 +7376,9 @@ window.addEventListener('click', function (event) {
  // Reuse the original controls and their listeners, including Fill and basin options.
  var earthMenus=[
   ['symbols','National Symbols','Národní symboly',['5','6','75','77']],
-  ['water','Water','Voda',['63','69','67','71','86']],
-  ['temperature','Temperature','Teplota',['87','88']],
-  ['nature','Nature','Příroda',['90','82','83','100','96','84','89','97','95','72']],
+  ['water','Water','Voda',['63','69','67','71']],
+  ['climate','Climate','Podnebí',['87','88','86','96']],
+  ['nature','Nature','Příroda',['90','82','83','100','84','89','97','95','72']],
   ['population','Population','Obyvatelstvo',['80','92','81']],
   ['transport','Transport','Doprava',['85','98','99']],
   ['more','More','Další',['61','73','76','74','78']]
@@ -7446,7 +7446,7 @@ window.addEventListener('click', function (event) {
    orderRows(group.lastElementChild,items);
    groups.set(key,group);
   });
-  var order=['37','3','4','symbols','water','temperature','nature','population','transport','more'];
+  var order=['37','3','4','symbols','water','climate','nature','population','transport','more'];
   var top=order.map(function(key){return groups.get(key)||rows.get(key);}).filter(Boolean);
   Array.from(choices.children).forEach(function(node){if(!top.includes(node))top.push(node);});
   orderRows(choices,top);
