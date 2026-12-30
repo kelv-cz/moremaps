@@ -2891,6 +2891,30 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   }
   ctx.globalAlpha=1;
  }
+ // Circles that overlap the selected one hide their lines: both directions then go on
+ // top as a short band along the common edge, in the part that no smaller circle covers.
+ function drawBridges(links,visible,home,f){
+  const scale=config.linkScale(kmPixels,f),R=pointRadius(home.z),pairs=new Map(),taken=[];
+  for(const l of links)pairs.set(l.to,{...pairs.get(l.to),[l.back?'back':'out']:l});
+  const near=visible.filter(v=>v!==home&&pairs.has(v.z.id)).map(v=>({pair:pairs.get(v.z.id),r:pointRadius(v.z),x:v.q.x-home.q.x,y:v.q.y-home.q.y})).sort((a,b)=>a.r-b.r);
+  for(const {pair,r,x,y} of near){
+   const d=Math.hypot(x,y),reach=(d*d+R*R-(r+3)**2)/(2*d*R);if(!(reach<1))continue;
+   const middle=Math.atan2(y,x),half=Math.acos(Math.max(0,reach));let from=-half,to=half;
+   for(const t of taken){
+    const c=Math.atan2(Math.sin(t.middle-middle),Math.cos(t.middle-middle)),a=c-t.half,b=c+t.half;
+    if(b<=from||a>=to)continue;
+    if(c>0)to=Math.min(to,a);else from=Math.max(from,b);
+   }
+   taken.push({middle,half});if((to-from)*R<4)continue;
+   const parts=[pair.back,pair.out].filter(Boolean),sum=parts.reduce((n,l)=>n+l.width,0),angle=Math.min(sum*scale/R,(to-from)*.86),pad=Math.max(2,.14*Math.min(R,r));
+   let at=middle+(from+to)/2-angle/2;
+   for(const l of parts){
+    const end=at+angle*l.width/sum;
+    ctx.beginPath();ctx.arc(home.q.x,home.q.y,R+pad,at,end);ctx.arc(home.q.x,home.q.y,Math.max(0,R-pad),end,at,true);ctx.closePath();
+    ctx.fillStyle=l.color;ctx.fill();ctx.strokeStyle='#26343c';ctx.lineWidth=1;ctx.stroke();at=end;
+   }
+  }
+ }
  function drawPoints(g,w,h,r){
   const occupied=[],visible=[],id=selected(),project=frameProjector(g,w,h);ctx.setTransform(r,0,0,r,0,0);
   if(config.pointKm)kmPixels=config.kmPixels(g,project);
@@ -2898,6 +2922,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   for(const z of features){if(!pointShown(z,g,from))continue;const q=project(z.lon,z.lat,z),m=config.pointKm?pointRadius(z):0;if(!q||q.x<-m||q.x>w+m||q.y<-m||q.y>h+m)continue;visible.push({z,q});}
   visible.sort((a,b)=>Number(a.z.id===id)-Number(b.z.id===id)||(config.pointRadius?pointRadius(b.z)-pointRadius(a.z):0));
   for(const {z,q} of visible){const chosen=z.id===id,pr=pointRadius(z);if(config.pointGlow){ctx.beginPath();ctx.arc(q.x,q.y,pr+3,0,2*Math.PI);ctx.fillStyle=z.color+'35';ctx.fill();}ctx.beginPath();ctx.arc(q.x,q.y,pr,0,2*Math.PI);ctx.fillStyle=from&&!chosen&&config.linkedColor?.(z.f,from.f)||z.color;ctx.fill();ctx.strokeStyle=chosen?'#ffff00':config.pointGlow?'#ffffff':'#26343c';ctx.lineWidth=chosen?3:config.pointGlow?1.4:1;ctx.stroke();}
+  if(links&&config.linkScale){const home=visible.find(v=>v.z.id===id);if(home)drawBridges(links,visible,home,from.f);}
   if(config.labels!==false){for(const {z,q} of visible.slice().sort((a,b)=>Number(b.z.id===id)-Number(a.z.id===id)||(config.pointRadius?pointRadius(b.z)-pointRadius(a.z):0))){label(z,q.x,pointRadius(z)>40?q.y:q.y-pointRadius(z)-10,w,h,occupied,config.pointLabel?.(z.f));const item=labelNodes.get(z.id);if(item&&item.active!==(z.id===id)){item.active=z.id===id;window.rmSyncEarthLabelActive?.(item.el,item.active,'globe');}}}
  }
  // Cache only the static 2D fills/outlines in bounded Mercator tiles.
@@ -3425,7 +3450,7 @@ window.rmEarthRoads=window.rmRegisterLayer({
    if(shown.id!==key){
     const home=f.geometry.coordinates,list=partners(f),most=Math.max(...list.flatMap(l=>[l[1],l[2]]),1e-9),width=v=>1.1+v/most*14.6;
     shown.id=key;shown.pair=Math.max(...list.map(l=>width(l[1])+width(l[2])),1);
-    shown.groups=list.flatMap(([n,x,m])=>[x&&{v:x,...line(g,home,spot(n),width(x),OUT,.09)},m&&{v:m,...line(g,spot(n),home,width(m),IN,.09)}]).filter(Boolean).sort((a,b)=>b.v-a.v);
+    shown.groups=list.flatMap(([n,x,m])=>[x&&{v:x,to:trade.features[n].properties.id,...line(g,home,spot(n),width(x),OUT,.09)},m&&{v:m,to:trade.features[n].properties.id,back:true,...line(g,spot(n),home,width(m),IN,.09)}]).filter(Boolean).sort((a,b)=>b.v-a.v);
    }
    return shown.groups;
   },
