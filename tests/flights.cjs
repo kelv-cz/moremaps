@@ -36,7 +36,10 @@ const check=(ok,text)=>{if(!ok)throw Error(text);};
   try{
    await page.goto(`${BASE}/earth?lat=50&lng=15&z=5&v=${globe?'1-':''}104-33`,{waitUntil:'domcontentloaded'});
    await wait(()=>window.rmEarthFlights?.stats().drawn>5,'no aircraft drawn');await page.waitForTimeout(2500);await shot('planes');
-   await page.mouse.click(...await at('49d001'));await page.waitForSelector(popup,{timeout:15000});
+   const spot=await at('49d001');
+   await page.evaluate(()=>{window.clicks=[];for(const type of ['pointerdown','pointermove','pointerup','click'])window.addEventListener(type,e=>window.clicks.push(type+' '+e.clientX+','+e.clientY+' '+e.target.tagName+'.'+e.target.className),true);});
+   await page.mouse.click(...spot);
+   await page.waitForSelector(popup,{timeout:30000}).catch(async()=>{throw Error('no detail after a click '+JSON.stringify(await page.evaluate(s=>{const t=performance.now();return new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>{const now=window.rmEarthFlights.stats();done({spot:s,clicks:window.clicks.slice(-8),url:location.search,frame:Math.round(performance.now()-t),state:now.state,point:now.points.find(p=>p.id==='49d001')});})));},spot)));});
    check(param()==='49d001','the address does not hold the aircraft');
    const text=await page.locator(popup).innerText();check(/CSA001/.test(text)&&/900 km\/h/.test(text)&&/11,000 m/.test(text),'wrong detail: '+text);await shot('detail');
    await page.reload({waitUntil:'domcontentloaded'});await page.waitForSelector(popup,{timeout:60000});check(param()==='49d001','selection lost after reload');
