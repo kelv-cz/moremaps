@@ -3581,7 +3581,7 @@ window.rmEarthRivers=window.rmRegisterLayer({id:'69',key:'rivers',compact:['/dat
   featureLineWidth:f=>Math.max(.85,Math.min(4.5,1+Number(f.properties.strokeWeight)*1.5+(9-Math.min(9,f.properties.scaleRank))*.15)),
   labelFilter:f=>f.properties.name!=='Unnamed river',
   fields:[{key:'scaleRank',name:'Cartographic scale rank',nameCs:'Kartografická významnost (rank)'},{key:'strokeWeight',name:'Cartographic stroke weight',nameCs:'Kartografická tloušťka'}],
-  legend:'note',legendRows:[{color:'#d2e5ec',name:'Coastal drainage',nameCs:'Pobřežní povodí',symbol:'area'},{color:'#d8d8d8',name:'Land without drainage data',nameCs:'Pevnina bez údajů o odtoku',symbol:'area'},{color:'#80b9d8',name:'Lakes and reservoirs',nameCs:'Jezera a nádrže',symbol:'area'},{color:'#278dc3',name:'Major rivers',nameCs:'Hlavní řeky',symbol:'line'},{color:'#278dc3',name:'Regional rivers',nameCs:'Regionální řeky',symbol:'line'},{color:'#278dc3',name:'Minor rivers',nameCs:'Menší řeky',symbol:'line'}],legendNote:'Dark rivers match the pale color of their basin. Gray indicates unassigned rivers. Stroke weight represents cartographic importance.',legendNoteCs:'Tmavé řeky odpovídají světlé barvě svého povodí. Šedá označuje nezařazené řeky. Tloušťka vyjadřuje kartografickou významnost.'});
+  legend:false});
  // Natural Earth 1:10m physical regions. Larger polygons draw first, smaller ones win hit testing.
 (function(){
  const groups=[
@@ -4255,9 +4255,7 @@ window.rmEarthMarine=window.rmRegisterLayer({id:'63',key:'marine',selectionParam
    ...drainageGroups.slice(0,5).map(group=>({...group,symbol:'area'})),
    {colors:inlandColors.slice(0,6),name:'Endorheic basins',nameCs:'Bezodtoká povodí',symbol:'area'},
    {color:basinLandGapColor,name:'Land without drainage data',nameCs:'Pevnina bez údajů o odtoku',symbol:'area'}
-  ],
-  legendNote:'Ocean drainage is grouped; individual inland basins use distinct categorical colors.',
-  legendNoteCs:'Úmoří jsou sloučena podle oceánu; jednotlivá bezodtoká povodí mají vlastní kategorické barvy.'
+  ]
  });
 
  // Ice summaries based on the linked English Wikipedia articles. Extents and inventory dates refer to the mapped features.
@@ -4418,9 +4416,7 @@ window.rmEarthMarine=window.rmRegisterLayer({id:'63',key:'marine',selectionParam
   featureDetails:f=>iceDetails[f.properties.id],
   fields:[{key:'year',name:'Inventory date (year)',nameCs:'Rok mapování'}],
   credit:'Ice: <a href="https://www.naturalearthdata.com/downloads/10m-physical-vectors/">Natural Earth</a>, <a href="https://www.glims.org/RGI/randolph60.html">RGI Consortium v6</a> (simplified, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)',
-  legend:'note',legendRows:[{color:'#ffffff',symbol:'area',name:'Glaciers, ice sheets and ice shelves',nameCs:'Ledovce, ledové příkrovy a šelfy'}],
-  legendNote:'Generalized outlines include some formerly glaciated areas. Small glaciers may be grouped or omitted.',
-  legendNoteCs:'Zjednodušené hranice zahrnují i část dříve zaledněných území. Malé ledovce mohou být sloučené nebo vynechané.'
+  legend:'note',legendRows:[{color:'#ffffff',symbol:'area',name:'Glaciers, ice sheets and ice shelves',nameCs:'Ledovce, ledové příkrovy a šelfy'}]
  });
  // One dated chart snapshot. Only the artwork is loaded from Apple, once per unique URL.
  const covers=new Map();
@@ -4503,7 +4499,7 @@ window.rmEarthMarine=window.rmRegisterLayer({id:'63',key:'marine',selectionParam
 document.currentScript.addEventListener('load', function () {
   'use strict';
 
-  function registerGrid({ id, key, name, nameCs, priority, groupName, dataUrl, bands, columnHeight, note, noteCs, signed = false, blockMean = false }) {
+  function registerGrid({ id, key, name, nameCs, priority, groupName, dataUrl, bands, columnHeight, note, noteCs, unit, credit, signed = false, blockMean = false }) {
     const missing = signed ? -32768 : 65535;
     const radians = Math.PI / 180;
     const translucentZoom = 13;
@@ -4921,7 +4917,12 @@ document.currentScript.addEventListener('load', function () {
       raf = requestAnimationFrame(tick);
     }
 
+    let credited = false;
     function sync() {
+      if (credit && credited !== active()) {
+        credited = active();
+        window.map?.attributionControl?.[credited ? 'addAttribution' : 'removeAttribution'](credit);
+      }
       if (!active()) {
         if (raf) cancelAnimationFrame(raf);
         raf = 0;
@@ -4940,9 +4941,9 @@ document.currentScript.addEventListener('load', function () {
         return { name, nameCs: name, color: '#' + band.hex.toString(16).padStart(6, '0') };
       });
       return {
-        title: name, titleCs: nameCs, rows,
-        get note() { return error ? 'Grid unavailable.' : note; },
-        get noteCs() { return error ? 'Data se nepodařilo načíst.' : noteCs; }
+        title: name + (unit ? ' (' + unit + ')' : ''), titleCs: nameCs + (unit ? ' (' + unit + ')' : ''), rows,
+        get note() { return error ? 'Grid unavailable.' : note || ''; },
+        get noteCs() { return error ? 'Data se nepodařilo načíst.' : noteCs || ''; }
       };
     }
 
@@ -4997,8 +4998,7 @@ document.currentScript.addEventListener('load', function () {
       { min: 3000, hex: 0x67379c }, { min: 5000, hex: 0x9c2378 }
     ],
     columnHeight: mm => 0.12 * mm / (mm + 3000),
-    note: 'Mean annual precipitation (mm/year) · 1970–2000 · WorldClim 2.1 BIO12 · Fick & Hijmans (2017). Column heights use a nonlinear scale. The zoomed-out globe shows the wettest cell per 2×2 block.',
-    noteCs: 'Průměrný roční úhrn (mm/rok) · 1970–2000 · WorldClim 2.1 BIO12 · Fick a Hijmans (2017). Výška sloupců je nelineární. Oddálený glóbus ukazuje nejvyšší úhrn v každém bloku 2×2.'
+    unit: 'mm', credit: 'Precipitation 1970–2000: <a href="https://www.worldclim.org/data/worldclim21.html">WorldClim 2.1 · Fick & Hijmans (2017)</a>'
   });
 
   const temperatureBands = [
@@ -5016,8 +5016,7 @@ document.currentScript.addEventListener('load', function () {
       priority: 33.5, groupName: 'rm' + en + 'Temperature', signed: true,
       dataUrl: '/data/temperature-' + month + '-grid.json?v=20261222-1',
       bands: temperatureBands, columnHeight: tenths => tenths * 0.00016,
-      note: 'Mean air temperature (°C) · 1970–2000 · WorldClim 2.1 · Fick & Hijmans (2017). Sea level marks 0 °C. The globe averages 2×2 land cells when zoomed out.',
-      noteCs: 'Průměrná teplota vzduchu (°C) · 1970–2000 · WorldClim 2.1 · Fick a Hijmans (2017). Hladina moře značí 0 °C. Oddálený glóbus průměruje pevninské buňky v blocích 2×2.'
+      unit: '°C', credit: 'Temperature 1970–2000: <a href="https://www.worldclim.org/data/worldclim21.html">WorldClim 2.1 · Fick & Hijmans (2017)</a>'
     });
   }
 }, { once: true });

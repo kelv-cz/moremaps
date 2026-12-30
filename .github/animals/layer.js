@@ -48,9 +48,7 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
    const photoCredit=media?' · <a href="https://commons.wikimedia.org/wiki/File:'+artEscape(file)+'" target="_blank" rel="noopener noreferrer">Wikimedia Commons</a>':'';
    return {name,desc:'',__rm_facts_html:'<div style="overflow-wrap:anywhere">'+image+facts+'<p>'+source+photoCredit+'</p></div>'};
   },
-  legend:'note',
-  legendNote:'One documented animal symbol per country, including national birds and heraldic animals.',
-  legendNoteCs:'Jeden doložený zvířecí symbol na zemi, včetně národních ptáků a heraldických zvířat.',
+  legend:false,
   credit:'<a href="'+animalSource+'" target="_blank" rel="noopener noreferrer">Wikipedia contributors · CC BY-SA 4.0</a>'
  });
 },{once:true});
