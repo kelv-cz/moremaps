@@ -1395,7 +1395,10 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  const lineWidth=Math.max(1,Math.min(12,Number(config.lineWidth)||2));
  const featureLineWidth=z=>Math.max(.7,Math.min(8,Number(config.featureLineWidth?.(z.f))||lineWidth));
  const radius=Math.max(2,Math.min(16,Number(config.radius)||4));
- const pointRadius=z=>Math.max(2,Math.min(30,Number(config.pointRadius?.(z.f))||radius));
+ const smallRadius=z=>Math.max(2,Math.min(30,Number(config.pointRadius?.(z.f))||radius));
+ // Points with a size on the ground grow with the map once that is the larger one.
+ let kmPixels=0;
+ const pointRadius=z=>Math.max(smallRadius(z),config.pointKm?config.pointKm(z.f)*kmPixels:0);
  let pointFilter=null;const pointVisible=z=>!pointFilter||pointFilter(z.f);
  // What this zoom shows: a selected point can narrow the choice.
  const pointShown=(z,g,chosen)=>pointVisible(z)&&(!config.pointLod||z.id===chosen?.id||config.pointLod(z.f,g,chosen?.f));
@@ -2889,11 +2892,12 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  }
  function drawPoints(g,w,h,r){
   const occupied=[],visible=[],id=selected(),project=frameProjector(g,w,h);ctx.setTransform(r,0,0,r,0,0);
+  if(config.pointKm)kmPixels=config.kmPixels(g,project);
   const from=byId.get(id),links=from&&config.pointLinks?.(from.f,g);if(links)drawLinks(links,project);
-  for(const z of features){if(!pointShown(z,g,from))continue;const q=project(z.lon,z.lat,z);if(!q||q.x<0||q.x>w||q.y<0||q.y>h)continue;visible.push({z,q});}
+  for(const z of features){if(!pointShown(z,g,from))continue;const q=project(z.lon,z.lat,z),m=config.pointKm?pointRadius(z):0;if(!q||q.x<-m||q.x>w+m||q.y<-m||q.y>h+m)continue;visible.push({z,q});}
   visible.sort((a,b)=>Number(a.z.id===id)-Number(b.z.id===id)||(config.pointRadius?pointRadius(b.z)-pointRadius(a.z):0));
-  for(const {z,q} of visible){const chosen=z.id===id,pr=pointRadius(z);if(config.pointGlow){ctx.beginPath();ctx.arc(q.x,q.y,pr+3,0,2*Math.PI);ctx.fillStyle=z.color+'35';ctx.fill();}ctx.beginPath();ctx.arc(q.x,q.y,pr,0,2*Math.PI);ctx.fillStyle=from&&!chosen&&config.linkedColor?.(z.f,from.f)||z.color;ctx.fill();ctx.strokeStyle=chosen?'#ffff00':config.pointGlow?'#ffffff':'#26343c';ctx.lineWidth=chosen?3:config.pointGlow?1.4:1;ctx.stroke();}
-  if(config.labels!==false){for(const {z,q} of visible.slice().sort((a,b)=>Number(b.z.id===id)-Number(a.z.id===id)||(config.pointRadius?pointRadius(b.z)-pointRadius(a.z):0))){label(z,q.x,q.y-pointRadius(z)-10,w,h,occupied,config.pointLabel?.(z.f));const item=labelNodes.get(z.id);if(item&&item.active!==(z.id===id)){item.active=z.id===id;window.rmSyncEarthLabelActive?.(item.el,item.active,'globe');}}}
+  for(const {z,q} of visible){const chosen=z.id===id,pr=pointRadius(z);if(config.pointGlow){ctx.beginPath();ctx.arc(q.x,q.y,pr+3,0,2*Math.PI);ctx.fillStyle=z.color+'35';ctx.fill();}ctx.beginPath();ctx.arc(q.x,q.y,pr,0,2*Math.PI);ctx.fillStyle=from&&!chosen&&config.linkedColor?.(z.f,from.f)||z.color;if(config.pointKm)ctx.globalAlpha=Math.max(.35,1-.2*Math.log2(pr/smallRadius(z)));ctx.fill();ctx.globalAlpha=1;ctx.strokeStyle=chosen?'#ffff00':config.pointGlow?'#ffffff':'#26343c';ctx.lineWidth=chosen?3:config.pointGlow?1.4:1;ctx.stroke();}
+  if(config.labels!==false){for(const {z,q} of visible.slice().sort((a,b)=>Number(b.z.id===id)-Number(a.z.id===id)||(config.pointRadius?pointRadius(b.z)-pointRadius(a.z):0))){label(z,q.x,pointRadius(z)>40?q.y:q.y-pointRadius(z)-10,w,h,occupied,config.pointLabel?.(z.f));const item=labelNodes.get(z.id);if(item&&item.active!==(z.id===id)){item.active=z.id===id;window.rmSyncEarthLabelActive?.(item.el,item.active,'globe');}}}
  }
  // Cache only the static 2D fills/outlines in bounded Mercator tiles.
  // The existing projection (including Winkel Tripel and rotation) composites
@@ -3356,7 +3360,7 @@ window.rmEarthRoads=window.rmRegisterLayer({
   const big=v>=1e6,mid=v>=1000,n=big?v/1e6:mid?v/1000:v,text=n.toLocaleString(czech()?'cs-CZ':'en-US',{maximumFractionDigits:big?2:n<10?1:0});
   return czech()?text+(big?' bil. $':mid?' mld. $':' mil. $'):'$'+text+(big?' trillion':mid?' billion':' million');
  };
- let trade=null,shown={id:'',groups:[],near:null};
+ let trade=null,czechTrade=1,shown={id:'',groups:[],near:null};
  // The flat map gets straight lines the shorter way round, over the map edge if needed;
  // the globe gets great circles.
  const flat=g=>!!g._flatCenter;
@@ -3394,11 +3398,18 @@ window.rmEarthRoads=window.rmRegisterLayer({
    trade=d;shown={id:'',groups:[],near:null};
    d.features.forEach((f,n)=>{
     const p=f.properties;
-    f.geometry.coordinates=point(f);p.n=n;p.name=land(p.i);p.c=p.x>p.m?1:0;
+    f.geometry.coordinates=point(f);if(p.id==='CZE'){f.geometry.coordinates=[15,49.9];czechTrade=p.x+p.m;}p.n=n;p.name=land(p.i);p.c=p.x>p.m?1:0;
    });
    return d;
   },
   pointRadius:f=>2.9+Math.sqrt((f.properties.x+f.properties.m)/6.4e6)*26.7,
+  // Zoomed in, the circles keep their size on the ground: the Czech one just fits into
+  // Czechia (98 km from its centre to the border) and the others follow by their trade.
+  pointKm:f=>98*Math.sqrt((f.properties.x+f.properties.m)/czechTrade),
+  kmPixels:(g,project)=>{
+   if(!flat(g))return 256*2**zoom(g)/360/111.2;
+   const a=project(15,49.4),b=project(15,50.4);return a&&b?Math.hypot(a.x-b.x,a.y-b.y)/111.2:0;
+  },
   pointLod:(f,g,chosen)=>{
    if(chosen){
     if(shown.near!==chosen.properties.id){shown.near=chosen.properties.id;shown.set=new Set(partners(chosen).map(l=>l[0]));}
