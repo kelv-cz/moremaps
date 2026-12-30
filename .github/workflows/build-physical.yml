@@ -1,0 +1,37 @@
+name: Physical layer
+# The rasters lie on the branch physical-raw, the finished files on physical-data.
+on:
+  workflow_dispatch:
+  push:
+    branches: [physical]
+    paths: ['scripts/build-physical.py', '.github/workflows/build-physical.yml']
+permissions:
+  contents: write
+jobs:
+  squares:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy: { matrix: { part: [0,1,2,3,4,5,6,7,8,9,10,11] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { ref: physical-raw, path: raw }
+      - run: pip install -q numpy scipy shapely rasterio
+      - run: |
+          set -o pipefail
+          [ ${{ matrix.part }} = 0 ] && python scripts/build-physical.py raw built/out world
+          PART=${{ matrix.part }}/12 python scripts/build-physical.py raw built/out 2>/dev/null | grep -v '^world' > built/log-${{ matrix.part }}.txt; grep FAILED built/log-* && exit 1; tail -2 built/log-*
+      - run: tar cf part.tar built
+      - { uses: actions/upload-artifact@v4, with: { name: "part-${{ matrix.part }}", path: part.tar, compression-level: 0 } }
+  gather:
+    needs: squares
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - { uses: actions/download-artifact@v4, with: { pattern: 'part-*', path: parts } }
+      - run: |
+          for p in parts/*/part.tar; do tar xf $p; done; pip install -q numpy scipy shapely rasterio
+          python scripts/build-physical.py index built/out; cat built/log-*.txt > built/log.txt; rm built/log-*; du -sh built/out/*
+          git config user.name 'github-actions[bot]'; git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git checkout -q --orphan physical-data; git rm -rfq --cached .; mv built physical-built; git add -f physical-built; git commit -qm 'Physical squares'; git push -qf origin physical-data
