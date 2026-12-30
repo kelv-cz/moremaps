@@ -39,8 +39,7 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
    const facts=rows.map(([k,v])=>'<div class="pop-row"><span>'+artEscape(k)+': '+artEscape(v)+'</span></div>').join('')+'<p>'+link(p.source,cs?'Zdroj údaje':'Data source')+'</p>';
    return {name:p.plant,desc:'',__rm_facts_html:'<div style="overflow-wrap:anywhere">'+image+facts+'<p><small>'+credit+'</small></p></div>'};
   },
-  legend:'note',legendNote:'One plant per country or territory. Includes unofficial, cultural and historical symbols. Photos can illustrate a genus or family.',
-  legendNoteCs:'Jedna rostlina pro každou zemi či území. Zahrnuje i neoficiální, kulturní a historické symboly. Fotografie mohou zastupovat celý rod nebo čeleď.',
+  legend:false,
   credit:'<a href="https://commons.wikimedia.org/" target="_blank" rel="noopener noreferrer">Wikimedia Commons</a>'
  });
 },{once:true});
