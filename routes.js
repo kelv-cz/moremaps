@@ -4672,7 +4672,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
           try {
             var target = event.target;
             var basemapButton = target && target.closest && target.closest(".rm-earth-basemap-thumb");
-            if (basemapButton) { if (event.isTrusted) rmProjectionBaseSyncToken++; return; }
+            if (basemapButton) { if (event.isTrusted || window.__rmSwitchClick) rmProjectionBaseSyncToken++; return; }
             var contentChoice = target && target.closest && target.closest(".rm-countries-base-row, .rm-countries-eez-row, .rm-countries-capitals-row, .rm-countries-flags-row, .rm-countries-coats-row, .rm-registered-theme-row");
             if (contentChoice) { rmProjectionBaseSyncToken++; return; }
             var projectionButton = target && target.closest && target.closest(".rm-earth-projection-btn, .rm-countries-mode-btn[title='3D View'], .rm-countries-mode-btn[aria-label='3D View'], .rm-countries-mode-btn[title='3D pohled'], .rm-countries-mode-btn[aria-label='3D pohled']");
@@ -7299,19 +7299,22 @@ window.rmPersistSpaceYears=function(min,max,from,to){
     if (threeD) finish(threeD, pending.get(threeD));
   }, true);
 })();
-/* The 2D/3D switch always does something: the active half switches to the other. */
+/* The 2D/3D switch and the Blank / Basic Map pair always do something: the active half switches to the other. */
 window.addEventListener('click', function (event) {
   var target = event.isTrusted && event.target.closest ? event.target : null;
-  var button = target && target.closest('[data-rm-projection-map] .rm-moon-mode-btn.is-active');
+  var button = target && target.closest('[data-rm-projection-map] .rm-moon-mode-btn.is-active,.rm-earth-basemap-thumb.is-active:is([data-k="blank"],[data-k="osm"])');
   if (!button) return;
-  var other = Array.prototype.find.call(button.closest('[data-rm-projection-map]').querySelectorAll('.rm-moon-mode-btn:not(.is-active)'), function (item) {
-    return item.getClientRects().length;
-  });
+  var view = button.closest('[data-rm-projection-map]');
+  var others = view && button.matches('.rm-moon-mode-btn') ? view.querySelectorAll('.rm-moon-mode-btn:not(.is-active)')
+    : document.querySelectorAll('.rm-earth-basemap-thumb[data-k="' + (button.dataset.k === 'osm' ? 'blank' : 'osm') + '"]');
+  var other = Array.prototype.find.call(others, function (item) { return item.getClientRects().length; });
   if (!other) return;
   event.preventDefault();
   event.stopImmediatePropagation();
   // The second half of a double click must not switch straight back.
-  if (event.detail < 2) other.click();
+  if (event.detail > 1) return;
+  window.__rmSwitchClick = true;
+  try { other.click(); } finally { window.__rmSwitchClick = false; }
 }, true);
 
 /* Keep original checkbox semantics, including no selected thematic layer. */
