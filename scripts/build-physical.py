@@ -102,12 +102,22 @@ def square(job):
         return f"L{level} {x}/{y} features {f} vertices {v} {os.path.getsize(path) // 1024} kB {time.time() - start:.1f} s" if f else ""
     except Exception as error: return f"FAILED {level} {x}/{y} {error!r}"
 
+def poles(path):
+    """Mercator ends at 85 degrees. Continue the outermost areas to the poles."""
+    d = json.loads(gzip.open(path).read()); s = d["scale"]; edge = 85.04 * s
+    for f in d["features"]:
+        rings = f["geometry"]["coordinates"]
+        for n, r in enumerate(rings):
+            c = np.cumsum(np.array(r).reshape(-1, 2), 0); c[:, 1] = np.where(c[:, 1] > edge, 89.99 * s, np.where(c[:, 1] < -edge, -89.99 * s, c[:, 1]))
+            rings[n] = np.diff(c, axis=0, prepend=np.zeros((1, 2), np.int64)).reshape(-1).tolist()
+    with open(path, "wb") as f: f.write(gzip.compress(json.dumps(d, separators=(",", ":")).encode(), 9, mtime=0))
+
 def world():
     k, blur, smallest, tolerance, scale = WORLD
     with rasterio.open(f"{DIR}/p_low.tif") as r: e = r.read(1).astype(np.float32)
     n = e.shape[0] // 2 * 2; e = gaussian_filter(e[:n, :n].reshape(n // 2, 2, n // 2, 2).mean((1, 3)), 1.2); k = 16
     keys, geoms = cover(paint((np.digitize(e, EDGES) + 1).astype(np.uint8), 0, 0, k), 0, 0, k, blur, smallest, tolerance)
-    view = box(-180, -85.05, 180, 85.05); f, v = zones.write(f"{OUT}/world.json.gz", keys, geoms, view, scale, "0-")
+    view = box(-180, -85.05, 180, 85.05); f, v = zones.write(f"{OUT}/world.json.gz", keys, geoms, view, scale, "0-"); poles(f"{OUT}/world.json.gz")
     print("world features", f, "vertices", v, os.path.getsize(f"{OUT}/world.json.gz") // 1024, "kB", flush=True)
 
 def main():
