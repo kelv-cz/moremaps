@@ -1,15 +1,29 @@
 name: Soil Types layer
 on:
+  workflow_dispatch:
   push:
     branches: [soils]
+    paths: ['scripts/build-soils.py', 'scripts/build-climate.py', '.github/workflows/build-soils.yml']
+permissions:
+  contents: write
 jobs:
-  look:
+  build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 180
     steps:
-      - run: |
-          sudo apt-get install -qq gdal-bin >/dev/null 2>&1; B=https://files.isric.org/soilgrids/latest
-          curl -sL $B/data/wrb/ | sed 's/<[^>]*>/ /g' | grep -i "most\|rat\|readme\|\.vrt" | head -30
-          curl -sL $B/data_aggregated/ | sed 's/<[^>]*>/ /g' | tail -12; curl -sL $B/data_aggregated/1000m/ | sed 's/<[^>]*>/ /g' | tail -20
-          curl -sIL $B/data/wrb/MostProbable.vrt.ovr | head -8
-          gdalinfo /vsicurl/$B/data/wrb/MostProbable.vrt | grep -v "^ *[0-9]*: 0,0,0" | head -150
+      - uses: actions/checkout@v4
+      - { uses: actions/cache@v4, id: cache, with: { path: tif, key: soilgrids-wrb-30s-1 } }
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get install -qq gdal-bin > /dev/null; mkdir -p tif raw/MostProbable; B=https://files.isric.org/soilgrids/latest/data/wrb
+          curl -sSfL $B/MostProbable.vrt -o raw/MostProbable.vrt
+          grep -o 'MostProbable/[0-9]*\.tif' raw/MostProbable.vrt | sort -u > list; wc -l list
+          xargs -P 6 -I{} curl -sSfL --retry 4 $B/{} -o raw/{} < list; du -sh raw
+          gdalinfo raw/$(head -1 list) | tail -60 > tif/info.txt; gdalinfo raw/MostProbable.vrt | grep -v tif | tail -90 >> tif/info.txt; curl -sL $B/MostProbable.rat.xml | head -c 6000 >> tif/info.txt || true
+          gdalwarp -q -t_srs EPSG:4326 -te -180 -90 180 90 -ts 43200 21600 -r mode -dstnodata 255 -ot Byte -multi -wo NUM_THREADS=ALL_CPUS -wm 1000 -co COMPRESS=DEFLATE raw/MostProbable.vrt tif/soils.tif; ls -la tif
+      - shell: bash
+        run: |
+          pip install -q numpy scipy shapely rasterio; mkdir -p soils-built
+          { cat tif/info.txt; python scripts/build-soils.py tif/soils.tif soils-built/out; } 2>&1 | tee soils-built/log.txt
+          git config user.name 'github-actions[bot]'; git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git checkout -q --orphan soils-data; git rm -rfq --cached .; git add -f soils-built; git commit -qm 'Soil Types tiles'; git push -qf origin soils-data
