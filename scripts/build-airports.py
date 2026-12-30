@@ -42,14 +42,14 @@ class Sky:
         self.closed = shapely.union_all([s.simplify(.05) for s in shapes]).buffer(-.03); shapely.prepare(self.closed)
         ring = shapely.union_all([s.simplify(margin / 2) for s in shapes]).buffer(margin, quad_segs=2).simplify(margin / 4); near = []
         for g in getattr(ring, "geoms", [ring]):
-            if g.area > 1: near += [(x, y) for x, y in g.exterior.coords[:-1] if y < 79 and -180 <= x <= 180]
+            if g.area > 1: near += [(x, y) for x, y in g.exterior.coords[:-1] if y < 71 and -180 <= x <= 180]
         self.nodes = [n for n in [*near, *extra] if not shapely.contains_xy(self.closed, *n)]; self.v = unit(*np.array(self.nodes).T); self.edges = collections.defaultdict(list)
         for i in range(len(self.v)):
             for j in range(i):
                 d = self.free(self.v[i], self.v[j])
                 if d: self.edges[i].append((j, d)); self.edges[j].append((i, d))
-    def free(self, a, b, top=80):
-        # A way around stays below 80 degrees north: over the pole it looks broken on a flat map.
+    def free(self, a, b, top=72):
+        # A way around stays below 72 degrees north: over the pole it looks broken on a flat map.
         x, y, d = arc(a, b, 8); return 0 if y.max() > top or shapely.contains_xy(self.closed, x, y).any() else max(d, .1)
     def around(self, a, b):
         """None if the direct flight is free, otherwise the turning points."""
