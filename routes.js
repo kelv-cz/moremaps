@@ -7385,7 +7385,7 @@ window.addEventListener('click', function (event) {
   ['symbols','National Symbols','Národní symboly',['5','6','75','77']],
   ['water','Water','Voda',['63','69','67','71','86']],
   ['temperature','Temperature','Teplota',['87','88']],
-  ['nature','Nature','Příroda',['90','82','83','84','89','72']],
+  ['nature','Nature','Příroda',['90','82','83','84','89','95','72']],
   ['population','Population','Obyvatelstvo',['80','92','81']],
   ['more','More','Další',['61','85','73','76','74','78']]
  ];
