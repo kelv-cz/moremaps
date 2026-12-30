@@ -1352,6 +1352,8 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  const radius=Math.max(2,Math.min(16,Number(config.radius)||4));
  const pointRadius=z=>Math.max(2,Math.min(30,Number(config.pointRadius?.(z.f))||radius));
  let pointFilter=null;const pointVisible=z=>!pointFilter||pointFilter(z.f);
+ // What this zoom shows: a selected point can narrow the choice.
+ const pointShown=(z,g,chosen)=>pointVisible(z)&&(!config.pointLod||z.id===chosen?.id||config.pointLod(z.f,g,chosen?.f));
  const ID=config.id,D=Math.PI/180,DATA=config.data,FALLBACK=config.fallback,CREDIT=config.credit||'',KEY=config.key,PARAM=config.selectionParam,TYPE=config.type,NAV=config.nav;
  const LAND=config.background===false?null:(config.background||'#f6f1e7'),palette=config.palette||['#9a8fc5','#89c664','#deb887','#c76854','#f4cb69','#f9b394'],outline=config.outline||'#667b85';
  const colorIds=new Map(),symbol=isPoint?'point':isLine?'line':'area';
@@ -2099,7 +2101,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    return {x:(1+v.x)*width/2,y:(1-v.y)*height/2};
   };
  }
- function pickPoint(g,e){const rect=g._container.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top,w=g._container.clientWidth,h=g._container.clientHeight;let best=null,distance=Infinity;const project=frameProjector(g,w,h);for(const z of features){if(!pointVisible(z))continue;const q=project(z.lon,z.lat,z);if(!q)continue;const d=(q.x-x)**2+(q.y-y)**2;if(d<=(pointRadius(z)+5)**2&&d<=distance){best=z;distance=d;}}return best;}
+ function pickPoint(g,e){const rect=g._container.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top,w=g._container.clientWidth,h=g._container.clientHeight;let best=null,distance=Infinity;const project=frameProjector(g,w,h),chosen=byId.get(selected());for(const z of features){if(!pointShown(z,g,chosen))continue;const q=project(z.lon,z.lat,z);if(!q)continue;const d=(q.x-x)**2+(q.y-y)**2;if(d<=(pointRadius(z)+5)**2&&d<=distance){best=z;distance=d;}}return best;}
  function pickEvent(g,e){if(config.relief&&!g._flatCenter)return mesh?.userData.pick?.(g,e)||null;if(config.poster){
    const bounds=canvas.getBoundingClientRect();
    const id=config.poster.hit(e.clientX-bounds.left,e.clientY-bounds.top);
@@ -2900,12 +2902,23 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    for(const {item,z} of styles)window.rmSyncEarthLabelActive?.(item.el,lineSelected(z,id),'globe');
   }
  }
+ // Curves from the selected point, below the points. Parts behind the globe are left out.
+ function drawLinks(links,project){
+  ctx.lineCap='round';ctx.lineJoin='round';ctx.globalAlpha=.8;
+  for(const {color,width,paths} of links){
+   ctx.beginPath();ctx.strokeStyle=color;ctx.lineWidth=width;
+   for(const path of paths){let open=false;for(const c of path){const q=project(c[0],c[1]);if(!q){open=false;continue;}if(open)ctx.lineTo(q.x,q.y);else ctx.moveTo(q.x,q.y);open=true;}}
+   ctx.stroke();
+  }
+  ctx.globalAlpha=1;
+ }
  function drawPoints(g,w,h,r){
   const occupied=[],visible=[],id=selected(),project=frameProjector(g,w,h);ctx.setTransform(r,0,0,r,0,0);
-  for(const z of features){if(!pointVisible(z))continue;const q=project(z.lon,z.lat,z);if(!q||q.x<0||q.x>w||q.y<0||q.y>h)continue;visible.push({z,q});}
+  const from=byId.get(id);if(from&&config.pointLinks)drawLinks(config.pointLinks(from.f),project);
+  for(const z of features){if(!pointShown(z,g,from))continue;const q=project(z.lon,z.lat,z);if(!q||q.x<0||q.x>w||q.y<0||q.y>h)continue;visible.push({z,q});}
   visible.sort((a,b)=>Number(a.z.id===id)-Number(b.z.id===id)||(config.pointRadius?pointRadius(b.z)-pointRadius(a.z):0));
   for(const {z,q} of visible){const chosen=z.id===id,pr=pointRadius(z);if(config.pointGlow){ctx.beginPath();ctx.arc(q.x,q.y,pr+3,0,2*Math.PI);ctx.fillStyle=z.color+'35';ctx.fill();}ctx.beginPath();ctx.arc(q.x,q.y,pr,0,2*Math.PI);ctx.fillStyle=z.color;ctx.fill();ctx.strokeStyle=chosen?'#ffff00':config.pointGlow?'#ffffff':'#26343c';ctx.lineWidth=chosen?3:config.pointGlow?1.4:1;ctx.stroke();}
-  if(config.labels!==false){for(const {z,q} of visible.slice().sort((a,b)=>Number(b.z.id===id)-Number(a.z.id===id)||(config.pointRadius?pointRadius(b.z)-pointRadius(a.z):0))){label(z,q.x,q.y-pointRadius(z)-10,w,h,occupied);const item=labelNodes.get(z.id);if(item&&item.active!==(z.id===id)){item.active=z.id===id;window.rmSyncEarthLabelActive?.(item.el,item.active,'globe');}}}
+  if(config.labels!==false){for(const {z,q} of visible.slice().sort((a,b)=>Number(b.z.id===id)-Number(a.z.id===id)||(config.pointRadius?pointRadius(b.z)-pointRadius(a.z):0))){label(z,q.x,q.y-pointRadius(z)-10,w,h,occupied,config.pointLabel?.(z.f));const item=labelNodes.get(z.id);if(item&&item.active!==(z.id===id)){item.active=z.id===id;window.rmSyncEarthLabelActive?.(item.el,item.active,'globe');}}}
  }
  // Cache only the static 2D fills/outlines in bounded Mercator tiles.
  // The existing projection (including Winkel Tripel and rotation) composites
@@ -3053,7 +3066,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   labelsBuilt=labelLayer;
   const list=(isPoint||isLine?features:features.filter(z=>z.best&&z.best.score>20)).filter(z=>z.f?.properties?.name&&!labelNodes.has(z.id)&&(!config.labelFilter||config.labelFilter(z.f)));
   if(list.length>1000)return;
-  const made=list.map(z=>{const name=z.f.properties.name,el=window.rmCreateMapTooltip(labelLayer,name,'rm-countries-globe-label'),item={el,w:null,h:null,name,visible:false};labelNodes.set(z.id,item);return item;});
+  const made=list.map(z=>{const name=config.pointLabel?.(z.f)||z.f.properties.name,el=window.rmCreateMapTooltip(labelLayer,name,'rm-countries-globe-label'),item={el,w:null,h:null,name,visible:false};labelNodes.set(z.id,item);return item;});
   for(const item of made){item.w=item.el.offsetWidth;item.h=item.el.offsetHeight;}
   for(const item of made)item.el.style.display='none';
   updateLabelVisibility();
@@ -3287,7 +3300,99 @@ window.rmEarthRoads=window.rmRegisterLayer({
   labels:false,
   fields:[{key:'kind',name:'Road class',nameCs:'Kategorie'},{key:'km',name:'Mapped length (approx. km)',nameCs:'Délka úseku (přibl. km)'}]
  });
- // Railways: Natural Earth, high-speed lines from OpenStreetMap.
+ // Airports and flights share one file (scripts/build-airports.py). A flight is the
+// shortest way between two airports; the file holds turning points only where it
+// goes around closed airspace.
+(function(){
+ const R=Math.PI/180,file='/data/airports.json.gz?v=20261230-1',czech=()=>/^cs/i.test(document.documentElement.lang);
+ const unit=c=>{const a=c[0]*R,b=c[1]*R;return [Math.cos(b)*Math.cos(a),Math.cos(b)*Math.sin(a),Math.sin(b)];};
+ const angle=(a,b)=>Math.acos(Math.max(-1,Math.min(1,a[0]*b[0]+a[1]*b[1]+a[2]*b[2])));
+ let country;const countryName=code=>{try{country||=new Intl.DisplayNames([czech()?'cs':'en'],{type:'region'});return country.of(code);}catch(e){return code;}};
+ const length=points=>{let sum=0;for(let i=1;i<points.length;i++)sum+=angle(unit(points[i-1]),unit(points[i]))*6371;return Math.round(sum);};
+ // Great circles through all points, cut where they cross the date line.
+ function curve(points){
+  const paths=[[points[0]]];
+  for(let i=1;i<points.length;i++){
+   const a=unit(points[i-1]),b=unit(points[i]),w=angle(a,b),n=Math.max(1,Math.ceil(w/R/1.6)),s=Math.sin(w);
+   for(let k=1;k<=n;k++){
+    const t=k/n,p=s<1e-6?1-t:Math.sin((1-t)*w)/s,q=s<1e-6?t:Math.sin(t*w)/s,x=p*a[0]+q*b[0],y=p*a[1]+q*b[1],z=p*a[2]+q*b[2];
+    const c=k===n?points[i]:[Math.atan2(y,x)/R,Math.asin(Math.max(-1,Math.min(1,z)))/R],path=paths[paths.length-1],last=path[path.length-1];
+    if(Math.abs(c[0]-last[0])>180){
+     const side=last[0]>0?180:-180,far=c[0]+2*side,u=(side-last[0])/((far-last[0])||1),lat=last[1]+(c[1]-last[1])*u;
+     path.push([side,lat]);paths.push([[-side,lat]]);
+    }
+    paths[paths.length-1].push(c);
+   }
+  }
+  return paths.filter(p=>p.length>1);
+ }
+ const kinds=[{value:0,color:'#0f9fa8',name:'Up to 1,500 km',nameCs:'Do 1 500 km'},{value:1,color:'#7a4fd0',name:'1,500–5,000 km',nameCs:'1 500–5 000 km'},{value:2,color:'#ef5b2b',name:'Over 5,000 km',nameCs:'Nad 5 000 km'}];
+ const kind=km=>km<1500?0:km<5000?1:2;
+ const zoom=g=>window.rmEarthLineZoom(g),credit='<a href="https://ourairports.com/data/">OurAirports</a>',flights='Flights: <a href="https://openflights.org/data">OpenFlights</a> 2014, adapted (<a href="https://opendatacommons.org/licenses/odbl/">ODbL</a>)';
+ const point=f=>typeof f.geometry.coordinates[0]==='number'?f.geometry.coordinates:f.geometry.coordinates[0];
+ const track=(d,r)=>[point(d.features[r[0]]),...r.slice(3).map(c=>[c[0]/100,c[1]/100]),point(d.features[r[1]])];
+ const city=p=>p.g||p.n;
+ let links=new Map(),drawn={id:'',groups:[]};
+ window.rmEarthAirports=window.rmRegisterLayer({
+  id:'99',key:'airports',type:'airport',selectionParam:'airport',geometry:'point',name:'Airports',nameCs:'Letiště',priority:36.6,
+  compact:[file],minFeatures:2000,background:false,radius:3,pointZoom:9,
+  categoryField:'c',categories:[
+   {value:2,color:'#e4452f',name:'100 or more direct destinations',nameCs:'100 a více přímých spojení'},
+   {value:1,color:'#f29a1f',name:'30–99',nameCs:'30–99'},
+   {value:0,color:'#2f7fc1',name:'Fewer than 30',nameCs:'Méně než 30'}
+  ],
+  transformData:d=>{
+   links=new Map();drawn={id:'',groups:[]};
+   for(const r of d.routes){
+    const km=length(track(d,r));
+    for(const [a,b] of [[r[0],r[1]],[r[1],r[0]]]){const p=d.features[a].properties;(links.get(p.id)||links.set(p.id,[]).get(p.id)).push({to:d.features[b].properties,km,n:r[2],track:()=>track(d,r)});}
+   }
+   for(const f of d.features){
+    const p=f.properties,to=(links.get(p.id)||[]).sort((a,b)=>b.n-a.n||b.to.d-a.to.d);
+    f.geometry.coordinates=point(f);
+    p.c=p.d>=100?2:p.d>=30?1:0;p.name=p.n+' ('+p.id+')';p.codes=p.id+' / '+p.o;p.country=countryName(p.i);
+    if(p.h!=null)p.height=p.h+' m';if(p.w)p.wiki=p.w;
+    if(to.length){
+     p.places=to.length;p.top=[...new Set(to.map(l=>city(l.to)))].slice(0,8).join(', ');
+     const far=to.reduce((a,b)=>b.km>a.km?b:a);p.far=city(far.to)+' ('+far.km.toLocaleString(czech()?'cs-CZ':'en-US')+' km)';
+    }
+   }
+   return d;
+  },
+  pointRadius:f=>2.2+Math.sqrt(f.properties.d||0)*.4,
+  pointLabel:f=>city(f.properties)+' '+f.properties.id,
+  labelFilter:f=>f.properties.d>=20,
+  pointLod:(f,g,chosen)=>{
+   if(chosen){if(drawn.near!==chosen.properties.id){drawn.near=chosen.properties.id;drawn.set=new Set((links.get(drawn.near)||[]).map(l=>l.to.id));}if(drawn.set.size)return drawn.set.has(f.properties.id);}
+   const z=zoom(g),d=f.properties.d;return z>=6||(z>=5?d>=3:z>=4?d>=10:z>=3?d>=25:d>=60);
+  },
+  pointLinks:f=>{
+   const id=f.properties.id;
+   if(drawn.id!==id){drawn.id=id;drawn.groups=kinds.map(k=>({color:k.color,width:1.3,paths:[]}));for(const l of links.get(id)||[])drawn.groups[kind(l.km)].paths.push(...curve(l.track()));}
+   return drawn.groups;
+  },
+  credit:'Airports: '+credit+' · '+flights,
+  fields:[{key:'g',name:'City',nameCs:'Město'},{key:'country',name:'Country',nameCs:'Země'},{key:'codes',name:'Codes (IATA / ICAO)',nameCs:'Kódy (IATA / ICAO)'},{key:'height',name:'Elevation',nameCs:'Nadmořská výška'},{key:'places',name:'Direct destinations',nameCs:'Přímá spojení'},{key:'top',name:'Most airlines fly to',nameCs:'Nejvíc aerolinek létá do'},{key:'far',name:'Farthest flight',nameCs:'Nejdelší let'}]
+ });
+ window.rmEarthFlights=window.rmRegisterLayer({
+  id:'101',key:'flights',type:'flight',geometry:'line',selectionParam:'flight',name:'Flights',nameCs:'Lety',priority:36.7,
+  compact:[file],minFeatures:1000,background:false,labels:false,
+  categoryField:'c',categories:kinds,
+  transformData:d=>{
+   const best=d.routes.map(r=>({r,km:length(track(d,r))})).map(e=>({...e,score:e.r[2]*(1+e.km/2500)+Math.min(d.features[e.r[0]].properties.d,d.features[e.r[1]].properties.d)/60})).sort((a,b)=>b.score-a.score).slice(0,5000);
+   d.features=best.map(({r,km},i)=>{
+    const a=d.features[r[0]].properties,b=d.features[r[1]].properties,time=Math.round((km/830+.5)*4)/4,h=Math.floor(time),m=(time-h)*60;
+    return {type:'Feature',properties:{id:a.id+'-'+b.id,name:city(b)+' – '+city(a),c:kind(km),z:i<350?0:i<900?3:i<2200?4:5,n:r[2],from:b.n+' ('+b.id+'), '+countryName(b.i),to:a.n+' ('+a.id+'), '+countryName(a.i),km,time:h+' h'+(m?' '+m+' min':'')},geometry:{type:'MultiLineString',coordinates:curve(track(d,r))}};
+   }).reverse();
+   return d;
+  },
+  lineFilter:(f,g)=>!f.properties.z||Math.floor(zoom(g))>=f.properties.z,
+  featureLineWidth:f=>.75+Math.min(1.1,f.properties.n*.12),
+  credit:flights+' · Airports: '+credit,
+  fields:[{key:'from',name:'Between',nameCs:'Mezi'},{key:'to',name:'and',nameCs:'a'},{key:'km',name:'Distance (km)',nameCs:'Vzdálenost (km)'},{key:'time',name:'Flight time (approx.)',nameCs:'Doba letu (přibližně)'},{key:'n',name:'Airlines on the route (2014)',nameCs:'Aerolinek na trase (2014)'}]
+ });
+})();
+// Railways: Natural Earth, high-speed lines from OpenStreetMap.
 // m: 2 high-speed, 1 main, 0 other. z: first zoom that shows the line.
 window.rmEarthRailways=window.rmRegisterLayer({
   id:'98',key:'railways',type:'railway',geometry:'line',selectionParam:'railway',name:'Railways',nameCs:'Železnice',priority:36.5,
