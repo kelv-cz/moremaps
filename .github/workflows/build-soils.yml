@@ -1,0 +1,15 @@
+name: Soil Types layer
+on:
+  push:
+    branches: [soils]
+jobs:
+  look:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - run: |
+          sudo apt-get install -qq gdal-bin >/dev/null 2>&1; B=https://files.isric.org/soilgrids/latest
+          curl -sL $B/data/wrb/ | sed 's/<[^>]*>/ /g' | grep -i "most\|rat\|readme\|\.vrt" | head -30
+          curl -sL $B/data_aggregated/ | sed 's/<[^>]*>/ /g' | tail -12; curl -sL $B/data_aggregated/1000m/ | sed 's/<[^>]*>/ /g' | tail -20
+          curl -sIL $B/data/wrb/MostProbable.vrt.ovr | head -8
+          gdalinfo /vsicurl/$B/data/wrb/MostProbable.vrt | grep -v "^ *[0-9]*: 0,0,0" | head -150
