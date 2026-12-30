@@ -1289,6 +1289,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  const hydroColor=(id,dark)=>hydroPalette[hydroColors[id]]?.[dark?1:0]||(dark?'#687880':'#e4e6e5');
  // One surface per globe. Keep the two independent picking and detail layers.
  const riverSurfaces=new WeakMap();
+ const basinFillOpacity=zoom=>zoom>=7 ? 0.5 : 1;
  // Project DOM labels with the exact camera and rotation just painted by Three.
  const riverFrames=new WeakMap();
  function followRiverFrame(scene,update){
@@ -2245,7 +2246,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   }
   x.restore();
  }
- function paintRiverTile(x,west,east,south,north,sx,sy,width){
+ function paintRiverTile(x,west,east,south,north,sx,sy,width,basinAlpha){
   const top=-merc(north),bottom=-merc(south);
   if(detail){
    const {groups,missing}=detailGroups(detailLevel(Math.log2(sx*360/256)),west,east,top,bottom);
@@ -2286,7 +2287,9 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
     }
     if(stroke)x.stroke(z.geoEdge);
    }else{
+    if(config.riverUnderlay)x.globalAlpha=basinAlpha;
     x.fillStyle=z.color;x.fill(z.geo,'evenodd');
+    if(config.riverUnderlay)x.globalAlpha=1;
     if(config.riverUnderlay||config.tiledGlobe)x.stroke(z.geoEdge);
    }
   }
@@ -2319,7 +2322,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   tile.name=config.artwork?'rmMusicTile':'rmRiverTile';tile.renderOrder=3.55;tile.frustumCulled=false;tile.raycast=function(){};
   return tile;
  }
- function fillRiverTile(tile,layers,col,row,nx,ny,width){
+ function fillRiverTile(tile,layers,col,row,nx,ny,width,basinAlpha){
   const west=360*col/nx-180,east=360*(col+1)/nx-180;
   const south=180*row/ny-90,north=180*(row+1)/ny-90;
   const sx=508*nx/360,sy=508*ny/180;
@@ -2331,7 +2334,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   const layerKeys=[...paintOrder.filter(key=>layers.has(key)),
                    ...[...layers.keys()].filter(key=>!paintOrder.includes(key))];
   for(const key of layerKeys){
-   const missing=layers.get(key)?.(x,west-2/sx,east+2/sx,south-2/sy,north+2/sy,sx,sy,width);
+   const missing=layers.get(key)?.(x,west-2/sx,east+2/sx,south-2/sy,north+2/sy,sx,sy,width,basinAlpha);
    if(missing?.size)tile.userData.missing=missing;
   }
   map.needsUpdate=true;
@@ -2355,7 +2358,8 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  function updateRiverTiles(surface,g){
   const camera=g._camera,d=camera.position.z,t=Math.tan(camera.fov*D/2);
   const {x:lat,y:yaw}=surface.group.rotation;
-  const state=[lat,yaw,d,t,camera.aspect,surface.canvas.height].join('|');
+  const basinAlpha=surface.layers.has('rivers-basin-underlay')?basinFillOpacity(g._zoom):1;
+  const state=[lat,yaw,d,t,camera.aspect,surface.canvas.height,basinAlpha].join('|');
   if(surface.state===state)return;
   const lon=((-yaw/D+90)%360+360)%360-180;
   // Same ray/sphere cap as country detail. Bound the vertical component
@@ -2375,12 +2379,12 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   const y0=Math.max(0,Math.floor((south+90)*ny/180)),y1=Math.min(y0+3,ny-1,Math.floor((north+90)*ny/180));
   const pixelScale=Math.min(nx/360,ny/180)*508*(d-1)*2*t/(surface.canvas.clientHeight*D);
   const width=Math.max(.65,Math.min(1.5,Math.round(.65*pixelScale*4)/4));
-  const grid=[nx,ny,x0,x1,y0,y1,width].join('/');
+  const grid=[nx,ny,x0,x1,y0,y1,width,basinAlpha].join('/');
   if(surface.state!=null&&grid===surface.grid){surface.state=state;return;}
   const wanted=new Map();
   for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
    const col=(x+nx)%nx;
-   wanted.set([nx,ny,col,y,width].join('/'),[col,y]);
+   wanted.set([nx,ny,col,y,width,basinAlpha].join('/'),[col,y]);
   }
   const free=[];
   for(const tile of surface.tiles){
@@ -2392,7 +2396,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    if(!tile){
     tile=riverTile(surface);surface.tiles.push(tile);surface.group.add(tile);
    }
-   fillRiverTile(tile,surface.layers,x,y,nx,ny,width);
+   fillRiverTile(tile,surface.layers,x,y,nx,ny,width,basinAlpha);
    // Three has already updated world matrices before scene.onBeforeRender.
    tile.updateMatrixWorld(true);
    tile.userData.key=key;tile.visible=true;
@@ -2963,7 +2967,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   return [...candidates].sort((a,b)=>a.drawOrder-b.drawOrder);
  }
  function flatTile(level,x,y,size){
-  const key=[level,x,y,size].join(':');let entry=flatTiles.get(key);
+  const key=[level,x,y,size,fillOpacity].join(':');let entry=flatTiles.get(key);
   if(entry){flatTileHits++;flatTiles.delete(key);flatTiles.set(key,entry);return entry;}
   flatTileMisses++;
   const span=360/2**level,left=-180+x*span,top=-180+y*span,scale=size/span,pad=3,bleed=pad/scale;
@@ -2983,7 +2987,9 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    if(!parts.length)continue;
    ensureFlatPaths(z);
    tc.fillStyle=z.color;
+   if(config.riverUnderlay)tc.globalAlpha=fillOpacity;
    for(const part of parts)tc.fill(part.p,'evenodd');
+   if(config.riverUnderlay)tc.globalAlpha=1;
    if(group.plain)tc.strokeStyle=z.color;
    for(const part of parts)tc.stroke(part.edge);
   }
@@ -3189,7 +3195,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
     }
    }
 
-   if(!(flatRasterCache&&fillOpacity===1&&paintFlatTiles(ctx,west,east,top,bottom,p,r)))for(const z of visible){ctx.fillStyle=z.color;if(fillOpacity>0){ctx.globalAlpha=fillOpacity;for(const part of z.parts)if(part.left<=east&&part.right>=west&&part.top<=bottom&&part.bottom>=top){if(config.artwork)paintCover(ctx,z,part,false);else ctx.fill(part.p,'evenodd');}ctx.globalAlpha=1;}ctx.strokeStyle=outline;ctx.lineWidth=(config.outlineWidth||(countryBorders()?.65:.85))/p;for(const part of z.parts)if(part.left<=east&&part.right>=west&&part.top<=bottom&&part.bottom>=top)ctx.stroke(part.edge);}
+   if(!(flatRasterCache&&(fillOpacity===1||config.riverUnderlay)&&paintFlatTiles(ctx,west,east,top,bottom,p,r)))for(const z of visible){ctx.fillStyle=z.color;if(fillOpacity>0){ctx.globalAlpha=fillOpacity;for(const part of z.parts)if(part.left<=east&&part.right>=west&&part.top<=bottom&&part.bottom>=top){if(config.artwork)paintCover(ctx,z,part,false);else ctx.fill(part.p,'evenodd');}ctx.globalAlpha=1;}ctx.strokeStyle=outline;ctx.lineWidth=(config.outlineWidth||(countryBorders()?.65:.85))/p;for(const part of z.parts)if(part.left<=east&&part.right>=west&&part.top<=bottom&&part.bottom>=top)ctx.stroke(part.edge);}
    if(countryBorders())drawFlatCountryBorders(p,ctx);
    const z=byId.get(selected());if(z){ensureFlatPaths(z);ctx.strokeStyle='#ffff00';ctx.lineWidth=5/p;ctx.lineJoin='round';for(const part of z.parts)if(part.left<=east&&part.right>=west&&part.top<=bottom&&part.bottom>=top)ctx.stroke(part.selectionEdge||part.edge);}
    ctx.restore();
@@ -3240,6 +3246,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   drawFrame(g,w,h,r);
  }
  function drawFrame(g,w,h,r){
+  if(config.riverUnderlay&&g._flatCenter)fillOpacity=basinFillOpacity(g._flatZoom);
   const source=countryBorders()&&g._flatCenter?countryFeatures(g):null;
   if(source!==flatCountryFeatures){flatCountryFeatures=source;flatCountryPath=buildFlatCountryPath(source);frame='';}
   const key=g._flatCenter?[w,h,r,selected(),countryBorders(),fillOpacity,g._earthProjection.revision,g._flatCenter.x,g._flatCenter.z,g._ppu()]:[w,h,r,selected(),countryBorders(),...g._group.matrixWorld.elements,...g._camera.matrixWorld.elements,...g._camera.projectionMatrix.elements];
