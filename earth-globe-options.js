@@ -3304,7 +3304,7 @@ window.rmEarthRoads=window.rmRegisterLayer({
 // shortest way between two airports; the file holds turning points only where it
 // goes around closed airspace.
 (function(){
- const R=Math.PI/180,file='/data/airports.json.gz?v=20261230-1',czech=()=>/^cs/i.test(document.documentElement.lang);
+ const R=Math.PI/180,file='/data/airports.json.gz?v=20261230-2',czech=()=>/^cs/i.test(document.documentElement.lang);
  const unit=c=>{const a=c[0]*R,b=c[1]*R;return [Math.cos(b)*Math.cos(a),Math.cos(b)*Math.sin(a),Math.sin(b)];};
  const angle=(a,b)=>Math.acos(Math.max(-1,Math.min(1,a[0]*b[0]+a[1]*b[1]+a[2]*b[2])));
  let country;const countryName=code=>{try{country||=new Intl.DisplayNames([czech()?'cs':'en'],{type:'region'});return country.of(code);}catch(e){return code;}};
@@ -3379,10 +3379,10 @@ window.rmEarthRoads=window.rmRegisterLayer({
   compact:[file],minFeatures:1000,background:false,labels:false,
   categoryField:'c',categories:kinds,
   transformData:d=>{
-   const best=d.routes.map(r=>({r,km:length(track(d,r))})).map(e=>({...e,score:e.r[2]*(1+e.km/2500)+Math.min(d.features[e.r[0]].properties.d,d.features[e.r[1]].properties.d)/60})).sort((a,b)=>b.score-a.score).slice(0,5000);
+   const best=d.routes.map(r=>({r,km:length(track(d,r))})).map(e=>({...e,score:e.r[2]*(1+e.km/2500)+Math.min(d.features[e.r[0]].properties.d,d.features[e.r[1]].properties.d)/60})).sort((a,b)=>b.score-a.score).slice(0,2600);
    d.features=best.map(({r,km},i)=>{
     const a=d.features[r[0]].properties,b=d.features[r[1]].properties,time=Math.round((km/830+.5)*4)/4,h=Math.floor(time),m=(time-h)*60;
-    return {type:'Feature',properties:{id:a.id+'-'+b.id,name:city(b)+' – '+city(a),c:kind(km),z:i<350?0:i<900?3:i<2200?4:5,n:r[2],from:b.n+' ('+b.id+'), '+countryName(b.i),to:a.n+' ('+a.id+'), '+countryName(a.i),km,time:h+' h'+(m?' '+m+' min':'')},geometry:{type:'MultiLineString',coordinates:curve(track(d,r))}};
+    return {type:'Feature',properties:{id:a.id+'-'+b.id,name:city(b)+' – '+city(a),c:kind(km),z:i<350?0:i<700?3:i<1200?4:i<1800?5:6,n:r[2],from:b.n+' ('+b.id+'), '+countryName(b.i),to:a.n+' ('+a.id+'), '+countryName(a.i),km,time:h+' h'+(m?' '+m+' min':'')},geometry:{type:'MultiLineString',coordinates:curve(track(d,r))}};
    }).reverse();
    return d;
   },
