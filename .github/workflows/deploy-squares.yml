@@ -1,23 +1,25 @@
-name: Geology data deployment
-# The finished files live on the branch geology-data, so that main stays small.
+name: Geology and Climate Zones data deployment
+# The finished files live on the branches geology-data and climate-data, so that main stays small.
 on:
   workflow_dispatch:
+    inputs: { layer: { type: choice, options: [climate, geology], default: climate } }
   push:
     branches: [main]
-    paths: ['.github/workflows/deploy-geology.yml']
+    paths: ['.github/workflows/deploy-squares.yml']
 permissions:
   contents: read
 concurrency:
-  group: moremaps-geology-sftp
+  group: moremaps-squares-sftp
 jobs:
   deploy:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-        with: { ref: geology-data, persist-credentials: false }
+        with: { ref: "${{ inputs.layer || 'climate' }}-data", persist-credentials: false }
       - run: python3 -m pip install -q paramiko==3.5.1
       - env:
+          LAYER: ${{ inputs.layer || 'climate' }}
           SSH_PRIVATE_KEY: ${{ secrets.MOREMAPS }}
         run: |
           set -euo pipefail; umask 077; export WORK="$(mktemp -d)"; trap 'rm -rf "$WORK"' EXIT
@@ -28,7 +30,7 @@ jobs:
           from concurrent.futures import ThreadPoolExecutor
           from pathlib import Path
           import paramiko
-          source, target = Path("geology-built/out"), "/web/data/geology"
+          layer = os.environ["LAYER"]; source, target = Path(layer + "-built/out"), "/web/data/" + layer
           local = threading.local()
           def sftp():
               if not hasattr(local, "sftp"):
@@ -37,7 +39,7 @@ jobs:
                   local.client, local.sftp = c, c.open_sftp()
               return local.sftp
           have = {}
-          for folder in ["", "/1", "/2", "/3"]:
+          for folder in ["", *("/" + p.name for p in sorted(source.iterdir()) if p.is_dir())]:
               try:
                   for e in sftp().listdir_attr(target + folder): have[(folder + "/" + e.filename).lstrip("/")] = e.st_size
               except FileNotFoundError: sftp().mkdir(target + folder, 0o755)
