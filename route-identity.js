@@ -9,6 +9,18 @@
   function setLayer(params,id,on){id=String(id);var values=ids(params.get("v")).filter(v=>v!==id);if(on){if(["63","69","64","67"].includes(id))values=values.filter(v=>!["63","69","64","67","66"].includes(v));id==="2"?values.unshift(id):values.push(id);}if(values.length)params.set("v",values.join("-"));else params.delete("v");return params;}
   function activeLayer(id){return hasLayer(new URLSearchParams(window.location.search).get("v"),id);}
   function writeLayer(id,on){var url=new URL(window.location.href);setLayer(url.searchParams,id,on);window.rmMapViewStateIsolation?.setPendingLayer?.(resolve(url)?.key,id,on);window.history.replaceState(window.history.state,"",url.pathname+url.search+url.hash);}
+  // Country borders over every Earth layer: on unless the address has this id.
+  var bordersOff="102",bordersSearch=null,bordersOn=true;
+  window.rmEarthBorders={
+    on:function(){var s=window.location.search;if(s!==bordersSearch){bordersSearch=s;bordersOn=!activeLayer(bordersOff);}return bordersOn;},
+    // How the current layer takes them: "above", "below" its points and lines, or none.
+    place:function(){var api=window.RMLayers&&window.RMLayers.activeEntry()?.api;return api&&"borders" in api?api.borders:"above";},
+    toggle:function(){
+      writeLayer(bordersOff,this.on());
+      ["layer_earth_2d","layer_countries_globe","layer_eez_globe","layer_earth_globe"].forEach(function(n){var g=window[n];if(g){g._dirty=true;g.__rmGlobeTilesDirty=true;}});
+      window.dispatchEvent(new Event("rm-earth-globe-options"));
+    }
+  };
   function resolve(input) {
     var url;
     try { url = input instanceof URL ? input : new URL(String(input || window.location.href), window.location.href); }

@@ -6,6 +6,7 @@
   if (!root) return;
 
   var icons = {
+    borders: '<path d="M3 5.5 9 3l6 3 6-2.5v15L15 21l-6-3-6 2.5z"/><path d="m9 3 1 5-2 4 1 6m6-12-2 5 3 4-1 6M8 12l5-1m3 4 5-2"/>',
     temperature: '<path d="M10 14.5V5a2 2 0 0 1 4 0v9.5a4 4 0 1 1-4 0Z"/><path d="M12 9v8m0 0v1"/>',
     bearing: '<circle cx="12" cy="12" r="9"/><path d="M12 5l3 9-3-1-3 1z" fill="currentColor"/><path d="M10 15l2 4 2-4"/>',
     night: '<path d="M19.2 15.1A7.8 7.8 0 0 1 8.9 4.8 8 8 0 1 0 19.2 15.1Z"/><path d="m17.1 4.3.5 1.3 1.4.5-1.4.5-.5 1.4-.5-1.4-1.4-.5 1.4-.5.5-1.3ZM20.1 10.1l.35.9 1 .35-1 .35-.35 1-.35-1-1-.35 1-.35.35-.9Z"/>',
@@ -18,7 +19,7 @@
     day: '<circle cx="8.5" cy="12" r="3"/><path d="M8.5 4v1.6m0 12.8V20M2 12h1.6m9.8 0H15m-11.1-5.1L5 8m7 8 1.1 1.1m0-10.2L12 8m-7 8-1.1 1.1M17 9.5l4 2.5-4 2.5z"/>',
     dayPause: '<circle cx="8.5" cy="12" r="3"/><path d="M8.5 4v1.6m0 12.8V20M2 12h1.6m9.8 0H15m-11.1-5.1L5 8m7 8 1.1 1.1m0-10.2L12 8m-7 8-1.1 1.1M17 9v6m3-6v6"/>'
   };
-  var labels = { night: 'Night', bearing: document.documentElement.lang==='cs'?'Otáčení mapy tažením · vypnout pro sever nahoře':'Rotate map by dragging · turn off for north up', clouds: 'Clouds', precipitation: document.documentElement.lang === 'cs' ? 'Srážky' : 'Precipitation', wind: document.documentElement.lang === 'cs' ? 'Vítr' : 'Wind', temperature: document.documentElement.lang === 'cs' ? 'Teplota' : 'Temperature', graticule: document.documentElement.lang === 'cs' ? 'Zeměpisná síť' : 'Graticule', rotation: 'Rotation', satellite: document.documentElement.lang === 'cs' ? 'Družice' : 'Satellites' };
+  var labels = { borders: document.documentElement.lang==='cs'?'Hranice států':'Country borders', night: 'Night', bearing: document.documentElement.lang==='cs'?'Otáčení mapy tažením · vypnout pro sever nahoře':'Rotate map by dragging · turn off for north up', clouds: 'Clouds', precipitation: document.documentElement.lang === 'cs' ? 'Srážky' : 'Precipitation', wind: document.documentElement.lang === 'cs' ? 'Vítr' : 'Wind', temperature: document.documentElement.lang === 'cs' ? 'Teplota' : 'Temperature', graticule: document.documentElement.lang === 'cs' ? 'Zeměpisná síť' : 'Graticule', rotation: 'Rotation', satellite: document.documentElement.lang === 'cs' ? 'Družice' : 'Satellites' };
   var group = document.createElement('div');
   group.className = 'rm-lighting-icon-group';
   group.setAttribute('role', 'group');
@@ -40,6 +41,7 @@
     button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + icons[key] + '</svg>';
     button.addEventListener('click', function () {
       if(key==='bearing'){toggleBearing();return;}
+      if(key==='borders'){window.rmEarthBorders.toggle();sync();return;}
       var input = findInput(key);
       if (!button.disabled && (input || key === 'graticule' || key === 'wind' || key === 'satellite' || key === 'temperature')) {
         if(key==='temperature')window.rmEarthTemperature.toggle();else if(key==='satellite')satelliteApi()?.toggle();
@@ -155,7 +157,7 @@
   }
   function findInput(key) {
     if (key === 'wind'||key==='satellite'||key==='temperature') return null;
-    if (key === 'graticule') return null;
+    if (key === 'graticule' || key === 'borders') return null;
     var kind = mapKind();
     if (kind === 'earth') {
       var earthSelector = { night: '.rm-tools-earth-lighting .rm-day-night-row input[type="checkbox"],.rm-earth-lighting-controls .rm-day-night-row input[type="checkbox"],.rm-day-night-row input[type="checkbox"]', clouds: '.rm-tools-earth-lighting .rm-clouds-row input[type="checkbox"],.rm-earth-lighting-controls .rm-clouds-row input[type="checkbox"],.rm-clouds-row input[type="checkbox"]', precipitation: '.rm-tools-earth-lighting .rm-precipitation-row input[type="checkbox"],.rm-earth-lighting-controls .rm-precipitation-row input[type="checkbox"],.rm-precipitation-row input[type="checkbox"]', rotation: '.rm-tools-earth-lighting .rm-rotation-row input.rm-rotation-toggle,.rm-earth-lighting-controls .rm-rotation-row input.rm-rotation-toggle,.rm-rotation-row input.rm-rotation-toggle' }[key];
@@ -183,7 +185,7 @@
     });
   }
   function isAvailable(input, key) {
-    if(key==='bearing')return mapKind()==='earth';
+    if(key==='bearing'||key==='borders')return mapKind()==='earth';
     if(key==='satellite')return (['earth','moon','mars'].includes(mapKind()))&&!!satelliteApi()?.available();
     if(key==='temperature')return mapKind()==='earth'&&!!window.rmEarthTemperature?.available();
     if(key==='wind')return mapKind()==='earth'&&!!window.rmEarthWind?.available();
@@ -394,7 +396,7 @@
     group.classList.add('rm-lighting-real-rows');
     group.style.removeProperty('height');
     if(!desktopRows.length){
-      [['night'],['weather'],['graticule','satellite'],['bearing','rotation']].forEach(function(keys){
+      [['borders'],['night'],['weather'],['graticule','satellite'],['bearing','rotation']].forEach(function(keys){
         if(keys[0]==='weather'){weatherBlock.classList.add('rm-lighting-real-row');group.insertBefore(weatherBlock,mobileToggle);desktopRows.push(weatherBlock);return;}
         var row=document.createElement('div');row.className='rm-lighting-real-row'+(keys[0]==='night'?' rm-lighting-night-row':'');group.insertBefore(row,mobileToggle);
         keys.forEach(function(key){var item=group.querySelector('.rm-lighting-icon-'+key).parentNode;row.appendChild(item);});
@@ -543,7 +545,7 @@
       var key = button.dataset.control;
       var input = key === 'day' ? null : findInput(key);
       var available = isAvailable(input, key);
-      var active = key==='bearing'?bearing!=null:key === 'day' ? !!window.rmEarthNightDayPlayback?.isPlaying() : !!(available && (key==='temperature'?window.rmEarthTemperature.active():key==='satellite'?satelliteApi()?.active():key === 'wind' ? window.rmEarthWind.active() : key === 'graticule' ? window.rmEarthGraticule.active() : input && input.checked));
+      var active = key==='bearing'?bearing!=null:key==='borders'?window.rmEarthBorders.on():key === 'day' ? !!window.rmEarthNightDayPlayback?.isPlaying() : !!(available && (key==='temperature'?window.rmEarthTemperature.active():key==='satellite'?satelliteApi()?.active():key === 'wind' ? window.rmEarthWind.active() : key === 'graticule' ? window.rmEarthGraticule.active() : input && input.checked));
       button.hidden = !available;
       if (key !== 'day') button.parentNode.hidden = !available;
       button.disabled = !available;

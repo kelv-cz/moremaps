@@ -2109,8 +2109,8 @@ function rmInit_countries_globe() {
               } catch (_eFill) {
                 ctx.fill();
               }
-              rmGlobeBorderPath(ctx,poly,xOf,yOf);
-              ctx.stroke();
+              // Country borders come from rmUpdateEarthBorders.
+              if (isEezData) { rmGlobeBorderPath(ctx,poly,xOf,yOf); ctx.stroke(); }
             }
           }
           var features = (sourceData && sourceData.features) || [];
@@ -5717,7 +5717,9 @@ function rmInit_countries_globe() {
           } catch (_eIdleRenderGate) {}
         }
         rmEarthGlobeApplyLens(this);
-        var lod=(!this._iconMode&&!this._capitalsVisible&&!this._emptyBaseVisible)?window.rmCountryDetailLOD?.globe(this,this._sourceData,cameraToUrlZoom(this._zoom)):(window.rmCountryDetailLOD?.cancel(this),null);
+        var lod=(!this._iconMode&&!this._capitalsVisible&&!this._emptyBaseVisible)?window.rmCountryDetailLOD?.globe(this,this._sourceData,cameraToUrlZoom(this._zoom)):null;
+        // Other layers get detailed borders without becoming a country map.
+        this.__rmBordersData=lod?null:window.rmEarthBorders.on()&&window.rmCountryDetailLOD&&window.json_countries?window.rmCountryDetailLOD.globe(this,window.json_countries,cameraToUrlZoom(this._zoom)):(window.rmCountryDetailLOD?.cancel(this),null);
         if(this.__rmCountryLODData!==lod){this.__rmCountryLODData=lod;this._hitIndex=null;this.__rmGlobeTilesDirty=true;if(this._selectedFeature||this._hoverFeature)this._updateHighlight();}
         if (this._selectedFeature && this._highlight && !this.__rmVectorSelectionActive && this._baseKey !== 'blank') {
           var outlineWidth = this._selectionTextureWidth();
@@ -5744,9 +5746,10 @@ function rmInit_countries_globe() {
         try {
           var previousVectorSelection=!!this.__rmVectorSelectionActive;
           this.__rmVectorBordersActive=!!window.rmUpdateEarthCountryVector?.(this);
+          window.rmUpdateEarthBorders?.(this);
           if(previousVectorSelection!==!!this.__rmVectorSelectionActive||(this._selectedFeature&&this.__rmHighlightBlank!==(this._baseKey==='blank')&&!this.__rmVectorSelectionActive))this._updateHighlight();
           this._syncCountryRaster();
-          if(this._countryLinesSphere)this._countryLinesSphere.visible=!!(this._isEez&&!this._emptyBaseVisible&&this._globeFillOpacity()>0&&!this.__rmVectorBordersActive&&!this.__rmBlankEezBorderActive);
+          if(this._countryLinesSphere)this._countryLinesSphere.visible=!!(window.rmEarthBorders.on()&&this._isEez&&!this._emptyBaseVisible&&this._globeFillOpacity()>0&&!this.__rmVectorBordersActive&&!this.__rmBlankEezBorderActive);
           var wantedOverlayOpacity = this._emptyBaseVisible ? 0 : this._globeFillOpacity();
           if (this._frontGlobeMaterial && this._frontGlobeMaterial.opacity !== wantedOverlayOpacity) {
             this._frontGlobeMaterial.opacity = wantedOverlayOpacity;
