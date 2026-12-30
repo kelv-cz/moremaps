@@ -17,6 +17,12 @@ AIRPORTS = "https://raw.githubusercontent.com/davidmegginson/ourairports-data/ma
 ROUTES = "https://raw.githubusercontent.com/jpatokal/openflights/master/data/routes.dat"
 COUNTRIES = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_admin_0_countries.geojson"
 MOVED = {"TXL": "BER", "SXF": "BER", "TSE": "NQZ", "TIP": "MJI", "REP": "SAI", "KIV": "RMO", "NAY": "PKX", "FRU": "BSZ"}
+# The list gives the village next to the runway; people know the city.
+CITY = dict(x.split(":") for x in """BEN:Benghazi|MVD:Montevideo|SUV:Suva|SZB:Kuala Lumpur|VVO:Vladivostok|PAC:Panama City|TTN:Trenton|LXA:Lhasa|NOC:Knock|SDJ:Sendai|FEZ:Fez|GOA:Genoa|
+JNB:Johannesburg|GOI:Goa|FKB:Karlsruhe|TIA:Tirana|XNN:Xining|PIK:Glasgow|LJU:Ljubljana|SKP:Skopje|VRN:Verona|ANU:St. John's|ORN:Oran|DJE:Djerba|SWA:Shantou|WMI:Warsaw|FLR:Florence|LEJ:Leipzig|MRU:Mauritius|
+ZAG:Zagreb|TRN:Turin|JER:Jersey|GCI:Guernsey|LIL:Lille|LIN:Milan|MXP:Milan|BGY:Milan Bergamo|CFU:Corfu|CHQ:Chania|ISB:Islamabad|MFM:Macau|NRN:Weeze|NGO:Nagoya|ADB:İzmir|HHN:Hahn|NAP:Naples|HAJ:Hanover|
+KRK:Kraków|FUE:Fuerteventura|ACE:Lanzarote|BSL:Basel|OTP:Bucharest|VCE:Venice|PTY:Panama City|LYS:Lyon|LPA:Gran Canaria|MRS:Marseille|EDI:Edinburgh|CGN:Cologne|SAW:Istanbul|ATH:Athens|NRT:Tokyo|KUL:Kuala Lumpur|
+IAD:Washington|BRU:Brussels|CCS:Caracas|SID:Sal|BVC:Boa Vista|RUN:Réunion|TRF:Oslo Torp|PIE:St. Petersburg|FDH:Friedrichshafen|MAH:Menorca|PMV:Margarita""".replace("\n", "").split("|"))
 CLOSED = set("ROV KRR AAQ EGO BZK URS LPK VOZ".split())
 WEST = set("AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE NO IS LI CH GB GG JE IM GI FO GL US CA PR VI GU JP KR AU NZ MC AL ME MK MD UA".split())
 PARIAH = {"RU", "BY"}
@@ -88,7 +94,7 @@ def main():
         routes.append(route)
     features = []
     for n, r in enumerate(use):
-        city = re.sub(r"\s*[(/,].*", "", r["municipality"]).strip(); p = {"id": r["iata_code"], "n": r["name"], "g": city, "i": r["iso_country"], "o": r["icao_code"] or r["ident"], "d": degree[r["iata_code"]]}
+        city = CITY.get(r["iata_code"]) or re.sub(r"\s*[(/,].*", "", r["municipality"]).strip(); p = {"id": r["iata_code"], "n": r["name"], "g": city, "i": r["iso_country"], "o": r["icao_code"] or r["ident"], "d": degree[r["iata_code"]]}
         if r["elevation_ft"]: p["h"] = round(int(r["elevation_ft"]) * .3048)
         if r["wikipedia_link"].startswith("http"): p["w"] = r["wikipedia_link"].replace("http://", "https://")
         features.append({"type": "Feature", "properties": p, "geometry": {"type": "Point", "coordinates": [round(float(r["longitude_deg"]) * 1e4), round(float(r["latitude_deg"]) * 1e4)]}})

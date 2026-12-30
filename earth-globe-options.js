@@ -3337,7 +3337,7 @@ window.rmEarthRoads=window.rmRegisterLayer({
   id:'99',key:'airports',type:'airport',selectionParam:'airport',geometry:'point',name:'Airports',nameCs:'Letiště',priority:36.6,
   compact:[file],minFeatures:2000,background:false,radius:3,pointZoom:9,
   categoryField:'c',categories:[
-   {value:2,color:'#e4452f',name:'100 or more direct destinations',nameCs:'100 a více přímých spojení'},
+   {value:2,color:'#e4452f',name:'100+ direct destinations',nameCs:'100+ přímých spojení'},
    {value:1,color:'#f29a1f',name:'30–99',nameCs:'30–99'},
    {value:0,color:'#2f7fc1',name:'Fewer than 30',nameCs:'Méně než 30'}
   ],
@@ -3372,7 +3372,7 @@ window.rmEarthRoads=window.rmRegisterLayer({
    return drawn.groups;
   },
   credit:'Airports: '+credit+' · '+flights,
-  fields:[{key:'g',name:'City',nameCs:'Město'},{key:'country',name:'Country',nameCs:'Země'},{key:'codes',name:'Codes (IATA / ICAO)',nameCs:'Kódy (IATA / ICAO)'},{key:'height',name:'Elevation',nameCs:'Nadmořská výška'},{key:'places',name:'Direct destinations',nameCs:'Přímá spojení'},{key:'top',name:'Most airlines fly to',nameCs:'Nejvíc aerolinek létá do'},{key:'far',name:'Farthest flight',nameCs:'Nejdelší let'}]
+  fields:[{key:'g',name:'City',nameCs:'Město'},{key:'country',name:'Country',nameCs:'Země'},{key:'codes',name:'Codes (IATA / ICAO)',nameCs:'Kódy (IATA / ICAO)'},{key:'height',name:'Elevation',nameCs:'Nadmořská výška'},{key:'places',name:'Direct destinations (2014)',nameCs:'Přímá spojení (2014)'},{key:'top',name:'Most airlines fly to',nameCs:'Nejvíc aerolinek létá do'},{key:'far',name:'Farthest flight',nameCs:'Nejdelší let'}]
  });
  window.rmEarthFlights=window.rmRegisterLayer({
   id:'101',key:'flights',type:'flight',geometry:'line',selectionParam:'flight',name:'Flights',nameCs:'Lety',priority:36.7,
