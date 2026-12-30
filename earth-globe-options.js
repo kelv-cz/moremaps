@@ -3484,7 +3484,7 @@ window.rmEarthPhysiography=window.rmRegisterLayer({
  const czech=()=>/^cs/i.test(document.documentElement.lang),version='?v=20261230-1',folder='/data/physical/';
  window.rmEarthPhysical=window.rmRegisterLayer({
   id:'90',key:'physical-relief',type:'physical',selectionParam:'elevation',geometry:'polygon',name:'Physical',nameCs:'Fyzická mapa',priority:33.95,
-  compact:[folder+'world.json.gz'+version],minFeatures:1000,
+  compact:['/data/physical-world.json.gz'+version],minFeatures:1000,
   detail:{index:folder+'index.json.gz'+version,url:(level,x,y)=>folder+level+'/'+x+'-'+y+'.json.gz'+version,
    levels:[{level:1,from:4.5,zoom:4},{level:2,from:6.5,zoom:6},{level:3,from:7.5,zoom:7}]},
   selectionOuterOnly:true,flatRasterCache:true,background:false,globeMode:'texture',tiledGlobe:true,labels:false,
