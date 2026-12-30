@@ -1729,6 +1729,38 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    if(!squareTimer)squareTimer=setTimeout(()=>{squareTimer=0;const keys=new Set(arrived);arrived.clear();trimSquares();refreshSquares(keys);},120);
   }catch(e){console.warn(config.name,e);item.state='failed';squareRetry(()=>{squares.delete(item.key);refreshSquares(new Set([item.key]));});}
  }
+ // An area goes on in the next square where both cuts of the same kind overlap.
+ let joinRevision=0,joinedFor='',joinedList=[];
+ const kindOf=z=>{const p=z.f.properties;return z.kind??=p.k!=null?String(p.k):[p.c,p.p,p.a,p.t,p.b,p.l].join('|');};
+ function cutSides(z){
+  if(z.sides)return z.sides;
+  const sides={e:[],w:[],n:[],s:[]},unit=z.cut/4096,at=v=>{const u=((v+180)/unit)%4096;return Math.abs(u-8)<.6?1:Math.abs(u-4088)<.6?-1:0;};
+  for(const poly of polygons(z.f))for(const ring of poly)for(let i=1;i<ring.length;i++){
+   const a=ring[i-1],b=ring[i],ay=-merc(a[1]),by=-merc(b[1]);
+   let side=Math.abs(a[0]-b[0])<unit?at(a[0]):0;
+   if(side)sides[side>0?'e':'w'].push([Math.min(ay,by),Math.max(ay,by)]);
+   side=Math.abs(ay-by)<unit?at(ay):0;
+   if(side)sides[side>0?'s':'n'].push([Math.min(a[0],b[0]),Math.max(a[0],b[0])]);
+  }
+  return z.sides=sides;
+ }
+ function joined(z){
+  const at=detail&&z.cut&&/^([1-9])-(\d+)-(\d+)-\d+$/.exec(z.id);if(!at)return [z];
+  const key=z.id+'|'+joinRevision;if(key===joinedFor)return joinedList;
+  const level=+at[1],n=2**detail.levels[level-1].zoom,list=[{z,x:+at[2],y:+at[3]}],seen=new Set([z.id]),kind=kindOf(z),gap=z.cut/1024;
+  for(let i=0;i<list.length&&list.length<4000;i++){
+   const {z:piece,x,y}=list[i],own=cutSides(piece);
+   for(const [side,back,dx,dy] of [['e','w',1,0],['w','e',-1,0],['s','n',0,1],['n','s',0,-1]]){
+    if(!own[side].length)continue;
+    const u=(x+dx+n)%n,v=y+dy,next=squares.get(level+'-'+u+'-'+v);if(next?.state!=='ready')continue;
+    for(const q of next.features){
+     if(seen.has(q.id)||kindOf(q)!==kind)continue;
+     if(cutSides(q)[back].some(b=>own[side].some(a=>Math.min(a[1],b[1])-Math.max(a[0],b[0])>gap))){seen.add(q.id);list.push({z:q,x:u,y:v});}
+    }
+   }
+  }
+  joinedFor=key;return joinedList=list.map(item=>item.z);
+ }
  function trimSquares(){
   let total=0;for(const s of squares.values())total+=s.features.length;
   for(const s of [...squares.values()].filter(s=>s.state==='ready').sort((a,b)=>a.used-b.used)){
@@ -1737,6 +1769,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   }
  }
  function refreshSquares(keys){
+  joinRevision++;
   const waits=missing=>missing&&(!keys||[...missing].some(k=>keys.has(k)));
   for(const [key,t] of flatTiles)if(waits(t.missing)){flatTiles.delete(key);flatTilePixels-=t.canvas.width*t.canvas.height;t.canvas.width=t.canvas.height=1;}
   const g=owner;if(!g)return;
@@ -2707,7 +2740,11 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    }
   }
   if(config.relief){mesh.userData.update(g,selected());return;}
-  const id=selected();if(id!==meshSelected){api.release(selection);selection=null;meshSelected=id;const z=byId.get(id);if(z){selection=new THREE.Group();selection.name='rmMarineSelection';const selectedFeature=config.selectionOuterOnly?{...z.f,geometry:{type:'MultiPolygon',coordinates:polygons(z.f).map(poly=>[poly[0]])}}:z.f;const line=api.countryOutlines([selectedFeature]);line.material.uniforms.radius.value=2.5;line.material.uniforms.centerColor.value.set('#ffff00');line.renderOrder=5.2;selection.add(line);g._group.add(selection);}g.__rmGlobeTilesDirty=true;}
+  const id=selected(),z=id?byId.get(id):null,shape=z?.cut?id+'|'+joinRevision:id;if(shape!==meshSelected){api.release(selection);selection=null;meshSelected=shape;if(z?.cut){
+   // Outer borders of all pieces, without the straight cuts between squares.
+   const segments=[];for(const piece of joined(z)){tileCut=piece.cut;for(const poly of polygons(piece.f)){const ring=poly[0];for(let i=1;i<ring.length;i++)if(!cutEdge(ring[i-1],ring[i]))segments.push({a:ring[i-1],b:ring[i]});}}tileCut=0;
+   selection=new THREE.Group();selection.name='rmMarineSelection';if(segments.length)selection.add(api.stroke(api.segmentGeometry(segments),2.5,true,1,5.2,'#ffff00'));g._group.add(selection);
+  }else if(z){selection=new THREE.Group();selection.name='rmMarineSelection';const selectedFeature=config.selectionOuterOnly?{...z.f,geometry:{type:'MultiPolygon',coordinates:polygons(z.f).map(poly=>[poly[0]])}}:z.f;const line=api.countryOutlines([selectedFeature]);line.material.uniforms.radius.value=2.5;line.material.uniforms.centerColor.value.set('#ffff00');line.renderOrder=5.2;selection.add(line);g._group.add(selection);}g.__rmGlobeTilesDirty=true;}
   for(const group of [mesh,selection])if(group&&(group.__w!==w||group.__h!==h)){group.__w=w;group.__h=h;for(const m of group.children)m.material.uniforms?.viewport?.value.set(w,h);g.__rmGlobeTilesDirty=true;}
  }
  function label(z,x,y,w,h,occupied,displayName=z.f.properties.name,pending=null){
@@ -3108,7 +3145,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  // Everything a flat raster of this layer depends on, except the camera.
  // An explicit frame reset always counts as a changed input.
  let paintRevision=0;
- const flatInputs=()=>[paintRevision,features,landCoverage,fillOpacity,selected(),countryBorders(),flatCountryPath];
+ const flatInputs=()=>[paintRevision,features,landCoverage,fillOpacity,selected(),joinRevision,countryBorders(),flatCountryPath];
  // Lines use the same Mercator raster. Keep their width on screen constant:
  // undo the local scale of the projection for each part.
  function paintFlatLines(g,w,h){
@@ -3197,7 +3234,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
 
    if(!(flatRasterCache&&(fillOpacity===1||config.riverUnderlay)&&paintFlatTiles(ctx,west,east,top,bottom,p,r)))for(const z of visible){ctx.fillStyle=z.color;if(fillOpacity>0){ctx.globalAlpha=fillOpacity;for(const part of z.parts)if(part.left<=east&&part.right>=west&&part.top<=bottom&&part.bottom>=top){if(config.artwork)paintCover(ctx,z,part,false);else ctx.fill(part.p,'evenodd');}ctx.globalAlpha=1;}ctx.strokeStyle=outline;ctx.lineWidth=(config.outlineWidth||(countryBorders()?.65:.85))/p;for(const part of z.parts)if(part.left<=east&&part.right>=west&&part.top<=bottom&&part.bottom>=top)ctx.stroke(part.edge);}
    if(countryBorders())drawFlatCountryBorders(p,ctx);
-   const z=byId.get(selected());if(z){ensureFlatPaths(z);ctx.strokeStyle='#ffff00';ctx.lineWidth=5/p;ctx.lineJoin='round';for(const part of z.parts)if(part.left<=east&&part.right>=west&&part.top<=bottom&&part.bottom>=top)ctx.stroke(part.selectionEdge||part.edge);}
+   const z=byId.get(selected());if(z)for(const piece of joined(z)){ensureFlatPaths(piece);ctx.strokeStyle='#ffff00';ctx.lineWidth=5/p;ctx.lineJoin='round';for(const part of piece.parts)if(part.left<=east&&part.right>=west&&part.top<=bottom&&part.bottom>=top)ctx.stroke(part.selectionEdge||part.edge);}
    ctx.restore();
    }
    return visible;

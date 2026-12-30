@@ -5836,6 +5836,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
                       ((r.type = "button"),
                         (r.className = "rm-earth-basemap-thumb rm-earth-basemap-thumb-" + e),
                         e === "weather" && (function () { var stamp = new Date().toISOString().slice(0, 13).replace(/[-T:]/g, ""); r.style.backgroundImage = "url('https://weathermaps.weatherapi.com/tmp2m/tiles/" + stamp + "/2/2/1.png'),url('https://tile.openstreetmap.org/2/2/1.png')"; })(),
+                        e === "worldcover" && window.rmWorldcoverTileUrl && (r.style.backgroundImage = "url('" + window.rmWorldcoverTileUrl(4, 8, 5) + "')"),
                         r.setAttribute("data-k", e),
                         r.setAttribute("aria-label", t),
                         r.setAttribute("title", t),
@@ -5856,7 +5857,9 @@ function rmMergeEarthLayerIds(current, owned, selected) {
                       e("night", "World at Night", "Night Lights"),
                       e("dark", "Dark Matter", "Dark Map"),
                       e("light", "Light Map", "Light Map"),
-                      e("weather", "WeatherAPI 2m Temperature", "Temp Map"));
+                      e("weather", "WeatherAPI 2m Temperature", "Temp Map"),
+                      e("worldcover", "ESA WorldCover 2021", "Land Cover"));
+                    i.querySelectorAll(".rm-earth-basemap-thumb-worldcover").forEach(function (button) { button.setAttribute("data-2d-only", "true"); if (window.rmEarthModeFromUrl && window.rmEarthModeFromUrl() === "globe") button.style.setProperty("display", "none", "important"); else button.style.removeProperty("display"); });
                     var strip = document.createElement("div");
                     strip.className = "rm-earth-basemap-strip";
                     var more = document.createElement("button");
