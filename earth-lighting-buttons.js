@@ -432,12 +432,13 @@
   }
   var observedLayerList = null;
   var layerListObserver = new ResizeObserver(sync);
-  function centerEarthIcons() {
+  // Phones keep them in the middle; elsewhere they stand on the coffee square.
+  function placeEarthIcons(low) {
     var right = !document.body.classList.contains('rm-ui-right');
     group.style.setProperty('left',right?'auto':'10px','important');
     group.style.setProperty('right',right?'10px':'auto','important');
     group.style.setProperty('bottom','auto','important');
-    group.style.setProperty('top',Math.round((innerHeight-group.getBoundingClientRect().height)/2)+'px','important');
+    group.style.setProperty('top',Math.max(56,Math.round(low&&right?innerHeight-group.getBoundingClientRect().height-54:(innerHeight-group.getBoundingClientRect().height)/2))+'px','important');
     return true;
   }
   function positionGroup() {
@@ -489,7 +490,7 @@
       }
       root.style.setProperty('--rm-mobile-dock-left',left+'px');
       root.style.setProperty('--rm-mobile-dock-bottom',bottom+'px');
-      if (earthDock) return centerEarthIcons();
+      if (earthDock) return placeEarthIcons(false);
       group.style.setProperty('left',left+'px','important');
       group.style.setProperty('bottom',(bottom+(earthDock?76:0))+'px','important');
       return true;
@@ -511,7 +512,7 @@
     var rect = anchor.getBoundingClientRect();
     if (layerList) {
       revealLayerChoice(layerList, rect);
-      return centerEarthIcons();
+      return placeEarthIcons(true);
     }
     var height = group.getBoundingClientRect().height || 120;
     var top = Math.max(8, rect.top - height - (kind==='earth'?12:7));

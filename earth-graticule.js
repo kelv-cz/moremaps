@@ -972,6 +972,7 @@
 #map>.rm-earth-map-info .rm-earth-soil-fallback{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:8px}
 #map>.rm-earth-map-info .rm-earth-info-fact{display:flex;justify-content:space-between;gap:8px;margin:4px 0;font-variant-numeric:tabular-nums}
 body.rm-ui-hidden #map>.rm-earth-map-info,#map:has(>.rm-popup-docked)>.rm-earth-map-info,#map.rm-mobile-detail-sheet-open>.rm-earth-map-info{display:none!important}
+@media (min-width:791px) and (min-height:521px),(min-width:1101px){body.earth:not(.rm-ui-right) #map>.rm-earth-map-info{right:96px;bottom:10px}body.earth #map>.rm-earth-map-info .rm-earth-map-info-panel.rm-opaque-theme{margin-right:0}}
 @media(max-width:600px){#map>.rm-earth-map-info{right:8px;bottom:56px}#map>.rm-earth-map-info .rm-earth-map-info-panel{max-height:calc(100dvh - 160px)}}
 `;document.head.appendChild(infoStyle);
   function syncInfoFrame(){if(document.hidden){if(infoFrame)cancelAnimationFrame(infoFrame);infoFrame=0;}else if(!infoFrame){lastInfoFrame=-Infinity;infoFrame=requestAnimationFrame(globeFrame);}}

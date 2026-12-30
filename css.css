@@ -2547,15 +2547,15 @@ img.mm-marker-icon.rm-earth-point-icon.rm-selected[src*="markers/gold.svg"]{back
  & .rm-coords-pop-cursor{display:none;animation:none}
  & .rm-coords-pop-text{caret-color:#222;touch-action:auto}
 }
-@media (max-width:790px),(orientation:landscape) and (max-height:520px) and (max-width:1100px){
- body>.rm-support{
-  &,& .rm-support-link{width:36px;min-width:36px;max-width:36px;height:36px;min-height:36px;max-height:36px;box-sizing:border-box;overflow:hidden;border-radius:6px}
-  & .rm-support-link{background:#ffdd00;position:relative}
-  /* The Czech page writes its label after the link; here the icon stands alone. */
-  &.rm-support.rm-support.rm-support .rm-support-link.rm-support-link::after{content:none}
-  & .rm-support-img{display:none}
-  & .rm-support-link::before{content:"";position:absolute;inset:8px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23222222' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M5 8h14l-2 13H7L5 8zM4 5h16v3H4zM7 5l1-3h8l1 3M7 12h10'/%3E%3C/svg%3E")}
- }
+/* A quiet square in the bottom right corner; the Earth icons stand on it. */
+body>.rm-support{
+ &,& .rm-support-link{width:36px;min-width:36px;max-width:36px;height:36px;min-height:36px;max-height:36px;box-sizing:border-box;overflow:hidden;border-radius:6px}
+ & .rm-support-link{background:#f5f2e9;position:relative;border:1px solid rgba(54,65,51,.34);box-shadow:0 2px 4px rgba(0,0,0,.24)}
+ & .rm-support-link:is(:hover,:focus-visible){background:#ffe98a}
+ /* The Czech page writes its label after the link; here the icon stands alone. */
+ &.rm-support.rm-support.rm-support .rm-support-link.rm-support-link::after{content:none}
+ & .rm-support-img{display:none}
+ & .rm-support-link::before{content:"";position:absolute;inset:7px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23222222' stroke-width='1.8' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M4.5 9.5h12v6.5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4zM16.5 11.5h1.5a2.5 2.5 0 0 1 0 5h-1.5M8.5 3.5v2.5M12.5 3.5v2.5'/%3E%3C/svg%3E")}
 }
 #map>.rm-mobile-earth-dock{display:none}
 @media (max-width:790px),(orientation:landscape) and (max-height:520px) and (max-width:1100px){

@@ -19,7 +19,7 @@
       "" +
       '<a class="rm-support-link" href="' +
       SUPPORT_URL +
-      '" target="_blank" rel="noopener noreferrer" aria-label="Buy me a coffee">' +
+      '" target="_blank" rel="noopener noreferrer" title="Buy me a coffee" aria-label="Buy me a coffee">' +
       '<img class="rm-support-img" src="images/support/coffee-button.png" alt="Buy me a coffee">' +
       "</a>";
     try {
