@@ -7409,7 +7409,9 @@ window.addEventListener('click', function (event) {
      ev.preventDefault();ev.stopPropagation();
      var key=title.parentElement.dataset.menu;
      var first=title.parentElement.querySelector('label.mm-control-layers-overlays input[data-id]');
-     if(first&&!first.checked){
+     // An open menu with nothing selected closes; otherwise the title picks its first layer.
+     var empty=state.open===key&&!title.parentElement.querySelector('input[data-id]:checked');
+     if(first&&!first.checked&&!empty){
       first.click();
       return;
      }
@@ -7423,7 +7425,8 @@ window.addEventListener('click', function (event) {
   if(state.selected!==selected){
    state.selected=selected;
    var active=earthMenus.find(function(def){return def[3].includes(selected==='64'?'69':selected);});
-   state.open=active?active[0]:'';
+   // Switching a layer off leaves its menu open.
+   if(selected)state.open=active?active[0]:'';
   }
   earthMenus.forEach(function(def){
    var key=def[0],items=def[3].map(function(id){return rows.get(id);}).filter(Boolean);
