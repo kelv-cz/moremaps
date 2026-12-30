@@ -1,4 +1,4 @@
-"""Build data/trade.json.gz: goods trade between countries in 2025.
+"""Build data/trade-2025.json.gz: goods trade between countries in 2025.
 
   python scripts/build-trade.py imts.txt
 
@@ -35,7 +35,8 @@ for c in codes:
     a2, lon, lat = place[c]; (x, xs), (m, ms) = trade[c]
     features.append({"type": "Feature", "properties": {"id": c, "i": a2, "x": round(x), "m": round(m), **({"mirror": 1} if c == "TWN" else {})},
                      "geometry": {"type": "Point", "coordinates": [round(lon * 100), round(lat * 100)]}})
-    links.append([[[number[p], round(v, 1)] for p, v in sorted(s.items(), key=lambda e: -e[1]) if p in number and v >= .05][:TOP] for s in (xs, ms)])
+    both = sorted(((p, xs.get(p, 0), ms.get(p, 0)) for p in {*xs, *ms} if p in number), key=lambda e: (-e[1] - e[2], e[0]))
+    links.append([[number[p], round(a, 1), round(b, 1)] for p, a, b in both if a + b >= .1][:TOP])  # partner, exports, imports
 out = {"type": "FeatureCollection", "scale": 100, "features": features, "links": links}
-with open("data/trade.json.gz", "wb") as f, gzip.GzipFile(fileobj=f, mode="wb", mtime=0) as z: z.write(json.dumps(out, separators=(",", ":")).encode())
+with open("data/trade-2025.json.gz", "wb") as f, gzip.GzipFile(fileobj=f, mode="wb", mtime=0) as z: z.write(json.dumps(out, separators=(",", ":")).encode())
 print(len(codes), "countries")

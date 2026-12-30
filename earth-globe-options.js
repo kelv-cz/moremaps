@@ -3367,9 +3367,24 @@ window.rmEarthRoads=window.rmRegisterLayer({
  }
  const line=(g,a,b,width,color,bow)=>flat(g)?{color,width,side:bow?width/2+.4:0,paths:straight(a,b)}:{color,width,paths:curve([a,b],bow)};
  const spot=n=>trade.features[n].geometry.coordinates,partners=f=>trade.links[f.properties.n];
+ // The panel: both totals and the balance, then the same for every main partner.
+ const short=v=>{
+  if(czech())return money(v).replace(' $','');
+  return money(v).replace(' trillion','T').replace(' billion','B').replace(' million','M');
+ };
+ function chart(f){
+  const p=f.properties,cs=czech(),list=partners(f),most=Math.max(...list.flatMap(l=>[l[1],l[2]]),1e-9),total=Math.max(p.x,p.m,1e-9);
+  const bar=(kind,v,max,text)=>'<div class="rm-trade-bar '+kind+'"><i style="width:'+(v/max*100).toFixed(1)+'%"></i><span>'+text+'</span></div>';
+  const balance=(x,m,text)=>'<b class="rm-trade-balance '+(x>=m?'out':'in')+'">'+(x>=m?'+':'−')+text(Math.abs(x-m))+'</b>';
+  const sum=(kind,name,v)=>'<div class="rm-trade-sum '+kind+'"><div><span>'+name+'</span><b>'+money(v)+'</b></div><i style="width:'+(v/total*100).toFixed(1)+'%"></i></div>';
+  return '<div class="rm-trade">'+sum('out',cs?'Vývoz':'Exports',p.x)+sum('in',cs?'Dovoz':'Imports',p.m)
+   +'<div class="rm-trade-head"><span>'+(cs?'Bilance 2025':'Balance 2025')+'</span>'+balance(p.x,p.m,money)+'</div>'
+   +list.map(([n,x,m])=>'<div class="rm-trade-row"><span>'+land(trade.features[n].properties.i)+'</span><div>'+bar('out',x,most,x?short(x):'0')+bar('in',m,most,m?short(m):'0')+'</div>'+balance(x,m,short)+'</div>').join('')
+   +(p.mirror?'<small>'+(cs?'Podle záznamů obchodních partnerů':'From the records of trade partners')+'</small>':'')+'</div>';
+ }
  window.rmEarthTrade=window.rmRegisterLayer({
   id:'103',key:'trade',type:'trade',selectionParam:'trade',geometry:'point',name:'Trade',nameCs:'Obchod',priority:53.5,
-  compact:['/data/trade.json.gz?v=20261230-2'],minFeatures:200,background:false,radius:3,pointZoom:4,
+  compact:['/data/trade-2025.json.gz?v=1'],minFeatures:200,background:false,radius:3,pointZoom:4,
   categoryField:'c',categories:[
    {value:1,color:OUT,name:'More exports',nameCs:'Větší vývoz'},
    {value:0,color:IN,name:'More imports',nameCs:'Větší dovoz'}
@@ -3377,19 +3392,16 @@ window.rmEarthRoads=window.rmRegisterLayer({
   legend:'note',legendTitle:'Trade 2025',legendTitleCs:'Obchod 2025',legendRows:[{color:OUT,name:'More exports',nameCs:'Větší vývoz',symbol:'point'},{color:IN,name:'More imports',nameCs:'Větší dovoz',symbol:'point'}],
   transformData:d=>{
    trade=d;shown={id:'',groups:[],near:null};
-   const top=list=>list.slice(0,5).map(([n,v])=>land(d.features[n].properties.i)+' ('+money(v)+')').join(', ');
    d.features.forEach((f,n)=>{
-    const p=f.properties,[out,into]=d.links[n],balance=p.x-p.m;
-    f.geometry.coordinates=point(f);p.n=n;p.name=land(p.i);p.c=balance>0?1:0;p.exports=money(p.x);p.imports=money(p.m);
-    p.balance=(balance<0?'−':'+')+money(Math.abs(balance));p.to=top(out);p.from=top(into);
-    if(p.mirror)p.source=czech()?'Záznamy obchodních partnerů':'Records of trade partners';
+    const p=f.properties;
+    f.geometry.coordinates=point(f);p.n=n;p.name=land(p.i);p.c=p.x>p.m?1:0;
    });
    return d;
   },
   pointRadius:f=>2.2+Math.sqrt((f.properties.x+f.properties.m)/6.4e6)*20,
   pointLod:(f,g,chosen)=>{
    if(chosen){
-    if(shown.near!==chosen.properties.id){shown.near=chosen.properties.id;shown.set=new Set(partners(chosen).flat().map(l=>l[0]));}
+    if(shown.near!==chosen.properties.id){shown.near=chosen.properties.id;shown.set=new Set(partners(chosen).map(l=>l[0]));}
     return shown.set.has(f.properties.n);
    }
    const z=zoom(g),v=f.properties.x+f.properties.m;return z>=4||v>=(z>=3?5e3:4e4);
@@ -3397,14 +3409,14 @@ window.rmEarthRoads=window.rmRegisterLayer({
   pointLinks:(f,g)=>{
    const key=f.properties.id+flat(g);
    if(shown.id!==key){
-    const home=f.geometry.coordinates,[out,into]=partners(f),most=Math.max(out[0]?.[1]||0,into[0]?.[1]||0,1e-9),width=v=>.8+v/most*11;
+    const home=f.geometry.coordinates,list=partners(f),most=Math.max(...list.flatMap(l=>[l[1],l[2]]),1e-9),width=v=>.8+v/most*11;
     shown.id=key;
-    shown.groups=[...out.map(([n,v])=>({v,...line(g,home,spot(n),width(v),OUT,.09)})),...into.map(([n,v])=>({v,...line(g,spot(n),home,width(v),IN,.09)}))].sort((a,b)=>b.v-a.v);
+    shown.groups=list.flatMap(([n,x,m])=>[x&&{v:x,...line(g,home,spot(n),width(x),OUT,.09)},m&&{v:m,...line(g,spot(n),home,width(m),IN,.09)}]).filter(Boolean).sort((a,b)=>b.v-a.v);
    }
    return shown.groups;
   },
   credit:'Trade: <a href="https://data.imf.org/en/datasets/IMF.STA:IMTS">International Monetary Fund</a>, International Trade in Goods 2025, adapted',
-  fields:[{key:'exports',name:'Exports (2025)',nameCs:'Vývoz (2025)'},{key:'imports',name:'Imports (2025)',nameCs:'Dovoz (2025)'},{key:'balance',name:'Balance',nameCs:'Saldo'},{key:'to',name:'Exports most to',nameCs:'Nejvíc vyváží do'},{key:'from',name:'Imports most from',nameCs:'Nejvíc dováží z'},{key:'source',name:'Source',nameCs:'Zdroj'}]
+  popup:f=>({__rm_facts_html:chart(f)})
  });
 })();
 // Railways: Natural Earth, high-speed lines from OpenStreetMap.
