@@ -332,7 +332,8 @@ window.rmUpdateEarthCountryDetail=function(g,z){
  window.rmUpdateEarthBorders=function(g){
   if(!g?._group||!g._renderer)return;
   var on=window.rmEarthBorders.on()&&!!window.rmEarthBorders.place(),own=g.__rmCountryVector,shown=!!own?.group?.visible;
-  if(shown)own.group.__rmBorders?.forEach(function(o){o.visible=on&&!own.borrowed?.objects.includes(o);});
+  var lifted=window.rmEarthBorders.lifted();
+  if(shown)own.group.__rmBorders?.forEach(function(o){if(o.__order===undefined)o.__order=o.renderOrder;o.renderOrder=lifted?5.1:o.__order;o.visible=on&&!own.borrowed?.objects.includes(o);});
   var data=g.__rmBordersData||window.json_countries,state=g.__rmBorders;
   var wanted=on&&!shown&&!g.__rmBlankEezBorderActive&&data?.features?.length&&(g._renderer.capabilities.isWebGL2||g._renderer.extensions.has('ANGLE_instanced_arrays'));
   if(state&&(!wanted||state.data!==data||state.parent!==g._group)){Object.values(state.levels).forEach(function(o){o.parent?.remove(o);o.geometry.dispose();o.material.dispose();});state=g.__rmBorders=null;g.__rmGlobeTilesDirty=true;}

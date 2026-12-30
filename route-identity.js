@@ -15,6 +15,8 @@
     on:function(){var s=window.location.search;if(s!==bordersSearch){bordersSearch=s;bordersOn=!activeLayer(bordersOff);}return bordersOn;},
     // How the current layer takes them: "above", "below" its points and lines, or none.
     place:function(){var api=window.RMLayers&&window.RMLayers.activeEntry()?.api;return api&&"borders" in api?api.borders:"above";},
+    // Temperature colours cover the map; the borders then go above them.
+    lifted:function(){var t=window.rmEarthTemperature;return !!(t&&t.active()&&t.shade());},
     toggle:function(){
       writeLayer(bordersOff,this.on());
       ["layer_earth_2d","layer_countries_globe","layer_eez_globe","layer_earth_globe"].forEach(function(n){var g=window[n];if(g){g._dirty=true;g.__rmGlobeTilesDirty=true;}});
