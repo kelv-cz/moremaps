@@ -1322,7 +1322,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
 :has(>canvas:is([data-rm-vector-layer="fertility"],[data-rm-vector-layer="population-density"],[data-rm-vector-layer="gdp"],[data-rm-vector-layer="annual-precipitation"],[data-rm-vector-layer="january-temperature"],[data-rm-vector-layer="july-temperature"]))>:is(.rm-countries-globe-label-layer,.rm-stars3d-markers){z-index:4!important;pointer-events:none!important}
 :has(>canvas:is([data-rm-vector-layer="fertility"],[data-rm-vector-layer="population-density"],[data-rm-vector-layer="gdp"],[data-rm-vector-layer="annual-precipitation"],[data-rm-vector-layer="january-temperature"],[data-rm-vector-layer="july-temperature"])) .rm-timezones-country-label{pointer-events:none!important;cursor:inherit!important}
 `;document.head.appendChild(style);
- window.rmEarthTimeZones={active,available:earth,legend:()=>({title:'Time Zones',titleCs:'Časová pásma',rows:[{colors:LAND_COLORS,name:'Land time zones',nameCs:'Časová pásma na pevnině',symbol:'area'},{colors:OCEAN_COLORS,name:'Ocean time zones',nameCs:'Časová pásma na oceánu',symbol:'area'},{color:'#ffff00',name:'Selected zone',nameCs:'Vybrané pásmo',symbol:'outline'}],note:'Colors repeat across UTC offsets. Select a zone for its exact offset.',noteCs:'Barvy se mezi časovými posuny opakují. Přesný posun zobrazíte výběrem pásma.'}),mapClick,hit:(g,e)=>{if(!data||g!==owner)return false;const ll=point(e);return !!(ll&&pick(ll.lng,ll.lat));},close:closeDetail,navigate:navigateDetail,focus:focusDetail,fitFeature:()=>selectedFitFeature(scene()),fitFeatureForOffset,detailFacts,palette:(m)=>({land:atlasColor(m,LAND_COLORS),ocean:atlasColor(m,OCEAN_COLORS)}),stats:()=>({countryOutlines:globe(owner)?!!vectorState?.countryLines:!!(owner?._drawCountryOutlines&&window.json_countries?.features?.length),vector:!!vectorState,vectorMeshes:vectorState?.group.children.length||0,vectorSelection:!!vectorState?.selection,labels:labelLayout.map(({offset,text,x,y,kind})=>({offset,text,x,y,kind})),ready:!!data,features:data?.features.length||0,polygons:polygons.length,zones:zones.size,source,offsets:colors.size,landReady:!!land,landError,landVertices:land?.count||0,landOpacity:LAND_OPACITY,oceanOpacity:OCEAN_OPACITY,boundaries:sharedCount,hiddenInternalEdges:hiddenCount,selected,projection:owner?(globe(owner)?'3d':'2d'):null,error:loadError}),offset:(id)=>readOffset(id,new Date()),pick:(lat,lng)=>pick(lng,lat)?.id||null,sync};
+ window.rmEarthTimeZones={active,available:earth,legend:()=>({title:'Time Zones',titleCs:'Časová pásma',rows:[{colors:LAND_COLORS,name:'Land time zones',nameCs:'Časová pásma na pevnině',symbol:'area'},{colors:OCEAN_COLORS,name:'Ocean time zones',nameCs:'Časová pásma na oceánu',symbol:'area'},{color:'#ffff00',name:'Selected zone',nameCs:'Vybrané pásmo',symbol:'outline'}],note:'',noteCs:''}),mapClick,hit:(g,e)=>{if(!data||g!==owner)return false;const ll=point(e);return !!(ll&&pick(ll.lng,ll.lat));},close:closeDetail,navigate:navigateDetail,focus:focusDetail,fitFeature:()=>selectedFitFeature(scene()),fitFeatureForOffset,detailFacts,palette:(m)=>({land:atlasColor(m,LAND_COLORS),ocean:atlasColor(m,OCEAN_COLORS)}),stats:()=>({countryOutlines:globe(owner)?!!vectorState?.countryLines:!!(owner?._drawCountryOutlines&&window.json_countries?.features?.length),vector:!!vectorState,vectorMeshes:vectorState?.group.children.length||0,vectorSelection:!!vectorState?.selection,labels:labelLayout.map(({offset,text,x,y,kind})=>({offset,text,x,y,kind})),ready:!!data,features:data?.features.length||0,polygons:polygons.length,zones:zones.size,source,offsets:colors.size,landReady:!!land,landError,landVertices:land?.count||0,landOpacity:LAND_OPACITY,oceanOpacity:OCEAN_OPACITY,boundaries:sharedCount,hiddenInternalEdges:hiddenCount,selected,projection:owner?(globe(owner)?'3d':'2d'):null,error:loadError}),offset:(id)=>readOffset(id,new Date()),pick:(lat,lng)=>pick(lng,lat)?.id||null,sync};
  window.rmRegisterLayer({id:ID,key:'timezones',selectionParam:'tz',adapter:window.rmEarthTimeZones});
  window.map?.on('layeradd layerremove baselayerchange rmroute',sync);
  window.addEventListener('rmroute',sync);window.addEventListener('popstate',sync);window.addEventListener('rm-earth-globe-options',sync);
@@ -1421,7 +1421,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  }
  function legend(){
   if(config.legend===false)return null;
-  if(config.legend==='note')return {coversBasemap:!!config.coversBasemap,title:config.name,titleCs:config.nameCs||config.name,rows:config.legendRows||[],note:config.legendNote||'',noteCs:config.legendNoteCs||config.legendNote||''};
+  if(config.legend==='note')return {coversBasemap:!!config.coversBasemap,title:config.legendTitle||config.name,titleCs:config.legendTitleCs||config.nameCs||config.name,rows:config.legendRows||[],note:config.legendNote||'',noteCs:config.legendNoteCs||config.legendNote||''};
   let rows=[];
   if(categories.length){
    rows=categories.map(c=>({color:c.color,name:c.name,nameCs:c.nameCs||c.name,symbol}));
@@ -3619,7 +3619,7 @@ window.rmEarthPhysiography=window.rmRegisterLayer({
  fallback:'https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/physiography.geojson?v=20261220-topology',
  minFeatures:518,selectionOuterOnly:true,flatRasterCache:true,background:false,globeMode:'texture',tiledGlobe:true,outline:'#716e66',outlineWidth:.65,
  credit:'Physiography: <a href="https://www.arcgis.com/home/item.html?id=882f24d8ea3244eaab0bc0050937374a">NLW v3 · Esri, Frye, Pippi &amp; Sayre (2025)</a>, simplified · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>',
- legend:'note',legendRows:[{name:'Provinces',nameCs:'Provincie',colors:['#efb49d','#a9d8a1','#bda8dc','#f3d683','#8ccfca','#e8a9c5','#a5c4ed'],symbol:'area'},{name:'Divisions',nameCs:'Větší celky',color:'#ded6b9',symbol:'area'}],
+ legend:false,
  fields:[{key:'level',name:'Level',nameCs:'Úroveň'}],
  labelFilter:f=>f.properties.level==='Province'&&f.properties.name!=='Island',
  color:f=>f.properties.shade
@@ -4441,8 +4441,7 @@ window.rmEarthMarine=window.rmRegisterLayer({id:'63',key:'marine',selectionParam
    const play=/^https:\/\/music\.apple\.com\//.test(p.url)?'<a href="'+artEscape(p.url)+'" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin:12px 0">'+(cs?'Přehrát v Apple Music':'Listen on Apple Music')+' ↗</a>':'';
    return {__rm_facts_html:'<div style="overflow-wrap:anywhere;margin-top:8px">'+text+play+img+'<div>Apple Music № 1 · '+(cs?'16. 12. 2026':'16 Dec 2026')+'</div>' + (p.chart ? '<a href="'+artEscape(p.chart)+'" target="_blank" rel="noopener noreferrer">Apple Music Top 100</a>' : '<a href="https://www.soundborders.com/data" target="_blank" rel="noopener noreferrer">SoundBorders</a>') + '</div>'};
   },
-  legend:'note',legendNote:'Apple Music № 1 · 16 Dec 2026. Select a country to see its top song. Covers are shown for 73 countries.',
-  legendNoteCs:'Jedničky Apple Music ze 16. 12. 2026. Kliknutím na stát zobrazíte skladbu. Mapa zahrnuje 73 zemí.',
+  legend:false,
   credit:'<a href="https://www.soundborders.com/data">SoundBorders</a> · Apple Music charts · 16 Dec 2026'
  });
  const leaderImage=/^\/data\/leaders\/[a-f0-9]{24}\.webp$/;
@@ -4480,8 +4479,7 @@ window.rmEarthMarine=window.rmRegisterLayer({id:'63',key:'marine',selectionParam
     credit:p.credit&&{...p.credit,cropped:true}
    });
   },
-  legend:'note',legendNote:'One leader per country. In shared or contested governments, the selection is representative. Select a country for details and photo credits.',
-  legendNoteCs:'Jeden představitel za stát. Při sdílené nebo sporné moci je výběr reprezentativní. Kliknutím zobrazíte podrobnosti a zdroj fotografie.',
+  legend:false,
   credit:'<a href="https://www.wikidata.org/">Wikidata</a> · <a href="https://commons.wikimedia.org/">Wikimedia Commons</a> · <a href="https://en.wikipedia.org/wiki/List_of_current_heads_of_state_and_government">Wikipedia</a>'
  });
 
@@ -4491,7 +4489,7 @@ window.rmEarthMarine=window.rmRegisterLayer({id:'63',key:'marine',selectionParam
 document.currentScript.addEventListener('load', function () {
   'use strict';
 
-  function registerGrid({ id, key, name, nameCs, priority, groupName, dataUrl, bands, columnHeight, note, noteCs, unit, credit, signed = false, blockMean = false }) {
+  function registerGrid({ id, key, name, nameCs, priority, groupName, dataUrl, bands, columnHeight, note, noteCs, unit, legendTitle, legendTitleCs, credit, signed = false, blockMean = false }) {
     const missing = signed ? -32768 : 65535;
     const radians = Math.PI / 180;
     const translucentZoom = 13;
@@ -4933,7 +4931,7 @@ document.currentScript.addEventListener('load', function () {
         return { name, nameCs: name, color: '#' + band.hex.toString(16).padStart(6, '0') };
       });
       return {
-        title: name + (unit ? ' (' + unit + ')' : ''), titleCs: nameCs + (unit ? ' (' + unit + ')' : ''), rows,
+        title: legendTitle || name + (unit ? ' (' + unit + ')' : ''), titleCs: legendTitleCs || nameCs + (unit ? ' (' + unit + ')' : ''), rows,
         get note() { return error ? 'Grid unavailable.' : note || ''; },
         get noteCs() { return error ? 'Data se nepodařilo načíst.' : noteCs || ''; }
       };
@@ -4961,8 +4959,7 @@ document.currentScript.addEventListener('load', function () {
       { min: 1000, hex: 0xdc4936 }
     ],
     columnHeight: value => 0.072 * Math.pow(Math.log1p(value) / Math.log1p(30631), 2.45),
-    note: 'People per km² of the whole cell, sea included · 2020 · GPW v4. Column height shows the same density as the color, on a compressed scale. The zoomed-out globe averages each 2×2 block.',
-    noteCs: 'Obyvatelé na km² celé buňky včetně moře · 2020 · GPW v4. Výška sloupce ukazuje stejnou hustotu jako barva, ve zmenšeném měřítku. Oddálený glóbus průměruje bloky 2×2.'
+    legendTitle: 'Population per km²', legendTitleCs: 'Obyvatel na km²', credit: 'Population 2020: <a href="https://doi.org/10.7927/H49C6VHW">GPW v4 · CIESIN</a> (CC BY 4.0)'
   });
 
   // Cell values are in units of $50,000 per km².
@@ -4975,8 +4972,7 @@ document.currentScript.addEventListener('load', function () {
       [4000, 0xe2512c, '≥ 200']
     ].map(([min, hex, label]) => ({ min, hex, label })),
     columnHeight: value => 0.085 * Math.pow(value / 31000, 0.42),
-    note: 'Million $ per km² of the whole cell, sea included · PPP · 2024 · Kummu et al. (2025), CC BY 4.0. Column height shows the same value as the color, on a compressed scale. The zoomed-out globe averages each 2×2 block.',
-    noteCs: 'Miliony $ na km² celé buňky včetně moře · parita kupní síly · 2024 · Kummu a kol. (2025), CC BY 4.0. Výška sloupce ukazuje stejnou hodnotu jako barva, ve zmenšeném měřítku. Oddálený glóbus průměruje bloky 2×2.'
+    legendTitle: 'GDP per km² (million $)', legendTitleCs: 'HDP na km² (mil. $)', credit: 'GDP PPP 2024: Kummu et al. (2025), CC BY 4.0'
   });
 
   registerGrid({
@@ -5047,8 +5043,7 @@ document.currentScript.addEventListener('load', function () {
   selectionParam:'fertility',data:countries,minFeatures:195,background:false,outline:'#52616d',outlineWidth:.65,
   color:f=>f.properties.rate==null?missing:colors[cuts.findIndex(c=>f.properties.rate<c)],
   palette:colors,relief:f=>f.properties.rate==null?0:cuts.findIndex(c=>f.properties.rate<c)-5,
-  legend:'note',legendRows:rows,legendNote:'Children per woman · 2025 or earlier (includes estimates). See country for year. 3D: 2.1 – < 2.5 = sea level. One step per color.',
-  legendNoteCs:'Dětí na ženu · 2025 nebo starší (včetně odhadů). Rok v detailu země. 3D: 2,1 – < 2,5 = hladina moře. Každá barva je jeden stupeň.',
+  legend:'note',legendRows:rows,legendTitle:'Children per woman',legendTitleCs:'Dětí na ženu',
   fields:[{key:'year',name:'Year',nameCs:'Rok'},{key:'value',name:'Children per woman',nameCs:'Dětí na ženu'},{key:'delta',name:'Difference from 2.1',nameCs:'Odchylka od 2,1'}],
   credit:'National statistics, Wikipedia, World Bank, OWID, UN'
  });

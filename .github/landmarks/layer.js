@@ -32,8 +32,7 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
    const facts='<div class="pop-row"><span>'+(cs?'Stát':'Country')+': '+artEscape(countryName(f))+'</span></div>';
    return {name:p.landmark,desc:'',__rm_facts_html:'<div style="overflow-wrap:anywhere">'+image+facts+'<p><small>'+credit+'</small></p></div>'};
   },
-  legend:'note',legendNote:'One selected landmark per country or territory, including natural sites. Select a country for the name and photo credit.',
-  legendNoteCs:'Jedna vybraná památka nebo přírodní dominanta pro každou zemi či území. Kliknutím zobrazíte název a zdroj fotografie.',
+  legend:false,
   credit:'<a href="https://commons.wikimedia.org/" target="_blank" rel="noopener noreferrer">Wikimedia Commons</a>'
  });
 },{once:true});

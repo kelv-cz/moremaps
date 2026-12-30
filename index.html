@@ -40,7 +40,7 @@
   // does not need them to appear, so there they load once it is on the screen
   // (or at the first touch or key). Every other address gets them in order at once.
   var tail=window.rmTailScripts=[
-    'earth-globe-options.js?v=20261230-slim-legend-2',
+    'earth-globe-options.js?v=20261230-slim-legend-3',
     'earth-clouds.js?v=20261229-fast-start-1',
     'earth-precipitation.js?v=20261229-fast-start-1',
     'earth-atmosphere.js?v=20261018-native-host-1',
@@ -644,8 +644,7 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
     credit:p.credit&&{...p.credit,cropped:true}
    });
   },
-  legend:'note',legendNote:'One selected landmark per country or territory, including natural sites. Select a country for the name and photo credit.',
-  legendNoteCs:'Jedna vybraná památka nebo přírodní dominanta pro každou zemi či území. Kliknutím zobrazíte název a zdroj fotografie.',
+  legend:false,
   credit:'<a href="https://commons.wikimedia.org/" target="_blank" rel="noopener noreferrer">Wikimedia Commons</a>'
  });
 },{once:true});
@@ -1168,8 +1167,7 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
    },entry]));
    return window.rmSortCountryNav([...byCountry.keys()],false).map(country=>byCountry.get(country));
   },
-  legend:'note',legendNote:'A world composed of country names. Select a name to open its details.',
-  legendNoteCs:'Svět poskládaný z názvů států. Kliknutím na název otevřete podrobnosti.'
+  legend:false
  });
 },{once:true});
 </script>
