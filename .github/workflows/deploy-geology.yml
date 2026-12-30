@@ -1,0 +1,60 @@
+name: Geology data deployment
+# The finished files live on the branch geology-data, so that main stays small.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/deploy-geology.yml']
+permissions:
+  contents: read
+concurrency:
+  group: moremaps-geology-sftp
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: geology-data, persist-credentials: false }
+      - run: python3 -m pip install -q paramiko==3.5.1
+      - env:
+          SSH_PRIVATE_KEY: ${{ secrets.MOREMAPS }}
+        run: |
+          set -euo pipefail; umask 077; export WORK="$(mktemp -d)"; trap 'rm -rf "$WORK"' EXIT
+          test -n "$SSH_PRIVATE_KEY"; printf '%s' "$SSH_PRIVATE_KEY" | base64 --decode > "$WORK/key"; unset SSH_PRIVATE_KEY
+          printf '%s\n' '37.205.8.44 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICiDksZ3wdz8PV2mYhxNGqta/WuqeiExkHZF4DsYtgEl' > "$WORK/known_hosts"
+          python3 - <<'PY'
+          import os, stat, threading
+          from concurrent.futures import ThreadPoolExecutor
+          from pathlib import Path
+          import paramiko
+          source, target = Path("geology-built/out"), "/web/data/geology"
+          local = threading.local()
+          def sftp():
+              if not hasattr(local, "sftp"):
+                  c = paramiko.SSHClient(); c.load_host_keys(os.environ["WORK"] + "/known_hosts"); c.set_missing_host_key_policy(paramiko.RejectPolicy())
+                  c.connect("37.205.8.44", username="moremaps-deploy", key_filename=os.environ["WORK"] + "/key", allow_agent=False, look_for_keys=False, timeout=30, banner_timeout=30)
+                  local.client, local.sftp = c, c.open_sftp()
+              return local.sftp
+          have = {}
+          for folder in ["", "/1", "/2", "/3"]:
+              try:
+                  for e in sftp().listdir_attr(target + folder): have[(folder + "/" + e.filename).lstrip("/")] = e.st_size
+              except FileNotFoundError: sftp().mkdir(target + folder, 0o755)
+          files = sorted(p for p in source.rglob("*.gz"))
+          # The overview and the index change content without changing size.
+          todo = [p for p in files if p.parent == source or have.get(str(p.relative_to(source))) != p.stat().st_size]
+          todo.sort(key=lambda p: p.parent == source)
+          print(len(files), "files,", len(todo), "to upload", flush=True)
+          def put(p):
+              to = target + "/" + str(p.relative_to(source))
+              for attempt in range(3):
+                  try: sftp().put(str(p), to); sftp().chmod(to, 0o644); return
+                  except Exception as error:
+                      last = error; local.__dict__.clear()
+              raise last
+          with ThreadPoolExecutor(6) as pool: list(pool.map(put, [p for p in todo if p.parent != source]))
+          for p in todo:
+              if p.parent == source: put(p)
+          print("done", flush=True); os._exit(0)
+          PY
