@@ -171,9 +171,9 @@
   write(to.id);frame='';showPanel();window.rmMapViewStateIsolation?.cancelPendingProjection('earth');window.rmFitEarthRegisteredPoint?.(owner,feature(to),6);
  }
 
- function detach(){hidePanel();canvas?.remove();canvas=ctx=owner=null;shown=[];frame='';}
+ function detach(){hidePanel();owner?._container?.classList.remove('rm-flights-on');canvas?.remove();canvas=ctx=owner=null;shown=[];frame='';}
  function attach(g){
-  if(owner===g&&canvas?.parentNode===g._container)return;detach();owner=g;
+  if(owner===g&&canvas?.parentNode===g._container)return;detach();owner=g;g._container.classList.add('rm-flights-on');
   canvas=document.createElement('canvas');canvas.className='rm-earth-flights';canvas.setAttribute('aria-hidden','true');canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none';g._container.appendChild(canvas);ctx=canvas.getContext('2d');
  }
  function stop(){if(raf)cancelAnimationFrame(raf);raf=0;detach();if(credited){window.map?.attributionControl?.removeAttribution(CREDIT);credited=false;}}
@@ -198,6 +198,8 @@
    note:state==='live'?number(planes.length)+' aircraft · '+time+'. Few receivers over oceans and remote areas.':state==='loading'?'Loading live positions…':'Live positions are not available now.',
    noteCs:state==='live'?number(planes.length)+' letadel · '+time+'. Nad oceány a odlehlými místy je málo přijímačů.':state==='loading'?'Načítám aktuální polohy…':'Aktuální polohy teď nejsou k dispozici.'};
  }
+ // Country names stay, but a click on an aircraft under a name must reach the aircraft.
+ const style=document.createElement('style');style.textContent='.rm-flights-on .rm-country-label-clickable{pointer-events:none!important}';document.head.appendChild(style);
  window.rmEarthFlights=window.rmRegisterLayer({id:'104',key:KEY,type:'flight',selectionParam:PARAM,geometry:'point',adapter:{
   borders:'below',active,legend,sync,mapClick,hit:(g,e)=>!!pick(g,e),close,navigate,fitFeature:()=>feature(byId.get(selected())),
   stats:()=>({ready:fresh(),state,count:planes.length,drawn:shown.length,updated,selected:selected(),points:shown.slice(0,50).map(s=>({id:s.p.id,x:s.x,y:s.y}))})
