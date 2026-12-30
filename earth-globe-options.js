@@ -32,7 +32,7 @@
  function selected(){return earth()&&!!shownKind();}
  function useKind(){
   var k=shownKind();if(!k||k===kind)return;
-  kept[kind]={records:records,featureCodes:featureCodes,source:source,flagSource:flagSource,ready:ready,atlas:atlas,atlasWidth:atlasWidth,atlasKey:atlasKey,cacheChecked:cacheChecked,sourceKey:sourceKey,neededFlags:neededFlags};
+  kept[kind]={records:records,featureCodes:featureCodes,source:source,flagSource:flagSource,ready:ready,atlas:null,atlasWidth:0,atlasKey:'',cacheChecked:'',sourceKey:sourceKey,neededFlags:neededFlags};
   var s=kept[k]||{records:new Map(),featureCodes:new WeakMap(),source:null,flagSource:null,ready:false,atlas:null,atlasWidth:0,atlasKey:'',cacheChecked:'',sourceKey:'',neededFlags:new Set()};
   records=s.records;featureCodes=s.featureCodes;source=s.source;flagSource=s.flagSource;ready=s.ready;atlas=s.atlas;atlasWidth=s.atlasWidth;atlasKey=s.atlasKey;cacheChecked=s.cacheChecked;sourceKey=s.sourceKey;neededFlags=s.neededFlags;
   // Unfinished downloads go on in their own map; ask again for the rest.
@@ -118,11 +118,12 @@
  // vector artwork for every island, polygon and camera frame.
  var rasterSmall=new WeakMap(),rasterLarge=new Map(),paintStats={rasterizations:0,draws:0};
  function bitmap(img,size){
-  var small=size===384,cache=small?rasterSmall:rasterLarge,key=img,old=cache.get(key);
+  var small=size<=384,cache=small?rasterSmall:rasterLarge,key=img,old=cache.get(key);
   if(old&&old.size>=size){if(!small){cache.delete(key);cache.set(key,old);}return old.canvas;}
   var c=document.createElement('canvas'),scale=size/Math.max(img.naturalWidth,img.naturalHeight);
   c.width=Math.max(1,Math.round(img.naturalWidth*scale));c.height=Math.max(1,Math.round(img.naturalHeight*scale));
-  var x=c.getContext('2d');x.drawImage(img,0,0,c.width,c.height);paintStats.rasterizations++;cache.set(key,{size:size,canvas:c});
+  // Hundreds of small canvases in graphics memory can bring a weak card down.
+  var x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';x.drawImage(img,0,0,c.width,c.height);paintStats.rasterizations++;cache.set(key,{size:size,canvas:c});
   if(!small)while(cache.size>12)cache.delete(cache.keys().next().value);
   return c;
  }
@@ -134,24 +135,29 @@
   var c=document.createElement('canvas');c.width=c.height=24;var x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0,24,24);
   var d=x.getImageData(0,0,24,24).data,r=0,g=0,b=0,n=0;
   for(var i=0;i<d.length;i+=4){var a=d[i+3]/255;r+=d[i]*a;g+=d[i+1]*a;b+=d[i+2]*a;n+=a;}
-  n=n||1;var mix=v=>Math.round(v/n*.38+250*.62),value='rgb('+mix(r)+','+mix(g)+','+mix(b)+')';tones.set(img,value);return value;
+  n=n||1;var share=kind==='coats'?.38:1,mix=v=>Math.round(v/n*share+250*(1-share)),value='rgb('+mix(r)+','+mix(g)+','+mix(b)+')';tones.set(img,value);return value;
  }
  function coatRect(x0,y0,x1,y1,iw,ih,longitudeScale){
   var w=x1-x0,h=y1-y0,c=longitudeScale||1,a=w*c/iw,b=h/ih,scale=Math.min(a,b)*Math.min(1.25,Math.sqrt(Math.max(a,b)/Math.min(a,b))),dw=iw*scale/c,dh=ih*scale;
   return {x:x0+(w-dw)/2,y:y0+(h-dh)/2,w:dw,h:dh};
  }
- function fillPath(ctx,feature,path,x0,y0,x1,y1,longitudeScale,viewport){var img=image(feature),w=x1-x0,h=y1-y0;if(!(w>0&&h>0))return false;
-  ctx.save();ctx.clip(path,'evenodd');ctx.globalAlpha=1;
-  if(img&&kind==='coats'){ctx.fillStyle=tone(img);ctx.fillRect(x0,y0,w,h);}
-  if(img){var r=(kind==='coats'?coatRect:coverRect)(x0,y0,x1,y1,img.naturalWidth,img.naturalHeight,longitudeScale);if(r){
-   var tr=ctx.getTransform(),px=Math.max(Math.abs(tr.a)*r.w,Math.abs(tr.d)*r.h),size=px<=384?384:kind==='coats'?512:px<=1024?1024:2048;
-   var bmp=bitmap(img,size),l=Math.max(r.x,viewport?viewport.left:r.x),t=Math.max(r.y,viewport?viewport.top:r.y),right=Math.min(r.x+r.w,viewport?viewport.right:r.x+r.w),bottom=Math.min(r.y+r.h,viewport?viewport.bottom:r.y+r.h);
-   if(right>l&&bottom>t){ctx.drawImage(bmp,(l-r.x)/r.w*bmp.width,(t-r.y)/r.h*bmp.height,(right-l)/r.w*bmp.width,(bottom-t)/r.h*bmp.height,l,t,right-l,bottom-t);paintStats.draws++;}
-  }}else{ctx.fillStyle='#b9b8ad';ctx.fillRect(x0,y0,w,h);}
-  ctx.restore();return !!img;
+ function fillPath(ctx,feature,path,x0,y0,x1,y1,longitudeScale){
+  var img=image(feature),w=x1-x0,h=y1-y0;if(!(w>0&&h>0))return false;
+  var tr=ctx.getTransform(),tiny=Math.max(Math.abs(tr.a)*w,Math.abs(tr.d)*h)<5;
+  ctx.globalAlpha=1;
+  // Islets of a few pixels get one colour. They are most of the polygons.
+  if(!img||tiny||kind==='coats'){ctx.fillStyle=img?tone(img):'#b9b8ad';ctx.fill(path,'evenodd');}
+  if(!img||tiny)return !!img;
+  var r=(kind==='coats'?coatRect:coverRect)(x0,y0,x1,y1,img.naturalWidth,img.naturalHeight,longitudeScale);if(!r)return false;
+  var px=Math.max(Math.abs(tr.a)*r.w,Math.abs(tr.d)*r.h),size=px<=160?192:px<=384?384:kind==='coats'?512:px<=1024?1024:2048;
+  // Filling with a pattern costs much less than clipping to the country.
+  var bmp=bitmap(img,size),pattern=ctx.createPattern(bmp,'no-repeat');
+  pattern.setTransform(new DOMMatrix([r.w/bmp.width,0,0,r.h/bmp.height,r.x,r.y]));
+  ctx.fillStyle=pattern;ctx.fill(path,'evenodd');paintStats.draws++;
+  return true;
  }
  function makeAtlas(width){
-  var c=document.createElement('canvas');c.width=width;c.height=width/2;var ctx=c.getContext('2d',{alpha:true}),h=c.height;
+  var c=document.createElement('canvas');c.width=width;c.height=width/2;var ctx=c.getContext('2d',{alpha:true,willReadFrequently:true}),h=c.height;
   ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
   source.forEach(function(f){
    var g=f.geometry;if(!g||!['Polygon','MultiPolygon'].includes(g.type))return;
@@ -221,6 +227,17 @@
  }
  function schedule(){if(!document.hidden&&!frame)frame=requestAnimationFrame(sync);}
  window.rmEarthFlagFill={active:active,on:on,ready:viewReady,revision:()=>revision,image:image,flagFeature:flagFeature,countryFeature:countryFeature,coverRect:coverRect,fillPath:fillPath,syncGlobe:syncGlobe,stats:()=>({ready:viewReady(),assetsReady:ready,loaded:Array.from(records.values()).filter(Boolean).length,missing:Array.from(records.values()).filter(x=>!x).length,atlasWidth:atlasWidth,rasterizations:paintStats.rasterizations,draws:paintStats.draws,assetHits:assetHits,assetMisses:assetMisses})};
+ // If the graphics card gives up anyway, come back without Fill instead of leaving
+ // an empty page. Once in ten minutes at most.
+ document.getElementById('map')?.addEventListener('webglcontextlost',function(event){
+  var canvas=event.target;if(!active())return;
+  setTimeout(function(){
+   if(document.hidden||!canvas.isConnected||!active())return;
+   var gl=canvas.getContext('webgl2')||canvas.getContext('webgl');if(gl&&!gl.isContextLost())return;
+   try{if(Date.now()-Number(sessionStorage.getItem('rm_fill_reset')||0)<600000)return;sessionStorage.setItem('rm_fill_reset',Date.now());}catch(e){return;}
+   var q=new URLSearchParams(location.search);q.set('v',ids().filter(x=>x!==fillId).join('-'));location.replace(location.pathname+'?'+q+location.hash);
+  },4000);
+ },true);
  window.addEventListener('popstate',schedule);window.addEventListener('rm-earth-globe-options',schedule);document.addEventListener('change',schedule);window.addEventListener('resize',schedule);var flagTimer=0;function flagTimers(){if(document.hidden){clearInterval(flagTimer);flagTimer=0;if(frame)cancelAnimationFrame(frame);frame=0;}else{if(!flagTimer)flagTimer=setInterval(schedule,500);schedule();}}document.addEventListener('visibilitychange',flagTimers);flagTimers();
 })();
 

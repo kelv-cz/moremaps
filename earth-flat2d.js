@@ -300,7 +300,31 @@ if(this._earthVectorFrame&&frame.every(function(v,i){return v===self._earthVecto
 // should not allocate, clear and upload a transparent texture on every zoom.
 var fill=k==='countries'||k==='eez',outlines=fill||blank||['flags','coats','capitals'].includes(k);
 if(!outlines){this._vectorMesh.visible=false;this._earthVectorFrame=frame;return;}
-if(canvas.width!==Math.round(w*ratio)||canvas.height!==Math.round(h*ratio)){canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);}var ctx=canvas.getContext('2d');ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);ctx.save();ctx.setTransform(p*ratio,0,0,p*ratio,(w/2-center.x*p)*ratio,(h/2-center.z*p)*ratio);ctx.beginPath();ctx.rect(-180,-180,360,360);ctx.clip();if(outlines){fs.slice().sort(function(a,b){return (a===selectedPolygon?2:a===hover?1:0)-(b===selectedPolygon?2:b===hover?1:0);}).forEach(function(f){var ps=self._paths.get(f);if(!ps){ps=paths(f);self._paths.set(f,ps);}
+if(canvas.width!==Math.round(w*ratio)||canvas.height!==Math.round(h*ratio)){canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);}var ctx=canvas.getContext('2d');ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);ctx.save();ctx.setTransform(p*ratio,0,0,p*ratio,(w/2-center.x*p)*ratio,(h/2-center.z*p)*ratio);ctx.beginPath();ctx.rect(-180,-180,360,360);ctx.clip();
+if(flagFill){
+ // The filled countries are drawn once, in ordinary memory instead of the
+ // graphics card. A click or hover only adds its outline above them.
+ var layer=this._fillLayer||(this._fillLayer=document.createElement('canvas')),fillKey=[canvas.width,canvas.height,p,ratio,center.x,center.z,window.rmEarthFlagFill.revision(),this._earthVectorRevision||0,countries];
+ if(!this._fillKey||!fillKey.every(function(v,i){return v===self._fillKey[i];})){
+  this._fillKey=fillKey;layer.width=canvas.width;layer.height=canvas.height;
+  var lx=layer.getContext('2d',{willReadFrequently:true});lx.lineJoin='round';lx.strokeStyle='#808080';
+  lx.setTransform(p*ratio,0,0,p*ratio,(w/2-center.x*p)*ratio,(h/2-center.z*p)*ratio);lx.beginPath();lx.rect(-180,-180,360,360);lx.clip();
+  fs.forEach(function(f){
+   var ps=self._paths.get(f);if(!ps){ps=paths(f);self._paths.set(f,ps);}
+   ps.forEach(function(item){
+    if((item.bottom-center.z)*p+h/2<0||(item.top-center.z)*p+h/2>h)return;
+    [-360,0,360].forEach(function(offset){
+     if((item.max+offset-center.x)*p+w/2<0||(item.min+offset-center.x)*p+w/2>w)return;
+     lx.setTransform(p*ratio,0,0,p*ratio,(w/2+(offset-center.x)*p)*ratio,(h/2-center.z*p)*ratio);
+     window.rmEarthFlagFill.fillPath(lx,f,item.path,item.min,item.top,item.max,item.bottom,1);
+     lx.strokeStyle='#808080';lx.lineWidth=1/p;lx.stroke(item.stroke||item.path);
+    });
+   });
+  });
+ }
+ ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(layer,0,0);
+}else if(this._fillLayer){this._fillLayer.width=1;this._fillLayer=this._fillKey=null;}
+if(outlines){fs.slice().sort(function(a,b){return (a===selectedPolygon?2:a===hover?1:0)-(b===selectedPolygon?2:b===hover?1:0);}).forEach(function(f){var ps=self._paths.get(f);if(!ps){ps=paths(f);self._paths.set(f,ps);}
  if(osm&&f===selectedPolygon&&!blank){
   var clip=new Path2D(),stroke=new Path2D(),has=false;
   ps.forEach(function(item){[-360,0,360].forEach(function(offset){
@@ -310,7 +334,7 @@ if(canvas.width!==Math.round(w*ratio)||canvas.height!==Math.round(h*ratio)){canv
   if(has){ctx.save();ctx.setTransform(p*ratio,0,0,p*ratio,(w/2-cx*p)*ratio,(h/2-cz*p)*ratio);ctx.clip(clip,'evenodd');window.rmEarthStrokeActiveArea(ctx,function(){ctx.stroke(stroke);},1/p);ctx.restore();}
   return;
  }
- ps.forEach(function(item){if((item.bottom-center.z)*p+h/2<0||(item.top-center.z)*p+h/2>h)return;[-360,0,360].forEach(function(offset){if((item.max+offset-center.x)*p+w/2<0||(item.min+offset-center.x)*p+w/2>w)return;ctx.setTransform(p*ratio,0,0,p*ratio,(w/2+(offset-center.x)*p)*ratio,(h/2-center.z*p)*ratio);var active=selectedPolygon===f,isHover=hover===f,edgeStyle=!blank&&(k==='countries'||k==='eez');ctx.globalAlpha=1;ctx.lineJoin='round';if(flagFill)window.rmEarthFlagFill.fillPath(ctx,f,item.path,item.min,item.top,item.max,item.bottom,1,{left:cx-w/(2*p)-offset,right:cx+w/(2*p)-offset,top:cz-h/(2*p),bottom:cz+h/(2*p)});if(fill&&!edgeStyle){ctx.fillStyle=active?'#ffff00':rmSolidColorFromFeature(f,'color');ctx.globalAlpha=blank?1:.5;ctx.fill(item.path,'evenodd');}if(active&&flagFill){ctx.save();ctx.clip(item.path,'evenodd');window.rmEarthStrokeActiveArea(ctx,function(){ctx.stroke(item.stroke||item.path);},1/p);ctx.restore();}else if(active&&fill&&blank){/* Solid yellow fill, no boundary stroke on Blank. */}else if(active&&fill){ctx.save();ctx.clip(item.path,'evenodd');window.rmEarthStrokeActiveArea(ctx,function(){ctx.stroke(item.stroke||item.path);},1/p);ctx.restore();}else if(edgeStyle){ctx.save();ctx.globalAlpha=.8;ctx.clip(item.path,'evenodd');ctx.strokeStyle=rmSolidColorFromFeature(f,'color');ctx.lineWidth=8/p;ctx.stroke(item.stroke||item.path);ctx.restore();ctx.save();ctx.globalAlpha=1;ctx.strokeStyle='#808080';ctx.lineWidth=1/p;ctx.stroke(item.stroke||item.path);ctx.restore();}else{ctx.globalAlpha=k==='eez'&&!active&&!isHover?0:1;ctx.strokeStyle=isHover?'#FFC107':'#808080';ctx.lineWidth=(isHover?5:1)/p;ctx.stroke(item.stroke||item.path);}});});});}if(k==='eez')this._drawCountryOutlines(ctx,p,ratio,w,h,center);ctx.restore();ctx.globalAlpha=1;this._vectorTexture.needsUpdate=true;this._vectorMesh.visible=true;this._vectorMesh.position.set(center.x,0,center.z);this._vectorMesh.scale.set(w/p,h/p,1);this._earthVectorFrame=frame;},
+ ps.forEach(function(item){if((item.bottom-center.z)*p+h/2<0||(item.top-center.z)*p+h/2>h)return;[-360,0,360].forEach(function(offset){if((item.max+offset-center.x)*p+w/2<0||(item.min+offset-center.x)*p+w/2>w)return;ctx.setTransform(p*ratio,0,0,p*ratio,(w/2+(offset-center.x)*p)*ratio,(h/2-center.z*p)*ratio);var active=selectedPolygon===f,isHover=hover===f,edgeStyle=!blank&&(k==='countries'||k==='eez');ctx.globalAlpha=1;ctx.lineJoin='round';if(flagFill&&!active&&!isHover)return;if(fill&&!edgeStyle){ctx.fillStyle=active?'#ffff00':rmSolidColorFromFeature(f,'color');ctx.globalAlpha=blank?1:.5;ctx.fill(item.path,'evenodd');}if(active&&flagFill){ctx.save();ctx.clip(item.path,'evenodd');window.rmEarthStrokeActiveArea(ctx,function(){ctx.stroke(item.stroke||item.path);},1/p);ctx.restore();}else if(active&&fill&&blank){/* Solid yellow fill, no boundary stroke on Blank. */}else if(active&&fill){ctx.save();ctx.clip(item.path,'evenodd');window.rmEarthStrokeActiveArea(ctx,function(){ctx.stroke(item.stroke||item.path);},1/p);ctx.restore();}else if(edgeStyle){ctx.save();ctx.globalAlpha=.8;ctx.clip(item.path,'evenodd');ctx.strokeStyle=rmSolidColorFromFeature(f,'color');ctx.lineWidth=8/p;ctx.stroke(item.stroke||item.path);ctx.restore();ctx.save();ctx.globalAlpha=1;ctx.strokeStyle='#808080';ctx.lineWidth=1/p;ctx.stroke(item.stroke||item.path);ctx.restore();}else{ctx.globalAlpha=k==='eez'&&!active&&!isHover?0:1;ctx.strokeStyle=isHover?'#FFC107':'#808080';ctx.lineWidth=(isHover?5:1)/p;ctx.stroke(item.stroke||item.path);}});});});}if(k==='eez')this._drawCountryOutlines(ctx,p,ratio,w,h,center);ctx.restore();ctx.globalAlpha=1;this._vectorTexture.needsUpdate=true;this._vectorMesh.visible=true;this._vectorMesh.position.set(center.x,0,center.z);this._vectorMesh.scale.set(w/p,h/p,1);this._earthVectorFrame=frame;},
 _drawCountryOutlines:function(ctx,p,ratio,w,h,center=this._flatCenter){
   // Reuse country Path2D geometry; one noninteractive stroke over EEZ fills.
   var self=this,outline=new Path2D(),shifts=new Map();
