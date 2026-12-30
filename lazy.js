@@ -221,7 +221,7 @@ function rmEnsureBasemapData(a, r) {
 /* Ordered renderer dependencies; the same loader also owns catalogue/CDN requests. */
 var rmFeatureCodeForBasemap = (function() {
   var version = '?v=20261129-earth-horizontal-wrap-1';
-  var tileVersion = '?v=20261221-flat-frame-1';
+  var tileVersion = '?v=20261230-terrain-1';
   var flat = ['universe3d.js?v=20261228-label-pan-1', 'universe2d.js?v=20261229-ocean-surround-1'];
   var planet = flat.concat(['native-tiles.js' + tileVersion, 'planet-flat2d.js?v=20261210-space-arrow-center-1-nav-core']);
   var earth = flat.concat(['native-tiles.js' + tileVersion, 'earth-flat2d.js?v=20261230-terrain-1']);
