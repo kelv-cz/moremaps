@@ -5856,10 +5856,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
                       e("photo", "Photo", "Satellite"),
                       e("night", "World at Night", "Night Lights"),
                       e("dark", "Dark Matter", "Dark Map"),
-                      e("light", "Light Map", "Light Map"),
-                      e("weather", "WeatherAPI 2m Temperature", "Temp Map"),
-                      e("worldcover", "ESA WorldCover 2021", "Land Cover"));
-                    i.querySelectorAll(".rm-earth-basemap-thumb-worldcover").forEach(function (button) { button.setAttribute("data-2d-only", "true"); if (window.rmEarthModeFromUrl && window.rmEarthModeFromUrl() === "globe") button.style.setProperty("display", "none", "important"); else button.style.removeProperty("display"); });
+                      e("light", "Light Map", "Light Map"));
                     var strip = document.createElement("div");
                     strip.className = "rm-earth-basemap-strip";
                     var more = document.createElement("button");

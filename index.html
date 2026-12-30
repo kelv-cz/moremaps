@@ -6,11 +6,11 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <script>
-// The Geology (46), Soil Types (48), Climate Zones (49) and Railways (39) backgrounds became map layers; old links open those.
+// The Geology (46), Soil Types (48), Climate Zones (49), Land Cover (50) and Railways (39) backgrounds became map layers, Temp Map (42) the Temperature icon; old links open those.
 (function(){try{
-  var u=new URL(location.href),old={'39':'98','46':'95','48':'97','49':'96','101':'99'},ids=(u.searchParams.get('v')||'').split('-'),id=ids.find(function(i){return old[i];});
+  var u=new URL(location.href),old={'39':'98','46':'95','48':'97','49':'96','50':'100','42':'57','101':'99'},ids=(u.searchParams.get('v')||'').split('-'),id=ids.find(function(i){return old[i];});
   if(id&&/^\/earth\b/.test(u.pathname)){u.searchParams.set('v',ids.filter(function(i){return !old[i]&&i!==old[id]&&i!=='33';}).concat(old[id],'33').join('-'));history.replaceState(history.state,'',u.pathname+u.search+u.hash);}
-  ['rm_countries_bg_v1','rm_earth_base_v2'].forEach(function(k){if(/^(macrostrat|koppen|soilgrids|rail)$/.test(localStorage.getItem(k)||''))localStorage.setItem(k,'osm');});
+  ['rm_countries_bg_v1','rm_earth_base_v2'].forEach(function(k){if(/^(macrostrat|koppen|soilgrids|rail|weather|worldcover)$/.test(localStorage.getItem(k)||''))localStorage.setItem(k,'osm');});
 }catch(e){}})();
 </script>
 <style>.mm-control-scale::after{content:"__RM_DEPLOY_TIME__";position:absolute;left:100%;bottom:0;margin-left:6px;white-space:nowrap;font:9px/1.1 Arial,sans-serif;font-variant-numeric:tabular-nums;color:#333;background:rgba(255,255,255,.82);padding:2px 4px;pointer-events:none}</style>
@@ -49,7 +49,7 @@
     'earth-day-night.js?v=20261229-fast-start-1',
     'moon-mars-lighting.js?v=20261229-globe-layers-1',
     'earth-graticule.js?v=20261230-slim-legend-2',
-    'earth-lighting-buttons.js?v=20261230-borders-1',
+    'earth-lighting-buttons.js?v=20261230-bases-1',
     'mobile-map-menu-controls.js?v=20261229-photo-globe-1',
     'mars-html-detail.js?v=20261105-mars-html-details-1',
     'keyboard.js?v=20261230-cross-1'
@@ -470,7 +470,7 @@ if(typeof json_coats==='undefined'){var json_coats={type:'FeatureCollection',nam
 <script defer src="independent-space-views.js?v=20261212-shared-layer-state-1-state-core"></script>
 <script defer src="earth-projection.js?v=20261229-ocean-surround-1"></script>
 <script defer src="lazy.js?v=20261230-borders-2"></script>
-<script defer src="routes.js?v=20261230-climate-menu-1"></script>
+<script defer src="routes.js?v=20261230-bases-1"></script>
 
 <script defer src="titles.js?v=20261118-visible-universe-domain-1"></script>
 <script defer src="six-maps-state.js?v=20261229-touch-1"></script>
