@@ -432,7 +432,7 @@
   }
   var observedLayerList = null;
   var layerListObserver = new ResizeObserver(sync);
-  var observedLegend = null, legendObserver = new ResizeObserver(sync);
+  var observedLegend = null, legendObserver = new ResizeObserver(function(){requestAnimationFrame(sync);});
   // Phones keep them in the middle; elsewhere they stand on the legend, or on
   // the coffee square when no legend is open.
   function placeEarthIcons(low) {
