@@ -11,18 +11,13 @@ jobs:
     steps:
       - run: |
           A='MoreMaps (moremaps.org) source check'
-          for u in https://api.adsb.lol/v2/point/50/15/250 https://api.adsb.lol/v2/lat/50/lon/15/dist/250 https://api.adsb.lol/v2/point/40/-90/1000 https://api.adsb.lol/v2/point/50/15/3000 https://api.adsb.lol/api/openapi.json; do
-            echo "== $u"; curl -sS -m 30 --compressed -A "$A" -H 'Origin: https://moremaps.org' -D h -o b -w '%{http_code} %{size_download} bytes %{time_total} s\n' "$u" || true
-            grep -i -E '^(access-control|content-type|cache|retry|x-rate|ratelimit|server|cf-)' h || true
+          for u in https://opensky-network.org/api/states/all https://opendata.adsb.fi/api/v3/lat/50/lon/15/dist/250; do
+            echo "== $u"; curl -sS -m 40 --compressed -A "$A" -H 'Origin: https://moremaps.org' -D h -o b -w '%{http_code} %{size_download} bytes %{time_total} s\n' "$u" || true
+            grep -i -E '^(access-control|content-type|cache|retry|x-rate|server)' h || true
             python3 -c "
           import json
           try:
-           d=json.load(open('b'))
-           if 'ac' in d:
-            a=d['ac'];print({k:v for k,v in d.items() if k!='ac'},len(a));print(json.dumps(a[:2]))
-           else: print(list(d.get('paths',d))[:60], d.get('info'))
-          except Exception as e: print(e,open('b',errors='replace').read(300))"
-            sleep 3
+           d=json.load(open('b'));a=d.get('states') or d.get('ac') or d.get('aircraft') or [];print('aircraft',len(a),a[:1])
+          except Exception as e: print(e,open('b',errors='replace').read(200))"
           done
-          echo "== preflight"; curl -sS -m 20 -A "$A" -X OPTIONS -H 'Origin: https://moremaps.org' -H 'Access-Control-Request-Method: GET' -i https://api.adsb.lol/v2/point/50/15/250 | head -15
-          echo "== burst"; for i in 1 2 3 4 5 6; do curl -sS -m 20 -A "$A" -o /dev/null -w '%{http_code} ' https://api.adsb.lol/v2/point/4$i/10/250; done
+          echo "== terms"; curl -sS -m 20 -A "$A" https://api.adsb.lol/api/openapi.json | python3 -c "import json,sys;print(json.load(sys.stdin)['info']['description'])"
