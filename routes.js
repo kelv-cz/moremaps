@@ -7382,7 +7382,7 @@ window.addEventListener('click', function (event) {
   ['temperature','Temperature','Teplota',['87','88']],
   ['nature','Nature','Příroda',['90','82','83','96','84','89','97','95','72']],
   ['population','Population','Obyvatelstvo',['80','92','81']],
-  ['transport','Transport','Doprava',['85','98','99','101']],
+  ['transport','Transport','Doprava',['85','98','99']],
   ['more','More','Další',['61','73','76','74','78']]
  ];
  function orderRows(parent,nodes){

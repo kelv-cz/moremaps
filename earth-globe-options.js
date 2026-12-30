@@ -3300,7 +3300,7 @@ window.rmEarthRoads=window.rmRegisterLayer({
   labels:false,
   fields:[{key:'kind',name:'Road class',nameCs:'Kategorie'},{key:'km',name:'Mapped length (approx. km)',nameCs:'Délka úseku (přibl. km)'}]
  });
- // Airports and flights share one file (scripts/build-airports.py). A flight is the
+ // Airports; a selected one shows its flights (scripts/build-airports.py). A flight is the
 // shortest way between two airports; the file holds turning points only where it
 // goes around closed airspace.
 (function(){
@@ -3373,23 +3373,6 @@ window.rmEarthRoads=window.rmRegisterLayer({
   },
   credit:'Airports: '+credit+' · '+flights,
   fields:[{key:'g',name:'City',nameCs:'Město'},{key:'country',name:'Country',nameCs:'Země'},{key:'codes',name:'Codes (IATA / ICAO)',nameCs:'Kódy (IATA / ICAO)'},{key:'height',name:'Elevation',nameCs:'Nadmořská výška'},{key:'places',name:'Direct destinations (2014)',nameCs:'Přímá spojení (2014)'},{key:'top',name:'Most airlines fly to',nameCs:'Nejvíc aerolinek létá do'},{key:'far',name:'Farthest flight',nameCs:'Nejdelší let'}]
- });
- window.rmEarthFlights=window.rmRegisterLayer({
-  id:'101',key:'flights',type:'flight',geometry:'line',selectionParam:'flight',name:'Flights',nameCs:'Lety',priority:36.7,
-  compact:[file],minFeatures:1000,background:false,labels:false,
-  categoryField:'c',categories:kinds,
-  transformData:d=>{
-   const best=d.routes.map(r=>({r,km:length(track(d,r))})).map(e=>({...e,score:e.r[2]*(1+e.km/2500)+Math.min(d.features[e.r[0]].properties.d,d.features[e.r[1]].properties.d)/60})).sort((a,b)=>b.score-a.score).slice(0,2600);
-   d.features=best.map(({r,km},i)=>{
-    const a=d.features[r[0]].properties,b=d.features[r[1]].properties,time=Math.round((km/830+.5)*4)/4,h=Math.floor(time),m=(time-h)*60;
-    return {type:'Feature',properties:{id:a.id+'-'+b.id,name:city(b)+' – '+city(a),c:kind(km),z:i<350?0:i<700?3:i<1200?4:i<1800?5:6,n:r[2],from:b.n+' ('+b.id+'), '+countryName(b.i),to:a.n+' ('+a.id+'), '+countryName(a.i),km,time:h+' h'+(m?' '+m+' min':'')},geometry:{type:'MultiLineString',coordinates:curve(track(d,r))}};
-   }).reverse();
-   return d;
-  },
-  lineFilter:(f,g)=>!f.properties.z||Math.floor(zoom(g))>=f.properties.z,
-  featureLineWidth:f=>.75+Math.min(1.1,f.properties.n*.12),
-  credit:flights+' · Airports: '+credit,
-  fields:[{key:'from',name:'Between',nameCs:'Mezi'},{key:'to',name:'and',nameCs:'a'},{key:'km',name:'Distance (km)',nameCs:'Vzdálenost (km)'},{key:'time',name:'Flight time (approx.)',nameCs:'Doba letu (přibližně)'},{key:'n',name:'Airlines on the route (2014)',nameCs:'Aerolinek na trase (2014)'}]
  });
 })();
 // Railways: Natural Earth, high-speed lines from OpenStreetMap.

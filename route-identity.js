@@ -318,7 +318,6 @@
  define({id:'85',key:'roads',geometry:'line',selectionParam:'road',name:'Roads',nameCs:'Silnice',priority:36});
  define({id:'98',key:'railways',type:'railway',geometry:'line',selectionParam:'railway',name:'Railways',nameCs:'Železnice',priority:36.5});
  define({id:'99',key:'airports',type:'airport',geometry:'point',selectionParam:'airport',name:'Airports',nameCs:'Letiště',priority:36.6});
- define({id:'101',key:'flights',type:'flight',geometry:'line',selectionParam:'flight',name:'Flights',nameCs:'Lety',priority:36.7});
  define({id:'73',key:'music',selectionParam:'music',name:'Music',nameCs:'Hudba',priority:45});
  define({id:'74',key:'leaders',selectionParam:'leaders',name:'Leaders',nameCs:'Lídři',priority:46});
  function all(){return Array.from(entries.values());}
