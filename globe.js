@@ -242,7 +242,8 @@
   var globeTilesRoot = "/tiles/globe-bases-20261208/";
   var globeTileSources = {
     osm: { max: 19, local: "/tiles/osm-globe-mid-20261207/", detail: "https://tile.openstreetmap.org/" },
-    physical: { max: 7, local: "/tiles/earth-webp-20261208/" },
+    // Own colours and relief up to zoom 7, OpenTopoMap from zoom 8.
+    physical: { max: 17, localMax: 7, local: "/tiles/earth/", relief: "/tiles/earth_hs/", version: "?v=20261230-1", detail: "https://a.tile.opentopomap.org/" },
     photo: { max: 19, detailUrl: function (tile) {
       return "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/" + tile.z + "/" + tile.y + "/" + tile.x;
     } },
@@ -420,7 +421,7 @@
       disposeDetailedTiles(detailedTiles.layer);
       detailedTiles.layer = layer;
     }
-    var local = useLocalTiles || !profile.detail && !profile.detailUrl;
+    var local = profile.localMax ? zoom <= profile.localMax : useLocalTiles || !profile.detail && !profile.detailUrl;
     var source = base + (local ? "-local" : base === "weather" ? "-" + rmWeatherMapTime() : "-detail");
     var stamp = terrainStamp(source, view.tiles);
     if (stamp === detailedTiles.stamp && !(base==='osm'&&basicZoom>=5&&Array.from(detailedTiles.tiles.values()).some(e=>e.failed))) {layer.__rmTerrainViewKey=tileViewKey;return;}
@@ -443,6 +444,7 @@
       } else {
         cancelTileImage(entry.image);
         cancelTileImage(entry.background);
+        cancelTileImage(entry.relief);
       }
       cache.delete(key);
     });
@@ -457,14 +459,24 @@
       image.decoding = "async";
       var overlayReady = false;
       var backgroundReady = false;
+      var reliefReady = false;
       var backgroundZoom = Math.min(tile.z, profile.background === "dark" ? globeTileSources.dark.max : 5);
       var factor = 2 ** (tile.z - backgroundZoom);
 
       function installTile() {
         if (detailedTiles.layer !== layer || cache.get(key) !== entry || layer._baseKey !== base ||
-            !overlayReady || entry.background && !backgroundReady) return;
+            !overlayReady || entry.background && !backgroundReady || entry.relief && !reliefReady) return;
         var pixels = base==="osm" ? window.rmBasicGlobeIceTile(image,tile.z,tile.x,tile.y) : image;
         if(base==="light"){pixels=document.createElement("canvas");pixels.width=image.width;pixels.height=image.height;var lightCtx=pixels.getContext("2d");lightCtx.filter="invert(1) grayscale(1) brightness(1.05)";lightCtx.drawImage(image,0,0);}
+        if (entry.relief) {
+          pixels = document.createElement("canvas");
+          pixels.width = image.width;
+          pixels.height = image.height;
+          var shade = pixels.getContext("2d");
+          shade.drawImage(image, 0, 0);
+          shade.globalCompositeOperation = "multiply";
+          shade.drawImage(entry.relief, 0, 0, pixels.width, pixels.height);
+        }
         if (entry.background) {
           pixels = document.createElement("canvas");
           pixels.width = pixels.height = Math.min(512, image.width);
@@ -506,6 +518,15 @@
         var backgroundRoot = globeTileSources[profile.background].local || globeTilesRoot + profile.background + "/";
         background.src = backgroundRoot + backgroundZoom + "/" + Math.floor(tile.x / factor) + "/" + Math.floor(tile.y / factor) + ".webp";
       }
+      if (local && profile.relief) {
+        var relief = entry.relief = new Image();
+        relief.crossOrigin = "anonymous";
+        relief.decoding = "async";
+        relief.onload = function () { reliefReady = true; installTile(); };
+        // The colours are still useful on their own.
+        relief.onerror = function () { entry.relief = null; installTile(); };
+        relief.src = profile.relief + path + ".webp" + profile.version;
+      }
       if (local && base === "osm") {
         // Only fall back for an individual visible tile absent from the local cache.
         image.onerror = function () {
@@ -516,7 +537,7 @@
           }
         };
       }
-      if (local) image.src = (profile.local || globeTilesRoot + base + "/") + path + ".webp";
+      if (local) image.src = (profile.local || globeTilesRoot + base + "/") + path + ".webp" + (profile.version || "");
       else image.src = profile.detailUrl ? profile.detailUrl(tile) : profile.detail + path + ".png";
     });
     layer.__rmTerrainTileMeshes = Array.from(cache.values());
