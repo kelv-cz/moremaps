@@ -169,7 +169,6 @@ body:is(.z4,.z5,.z6,.z7,.z8,.z9,.z10) .rm-localgroup-tip-major.mm-tooltip{font-s
  & img{display:block}
 }
 .rm-mars-seq{position:absolute;top:28px;left:50%;transform:translateX(-50%);min-width:18px;height:18px;line-height:18px;border-radius:999px;background:#555;color:#fff;text-align:center;font-weight:600;pointer-events:none}
-.rm-mars-roverdrone .rm-mars-seq{background:#008000}
 .rm-mars-rover .rm-mars-seq{background:#0054ff}
 .rm-mars-lander .rm-mars-seq{background:#3498db}
 .rm-mars-failed .rm-mars-seq{background:#b64e31}

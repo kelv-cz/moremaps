@@ -10,10 +10,10 @@ const paths = ['/', '/earth/egypt?lat=26&lng=30&z=4&v=37-33', '/earth?z=3&lat=26
   '/moon', '/moon?g=1', '/mars', '/mars?g=1', '/solar', '/solar?v=2', '/stars', '/stars?v=2', '/milkyway', '/milkyway?v=2', '/local-group', '/local-group?v=2', '/laniakea', '/laniakea?v=2', '/universe', '/universe?v=2', '/solar/mars', '/stars/sirius'];
 const jobs = paths.flatMap(p => [[p, 0], [p, 1]]).filter((_, i) => i % parts === part);
 const oldCss = fs.readFileSync('/tmp/before.css', 'utf8'), newCss = fs.readFileSync('css.css', 'utf8'), compare = oldCss !== newCss;
-const RULES = compare ? null : JSON.parse(fs.readFileSync(__dirname + '/important-rules.json', 'utf8')), seenIds = new Set(), keepIds = new Map(), edgeIds = new Set();
+const RULES = JSON.parse(fs.readFileSync(__dirname + '/important-rules.json', 'utf8')), seenIds = new Set(), cover = new Map(), keepIds = new Map(), edgeIds = new Set();
 const elements = new Map(), sheets = new Map(), differences = new Map(); let checked = 0;
 
-const setup = RULES => {
+const setup = RULES => { window.__RULES = RULES;
   const inline = window.__inline = new WeakMap();
   const note = el => { if (!el.style) return; let set = inline.get(el); if (!set) inline.set(el, set = new Set()); for (const p of el.style) if (!el.style.getPropertyPriority(p)) set.add(p); };
   new MutationObserver(list => { for (const m of list) { if (m.type === 'attributes') note(m.target); for (const n of m.addedNodes) if (n.nodeType === 1) { if (n.style?.length) note(n); n.querySelectorAll('[style]').forEach(note); } } })
@@ -30,23 +30,26 @@ const setup = RULES => {
     }
     return out;
   };
-  const cache = new Set(); let sent = new Set();
+  const cover = window.__cover = new Map(), cache = new Set(); let sent = new Set();
   window.__judge = () => {
     const at = new Map();
-    RULES.forEach((rule, i) => { for (const [sel, spec, pe] of rule.s) { let list; try { list = document.querySelectorAll(sel); } catch { continue; }
-      for (const el of list) { let m = at.get(el); if (!m) at.set(el, m = new Map()); const k = pe + '|' + i, old = m.get(k); if (old === undefined || spec > old) m.set(k, spec); } } });
+    const rules = window.__RULES; rules.forEach((rule, i) => { for (const [sel, spec, pe, soft] of rule.s) { let list; try { list = document.querySelectorAll(sel); } catch { continue; }
+      for (const el of list) { let m = at.get(el); if (!m) at.set(el, m = new Map()); const k = pe + '|' + i, old = m.get(k); if (!old) m.set(k, [spec, spec, soft]); else { old[0] = Math.max(old[0], spec); old[1] = Math.min(old[1], soft ? 1e12 : spec); old[2] = old[2] && soft; } } } });
     const seen = [], keep = [], edges = [], say = (list, name, value) => { const k = name + value; if (!sent.has(k)) { sent.add(k); list.push(value); } };
     for (const [el, m] of at) {
-      const inl = [...(inline.get(el) || [])], key = [...m].join() + '#' + inl; if (cache.has(key)) continue; cache.add(key);
-      const pes = new Map(); for (const [k, spec] of m) { const [pe, i] = k.split('|'); if (!pes.has(pe)) pes.set(pe, []); for (const d of RULES[i].d) pes.get(pe).push([d, spec, RULES[i].r]); }
+      const inl = [...(inline.get(el) || [])], key = [...m].map(x => x.join(':')).join() + '#' + inl; if (cache.has(key)) continue; cache.add(key);
+      const pes = new Map(); for (const [k, [spec, low, soft]] of m) { const [pe, i] = k.split('|'); if (!pes.has(pe)) pes.set(pe, []); for (const d of rules[i].d) pes.get(pe).push([d, spec, rules[i].r, soft ? null : low, rules[i].m]); }
       for (const [pe, ds] of pes) { const by = {}; for (const x of ds) for (const p in x[0][5]) (by[p] = by[p] || []).push(x);
+        for (const [d, spec, range, , media] of ds) { if (!d[3] || d[2]) continue; const o = {};
+          for (const p in d[5]) o[p] = by[p].filter(([c, , , low, cm]) => c !== d && low !== null && !c[6] && (cm === '' || cm === media) && (c[2] ? c[1] : c[1] > d[1] || c[1] === d[1] && (low - spec || c[4] - d[4]) > 0)).map(x => x[0][0]);
+          const a = cover.get(d[0]); if (!a) cover.set(d[0], o); else for (const p in a) a[p] = a[p].filter(x => o[p].includes(x)); }
         for (const [d, spec, range] of ds) { if (!d[1] || !d[3] || d[2]) continue; say(seen, 's', d[0]); if (sent.has('k' + d[0])) continue;
           let why = ''; if (!pe && inl.some(p => p in d[5])) why = 'inline';
           if (!why) for (const p in d[5]) { for (const [c, cspec, cr] of by[p]) { if (c === d || c[2] && !c[1] || c[5][p] !== '' && c[5][p] === d[5][p] || Math.max(cr[0], range[0]) > Math.min(cr[1], range[1])) continue;
             const q = cspec - spec || c[4] - d[4]; if (!c[1] && q > 0) { why = 'beats ' + c[0]; break; } if (c[1] && (c[2] || q < 0)) say(edges, 'e', c[0] + ',' + d[0]); } if (why) break; }
           if (why) { sent.add('k' + d[0]); keep.push([d[0], why]); } } }
     }
-    return { seen, keep, edges };
+    return { seen, keep, edges, cover: [...cover] };
   };
   window.__compare = (oldCss, newCss) => {
     let style = document.getElementById('rm-swap');
@@ -67,7 +70,7 @@ const setup = RULES => {
     let clicks = 0;
     const take = async () => {
       for (const key of await page.evaluate(() => __collect())) elements.set(key, 1);
-      if (!compare) { const r = await page.evaluate(() => __judge()); r.seen.forEach(i => seenIds.add(i)); r.keep.forEach(([i, w]) => keepIds.set(i, w)); r.edges.forEach(e => edgeIds.add(e)); }
+      { const r = await page.evaluate(() => __judge()); r.seen.forEach(i => seenIds.add(i)); r.keep.forEach(([i, w]) => keepIds.set(i, w)); r.edges.forEach(e => edgeIds.add(e)); for (const [i, o] of r.cover) { const a = cover.get(i); if (!a) cover.set(i, o); else for (const p in a) a[p] = a[p].filter(x => o[p].includes(x)); } }
       if (compare) { const r = await page.evaluate(([a, b]) => __compare(a, b), [oldCss, newCss]); checked += r.count; for (const d of r.out) { const k = JSON.stringify(d.slice(0, 3)); if (!differences.has(k)) differences.set(k, [...d, path, phone]); } }
     };
     try {
@@ -101,7 +104,7 @@ const setup = RULES => {
 })();
 function save() {
   fs.mkdirSync('out', { recursive: true });
-  fs.writeFileSync(`out/part-${part}.json`, JSON.stringify({ elements: [...elements.keys()], sheets: [...sheets].map(([css, [name, after]]) => ({ css, name, after })), differences: [...differences.values()], checked, seen: [...seenIds], keep: [...keepIds], edges: [...edgeIds].map(e => e.split(',').map(Number)) }));
+  fs.writeFileSync(`out/part-${part}.json`, JSON.stringify({ elements: [...elements.keys()], sheets: [...sheets].map(([css, [name, after]]) => ({ css, name, after })), differences: [...differences.values()], checked, cover: [...cover], seen: [...seenIds], keep: [...keepIds], edges: [...edgeIds].map(e => e.split(',').map(Number)) }));
 }
 // One stuck page must not hold up the rest.
 setTimeout(() => { console.log('time is up'); save(); process.exit(0); }, 330000);
