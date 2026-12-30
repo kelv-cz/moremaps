@@ -3351,7 +3351,7 @@ window.rmEarthRoads=window.rmRegisterLayer({
  let trade=null,shown={id:'',groups:[],near:null},world=null;
  const spot=n=>trade.features[n].geometry.coordinates,partners=f=>trade.links[f.properties.n];
  window.rmEarthTrade=window.rmRegisterLayer({
-  id:'102',key:'trade',type:'trade',selectionParam:'trade',geometry:'point',name:'Trade',nameCs:'Obchod',priority:53.5,
+  id:'103',key:'trade',type:'trade',selectionParam:'trade',geometry:'point',name:'Trade',nameCs:'Obchod',priority:53.5,
   compact:['/data/trade.json.gz?v=20261230-1'],minFeatures:200,background:false,radius:3,pointZoom:4,
   categoryField:'c',categories:[
    {value:1,color:OUT,name:'Exports more than it imports; lines: exports',nameCs:'Víc vyváží než dováží; čáry: vývoz'},
