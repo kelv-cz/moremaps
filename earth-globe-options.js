@@ -3326,8 +3326,6 @@ window.rmEarthRoads=window.rmRegisterLayer({
   }
   return paths.filter(p=>p.length>1);
  }
- const kinds=[{value:0,color:'#0f9fa8',name:'Up to 1,500 km',nameCs:'Do 1 500 km'},{value:1,color:'#7a4fd0',name:'1,500–5,000 km',nameCs:'1 500–5 000 km'},{value:2,color:'#ef5b2b',name:'Over 5,000 km',nameCs:'Nad 5 000 km'}];
- const kind=km=>km<1500?0:km<5000?1:2;
  const zoom=g=>window.rmEarthLineZoom(g),credit='<a href="https://ourairports.com/data/">OurAirports</a>',flights='Flights: <a href="https://openflights.org/data">OpenFlights</a> 2014, adapted (<a href="https://opendatacommons.org/licenses/odbl/">ODbL</a>)';
  const point=f=>typeof f.geometry.coordinates[0]==='number'?f.geometry.coordinates:f.geometry.coordinates[0];
  const track=(d,r)=>[point(d.features[r[0]]),...r.slice(3).map(c=>[c[0]/100,c[1]/100]),point(d.features[r[1]])];
@@ -3368,7 +3366,7 @@ window.rmEarthRoads=window.rmRegisterLayer({
   },
   pointLinks:f=>{
    const id=f.properties.id;
-   if(drawn.id!==id){drawn.id=id;drawn.groups=kinds.map(k=>({color:k.color,width:1.3,paths:[]}));for(const l of links.get(id)||[])drawn.groups[kind(l.km)].paths.push(...curve(l.track()));}
+   if(drawn.id!==id){drawn.id=id;drawn.groups=[{color:'#3f6fb5',width:1.3,paths:(links.get(id)||[]).flatMap(l=>curve(l.track()))}];}
    return drawn.groups;
   },
   credit:'Airports: '+credit+' · '+flights,
