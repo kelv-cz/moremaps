@@ -21,12 +21,40 @@ jobs:
         with: { path: raw, key: "macrostrat-20261230-${{ matrix.part }}" }
       - if: steps.cache.outputs.cache-hit != 'true'
         run: pip install -q numpy shapely && python scripts/build-geology.py fetch ${{ matrix.part }} 8 raw
-  sample:
+  tiles:
     needs: fetch
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix: { part: [0,1,2,3,4,5,6,7], half: [0,1] }
     steps:
       - uses: actions/checkout@v4
       - run: pip install -q numpy shapely mapbox-vector-tile
-      - { uses: actions/cache/restore@v4, with: { path: raw, key: macrostrat-20261230-0 } }
-      - run: ls raw | wc -l; du -sh raw; ls -S raw | head -5
+      - { uses: actions/cache/restore@v4, with: { path: raw, key: "macrostrat-20261230-${{ matrix.part }}" } }
+      - run: |
+          export PYTHONUNBUFFERED=1
+          (python scripts/build-geology.py tiles $((${{ matrix.part }} + 8 * ${{ matrix.half }})) 32 raw out &
+           python scripts/build-geology.py tiles $((${{ matrix.part }} + 8 * (${{ matrix.half }} + 2))) 32 raw out & wait) | tee log-${{ matrix.part }}-${{ matrix.half }}.txt
+          mkdir -p keep; cp log-* keep/; for t in 3-4-2 3-4-3 3-2-3 6-34-21 6-34-24 6-13-23; do [ -f raw/$t.mvt ] && [ ${{ matrix.half }} = 0 ] && mkdir -p keep/raw && cp raw/$t.mvt keep/raw/; done; [ -d out ] && cp -r out keep/; true
+      - uses: actions/upload-artifact@v4
+        with: { name: "tiles-${{ matrix.part }}-${{ matrix.half }}", path: keep }
+      - run: mkdir -p low; cp raw/3-*.mvt low/ || true
+      - if: matrix.half == 0
+        uses: actions/upload-artifact@v4
+        with: { name: "low-${{ matrix.part }}", path: low }
+  gather:
+    needs: tiles
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q numpy shapely mapbox-vector-tile
+      - { uses: actions/download-artifact@v4, with: { pattern: 'low-*', path: raw, merge-multiple: true } }
+      - { uses: actions/download-artifact@v4, with: { pattern: 'tiles-*', path: built, merge-multiple: true } }
+      - run: python scripts/build-geology.py world raw built/out | tee built/log-world.txt
+      - run: |
+          cat built/log-*.txt | sort > /tmp/all.txt; rm built/log-*; mv /tmp/all.txt built/log.txt
+          git config user.name 'github-actions[bot]'; git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git checkout -q --orphan geology-data; git rm -rfq --cached .; mv built geology-built; git add -f geology-built; git commit -qm 'Geology tiles'; git push -qf origin geology-data
