@@ -16,24 +16,27 @@ Files are GeoJSON with delta coded integer coordinates, like the other layers.
 """
 import gzip, json, math, os, sys, time, urllib.request, urllib.error, collections
 from concurrent.futures import ThreadPoolExecutor
-import numpy as np, shapely
+import numpy as np, shapely, shapely.affinity
 from shapely.geometry import shape, box, Polygon, MultiPolygon
 
 HOST = "https://tiles.macrostrat.org/carto/%d/%d/%d.mvt"
 LAND = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_land.geojson"
 OVERLAP = .002  # share of a tile; neighbours overlap so that no gap shows
 
-def fetch(z, x, y, raw):
+def fetch(z, x, y, raw, host=HOST):
     path = f"{raw}/{z}-{x}-{y}.mvt"
     if os.path.exists(path): return 0
-    for attempt in range(6):
+    for attempt in range(3):
         try:
-            request = urllib.request.Request(HOST % (z, x, y), headers={"User-Agent": "moremaps.org geology layer (one-time build)"})
+            request = urllib.request.Request(host % (z, x, y), headers={"User-Agent": "moremaps.org geology layer (one-time build)"})
             data = urllib.request.urlopen(request, timeout=90).read()
             if data[:2] == b"\x1f\x8b": data = gzip.decompress(data)
             open(path, "wb").write(data); return len(data)
         except Exception as error:
             last = error; time.sleep(2 + 4 * attempt)
+    # Some tiles fail on the server. Their four children usually work.
+    if z in (6, 7) and host == HOST: print(f'children of {z}/{x}/{y}: {last}', flush=True); return sum(fetch(z + 1, 2 * x + i, 2 * y + j, raw) for i in (0, 1) for j in (0, 1))
+    if host == HOST: return fetch(z, x, y, raw, HOST.replace('/carto/', '/carto-slim/'))
     raise SystemExit(f"{z}/{x}/{y}: {last}")
 
 def jobs(part, parts):
@@ -53,6 +56,8 @@ def read(z, x, y, raw):
     """Units of one tile in tile units (0-4096, y down), as (attributes, polygon)."""
     import mapbox_vector_tile
     path = f"{raw}/{z}-{x}-{y}.mvt"
+    if not os.path.exists(path) and 6 <= z < 9:
+        return [(p, shapely.affinity.translate(shapely.affinity.scale(g, .5, .5, origin=(0, 0)), i * 2048, j * 2048)) for i in (0, 1) for j in (0, 1) for p, g in read(z + 1, 2 * x + i, 2 * y + j, raw)]
     data = open(path, "rb").read() if os.path.exists(path) else b""
     if not data: return []
     layer = mapbox_vector_tile.decode(data, default_options={"y_coord_down": True}).get("units")
@@ -216,4 +221,4 @@ def write_world(path, parts, names, info):
         c = np.asarray(ring.coords); return plain(Polygon(c / 8).exterior, 0, 0, 0, scale)
     return write(path, parts, names, info, 0, 0, 0, 1000, "0-")
 
-if __name__ == "__main__": import shapely.affinity; main()
+if __name__ == "__main__": main()
