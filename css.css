@@ -1895,7 +1895,6 @@ body{
 #map .rm-earth-basemap-strip{
  &.is-more-open>.rm-earth-basemap-more-toggle,&>.rm-earth-basemap-more-toggle,&.is-more-open>.rm-earth-basemap-more-tray{translate:-27.55px 0}
 }
-.rm-earth-basemap-thumb-rail{background-image:url('https://a.tiles.openrailwaymap.org/standard/2/2/1.png'),url('images/basemaps/dark.jpg');background-size:cover,cover;background-position:center,center;background-repeat:no-repeat,no-repeat}
 #map#map#map .rm-countries-overlay-control .rm-earth-basemap-more-tray>.rm-earth-basemap-thumb:nth-child(n+4){display:block}
 .rm-earth-basemap-thumb-weather{background-image:linear-gradient(135deg,#6dadd4,#a7d2ad,#f6c76f,#d76e58)}
 #map#map#map{
