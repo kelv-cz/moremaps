@@ -72,7 +72,7 @@ def write(path, keys, geoms, ground, scale, prefix):
 def square(job):
     level, x, y = job; z, step, blur, smallest, tolerance, scale = LEVELS[level]; n = 2 ** z; start = time.time()
     lat = lambda v: math.degrees(math.atan(math.sinh(math.pi * (1 - 2 * v / n)))); size = 360 / n; reach = size * OVERLAP
-    west, north, south = x * size - 180, lat(y), lat(y + 1); view = box(west - reach, max(south - reach, -90), west + size + reach, north + reach)
+    west, north, south = x * size - 180, lat(y), lat(y + 1); view = box(west - reach, lat(y + 1 + OVERLAP), west + size + reach, lat(y - OVERLAP))
     near = [LAND[i].intersection(view) for i in TREE.query(view, predicate="intersects")]
     if not near: return ""
     try:

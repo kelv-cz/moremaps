@@ -3465,7 +3465,7 @@ window.rmEarthPhysiography=window.rmRegisterLayer({
   ['ET',4,'#b2b2b2','Tundra','Tundra','Even the warmest month averages below 10 °C, so trees cannot grow. It covers the Arctic coast and high mountains.','Ani nejteplejší měsíc nemá v průměru 10 °C, takže tu nerostou stromy. Patří sem arktické pobřeží i vysoká pohoří.','La Paz, Ushuaia, Iqaluit','La Paz, Ushuaia, Iqaluit','tundra'],
   ['EF',4,'#666666','Ice cap','Trvalý mráz','Every month averages below 0 °C. Snow does not melt enough and builds up into ice.','Průměr žádného měsíce nevystoupí nad 0 °C. Sníh nestačí odtát a hromadí se v led.','McMurdo Station','Stanice McMurdo','ice']
  ];
- const czech=()=>/^cs/i.test(document.documentElement.lang),version='?v=20261230-1',folder='/data/climate/';
+ const czech=()=>/^cs/i.test(document.documentElement.lang),version='?v=20261230-2',folder='/data/climate/';
  const zone=f=>zones[f.properties.k];
  window.rmEarthClimate=window.rmRegisterLayer({
   id:'96',key:'climate-zones',type:'climate',selectionParam:'climate',geometry:'polygon',name:'Climate Zones',nameCs:'Podnebné pásy',priority:34.92,
