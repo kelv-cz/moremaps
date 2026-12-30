@@ -1618,7 +1618,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
     geo?.addPath(q);const part={p:null,q,edge:null,selectionEdge:null,left,right,north,south,top:-merc(north),bottom:-merc(south)};parts.push(part);min=Math.min(min,left);max=Math.max(max,right);top=Math.min(top,part.top);bottom=Math.max(bottom,part.bottom);
     const score=(right-left)*(north-south);if(!best||score>best.score)best={score,lon:(left+right)/2,lat:(north+south)/2};
    }
-   if(config.mediumUrls||config.relief||config.artwork||KEY==='river-lakes'||(config.riverUnderlay&&props.coverage))best=null; // Repeated category names would obscure basin labels.
+   if(config.relief||config.artwork||KEY==='river-lakes'||(config.riverUnderlay&&props.coverage))best=null; // Repeated category names would obscure basin labels.
    const z={f,id:f.properties.id,color:featureColor(f,i),flat:null,geo,geoEdge,parts,min,max,top,bottom,best,drawOrder:i};features.push(z);byId.set(z.id,z);
  }
  function buildPickGrid(features){
@@ -1824,80 +1824,6 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   }
   return null;
  }
- // Build the second scale off-screen. Swap drawing and picking together.
- let overview=null,medium=null,loadingMedium=false,retryMedium=0;
- async function readMedium(){
-  let buffer;
-  for(const url of config.mediumUrls){
-   try{
-    const res=await fetch(url);
-    if(!res.ok)continue;
-    const stream=res.body.pipeThrough(new DecompressionStream('gzip'));
-    buffer=await new Response(stream).arrayBuffer();
-    break;
-   }catch(e){continue;}
-  }
-  if(!buffer)throw Error('Physical detail unavailable');
-  // Little-endian polygon records. Shared IDs refer to the pinned overview.
-  const view=new DataView(buffer);
-  let pos=0,deadline=performance.now()+9;
-  const int=()=>{pos+=4;return view.getInt32(pos-4,true);};
-  const count=int(),list=[],index=new Map(),d={type:'FeatureCollection',features:[]};
-  if(count!==14875)throw Error('Invalid Physical detail');
-  for(let i=0;i<count;i++){
-   const ref=int(),band=int(),area=view.getFloat64(pos,true);pos+=8;
-   const id=ref<0?'mid-'+i:overview.features[ref].id;
-   const coordinates=[];
-   for(let j=int();j>0;j--){
-    let x=0,y=0;
-    const ring=[];
-    for(let n=int();n>0;n--)ring.push([(x+=int())/1e6,(y+=int())/1e6]);
-    coordinates.push(ring);
-   }
-   const f={type:'Feature',properties:{id,band,area},geometry:{type:'Polygon',coordinates}};
-   d.features.push(f);
-   appendVector(f,i,list,index,null);
-   // Keep the existing time slicing for the detailed flat relief layer.
-   if(owner?._flatCenter)ensureFlatPaths(list[i]);
-   if(performance.now()>deadline){
-    if(window.scheduler?.yield)await window.scheduler.yield();else await new Promise(resolve=>setTimeout(resolve,0));
-    deadline=performance.now()+9;
-   }
-  }
-  if(pos!==buffer.byteLength||list.length!==count)throw Error('Incomplete Physical detail');
-  return {data:d,features:list,byId:index,pickGrid:buildPickGrid(list)};
- }
- function syncMedium(g){
-  if(!overview)overview={data,features,byId,pickGrid};
-  let zoom=g._flatZoom;
-  if(!g._flatCenter){
-   const c=g._camera,focal=g._container.clientHeight/(2*Math.tan(c.fov*D/2));
-   const cosLat=Math.max(.087,Math.abs(Math.cos(g._rotX??g._group.rotation.x)));
-   zoom=Math.log2(2*Math.PI*focal*cosLat/(256*Math.max(.000001,c.position.z-1)));
-  }
-  const detailed=zoom>=4.99999&&zoom<7.99999;
-  if(detailed&&!medium&&!loadingMedium&&Date.now()>=retryMedium){
-   loadingMedium=true;
-   readMedium().then(result=>{medium=result;}).catch(e=>{
-    retryMedium=Date.now()+30000;console.warn('Physical',e);
-   }).finally(()=>{loadingMedium=false;});
-  }
-  const target=detailed&&medium?medium:overview;
-  if(data===target.data)return;
-  ({data,features,byId,pickGrid}=target);
-  clearFlatTiles();frame='';meshSelected=null;
-  const surface=riverSurfaces.get(g._group);
-  if(surface){
-   surface.state=null;
-   for(const tile of surface.tiles)tile.userData.key=null;
-  }
-  g.__rmGlobeTilesDirty=true;g._dirty=true;
-  if(panel)hidePanel();
-  if(selected()&&!byId.has(selected()))close();
- }
-
-
-
  function prepare(d){
   if(config.riverUnderlay&&d?.features){
    // Each disconnected polygon gets its own detail. Keep named basins first in reverse picking order.
@@ -3245,7 +3171,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  }
  function stop(){if(raf)cancelVectorFrame(raf);raf=0;detach();if(flatRasterCache)clearFlatTiles();if(credit){window.map?.attributionControl?.removeAttribution(CREDIT);credit=false;}}
  function tick(){
-  raf=0;if(!visualActive()){stop();return;}if(document.hidden){if(!config.retainOnHide)stop();return;}raf=requestVectorFrame(tick);ensure();const g=scene();if(!g||!data){if(owner)detach();return;}attach(g);if(config.mediumUrls)syncMedium(g);if(!credit){window.map?.attributionControl?.addAttribution(CREDIT);credit=true;}
+  raf=0;if(!visualActive()){stop();return;}if(document.hidden){if(!config.retainOnHide)stop();return;}raf=requestVectorFrame(tick);ensure();const g=scene();if(!g||!data){if(owner)detach();return;}attach(g);if(!credit){window.map?.attributionControl?.addAttribution(CREDIT);credit=true;}
   const w=canvas.clientWidth,h=canvas.clientHeight,r=Math.min(devicePixelRatio||1,(config.fillOpacityControl||KEY==='rivers')?1:2);if(!w||!h)return;
   const globeRivers=isLine&&!g._flatCenter&&!!window.rmEarthGlobeVectorTools;
   const globeOnly=!g._flatCenter&&(globeRivers||(!isPoint&&!isLine&&!config.poster));
@@ -3534,8 +3460,7 @@ window.rmEarthPhysiography=window.rmRegisterLayer({
   ['4 000 – 5 000 m','#5a2619'],
   ['5 000 – 6 000 m','#39160f'],
   ['≥ 6 000 m','#240d09'],
-  ['Lakes','#7cc3e6'],
-  ['Ice','#ffffff']
+  ['Lakes','#7cc3e6']
  ];
  const details=[
   {"desc":"The deepest parts of the ocean floor include narrow trenches. Many form where one tectonic plate bends and sinks beneath another. The floor of a typical trench lies another 3 to 4 km below the surrounding seabed, though it may be only 50 to 100 km wide.","descCs":"K nejhlubším částem oceánského dna patří úzké příkopy. Mnohé vznikají tam, kde se jedna litosférická deska ohýbá a noří pod druhou. Dno takového příkopu bývá ještě o 3 až 4 km níže než okolní mořské dno, zatímco jeho šířka obvykle dosahuje 50 až 100 km.","wiki":"https://en.wikipedia.org/wiki/Oceanic_trench"},
@@ -3552,21 +3477,23 @@ window.rmEarthPhysiography=window.rmRegisterLayer({
   {"desc":"Parts of the Tibetan Plateau and the Andean Altiplano lie this high. People have lived for generations on both plateaus despite the low air pressure. Tibetan and Andean populations have evolved different ways of coping with the limited oxygen in each breath.","descCs":"Do tohoto pásma sahají části Tibetské náhorní plošiny a andského Altiplana. Navzdory nízkému tlaku vzduchu žijí na obou plošinách lidé po mnoho generací. Obyvatelé Tibetu a And se během mnoha generací přizpůsobili nižší dostupnosti kyslíku různými způsoby.","wiki":"https://en.wikipedia.org/wiki/High-altitude_adaptation_in_humans"},
   {"desc":"Even in the tropics, snow can survive year-round at these heights. The local snow line depends on how much snow falls and how much melts or turns directly into vapour. The seasonal snow line moves up the slopes in summer and descends again in winter.","descCs":"I v tropech může v těchto výškách vydržet sníh po celý rok. Poloha sněžné čáry závisí na tom, kolik sněhu napadne a kolik ho roztaje nebo se přemění přímo v páru. Sezónní hranice sněhové pokrývky v létě stoupá po svazích vzhůru a v zimě opět klesá do údolí.","wiki":"https://en.wikipedia.org/wiki/Snow_line"},
   {"desc":"Only a few mountain ranges, including the Himalayas and the Andes, reach this band. At 6,000 metres air pressure is less than half that at sea level. Oxygen still makes up about a fifth of the air, but each litre of air contains far fewer oxygen molecules.","descCs":"Do tohoto pásma zasahuje jen několik pohoří, například Himálaj a Andy. V šesti tisících metrech je tlak vzduchu méně než poloviční oproti hladině moře. Kyslík stále tvoří asi pětinu vzduchu, v každém litru je však kvůli nižšímu tlaku mnohem méně jeho molekul.","wiki":"https://en.wikipedia.org/wiki/Effects_of_high_altitude_on_humans"},
-  {"desc":"The blue area shows the lake surface. A lake can occupy a basin carved by a glacier, a volcanic crater or a valley blocked by a landslide. Some lakes drain to the ocean through rivers, while others have no outlet and lose water mainly through evaporation.","descCs":"Modrá plocha znázorňuje hladinu jezera. Jezerní pánev mohl vyhloubit ledovec, voda může také zaplnit sopečný kráter nebo údolí přehrazené sesuvem. Z některých jezer odtéká voda řekami do oceánu. Jiná nemají povrchový odtok a vodu ztrácejí hlavně výparem.","wiki":"https://en.wikipedia.org/wiki/Lake"},
-  {"desc":"White marks glacier ice. Layers of snow gradually compact into ice, which slowly flows under its own weight from mountain valleys or the interiors of ice sheets. A glacier forms where more snow builds up over many years than is lost to melting and sublimation.","descCs":"Bílá označuje ledovce. Vrstvy sněhu se postupně stlačují v led, který vlastní vahou pomalu teče horskými údolími nebo ze středu ledovcového štítu k jeho okrajům. Ledovec vzniká tam, kde se po řadu let hromadí více sněhu, než kolik ho ubývá táním a sublimací.","wiki":"https://en.wikipedia.org/wiki/Glacier"}
+  {"desc":"The blue area shows the lake surface. A lake can occupy a basin carved by a glacier, a volcanic crater or a valley blocked by a landslide. Some lakes drain to the ocean through rivers, while others have no outlet and lose water mainly through evaporation.","descCs":"Modrá plocha znázorňuje hladinu jezera. Jezerní pánev mohl vyhloubit ledovec, voda může také zaplnit sopečný kráter nebo údolí přehrazené sesuvem. Z některých jezer odtéká voda řekami do oceánu. Jiná nemají povrchový odtok a vodu ztrácejí hlavně výparem.","wiki":"https://en.wikipedia.org/wiki/Lake"}
  ];
+ // Heights of the ground, under the ice as well (scripts/build-physical.py). One
+ // overview file, then squares with more and more detail, like Geology.
+ const czech=()=>/^cs/i.test(document.documentElement.lang),version='?v=20261230-1',folder='/data/physical/';
  window.rmEarthPhysical=window.rmRegisterLayer({
-  id:'90',key:'physical-relief',type:'physical',selectionParam:'elevation',name:'Physical',nameCs:'Fyzická mapa',priority:33.95,geometry:'polygon',
-  data:'https://raw.githubusercontent.com/kelv-cz/moremaps/428fa963cbc5d637394cf6c61651ba2025a8e97f/data/physical.geojson',
-  fallback:'https://cdn.jsdelivr.net/gh/kelv-cz/moremaps@428fa963cbc5d637394cf6c61651ba2025a8e97f/data/physical.geojson',
-  mediumUrls:['https://raw.githubusercontent.com/kelv-cz/moremaps/ffaebf62e30462b4d00d4c58daf161f0c4325421/data/physical-mid.bin','https://cdn.jsdelivr.net/gh/kelv-cz/moremaps@ffaebf62e30462b4d00d4c58daf161f0c4325421/data/physical-mid.bin'],
-  minFeatures:7903,flatRasterCache:true,background:false,globeMode:'texture',tiledGlobe:true,
+  id:'90',key:'physical-relief',type:'physical',selectionParam:'elevation',geometry:'polygon',name:'Physical',nameCs:'Fyzická mapa',priority:33.95,
+  compact:[folder+'world.json.gz'+version],minFeatures:1000,
+  detail:{index:folder+'index.json.gz'+version,url:(level,x,y)=>folder+level+'/'+x+'-'+y+'.json.gz'+version,
+   levels:[{level:1,from:4.5,zoom:4},{level:2,from:6.5,zoom:6},{level:3,from:7.5,zoom:7}]},
+  selectionOuterOnly:true,flatRasterCache:true,background:false,globeMode:'texture',tiledGlobe:true,labels:false,
   outline:'rgba(30,57,65,.16)',outlineWidth:.4,
-  credit:'<a href="https://github.com/NCAR/geocat-datafiles/blob/main/binary_files/ETOPO5.DAT">ETOPO5</a> · <a href="https://www.naturalearthdata.com/">Natural Earth</a> · <a href="https://www.glims.org/RGI/randolph60.html">RGI Consortium v6</a> (simplified, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)',
-  coversBasemap:true,legend:'note',legendRows:[13,12,11,10,9,8,7,6,5,4,3,2,1,0,14,15].map(i=>({name:bands[i][0],nameCs:i===15?'Ledovce':i===14?'Jezera':bands[i][0],color:bands[i][1],symbol:'area'})),
-  featureDetails:f=>details[f.properties.band],
-  labelFilter:()=>false,color:f=>bands[f.properties.band][1],
-  featureName:f=>f.properties.band===15?(/^cs/i.test(document.documentElement.lang)?'Ledovce':'Ice'):f.properties.band===14?(document.documentElement.lang==='cs'?'Jezero':'Lake'):bands[f.properties.band][0]
+  credit:'Heights without ice: <a href="https://www.ncei.noaa.gov/products/etopo-global-relief-model">NOAA ETOPO 2022</a>, simplified · Lakes: <a href="https://www.naturalearthdata.com/">Natural Earth</a>',
+  coversBasemap:true,legend:'note',legendRows:[13,12,11,10,9,8,7,6,5,4,3,2,1,0,14].map(i=>({name:bands[i][0],nameCs:i===14?'Jezera':bands[i][0],color:bands[i][1],symbol:'area'})),
+  featureDetails:f=>details[f.properties.k-1],
+  labelFilter:()=>false,color:f=>bands[f.properties.k-1][1],
+  featureName:f=>f.properties.k===15?(czech()?'Jezero':'Lake'):bands[f.properties.k-1][0]
  });
 })();
 // Geological maps joined by Macrostrat. The overview is one file; closer views
