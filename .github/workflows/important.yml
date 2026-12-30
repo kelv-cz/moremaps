@@ -1,0 +1,27 @@
+name: Needless important
+on:
+  workflow_dispatch:
+  push:
+    branches: [important-clean]
+permissions:
+  contents: read
+jobs:
+  walk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright@1.56.1 && npx playwright install --with-deps --only-shell chromium
+      - run: git fetch -q --depth=1 origin main && git show FETCH_HEAD:css.css > /tmp/before.css
+      - run: node tests/important-collect.cjs ${{ matrix.part }} 16
+      - uses: actions/upload-artifact@v4
+        with:
+          name: part-${{ matrix.part }}
+          path: out/
