@@ -3351,7 +3351,7 @@ window.rmEarthRoads=window.rmRegisterLayer({
  });
  // Trade in goods (scripts/build-trade.py): the largest flows of the world, or the main
  // partners of the selected country. Amounts are in millions of US dollars.
- const OUT='#e2811d',IN='#2f7fc1',names={HK:['Hong Kong','Hongkong'],MO:['Macao','Macao'],PS:['West Bank and Gaza','Západní břeh a Gaza']};
+ const OUT='#961c81',IN='#f39301',names={HK:['Hong Kong','Hongkong'],MO:['Macao','Macao'],PS:['West Bank and Gaza','Západní břeh a Gaza']};
  const land=i=>names[i]?.[czech()?1:0]||countryName(i);
  const money=v=>{
   const big=v>=1e6,mid=v>=1000,n=big?v/1e6:mid?v/1000:v,text=n.toLocaleString(czech()?'cs-CZ':'en-US',{maximumFractionDigits:big?2:n<10?1:0});
@@ -3395,7 +3395,7 @@ window.rmEarthRoads=window.rmRegisterLayer({
    }
    const z=zoom(g),v=f.properties.x+f.properties.m;return z>=4||v>=(z>=3?5e3:4e4);
   },
-  worldLinks:g=>trade&&(world[flat(g)]||=trade.world.map(([a,b,v])=>line(g,spot(a),spot(b),.8+v/trade.world[0][2]*8,'#7a4fa3',0)).reverse()),
+  worldLinks:g=>trade&&(world[flat(g)]||=trade.world.map(([a,b,v])=>line(g,spot(a),spot(b),.8+v/trade.world[0][2]*8,OUT,0)).reverse()),
   pointLinks:(f,g)=>{
    const key=f.properties.id+flat(g);
    if(shown.id!==key){
