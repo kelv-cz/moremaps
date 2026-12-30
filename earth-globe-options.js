@@ -2871,8 +2871,17 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  // Curves from the selected point, below the points. Parts behind the globe are left out.
  function drawLinks(links,project){
   ctx.lineCap='round';ctx.lineJoin='round';ctx.globalAlpha=.8;
-  for(const {color,width,paths} of links){
+  for(const {color,width,paths,side} of links){
    ctx.beginPath();ctx.strokeStyle=color;ctx.lineWidth=width;
+   // Straight links: two ends each, the two directions side by side.
+   if(side!==undefined){
+    for(const [a,b] of paths){
+     const p=project(a[0],a[1]),q=project(b[0],b[1]);if(!p||!q)continue;
+     const l=Math.hypot(q.x-p.x,q.y-p.y)||1,x=-(q.y-p.y)/l*side,y=(q.x-p.x)/l*side;
+     ctx.moveTo(p.x+x,p.y+y);ctx.lineTo(q.x+x,q.y+y);
+    }
+    ctx.stroke();continue;
+   }
    for(const path of paths){let open=false;for(const c of path){const q=project(c[0],c[1]);if(!q){open=false;continue;}if(open)ctx.lineTo(q.x,q.y);else ctx.moveTo(q.x,q.y);open=true;}}
    ctx.stroke();
   }
@@ -2880,7 +2889,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  }
  function drawPoints(g,w,h,r){
   const occupied=[],visible=[],id=selected(),project=frameProjector(g,w,h);ctx.setTransform(r,0,0,r,0,0);
-  const from=byId.get(id),links=from?config.pointLinks?.(from.f):config.worldLinks?.();if(links)drawLinks(links,project);
+  const from=byId.get(id),links=from?config.pointLinks?.(from.f,g):config.worldLinks?.(g);if(links)drawLinks(links,project);
   for(const z of features){if(!pointShown(z,g,from))continue;const q=project(z.lon,z.lat,z);if(!q||q.x<0||q.x>w||q.y<0||q.y>h)continue;visible.push({z,q});}
   visible.sort((a,b)=>Number(a.z.id===id)-Number(b.z.id===id)||(config.pointRadius?pointRadius(b.z)-pointRadius(a.z):0));
   for(const {z,q} of visible){const chosen=z.id===id,pr=pointRadius(z);if(config.pointGlow){ctx.beginPath();ctx.arc(q.x,q.y,pr+3,0,2*Math.PI);ctx.fillStyle=z.color+'35';ctx.fill();}ctx.beginPath();ctx.arc(q.x,q.y,pr,0,2*Math.PI);ctx.fillStyle=z.color;ctx.fill();ctx.strokeStyle=chosen?'#ffff00':config.pointGlow?'#ffffff':'#26343c';ctx.lineWidth=chosen?3:config.pointGlow?1.4:1;ctx.stroke();}
@@ -3348,7 +3357,16 @@ window.rmEarthRoads=window.rmRegisterLayer({
   const big=v>=1e6,mid=v>=1000,n=big?v/1e6:mid?v/1000:v,text=n.toLocaleString(czech()?'cs-CZ':'en-US',{maximumFractionDigits:big?2:n<10?1:0});
   return czech()?text+(big?' bil. $':mid?' mld. $':' mil. $'):'$'+text+(big?' trillion':mid?' billion':' million');
  };
- let trade=null,shown={id:'',groups:[],near:null},world=null;
+ let trade=null,shown={id:'',groups:[],near:null},world={};
+ // The flat map gets straight lines the shorter way round, over the map edge if needed;
+ // the globe gets great circles.
+ const flat=g=>!!g._flatCenter;
+ function straight(a,b){
+  const turn=b[0]-a[0]>180?-360:b[0]-a[0]<-180?360:0;if(!turn)return [[a,b]];
+  const edge=turn>0?180:-180,lat=a[1]+(b[1]-a[1])*(edge-a[0])/(b[0]+turn-a[0]);
+  return [[a,[edge,lat]],[[-edge,lat],b]];
+ }
+ const line=(g,a,b,width,color,bow)=>flat(g)?{color,width,side:bow?width/2+.4:0,paths:straight(a,b)}:{color,width,paths:curve([a,b],bow)};
  const spot=n=>trade.features[n].geometry.coordinates,partners=f=>trade.links[f.properties.n];
  window.rmEarthTrade=window.rmRegisterLayer({
   id:'103',key:'trade',type:'trade',selectionParam:'trade',geometry:'point',name:'Trade',nameCs:'Obchod',priority:53.5,
@@ -3360,7 +3378,7 @@ window.rmEarthRoads=window.rmRegisterLayer({
   legendNote:'Trade in goods in 2025. Purple lines: the 40 largest trade links, both directions together. Select a country to see its main partners.',
   legendNoteCs:'Obchod se zbožím v roce 2025. Fialové čáry: 40 největších obchodních spojení, oba směry dohromady. Po výběru země se ukážou její hlavní partneři.',
   transformData:d=>{
-   trade=d;shown={id:'',groups:[],near:null};world=null;
+   trade=d;shown={id:'',groups:[],near:null};world={};
    const top=list=>list.slice(0,5).map(([n,v])=>land(d.features[n].properties.i)+' ('+money(v)+')').join(', ');
    d.features.forEach((f,n)=>{
     const p=f.properties,[out,into]=d.links[n],balance=p.x-p.m;
@@ -3378,12 +3396,13 @@ window.rmEarthRoads=window.rmRegisterLayer({
    }
    const z=zoom(g),v=f.properties.x+f.properties.m;return z>=4||v>=(z>=3?5e3:4e4);
   },
-  worldLinks:()=>trade&&(world||=trade.world.map(([a,b,v])=>({color:'#7a4fa3',width:.8+v/trade.world[0][2]*8,paths:curve([spot(a),spot(b)])})).reverse()),
-  pointLinks:f=>{
-   if(shown.id!==f.properties.id){
+  worldLinks:g=>trade&&(world[flat(g)]||=trade.world.map(([a,b,v])=>line(g,spot(a),spot(b),.8+v/trade.world[0][2]*8,'#7a4fa3',0)).reverse()),
+  pointLinks:(f,g)=>{
+   const key=f.properties.id+flat(g);
+   if(shown.id!==key){
     const home=f.geometry.coordinates,[out,into]=partners(f),most=Math.max(out[0]?.[1]||0,into[0]?.[1]||0,1e-9),width=v=>.8+Math.sqrt(v/most)*6;
-    shown.id=f.properties.id;
-    shown.groups=[...out.map(([n,v])=>({v,color:OUT,width:width(v),paths:curve([home,spot(n)],.09)})),...into.map(([n,v])=>({v,color:IN,width:width(v),paths:curve([spot(n),home],.09)}))].sort((a,b)=>b.v-a.v);
+    shown.id=key;
+    shown.groups=[...out.map(([n,v])=>({v,...line(g,home,spot(n),width(v),OUT,.09)})),...into.map(([n,v])=>({v,...line(g,spot(n),home,width(v),IN,.09)}))].sort((a,b)=>b.v-a.v);
    }
    return shown.groups;
   },
