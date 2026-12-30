@@ -1,0 +1,59 @@
+name: Geology layer
+on:
+  workflow_dispatch:
+  push:
+    branches: [geology]
+    paths: ['scripts/build-geology.py', '.github/workflows/build-geology.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  low:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - { uses: actions/cache@v4, id: cache, with: { path: low, key: macrostrat-low-20261230 } }
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: pip install -q numpy shapely && python scripts/build-geology.py low low
+  fetch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy: { matrix: { part: [0,1,2,3,4,5,6,7] } }
+    steps:
+      - uses: actions/checkout@v4
+      - { uses: actions/cache@v4, id: cache, with: { path: raw, key: "macrostrat-fine-20261230-${{ matrix.part }}" } }
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: pip install -q numpy shapely && python scripts/build-geology.py fetch ${{ matrix.part }} 8 raw
+  tiles:
+    needs: [low, fetch]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix: { part: [0,1,2,3,4,5,6,7], half: [0,1] }
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q numpy shapely mapbox-vector-tile
+      - { uses: actions/cache/restore@v4, with: { path: raw, key: "macrostrat-fine-20261230-${{ matrix.part }}" } }
+      - { uses: actions/cache/restore@v4, with: { path: low, key: macrostrat-low-20261230 } }
+      - run: |
+          cp low/* raw/; p=${{ matrix.part }}; h=${{ matrix.half }}
+          for k in 0 1 2 3; do python scripts/build-geology.py tiles $((p + 8 * (h * 4 + k))) 64 raw out > log-$p-$h-$k.txt 2>&1 & done; wait
+          mkdir -p keep; cp log-* keep/; [ -d out ] && cp -r out keep/
+          [ $h = 0 ] && { mkdir -p keep/raw; for t in 6-34-21 6-34-24 6-12-23 6-45-27; do [ -f raw/$t.mvt ] && { cp raw/$t.mvt keep/raw/; IFS=- read z x y <<< "$t"; for i in 0 1 2 3; do for j in 0 1 2 3; do cp raw/8-$((4*x+i))-$((4*y+j)).mvt keep/raw/ || true; done; done; }; done; }; true
+      - { uses: actions/upload-artifact@v4, with: { name: "tiles-${{ matrix.part }}-${{ matrix.half }}", path: keep } }
+  gather:
+    needs: tiles
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q numpy shapely mapbox-vector-tile
+      - { uses: actions/cache/restore@v4, with: { path: low, key: macrostrat-low-20261230 } }
+      - { uses: actions/download-artifact@v4, with: { pattern: 'tiles-*', path: built, merge-multiple: true } }
+      - run: python scripts/build-geology.py world low built/out 2>&1 | tee built/log-world.txt
+      - run: |
+          cat built/log-*.txt > /tmp/all.txt; rm built/log-*; mv /tmp/all.txt built/log.txt; mkdir -p built/raw; cp low/5-1[67]-1*.mvt low/5-22-13.mvt built/raw/ || true
+          git config user.name 'github-actions[bot]'; git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git checkout -q --orphan geology-data; git rm -rfq --cached .; mv built geology-built; git add -f geology-built; git commit -qm 'Geology tiles'; git push -qf origin geology-data

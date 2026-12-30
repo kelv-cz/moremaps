@@ -541,6 +541,10 @@
       const key=data?JSON.stringify(data):'';if(key===thematicKey)return;thematicKey=key;thematic.replaceChildren();
       if(!data)return;
       const title=document.createElement('h3');title.textContent=czech?data.titleCs||data.title:data.title;thematic.appendChild(title);
+      // One color per row needs little room; a long list goes into two columns.
+      const list=document.createElement('div'),single=data.rows.every(row=>!row.colors||row.colors.length<2);
+      list.className='rm-earth-thematic-rows'+(single?' is-single':'')+(single&&data.rows.length>7?' is-double':'');
+      list.style.setProperty('--legend-rows',Math.ceil(data.rows.length/2));thematic.appendChild(list);
       for(const rowData of data.rows){
         const row=document.createElement('div');row.className='rm-earth-extra-row';
         const symbols=document.createElement('span');symbols.className='rm-earth-thematic-symbols';
@@ -552,7 +556,7 @@
           else symbol.style.backgroundColor=color;
           symbols.appendChild(symbol);
         }
-        const label=document.createElement('span');label.textContent=czech?rowData.nameCs||rowData.name:rowData.name;row.append(symbols,label);thematic.appendChild(row);
+        const label=document.createElement('span');label.textContent=czech?rowData.nameCs||rowData.name:rowData.name;row.append(symbols,label);list.appendChild(row);
       }
       const note=czech?data.noteCs:data.note;
       if(note){const el=document.createElement('div');el.className='rm-earth-geology-note';el.textContent=note;thematic.appendChild(el);}
@@ -751,6 +755,8 @@
  #map>.rm-earth-map-info .rm-earth-map-info-panel[data-compact-legend='thematic']{width:min(235px,calc(100vw - 24px));padding:10px}
 #map>.rm-earth-map-info .rm-earth-thematic-legend:not(:first-child){margin-bottom:8px}
 #map>.rm-earth-map-info .rm-earth-thematic-legend .rm-earth-extra-row{grid-template-columns:58px 1fr;gap:6px}
+#map>.rm-earth-map-info .rm-earth-thematic-rows.is-single .rm-earth-extra-row{grid-template-columns:14px 1fr}
+#map>.rm-earth-map-info .rm-earth-thematic-rows.is-double{display:grid;grid-auto-flow:column;grid-template-rows:repeat(var(--legend-rows),auto);grid-template-columns:repeat(2,minmax(0,1fr));column-gap:8px}
 #map>.rm-earth-map-info .rm-earth-thematic-symbols{display:flex;flex-wrap:wrap;gap:2px;align-items:center}
 #map>.rm-earth-map-info .rm-earth-thematic-symbols .rm-earth-extra-symbol{width:12px;height:12px;flex:none;margin:0}
 #map>.rm-earth-map-info .rm-earth-thematic-symbols .rm-earth-extra-line{height:0;border-top-width:3px}

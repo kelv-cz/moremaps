@@ -1580,13 +1580,22 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    return area+(index?-1:1)*Math.abs(sum)*6371.0088**2/2;
   },0);
  }
+ // Data tiles overlap a little. Their straight cuts are not real boundaries.
+ let tileCut=0;
+ function cutEdge(a,b){
+  const at=v=>{const u=((v+180)/tileCut*4096)%4096;return Math.abs(u-8)<.6||Math.abs(u-4088)<.6;};
+  if(Math.abs(a[0]-b[0])<tileCut/4096&&at(a[0]))return true;
+  const y=-merc(a[1]),v=-merc(b[1]);
+  return Math.abs(y-v)<tileCut/4096&&at(y);
+ }
  function continuousEdge(ring,j,lon){
-  return j&&Math.abs(lon-ring[j-1][0])<180&&!(Math.abs(lon)===180&&Math.abs(ring[j-1][0])===180);
+  return j&&!(tileCut&&cutEdge(ring[j-1],ring[j]))&&Math.abs(lon-ring[j-1][0])<180&&!(Math.abs(lon)===180&&Math.abs(ring[j-1][0])===180);
  }
  // Globe fills and picking use geographic paths. Only build the separate
  // Mercator paths when a flat view actually draws this feature.
  function ensureFlatPaths(z,clip){
   if(z.flat)return;
+  tileCut=z.cut||0;
   const flat=z.partialFlat||new Path2D(),polys=polygons(z.f);
   let complete=true;
   for(let i=0;i<polys.length;i++){
@@ -1618,6 +1627,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   }
   if(complete){z.flat=flat;z.partialFlat=null;}
   else z.partialFlat=flat;
+  tileCut=0;
  }
  function appendVector(source,i,features,byId,joined){
    if(isPoint?source.geometry?.type!=='Point':isLine?!['LineString','MultiLineString'].includes(source.geometry?.type):!['Polygon','MultiPolygon'].includes(source.geometry?.type))return;
@@ -1664,6 +1674,108 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
     }
    }
   return pickGrid;
+ }
+ // Detail in squares. A picture asks for the squares it needs, shows the
+ // overview in their place until they arrive, and is then painted again.
+ const detail=config.detail,squares=new Map();
+ let squareIndex=null,squareTimer=0,squareUse=0;
+ const arrived=new Set();
+ // Zoom of a 256 px map -> level of detail.
+ const detailLevel=zoom=>{let level=0;for(const l of detail.levels)if(zoom>=l.from)level=l.level;return level;};
+ const detailSize=level=>360/2**detail.levels[level-1].zoom;
+ function square(level,x,y){
+  const key=level+'-'+x+'-'+y;
+  let item=squares.get(key);
+  if(item){item.used=++squareUse;return item;}
+  if(!squareIndex){if(squareIndex===null){squareIndex=false;loadSquareIndex();}return {key,state:'loading'};}
+  if(!squareIndex[level]?.has(x+'-'+y))return {key,state:'empty'};
+  item={key,level,x,y,state:'loading',features:[],used:++squareUse};squares.set(key,item);loadSquare(item);
+  return item;
+ }
+ async function readPacked(url){
+  const res=await fetch(url);
+  if(!res.ok||!res.body)throw Error('Missing detail '+url);
+  const body=res.headers.get('Content-Encoding')==='gzip'?res.body:res.body.pipeThrough(new DecompressionStream('gzip'));
+  return new Response(body).json();
+ }
+ function squareRetry(run){setTimeout(()=>{if(visualActive())run();},15000);}
+ async function loadSquareIndex(){
+  try{
+   const lists=await readPacked(detail.index);
+   squareIndex=Object.fromEntries(Object.entries(lists).map(([level,list])=>[level,new Set(list)]));
+   refreshSquares(null);
+  }catch(e){console.warn(config.name,e);squareRetry(()=>{squareIndex=null;refreshSquares(null);});}
+ }
+ async function loadSquare(item){
+  try{
+   const d=expandData(await readPacked(detail.url(item.level,item.x,item.y)));
+   const list=[],index=new Map(),cut=detailSize(item.level);
+   let deadline=performance.now()+7;
+   for(let i=0;i<d.features.length;i++){
+    tileCut=cut;appendVector(d.features[i],i,list,index,null);tileCut=0;
+    list[list.length-1].cut=cut;
+    if(performance.now()>deadline){
+     await new Promise(resolve=>setTimeout(resolve,0));deadline=performance.now()+7;
+    }
+   }
+   if(!squares.has(item.key))return;
+   item.features=list;item.state='ready';
+   for(const z of list)byId.set(z.id,z);
+   arrived.add(item.key);
+   // Several squares usually arrive together. Paint them once.
+   if(!squareTimer)squareTimer=setTimeout(()=>{squareTimer=0;const keys=new Set(arrived);arrived.clear();trimSquares();refreshSquares(keys);},120);
+  }catch(e){console.warn(config.name,e);item.state='failed';squareRetry(()=>{squares.delete(item.key);refreshSquares(new Set([item.key]));});}
+ }
+ function trimSquares(){
+  let total=0;for(const s of squares.values())total+=s.features.length;
+  for(const s of [...squares.values()].filter(s=>s.state==='ready').sort((a,b)=>a.used-b.used)){
+   if(total<160000||squareUse-s.used<400)break;
+   total-=s.features.length;squares.delete(s.key);for(const z of s.features)if(z.id!==selected())byId.delete(z.id);
+  }
+ }
+ function refreshSquares(keys){
+  const waits=missing=>missing&&(!keys||[...missing].some(k=>keys.has(k)));
+  for(const [key,t] of flatTiles)if(waits(t.missing)){flatTiles.delete(key);flatTilePixels-=t.canvas.width*t.canvas.height;t.canvas.width=t.canvas.height=1;}
+  const g=owner;if(!g)return;
+  const surface=!g._flatCenter&&g._group&&riverSurfaces.get(g._group);
+  if(surface){surface.state=null;surface.grid='';for(const tile of surface.tiles)if(waits(tile.userData.missing))tile.userData.key=null;g.__rmGlobeTilesDirty=true;}
+  frame='';g._dirty=true;
+ }
+ // Everything to paint in one area (Mercator degrees, y down), square by square.
+ function detailGroups(level,a,b,c,d){
+  const missing=new Set(),groups=[];
+  // The overview has no outlines. Its own colour closes the seams.
+  if(!level)return {groups:[{features,clip:null,plain:true}],missing};
+  const size=detailSize(level),n=360/size;
+  for(let y=Math.max(0,Math.floor((c+180)/size));y<=Math.min(n-1,Math.floor((d+180)/size));y++)
+   for(let x=Math.max(0,Math.floor((a+180)/size));x<=Math.min(n-1,Math.floor((b+180)/size));x++){
+    // Where a level has no map, the level below it is the final picture.
+    let l=level,s=square(level,x,y),rough=null;
+    const lower=(l,load)=>{const k=detailSize(l)/size,u=Math.floor(x/k),v=Math.floor(y/k);return load?square(l,u,v):squares.get(l+'-'+u+'-'+v);};
+    while(s.state==='empty'&&l>1)s=lower(--l,true);
+    if(s.state==='empty')continue;
+    if(s.state==='ready'){groups[l===level?'push':'unshift']({features:s.features,clip:l===level?null:[-180+x*size,-180+y*size,size]});continue;}
+    missing.add(s.key);
+    // Until it arrives, a coarser square is closer to it than the overview.
+    while(--l&&!rough){const t=lower(l);if(t?.state==='ready')rough=t.features;}
+    groups.unshift({features:rough||features,clip:[-180+x*size,-180+y*size,size]});
+   }
+  return {groups,missing};
+ }
+ function pickDetail(lon,lat){
+  const g=owner,y=-merc(lat);if(!g)return null;
+  let zoom=g._flatZoom;
+  if(!g._flatCenter){
+   const c=g._camera,focal=g._container.clientHeight/(2*Math.tan(c.fov*D/2));
+   zoom=Math.log2(2*Math.PI*focal*Math.max(.087,Math.abs(Math.cos(g._rotX??g._group.rotation.x)))/(256*Math.max(.000001,c.position.z-1)));
+  }
+  // The same level as the raster under the pointer.
+  const level=detailLevel(Math.round(zoom-1)+1);
+  for(const group of detailGroups(level,lon,lon,y,y).groups)for(let i=group.features.length-1;i>=0;i--){
+   const z=group.features[i];if(lon<z.min||lon>z.max||y<z.top||y>z.bottom)continue;
+   for(const p of z.parts)if(lon>=p.left&&lon<=p.right&&hit.isPointInPath(p.q,lon,-lat,'evenodd'))return z;
+  }
+  return null;
  }
  // Build the second scale off-screen. Swap drawing and picking together.
  let overview=null,medium=null,loadingMedium=false,retryMedium=0;
@@ -1852,7 +1964,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   if(!r.ok||!r.body)throw Error('Missing layer archive');
   const body=r.headers.get('Content-Encoding')==='gzip'?r.body:r.body.pipeThrough(new DecompressionStream('gzip'));
   const d=await new Response(body).json();
-  if(!d.scale||d.features?.length!==count||(config.riverUnderlay&&d.prepared!==1))throw Error('Incomplete layer archive');
+  if(!d.scale||count&&d.features?.length!==count||(config.riverUnderlay&&d.prepared!==1))throw Error('Incomplete layer archive');
   return expandData(d);
  }
  function ensure(){
@@ -1886,7 +1998,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  }
  function close(){write('');hidePanel();frame='';if(owner){owner.__rmGlobeTilesDirty=true;owner._dirty=true;}}
  function showPanel(){
-  const id=selected(),z=byId.get(id);if(!owner||!id){hidePanel();return;}if(!z){if(loadingMedium&&id.startsWith("mid-"))return;close();return;}
+  const id=selected(),z=byId.get(id);if(!owner||!id){hidePanel();return;}if(!z){if(loadingMedium&&id.startsWith("mid-"))return;const at=detail&&/^([1-9])-(\d+)-(\d+)-\d+$/.exec(id);if(at&&square(+at[1],+at[2],+at[3]).state==='loading')return;close();return;}
   if(panel&&(!panel.isConnected||owner._popup!==panel)){close();return;}
   if(panel&&panelId===z.id)return;
   hidePanel();window.rmEarthSatellites?.close();if(owner._popup)owner._closePopup?.();
@@ -1900,7 +2012,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   owner._positionPopup?.(panel,owner._container.clientWidth/2,owner._container.clientHeight/2);window.rmUiOnPopupOpen?.(panel,null,owner);window.rmSyncWideDetailNow?.();window.rmSyncMobileDetailNow?.();window.rmSetSpaceFeatureTitle?.('earth',p.name);
  }
  function fitFeature(){return byId.get(selected())?.f||null;}
- function navigate(dir){const z=byId.get(selected());if(!z||!features.length)return;const sorted=config.sortNavigation?.(features)||features.slice().sort((a,b)=>a.f.properties.name.localeCompare(b.f.properties.name));const i=sorted.indexOf(z),next=sorted[window.rmObjectNavigation.index(i,sorted.length,dir)];write(next.id);frame='';showPanel();window.rmMapViewStateIsolation?.cancelPendingProjection('earth');if(isPoint)window.rmFitEarthRegisteredPoint?.(owner,next.f,config.pointZoom);else window.rmFitEarthArrowPolygon?.(owner,next.f);}
+ function navigate(dir){const z=byId.get(selected());if(!z||!features.length)return;const sorted=detail?[...squares.values()].find(q=>q.features.includes(z))?.features||features:config.sortNavigation?.(features)||features.slice().sort((a,b)=>a.f.properties.name.localeCompare(b.f.properties.name));const i=sorted.indexOf(z),next=sorted[window.rmObjectNavigation.index(i,sorted.length,dir)];write(next.id);frame='';showPanel();window.rmMapViewStateIsolation?.cancelPendingProjection('earth');if(isPoint)window.rmFitEarthRegisteredPoint?.(owner,next.f,config.pointZoom);else window.rmFitEarthArrowPolygon?.(owner,next.f);}
  function point(e){return window.rmEarthThematicPoint(owner,e,!!(config.relief||config.artwork)&&owner._flatZoom>=6);}
  let pickGrid=null,longitudeBands;
  // Keep the original reverse feature order and forward part order. Only
@@ -1927,6 +2039,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   return null;
  }
  function pick(lon,lat){
+  if(detail)return pickDetail(lon,lat);
   if((KEY==='ice'||KEY==='fertility')&&owner?._flatCenter&&!pickGrid)return pickByLongitude(lon,lat);
   if(pickGrid){
    const cell=pickGrid.get(Math.floor(lat/5)*100+Math.floor(lon/5));
@@ -2132,6 +2245,22 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  }
  function paintRiverTile(x,west,east,south,north,sx,sy,width){
   const top=-merc(north),bottom=-merc(south);
+  if(detail){
+   const {groups,missing}=detailGroups(detailLevel(Math.log2(sx*360/256)),west,east,top,bottom);
+   x.strokeStyle=outline;x.lineWidth=(config.outlineWidth||width)/Math.min(sx,sy);x.lineJoin='round';
+   for(const group of groups){
+    if(group.clip){
+     const [left,up,size]=group.clip,lat=v=>Math.atan(Math.sinh(v*D))/D;
+     x.save();x.beginPath();x.rect(left,lat(up),size,lat(up+size)-lat(up));x.clip();
+    }
+    for(const z of group.features){
+     if(z.max<west||z.min>east||z.bottom<top||z.top>bottom)continue;
+     x.fillStyle=z.color;x.fill(z.geo,'evenodd');if(group.plain)x.strokeStyle=z.color;x.stroke(z.geoEdge);
+    }
+    if(group.clip)x.restore();
+   }
+   return missing;
+  }
   // Use the picking grid for detail tiles, preserving the original paint order.
   const visible=new Set();
   for(let y=Math.floor(south/5);y<=Math.floor(north/5);y++){
@@ -2193,14 +2322,15 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   const south=180*row/ny-90,north=180*(row+1)/ny-90;
   const sx=508*nx/360,sy=508*ny/180;
   const map=tile.material.map,x=map.image.getContext('2d');
-  x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,512,512);
+  x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,512,512);tile.userData.missing=null;
   x.setTransform(sx,0,0,sy,2-west*sx,2+north*sy);
   // Keep the existing compositing order and include every registered painter.
   const paintOrder=['rivers-basin-underlay','river-lakes','music','leaders'];
   const layerKeys=[...paintOrder.filter(key=>layers.has(key)),
                    ...[...layers.keys()].filter(key=>!paintOrder.includes(key))];
   for(const key of layerKeys){
-   layers.get(key)?.(x,west-2/sx,east+2/sx,south-2/sy,north+2/sy,sx,sy,width);
+   const missing=layers.get(key)?.(x,west-2/sx,east+2/sx,south-2/sy,north+2/sy,sx,sy,width);
+   if(missing?.size)tile.userData.missing=missing;
   }
   map.needsUpdate=true;
   // Tile-local positions retain precision even with the narrow z15-19 lens.
@@ -2831,16 +2961,22 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   tc.strokeStyle=outline;tc.lineWidth=(config.outlineWidth||.85)/scale*(size/512);
   // Keep the original feature order (Landforms can overlap). Clip by the
   // full tile bounds, not the current viewport, so a cached tile is reusable.
-  for(const z of flatCandidates(a,b,c,d)){
+  const wanted=detail?detailGroups(detailLevel(level+1),a,b,c,d):null;
+  for(const group of wanted?.groups||[{features:null,clip:null}]){
+  if(group.clip){tc.save();tc.beginPath();tc.rect(group.clip[0],group.clip[1],group.clip[2],group.clip[2]);tc.clip();}
+  for(const z of group.features||flatCandidates(a,b,c,d)){
    if(z.max<a||z.min>b||z.bottom<c||z.top>d)continue;
    const parts=z.parts.filter(part=>part.left<=b&&part.right>=a&&part.top<=d&&part.bottom>=c);
    if(!parts.length)continue;
    ensureFlatPaths(z);
    tc.fillStyle=z.color;
    for(const part of parts)tc.fill(part.p,'evenodd');
+   if(group.plain)tc.strokeStyle=z.color;
    for(const part of parts)tc.stroke(part.edge);
   }
-  entry={canvas:tile,left,top,span,pad,size};flatTiles.set(key,entry);flatTilePixels+=tile.width*tile.height;
+  if(group.clip)tc.restore();
+  }
+  entry={canvas:tile,left,top,span,pad,size,missing:wanted?.missing.size?wanted.missing:null};flatTiles.set(key,entry);flatTilePixels+=tile.width*tile.height;
   // Approximately 64 MiB of RGBA tiles maximum per active renderer.
   while(flatTilePixels>16000000&&flatTiles.size>1){
    const [oldKey,old]=flatTiles.entries().next().value;
@@ -2855,7 +2991,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   const y0=Math.max(0,Math.floor((top+180)/span)),y1=Math.min(count-1,Math.floor((bottom+180)/span));
   const needed=Math.max(0,x1-x0+1)*Math.max(0,y1-y0+1);
   if(needed*(size+6)**2>14000000)size=512;
-  if(needed*(size+6)**2>16000000)return false; // exceptionally large display: use vectors rather than thrash the cache
+  if(needed*(size+6)**2>16000000&&!detail)return false; // exceptionally large display: use vectors rather than thrash the cache
   const m=ctx.getTransform();
   // Round identical adjacent tile edges to the same destination pixel.
   // This avoids hairline gaps at fractional zoom while the vector hit geometry
@@ -3042,7 +3178,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
 
    if(!(flatRasterCache&&fillOpacity===1&&paintFlatTiles(ctx,west,east,top,bottom,p,r)))for(const z of visible){ctx.fillStyle=z.color;if(fillOpacity>0){ctx.globalAlpha=fillOpacity;for(const part of z.parts)if(part.left<=east&&part.right>=west&&part.top<=bottom&&part.bottom>=top){if(config.artwork)paintCover(ctx,z,part,false);else ctx.fill(part.p,'evenodd');}ctx.globalAlpha=1;}ctx.strokeStyle=outline;ctx.lineWidth=(config.outlineWidth||(countryBorders()?.65:.85))/p;for(const part of z.parts)if(part.left<=east&&part.right>=west&&part.top<=bottom&&part.bottom>=top)ctx.stroke(part.edge);}
    if(countryBorders())drawFlatCountryBorders(p,ctx);
-   const z=byId.get(selected());if(z){ctx.strokeStyle='#ffff00';ctx.lineWidth=5/p;ctx.lineJoin='round';for(const part of z.parts)if(part.left<=east&&part.right>=west&&part.top<=bottom&&part.bottom>=top)ctx.stroke(part.selectionEdge||part.edge);}
+   const z=byId.get(selected());if(z){ensureFlatPaths(z);ctx.strokeStyle='#ffff00';ctx.lineWidth=5/p;ctx.lineJoin='round';for(const part of z.parts)if(part.left<=east&&part.right>=west&&part.top<=bottom&&part.bottom>=top)ctx.stroke(part.selectionEdge||part.edge);}
    ctx.restore();
    }
    return visible;
@@ -3252,6 +3388,40 @@ window.rmEarthPhysiography=window.rmRegisterLayer({
   featureDetails:f=>details[f.properties.band],
   labelFilter:()=>false,color:f=>bands[f.properties.band][1],
   featureName:f=>f.properties.band===15?(/^cs/i.test(document.documentElement.lang)?'Ledovce':'Ice'):f.properties.band===14?(document.documentElement.lang==='cs'?'Jezero':'Lake'):bands[f.properties.band][0]
+ });
+})();
+// Geological maps joined by Macrostrat. The overview is one file; closer views
+// add squares of continental and then national maps (scripts/build-geology.py).
+(function(){
+ const periods=[
+  ['Quaternary','Kvartér','#f9f97f',0,2.58],['Neogene','Neogén','#ffe619',2.58,23.04],['Paleogene','Paleogén','#fd9a52',23.04,66],
+  ['Cretaceous','Křída','#7fc64e',66,143.1],['Jurassic','Jura','#34b2c9',143.1,201.4],['Triassic','Trias','#812b92',201.4,251.9],
+  ['Permian','Perm','#f04028',251.9,298.9],['Carboniferous','Karbon','#67a599',298.9,358.86],['Devonian','Devon','#cb8c37',358.86,419.62],
+  ['Silurian','Silur','#b3e1b6',419.62,443.1],['Ordovician','Ordovik','#009270',443.1,486.85],['Cambrian','Kambrium','#7fa056',486.85,538.8],
+  ['Proterozoic','Proterozoikum','#f73563',538.8,2500],['Archean','Archaikum','#f0047f',2500,4031]
+ ];
+ const czech=()=>/^cs/i.test(document.documentElement.lang);
+ const version='?v=20261230-1',folder='/data/geology/';
+ const names=new Map(periods.map(p=>[p[0],p]));
+ const first=s=>s?s[0].toUpperCase()+s.slice(1):'';
+ const period=p=>names.get(p.p)?.[czech()?1:0]||p.p;
+ const number=v=>Number(v).toLocaleString(czech()?'cs-CZ':'en-US',{maximumFractionDigits:v<10?2:v<100?1:0});
+ window.rmEarthGeology=window.rmRegisterLayer({
+  id:'95',key:'geology',selectionParam:'rock',geometry:'polygon',name:'Geology',nameCs:'Geologie',priority:34.9,
+  compact:[folder+'world.json.gz'+version],minFeatures:10000,
+  detail:{index:folder+'index.json.gz'+version,url:(level,x,y)=>folder+level+'/'+x+'-'+y+'.json.gz'+version,
+   levels:[{level:1,from:4.5,zoom:4},{level:2,from:6.5,zoom:6},{level:3,from:7.5,zoom:7}]},
+  selectionOuterOnly:true,flatRasterCache:true,background:false,globeMode:'texture',tiledGlobe:true,labels:false,
+  outline:'rgba(52,44,38,.55)',outlineWidth:.5,
+  credit:'Geology: <a href="https://macrostrat.org/">Macrostrat</a> and original map sources, simplified (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)',
+  coversBasemap:true,legend:'note',legendRows:periods.map(([name,nameCs,color])=>({name,nameCs,color,symbol:'area'})),
+  legendNote:'Age of the rocks, youngest first. Shades mark their subdivisions.',legendNoteCs:'Stáří hornin od nejmladších. Odstíny odlišují jejich dílčí období.',
+  color:f=>f.properties.c,labelFilter:()=>false,
+  featureName:f=>{const p=f.properties;return p.n||first(p.l)||period(p)||(czech()?'Neurčená hornina':'Unclassified rock');},
+  featureDetails:f=>{const p=f.properties,out={period:period(p),rock:p.n||p.l?first(p.l):''};
+   if(p.b!=null){out.years=p.t===p.b||!p.t&&p.t!==0?number(p.b):number(p.t)+'–'+number(p.b);}
+   if(p.a&&p.a!==p.p)out.age=p.a;return out;},
+  fields:[{key:'period',name:'Period',nameCs:'Období'},{key:'age',name:'Mapped age',nameCs:'Zařazení'},{key:'years',name:'Million years ago',nameCs:'Před miliony let'},{key:'rock',name:'Rock',nameCs:'Hornina'}]
  });
 })();
 window.rmEarthBiomes=window.rmRegisterLayer({
