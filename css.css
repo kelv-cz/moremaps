@@ -1482,6 +1482,7 @@ html[data-rm-arrow-flash="prev"] #map#map#map .rm-pop .rm-pop-prev,html[data-rm-
  & .rm-countries-globe-popup:has(.pop-wrap:is([data-rm-type="flag"],[data-rm-type="coat"]))>div{width:100%!important;max-width:100%!important;box-sizing:border-box}
  & .pop-wrap:is([data-rm-type="flag"],[data-rm-type="coat"]){
   & .rm-pop-main{min-height:225px}
+  & .rm-pop-col-media{display:flex;flex-direction:row;align-items:center;justify-content:center}
   & :is(img.rm-pop-flag,img.rm-pop-coat){width:auto!important;height:min(225px,calc(100vh - 160px))!important;max-height:min(225px,calc(100vh - 160px))!important;max-width:100%!important;object-fit:contain}
  }
 }
@@ -2817,7 +2818,7 @@ body.earth #map{
    & .rm-pop-photo{border-radius:0}
   }
   &>.rm-country-facts-flow{padding:4px 20px 0;background:transparent;border:0;font-size:13px}
-  &>.rm-pop-description-block{padding:12px 0 0;margin:8px 20px 0;border-top:1px solid #e9ece9;box-sizing:border-box}
+  &>.rm-pop-description-block{padding:20px 0 22px;margin:16px 20px 0;border-top:1px solid #e9ece9;box-sizing:border-box}
  }
  #map .rm-country-facts-flow>.rm-pop-ident{--rm-symbol-height:38px;--rm-flag-height:30px}
 }
@@ -2827,7 +2828,7 @@ body.earth #map{
    & :is(.rm-pop-photo,.rm-pop-img,img[data-rm-kind="img"]){display:block!important;width:100%;max-width:300px!important;height:auto!important;aspect-ratio:3/2;object-fit:cover;margin:auto!important}
   }
   &>.rm-country-facts-flow{font-size:13px;line-height:1.5}
-  &>.rm-pop-description-block{border-top:1px solid #e9ece9;padding-top:12px}
+  &>.rm-pop-description-block{border-top:1px solid #e9ece9;padding-block:16px;margin-top:6px}
  }
  #map#map#map{
   & .rm-country-facts-flow>.rm-pop-ident:not(.rm-pop-ident-empty){--rm-symbol-height:34px;--rm-flag-height:27px;padding:8px 10px;min-height:48px;gap:18px}
@@ -2904,7 +2905,8 @@ body.rm-ui-right #map#map#map#map#map#map .rm-lighting-weather-block>.rm-lightin
 #map#map#map#map#map#map .rm-lighting-weather-block .rm-lighting-icon-button[data-weather-state]::before{content:none;display:none}
 body.rm-ui-right #map#map#map#map#map#map .rm-lighting-icon-group :is(.rm-lighting-real-row,.rm-lighting-grid-satellite-pair):has(.rm-lighting-icon-item:not([hidden])>.rm-lighting-icon-graticule)>.rm-lighting-icon-item:has(>.rm-lighting-icon-satellite)>.rm-lighting-options-arrow{right:calc(200% + 6px)}
 #map#map#map .rm-country-flow>.rm-pop-description-block{
- &,& :is(.pop-desc,p){font-size:13px;line-height:1.55}
+ &,& :is(.pop-desc,p){font-size:13px;line-height:1.7}
+ & p+p{margin-top:12px}
 }
 /* Country details and national symbols */
 @media (max-width:790px),(orientation:landscape) and (max-height:520px) and (max-width:1100px){

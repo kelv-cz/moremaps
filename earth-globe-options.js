@@ -20,14 +20,30 @@
  window.addEventListener('popstate',function(){window.dispatchEvent(new Event('rm-earth-globe-options'));});
 })();
 
-/* National Flags · Fill. One decoded asset cache for both Earth projections. */
+/* Flags · Fill and Coats of Arms · Fill. One decoded asset cache for both Earth projections.
+   Both work the same; the state of the one that is not shown is kept aside. */
 (function(){
  'use strict';
- var fillId='55',records=new Map(),featureCodes=new WeakMap(),source=null,flagSource=null,ready=false,loading=null,revision=0,atlas=null,atlasWidth=0,atlasSource=null,atlasRevision=-1,atlasKey='',cacheRead=null,cacheChecked='',sourceKey='',entries=new Map(),button=null,frame=0;
+ var fillId='55',records=new Map(),featureCodes=new WeakMap(),source=null,flagSource=null,ready=false,loading=null,revision=0,atlas=null,atlasWidth=0,atlasSource=null,atlasRevision=-1,atlasKey='',cacheRead=null,cacheChecked='',sourceKey='',entries=new Map(),frame=0;
  function earth(){var p=location.pathname.replace(/^\/cz(?=\/|$)/,'')||'/';return /^\/(earth|countries|eez|flags|coats)(\/|$)/.test(p)||p==='/';}
  function ids(){return String(new URLSearchParams(location.search).get('v')||'').split('-').filter(Boolean);}
- function selected(){return earth()&&ids().includes('5');}
- function active(){return selected()&&ids().includes(fillId);}
+ var kind='flags',kept={};
+ function shownKind(){var v=ids();return v.includes('5')?'flags':v.includes('6')?'coats':'';}
+ function selected(){return earth()&&!!shownKind();}
+ function useKind(){
+  var k=shownKind();if(!k||k===kind)return;
+  kept[kind]={records:records,featureCodes:featureCodes,source:source,flagSource:flagSource,ready:ready,atlas:atlas,atlasWidth:atlasWidth,atlasKey:atlasKey,cacheChecked:cacheChecked,sourceKey:sourceKey,neededFlags:neededFlags};
+  var s=kept[k]||{records:new Map(),featureCodes:new WeakMap(),source:null,flagSource:null,ready:false,atlas:null,atlasWidth:0,atlasKey:'',cacheChecked:'',sourceKey:'',neededFlags:new Set()};
+  records=s.records;featureCodes=s.featureCodes;source=s.source;flagSource=s.flagSource;ready=s.ready;atlas=s.atlas;atlasWidth=s.atlasWidth;atlasKey=s.atlasKey;cacheChecked=s.cacheChecked;sourceKey=s.sourceKey;neededFlags=s.neededFlags;
+  // Unfinished downloads go on in their own map; ask again for the rest.
+  loading=null;cacheRead=null;kind=k;invalidate();
+ }
+ function active(){if(!selected()||!ids().includes(fillId))return false;useKind();return true;}
+ function on(mode){return active()&&mode===kind;}
+ // The pictures of one kind: its features, file name and addresses, best first.
+ function pictures(){return (kind==='coats'?window.json_coats:window.json_flags)?.features;}
+ function own(p){return kind==='coats'?p.s_coats||p.coat:p.s_flags||p.flag;}
+ function addresses(k,c){return (k==='coats'?['/data/coats-fill/'+c+'.webp','/markers/coats/'+c+'.png']:['/markers/flags/'+c+'.svg','/markers/flags/'+c+'.png']).map(u=>u+'?flagv='+flagAssetVersion);}
  function code(value){var v=String(value||'').trim().toLowerCase();return /^[a-z0-9][a-z0-9_-]{0,40}$/.test(v)&&v!=='-99'&&v!=='null'?v:'';}
  function keys(p){return [p.id,p.s_id,p.code2,p.iso2,p.iso_a2,p.code,p.name].filter(x=>x!=null&&String(x).trim()).map(x=>String(x).trim().toLowerCase().replace(/^(country|flag)-/,''));}
  function invalidate(){revision++;var flat=window.layer_earth_2d;if(flat){flat._earthVectorRevision=(flat._earthVectorRevision||0)+1;flat._dirty=true;}entries.forEach(function(e,g){g.__rmGlobeTilesDirty=true;});schedule();}
@@ -44,20 +60,19 @@
    img.onload=()=>done(img.naturalWidth&&img.naturalHeight?img:null);img.onerror=()=>done(null);timer=setTimeout(()=>done(null),7000);img.src=objectUrl||url;
   });
  }
- async function loadImage(c){
+ async function loadImage(c,k){
+  var urls=addresses(k,c);
   var cache=await openFlagCache();
-  if(cache)for(var ext of ['svg','png']){
-   var url='/markers/flags/'+c+'.'+ext+'?flagv='+flagAssetVersion;
+  if(cache)for(var url of urls){
    try{var cached=await cache.match(url);
     if(cached){var fromCache=await decodeFlag(url,await cached.blob());if(fromCache){assetHits++;return fromCache;}await cache.delete(url);}
    }catch(e){}
   }
-  for(var ext of ['svg','png']){
-   var url='/markers/flags/'+c+'.'+ext+'?flagv='+flagAssetVersion;
+  for(var url of urls){
    var response=null,controller=new AbortController(),timer=setTimeout(()=>controller.abort(),7000);
    try{response=await fetch(url,{cache:'force-cache',signal:controller.signal});if(response.ok){
     var blob=await response.blob(),img=await decodeFlag(url,blob);
-    if(img){assetMisses++;if(cache)cache.put(url,new Response(blob,{headers:{'Content-Type':blob.type||('image/'+(ext==='svg'?'svg+xml':'png'))}})).catch(()=>{});return img;}
+    if(img){assetMisses++;if(cache)cache.put(url,new Response(blob,{headers:{'Content-Type':blob.type||(url.includes('.svg')?'image/svg+xml':'image/png')}})).catch(()=>{});return img;}
    }}catch(e){}finally{clearTimeout(timer);}
    // Browsers without Cache Storage, or a temporarily blocked fetch, can
    // still use the ordinary image loader. Never cache missing/error images.
@@ -66,15 +81,15 @@
   return null;
  }
  function ensure(){
-  var fs=window.json_countries?.features,flags=window.json_flags?.features;
+  var fs=window.json_countries?.features,flags=pictures();
   if(!fs?.length||!flags?.length)return;
   if(fs===source&&flags===flagSource){if(!ready&&!loading)loadFlags(fs,flags);return;}
   source=fs;flagSource=flags;ready=false;atlas=null;atlasKey='';cacheChecked='';featureCodes=new WeakMap();
   var lookup=new Map(),known=new Set();
-  flags.forEach(f=>{var p=f.properties||{},c=code(p.s_flags||p.flag||p.code2);if(c){known.add(c);keys(p).forEach(k=>{if(!lookup.has(k))lookup.set(k,c);});}});
+  flags.forEach(f=>{var p=f.properties||{},c=code(own(p)||p.code2);if(c){known.add(c);keys(p).forEach(k=>{if(!lookup.has(k))lookup.set(k,c);});}});
   var needed=new Set();
-  fs.forEach(f=>{var p=f.properties||{},direct=code(p.s_flags||p.flag),c=direct&&known.has(direct)?direct:keys(p).map(k=>lookup.get(k)).find(Boolean)||direct||code(p.code2||p.iso2||p.iso_a2);if(c){featureCodes.set(f,c);needed.add(c);}});
-  var hash=2166136261;function mix(v){hash=Math.imul(hash^v,16777619)>>>0;}fs.forEach(f=>{var c=featureCodes.get(f)||'';for(var j=0;j<c.length;j++)mix(c.charCodeAt(j));var g=f.geometry;if(!g)return;var polys=g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[];polys.forEach(poly=>poly.forEach(ring=>{mix(ring.length);ring.forEach(p=>{mix(Math.round(p[0]*1e5));mix(Math.round(p[1]*1e5));});}));});sourceKey='flag-proportions-v3-'+flagAssetVersion+'-'+hash.toString(16);
+  fs.forEach(f=>{var p=f.properties||{},direct=code(own(p)),c=direct&&known.has(direct)?direct:keys(p).map(k=>lookup.get(k)).find(Boolean)||direct||code(p.code2||p.iso2||p.iso_a2);if(c){featureCodes.set(f,c);needed.add(c);}});
+  var hash=2166136261;function mix(v){hash=Math.imul(hash^v,16777619)>>>0;}fs.forEach(f=>{var c=featureCodes.get(f)||'';for(var j=0;j<c.length;j++)mix(c.charCodeAt(j));var g=f.geometry;if(!g)return;var polys=g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[];polys.forEach(poly=>poly.forEach(ring=>{mix(ring.length);ring.forEach(p=>{mix(Math.round(p[0]*1e5));mix(Math.round(p[1]*1e5));});}));});sourceKey=(kind==='coats'?'coat-fill-v1-':'flag-proportions-v3-')+flagAssetVersion+'-'+hash.toString(16);
   neededFlags=needed;loading=null;loadFlags(fs,flags);
  }
  // Some 250 large pictures. Fetch them when Fill is on, or when the pointer
@@ -83,16 +98,16 @@
  function want(){if(!intent){intent=true;schedule();}}
  function loadFlags(fs,flags){
   if(!active()&&!intent)return;
-  var queue=Array.from(neededFlags).filter(c=>!records.get(c)),cursor=0,current=fs,currentFlags=flags;
-  async function worker(){while(cursor<queue.length){var c=queue[cursor++];records.set(c,await loadImage(c));}}
+  var queue=Array.from(neededFlags).filter(c=>!records.get(c)),cursor=0,current=fs,currentFlags=flags,into=records,k=kind;
+  async function worker(){while(cursor<queue.length){var c=queue[cursor++];into.set(c,await loadImage(c,k));}}
   loading=Promise.all(Array.from({length:Math.min(28,Math.max(1,queue.length))},worker)).then(function(){if(source!==current||flagSource!==currentFlags)return;loading=null;ready=true;invalidate();});
  }
  function image(feature){return records.get(featureCodes.get(feature))||null;}
- function flagFeature(feature){if(!feature)return null;var p=feature.properties||{},c=featureCodes.get(feature)||code(p.s_flags||p.flag||p.code2),k=keys(p),fs=window.json_flags?.features||[];return fs.find(f=>{var q=f.properties||{};return keys(q).some(x=>k.includes(x));})||fs.find(f=>{var q=f.properties||{};return c&&code(q.s_flags||q.flag||q.code2)===c;})||null;}
+ function flagFeature(feature){if(!feature)return null;var p=feature.properties||{},c=featureCodes.get(feature)||code(own(p)||p.code2),k=keys(p),fs=pictures()||[];return fs.find(f=>{var q=f.properties||{};return keys(q).some(x=>k.includes(x));})||fs.find(f=>{var q=f.properties||{};return c&&code(own(q)||q.code2)===c;})||null;}
  // Cover the polygon using one uniform scale, never independently stretch
  // width and height. For the globe atlas, longitude texels represent fewer
  // physical metres at high latitudes; compensate in the local tangent plane.
- function countryFeature(props){var fs=window.json_countries?.features||[],p=props||{},k=keys(p),c=code(p.s_flags||p.flag||p.code2);return fs.find(f=>keys(f.properties||{}).some(x=>k.includes(x)))||fs.find(f=>c&&featureCodes.get(f)===c)||null;}
+ function countryFeature(props){var fs=window.json_countries?.features||[],p=props||{},k=keys(p),c=code(own(p)||p.code2);return fs.find(f=>keys(f.properties||{}).some(x=>k.includes(x)))||fs.find(f=>c&&featureCodes.get(f)===c)||null;}
  function coverRect(x0,y0,x1,y1,iw,ih,longitudeScale){
   var w=x1-x0,h=y1-y0,c=longitudeScale||1;
   if(!(w>0&&h>0&&iw>0&&ih>0&&c>0))return null;
@@ -111,10 +126,25 @@
   if(!small)while(cache.size>12)cache.delete(cache.keys().next().value);
   return c;
  }
+ // Coats of arms have no background of their own. They stand whole in the
+ // country, somewhat larger than its frame allows, on a pale tone of their colours.
+ var tones=new WeakMap();
+ function tone(img){
+  var old=tones.get(img);if(old)return old;
+  var c=document.createElement('canvas');c.width=c.height=24;var x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0,24,24);
+  var d=x.getImageData(0,0,24,24).data,r=0,g=0,b=0,n=0;
+  for(var i=0;i<d.length;i+=4){var a=d[i+3]/255;r+=d[i]*a;g+=d[i+1]*a;b+=d[i+2]*a;n+=a;}
+  n=n||1;var mix=v=>Math.round(v/n*.38+250*.62),value='rgb('+mix(r)+','+mix(g)+','+mix(b)+')';tones.set(img,value);return value;
+ }
+ function coatRect(x0,y0,x1,y1,iw,ih,longitudeScale){
+  var w=x1-x0,h=y1-y0,c=longitudeScale||1,a=w*c/iw,b=h/ih,scale=Math.min(a,b)*Math.min(1.25,Math.sqrt(Math.max(a,b)/Math.min(a,b))),dw=iw*scale/c,dh=ih*scale;
+  return {x:x0+(w-dw)/2,y:y0+(h-dh)/2,w:dw,h:dh};
+ }
  function fillPath(ctx,feature,path,x0,y0,x1,y1,longitudeScale,viewport){var img=image(feature),w=x1-x0,h=y1-y0;if(!(w>0&&h>0))return false;
   ctx.save();ctx.clip(path,'evenodd');ctx.globalAlpha=1;
-  if(img){var r=coverRect(x0,y0,x1,y1,img.naturalWidth,img.naturalHeight,longitudeScale);if(r){
-   var tr=ctx.getTransform(),px=Math.max(Math.abs(tr.a)*r.w,Math.abs(tr.d)*r.h),size=px<=384?384:px<=1024?1024:2048;
+  if(img&&kind==='coats'){ctx.fillStyle=tone(img);ctx.fillRect(x0,y0,w,h);}
+  if(img){var r=(kind==='coats'?coatRect:coverRect)(x0,y0,x1,y1,img.naturalWidth,img.naturalHeight,longitudeScale);if(r){
+   var tr=ctx.getTransform(),px=Math.max(Math.abs(tr.a)*r.w,Math.abs(tr.d)*r.h),size=px<=384?384:kind==='coats'?512:px<=1024?1024:2048;
    var bmp=bitmap(img,size),l=Math.max(r.x,viewport?viewport.left:r.x),t=Math.max(r.y,viewport?viewport.top:r.y),right=Math.min(r.x+r.w,viewport?viewport.right:r.x+r.w),bottom=Math.min(r.y+r.h,viewport?viewport.bottom:r.y+r.h);
    if(right>l&&bottom>t){ctx.drawImage(bmp,(l-r.x)/r.w*bmp.width,(t-r.y)/r.h*bmp.height,(right-l)/r.w*bmp.width,(bottom-t)/r.h*bmp.height,l,t,right-l,bottom-t);paintStats.draws++;}
   }}else{ctx.fillStyle='#b9b8ad';ctx.fillRect(x0,y0,w,h);}
@@ -138,7 +168,7 @@
  function viewReady(){return ready||!!(atlas&&window.rmEarthGlobeOptions?.isGlobe());}
  function db(){return new Promise(resolve=>{try{var r=indexedDB.open('moremaps-flag-atlas',1);r.onupgradeneeded=()=>r.result.createObjectStore('atlas');r.onsuccess=()=>resolve(r.result);r.onerror=()=>resolve(null);r.onblocked=()=>resolve(null);}catch(e){resolve(null);}});}
  async function readAtlas(key,width){var d=await db();if(!d)return null;var blob=await new Promise(resolve=>{try{var r=d.transaction('atlas','readonly').objectStore('atlas').get(key);r.onsuccess=()=>resolve(r.result||null);r.onerror=()=>resolve(null);}catch(e){resolve(null);}});d.close();if(!(blob instanceof Blob))return null;return await new Promise(resolve=>{var img=new Image(),url=URL.createObjectURL(blob);img.onload=()=>{URL.revokeObjectURL(url);resolve(img.naturalWidth===width&&img.naturalHeight===width/2?img:null);};img.onerror=()=>{URL.revokeObjectURL(url);resolve(null);};img.src=url;});}
- function saveAtlas(key,canvas){try{canvas.toBlob(async blob=>{if(!blob)return;var d=await db();if(!d)return;try{var tx=d.transaction('atlas','readwrite'),st=tx.objectStore('atlas');st.put(blob,key);var keys=st.getAllKeys();keys.onsuccess=()=>{for(var old of keys.result){if(typeof old==='string'&&!old.startsWith(sourceKey+'-'))st.delete(old);}};tx.oncomplete=tx.onerror=tx.onabort=()=>d.close();}catch(e){d.close();}},'image/png');}catch(e){}}
+ function saveAtlas(key,canvas){try{canvas.toBlob(async blob=>{if(!blob)return;var d=await db();if(!d)return;try{var tx=d.transaction('atlas','readwrite'),st=tx.objectStore('atlas');st.put(blob,key);var keys=st.getAllKeys();keys.onsuccess=()=>{for(var old of keys.result){if(typeof old==='string'&&old.slice(0,4)===key.slice(0,4)&&old!==key)st.delete(old);}};tx.oncomplete=tx.onerror=tx.onabort=()=>d.close();}catch(e){d.close();}},'image/png');}catch(e){}}
  function prepareAtlas(width){
   if(!sourceKey)return false;var key=sourceKey+'-'+width;
   if(atlas&&atlasKey===key)return true;
@@ -154,9 +184,9 @@
  function drop(g,e){try{e.group.remove(e.mesh);e.mesh.geometry.dispose();e.mesh.material.dispose();e.texture.dispose();g.__rmGlobeTilesDirty=true;}catch(_e){}entries.delete(g);}
  function syncGlobe(g){
   if(!g||!g._group||!g._renderer)return;
-  var previous=entries.get(g),wanted=active()&&g._iconMode==='flags';
+  var previous=entries.get(g),wanted=on(g._iconMode);
   if(previous&&previous.group!==g._group){drop(g,previous);previous=null;}
-  if(!wanted){if(previous&&previous.mesh.visible){previous.mesh.visible=false;g.__rmGlobeTilesDirty=true;}if(intent&&selected()&&g._iconMode==='flags'&&window.THREE&&sourceKey){var cap=g._renderer.capabilities?.maxTextureSize||4096;prepareAtlas(atlas&&atlasWidth<=cap?atlasWidth:Math.min(cap,innerWidth<800?4096:8192));}return;}
+  if(!wanted){if(previous&&previous.mesh.visible){previous.mesh.visible=false;g.__rmGlobeTilesDirty=true;}if(intent&&g._iconMode===kind&&selected()&&window.THREE&&sourceKey){var cap=g._renderer.capabilities?.maxTextureSize||4096;prepareAtlas(atlas&&atlasWidth<=cap?atlasWidth:Math.min(cap,innerWidth<800?4096:8192));}return;}
   if(!window.THREE)return;
   // Reuse a single finished atlas; no rebuilding on pan, zoom or rotation.
   var max=g._renderer.capabilities?.maxTextureSize||4096,width=atlas&&atlasWidth<=max?atlasWidth:Math.min(max,innerWidth<800?4096:8192);
@@ -170,24 +200,27 @@
   if(!previous.mesh.visible){previous.mesh.visible=true;g.__rmGlobeTilesDirty=true;}
  }
  function toggle(){if(!selected())return;var q=new URLSearchParams(location.search),v=ids().filter(x=>x!==fillId),on=!active();if(on)v.push(fillId);q.set('v',v.join('-'));history.replaceState(history.state,'',location.pathname+'?'+q.toString()+location.hash);if(on)ensure();schedule();window.dispatchEvent(new Event('rm-earth-globe-options'));}
- function installButton(){
-  var row=document.querySelector('.rm-earth-layer-choices .rm-countries-flags-row')||document.querySelector('.rm-countries-flags-row');if(!row||!row.parentNode)return;
-  if(!button){button=document.createElement('button');button.type='button';button.className='rm-flag-fill-toggle';button.addEventListener('pointerenter',want);button.addEventListener('focus',want);button.title='Fill countries with national flags';button.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V4m0 1h7l3 2h6v10h-6l-3-2H4"/><path d="M5 10h14"/></svg><span>Fill</span>';button.style.cssText='display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:5px 10px;border:0;border-radius:16px;background:#f4f1e8;color:#202020;font:inherit;font-size:13px;font-weight:600;min-height:28px;cursor:pointer;white-space:nowrap;';button.addEventListener('pointerdown',e=>e.stopPropagation());button.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggle();});}
+ var buttons={};
+ function installButton(){installFor('flags','Fill countries with national flags','Loading flag fills…');installFor('coats','Fill countries with coats of arms','Loading coats of arms…');}
+ function installFor(of,title,wait){
+  var name='.rm-countries-'+of+'-row',shown=earth()&&shownKind()===of,button=buttons[of];
+  var row=document.querySelector('.rm-earth-layer-choices '+name)||document.querySelector(name);if(!row||!row.parentNode)return;
+  if(!button){button=buttons[of]=document.createElement('button');button.type='button';button.className='rm-flag-fill-toggle';button.addEventListener('pointerenter',want);button.addEventListener('focus',want);button.title=title;button.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V4m0 1h7l3 2h6v10h-6l-3-2H4"/><path d="M5 10h14"/></svg><span>Fill</span>';button.style.cssText='display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:5px 10px;border:0;border-radius:16px;background:#f4f1e8;color:#202020;font:inherit;font-size:13px;font-weight:600;min-height:28px;cursor:pointer;white-space:nowrap;';button.addEventListener('pointerdown',e=>e.stopPropagation());button.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggle();});}
   // Keep the label itself untouched: the new button is an independent sibling.
-  document.querySelectorAll('.rm-flag-fill-row').forEach(w=>{if(!w.contains(row))w.remove();});
+  document.querySelectorAll('.rm-flag-fill-row').forEach(w=>{if(!w.contains(row)&&w.querySelector(name))w.remove();});
   var parent=row.parentNode;if(!parent.classList.contains('rm-flag-fill-row')){var wrap=document.createElement('div');wrap.className='rm-flag-fill-row';wrap.style.cssText='display:flex;align-items:center;gap:5px;width:max-content;max-width:100%;';parent.insertBefore(wrap,row);wrap.appendChild(row);parent=wrap;}
   if(button.parentNode!==parent)parent.appendChild(button);
-  parent.style.display=selected()?'flex':'contents';button.style.display=selected()?'inline-flex':'none';button.style.minHeight=Math.max(28,row.offsetHeight||0)+'px';button.style.background=active()?'#a8e69a':'#f4f1e8';button.setAttribute('aria-pressed',String(active()));button.setAttribute('aria-label','Fill countries with national flags');button.title=active()&&!viewReady()?'Loading flag fills…':'Fill countries with national flags';
+  parent.style.display=shown?'flex':'contents';button.style.display=shown?'inline-flex':'none';button.style.minHeight=Math.max(28,row.offsetHeight||0)+'px';button.style.background=shown&&active()?'#a8e69a':'#f4f1e8';button.setAttribute('aria-pressed',String(shown&&active()));button.setAttribute('aria-label',title);button.title=shown&&active()&&!viewReady()?wait:title;
  }
  var lastActive=false;
  // Initial URL is authoritative: do not show ordinary flags while Fill restores.
  document.getElementById('map')?.classList.toggle('rm-flag-fill-active',active());
- function sync(){frame=0;installButton();var on=active();if(selected())ensure();document.getElementById('map')?.classList.toggle('rm-flag-fill-active',on);if(on!==lastActive){lastActive=on;var flat=window.layer_earth_2d;if(flat){flat._earthVectorRevision=(flat._earthVectorRevision||0)+1;flat._dirty=true;}entries.forEach((e,g)=>g.__rmGlobeTilesDirty=true);}
+ function sync(){frame=0;if(selected())useKind();installButton();var on=active();if(selected())ensure();document.getElementById('map')?.classList.toggle('rm-flag-fill-active',on);if(on!==lastActive){lastActive=on;var flat=window.layer_earth_2d;if(flat){flat._earthVectorRevision=(flat._earthVectorRevision||0)+1;flat._dirty=true;}entries.forEach((e,g)=>g.__rmGlobeTilesDirty=true);}
   var map=window.map,globes=[window.layer_countries_globe,window.layer_eez_globe,window.layer_earth_globe].filter((g,i,a)=>g&&a.indexOf(g)===i&&map?.hasLayer(g));
   entries.forEach((e,g)=>{if(!globes.includes(g))drop(g,e);});globes.forEach(syncGlobe);
  }
  function schedule(){if(!document.hidden&&!frame)frame=requestAnimationFrame(sync);}
- window.rmEarthFlagFill={active:active,ready:viewReady,revision:()=>revision,image:image,flagFeature:flagFeature,countryFeature:countryFeature,coverRect:coverRect,fillPath:fillPath,syncGlobe:syncGlobe,stats:()=>({ready:viewReady(),assetsReady:ready,loaded:Array.from(records.values()).filter(Boolean).length,missing:Array.from(records.values()).filter(x=>!x).length,atlasWidth:atlasWidth,rasterizations:paintStats.rasterizations,draws:paintStats.draws,assetHits:assetHits,assetMisses:assetMisses})};
+ window.rmEarthFlagFill={active:active,on:on,ready:viewReady,revision:()=>revision,image:image,flagFeature:flagFeature,countryFeature:countryFeature,coverRect:coverRect,fillPath:fillPath,syncGlobe:syncGlobe,stats:()=>({ready:viewReady(),assetsReady:ready,loaded:Array.from(records.values()).filter(Boolean).length,missing:Array.from(records.values()).filter(x=>!x).length,atlasWidth:atlasWidth,rasterizations:paintStats.rasterizations,draws:paintStats.draws,assetHits:assetHits,assetMisses:assetMisses})};
  window.addEventListener('popstate',schedule);window.addEventListener('rm-earth-globe-options',schedule);document.addEventListener('change',schedule);window.addEventListener('resize',schedule);var flagTimer=0;function flagTimers(){if(document.hidden){clearInterval(flagTimer);flagTimer=0;if(frame)cancelAnimationFrame(frame);frame=0;}else{if(!flagTimer)flagTimer=setInterval(schedule,500);schedule();}}document.addEventListener('visibilitychange',flagTimers);flagTimers();
 })();
 

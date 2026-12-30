@@ -334,9 +334,9 @@ window.rmUpdateEarthCountryDetail=function(g,z){
   var visible=!g._emptyBaseVisible&&g._globeFillOpacity()>0;
   var detail=g.__rmCountryLODData,blank=visible&&detail&&detail!==g._sourceData&&String(g._baseKey||'').toLowerCase()==='blank';
   var enabled=visible&&(String(g._baseKey||'').toLowerCase()!=='blank'||blank);
-  var flagFill=g._iconMode==='flags'&&!!window.rmEarthFlagFill?.active()&&!!window.rmEarthFlagFill?.ready();
+  var flagFill=!!window.rmEarthFlagFill?.on(g._iconMode)&&!!window.rmEarthFlagFill?.ready();
   // The atlas already includes country borders; do not build normal country vector meshes behind it, even while loading.
-  if(g._iconMode==='flags'&&window.rmEarthFlagFill?.active())enabled=false;
+  if(window.rmEarthFlagFill?.on(g._iconMode))enabled=false;
   var selected=flagFill?g.__rmFlagFillSelected:enabled?g._selectedFeature:null;
   var data=detail||g._sourceData,land=g._isEez?(detail?.__rmLand||window.json_countries):null;
   if(selected&&detail&&!flagFill)selected=window.rmCountryDetailLOD.feature(detail,selected);

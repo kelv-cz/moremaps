@@ -3566,6 +3566,24 @@ function createCustomIcon(e, t) {
         });
         // Legacy space facts use paragraphs; render them as the same rows as every other detail.
         Array.from(facts.content.children).forEach(function(node){if(node.tagName==='P'){var row=document.createElement('div');Array.from(node.attributes).forEach(function(attr){row.setAttribute(attr.name,attr.value);});row.classList.add('pop-row');while(node.firstChild)row.appendChild(node.firstChild);node.replaceWith(row);}});
+        // The article ends the text: "… Wikipedia" in place of the last full stop.
+        (function(){
+          var link=Array.from(desc.content.querySelectorAll('a[href*="wikipedia.org/"]')).filter(function(a){return /^Wikiped(ia|ie)$/.test(a.textContent.trim());}).pop();
+          var texts=desc.content.querySelectorAll('.pop-desc,.rm-pop-desc'),text=texts[texts.length-1];
+          if(!link||!text)return;
+          var wrapper=link.closest('.pop-country-wiki-links,.pop-wiki-links');
+          if(wrapper&&wrapper.querySelectorAll('a').length>1)return;
+          if(!text.contains(link)||wrapper){
+            var paragraphs=text.querySelectorAll('p'),end=paragraphs[paragraphs.length-1]||text;
+            if(!end.textContent.trim())return;
+            end.appendChild(link);if(wrapper)wrapper.remove();
+          }
+          var walker=document.createTreeWalker(link.parentNode,NodeFilter.SHOW_TEXT),last=null,node;
+          while((node=walker.nextNode())&&!link.contains(node))if(node.data.trim())last=node;else if(last)node.data='';
+          if(!last)return;
+          var kept=last.data.replace(/\s+$/,'');
+          last.data=/[!?]["”’)]*$/.test(kept)?kept+' ':kept.replace(/[.…]+(["”’)]*)$/,'$1')+'… ';
+        })();
         var related=rmRelatedMapLinks(l);if(related)desc.innerHTML+=related;
         return {
           heading:heading?'<div class="rm-pop-head">'+heading+'</div>':'',
