@@ -58,3 +58,4 @@ jobs:
               if p.parent == source: put(p)
           print("done", flush=True); os._exit(0)
           PY
+# Physical: first upload 2026-12-30
