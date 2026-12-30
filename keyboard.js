@@ -112,11 +112,22 @@ root.addEventListener('keydown',function(e){
 });
 // A small cross shows which place Enter opens.
 var cross=document.createElement('div');cross.className='rm-key-cross';cross.hidden=true;cross.setAttribute('aria-hidden','true');root.appendChild(cross);
+// Returning to the window with Alt+Tab also makes the browser report keyboard
+// focus. Only keys that really steer the map or move between controls count.
+var steering=false;
 function aim(){
- var el=surface(),on=!!el&&document.activeElement===el&&el.matches(':focus-visible');
+ var el=surface(),on=steering&&!!el&&document.activeElement===el&&el.matches(':focus-visible');
+ if(el)el.style.outline=on?'':'none';
  cross.hidden=!on;if(!on)return;
  var c=centre(el),r=root.getBoundingClientRect();cross.style.left=c.x-r.left+'px';cross.style.top=c.y-r.top+'px';
 }
+
+window.addEventListener('keydown',function(e){
+ if(e.altKey||e.ctrlKey||e.metaKey||!/^(Tab|Enter|Arrow(Left|Right|Up|Down)|[-+=])$/.test(e.key)||/^(INPUT|TEXTAREA)$/.test(e.target.tagName)&&e.key!=='Tab')return;
+ if(!steering){steering=true;aim();}
+},true);
+function rest(){if(steering){steering=false;aim();}}
+window.addEventListener('pointerdown',rest,true);window.addEventListener('blur',rest);
 
 // ---- Focus. Panels and buttons are rebuilt often, which drops the focus.
 function panel(){
