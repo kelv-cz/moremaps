@@ -3395,7 +3395,7 @@ window.rmEarthRoads=window.rmRegisterLayer({
    }
    const z=zoom(g),v=f.properties.x+f.properties.m;return z>=4||v>=(z>=3?5e3:4e4);
   },
-  worldLinks:g=>trade&&(world[flat(g)]||=trade.world.map(([a,b,v])=>line(g,spot(a),spot(b),.8+v/trade.world[0][2]*8,OUT,0)).reverse()),
+  worldLinks:g=>trade&&(world[flat(g)]||=trade.world.map(([a,b,v])=>line(g,spot(a),spot(b),.8+v/trade.world[0][2]*8,'#7a4fa3',0)).reverse()),
   pointLinks:(f,g)=>{
    const key=f.properties.id+flat(g);
    if(shown.id!==key){
