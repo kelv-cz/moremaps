@@ -1,0 +1,26 @@
+name: Climate Zones layer
+on:
+  workflow_dispatch:
+  push:
+    branches: [climate]
+    paths: ['scripts/build-climate.py', '.github/workflows/build-climate.yml']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - { uses: actions/cache@v4, id: cache, with: { path: tif, key: koppen-2023-v2 } }
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          curl -sSfL https://api.figshare.com/v2/articles/21789074 -o article.json || true
+          mkdir tif; python3 -c "import json;a=json.load(open('article.json'));print(a['title'],a['license'],a['version']);print(next(f['download_url'] for f in a['files'] if f['name']=='koppen_geiger_tif.zip'))" | tee tif/source.txt
+          curl -sSfL "$(tail -1 tif/source.txt)" -o k.zip; unzip -q k.zip '*1991_2020*' '*legend*' -d tif; rm k.zip
+      - shell: bash
+        run: |
+          pip install -q numpy scipy shapely rasterio; mkdir -p climate-built
+          { cat tif/source.txt; cat $(find tif -name '*legend*'); python scripts/build-climate.py tif climate-built/out; } 2>&1 | tee climate-built/log.txt
+          git config user.name 'github-actions[bot]'; git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git checkout -q --orphan climate-data; git rm -rfq --cached .; git add -f climate-built; git commit -qm 'Climate Zones tiles'; git push -qf origin climate-data

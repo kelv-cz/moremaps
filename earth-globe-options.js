@@ -3424,6 +3424,65 @@ window.rmEarthPhysiography=window.rmRegisterLayer({
   fields:[{key:'period',name:'Period',nameCs:'Období'},{key:'age',name:'Mapped age',nameCs:'Zařazení'},{key:'years',name:'Million years ago',nameCs:'Před miliony let'},{key:'rock',name:'Rock',nameCs:'Hornina'}]
  });
 })();
+// Köppen-Geiger climate zones. One overview file, then squares of the 1 km map
+// (scripts/build-climate.py). A feature holds only the number of its zone.
+(function(){
+ const groups=[
+  ['Tropical','Tropické',['#0000ff','#0078ff','#46aafa']],['Dry','Suché',['#ff0000','#ff9696','#f5a500','#ffdc64']],
+  ['Temperate','Mírné',['#ffff00','#96ff96','#c8ff50','#64ff50']],['Continental','Kontinentální',['#ff00ff','#5a78dc','#37c8ff','#007d7d']],['Polar','Polární',['#b2b2b2','#666666']]
+ ];
+ const wiki={rain:'Tropical_rainforest_climate',monsoon:'Tropical_monsoon_climate',savanna:'Tropical_savanna_climate',desert:'Desert_climate',steppe:'Semi-arid_climate',med:'Mediterranean_climate',sub:'Humid_subtropical_climate',ocean:'Oceanic_climate',cont:'Humid_continental_climate',arctic:'Subarctic_climate',tundra:'Tundra_climate',ice:'Ice_cap_climate'};
+ // code, group, color, name, Czech name, text, Czech text, cities, Czech cities, article
+ const zones=[null,
+  ['Af',0,'#0000ff','Tropical rainforest','Tropický deštný les','Hot and wet all year. Even the driest month brings at least 60 mm of rain, so there is no real dry season.','Horko a vlhko po celý rok. I v nejsušším měsíci spadne aspoň 60 mm srážek, období sucha tu tedy vlastně není.','Singapore, Jakarta, Kuala Lumpur, Manaus','Singapur, Jakarta, Kuala Lumpur, Manaus','rain'],
+  ['Am',0,'#0078ff','Tropical monsoon','Tropický monzun','Hot all year with a short dry season. Monsoon rains are so heavy that the ground stays moist enough for forest.','Horko po celý rok a krátké období sucha. Monzunové deště jsou tak vydatné, že půda zůstává dost vlhká i pro les.','Mumbai, Manila, Miami, Yangon','Bombaj, Manila, Miami, Rangún','monsoon'],
+  ['Aw',0,'#46aafa','Tropical savanna','Tropická savana','Hot all year, with a wet season and a clear dry season. Grassland with scattered trees is typical.','Horko po celý rok, střídá se období dešťů a výrazné období sucha. Typická je travnatá krajina s roztroušenými stromy.','Lagos, Bangkok, Rio de Janeiro, Kolkata','Lagos, Bangkok, Rio de Janeiro, Kalkata','savanna'],
+  ['BWh',1,'#ff0000','Hot desert','Horká poušť','Very little rain and a high average temperature. Days are hot, while clear nights can cool down sharply.','Velmi málo srážek a vysoká průměrná teplota. Dny jsou horké, za jasných nocí se ale může prudce ochladit.','Cairo, Riyadh, Dubai, Phoenix, Lima','Káhira, Rijád, Dubaj, Phoenix, Lima','desert'],
+  ['BWk',1,'#ff9696','Cold desert','Chladná poušť','As dry as a hot desert, but with a yearly average below 18 °C. Winters can be freezing.','Stejně sucho jako v horké poušti, roční průměr je ale pod 18 °C. V zimě tu může mrznout.','Isfahan, Ashgabat, Kashgar, Mendoza','Isfahán, Ašchabad, Kašgar, Mendoza','desert'],
+  ['BSh',1,'#f5a500','Hot semi-arid','Horká step','A belt between desert and wetter lands. It is hot, and rain comes mostly in a short season.','Přechod mezi pouští a vlhčími kraji. Je tu horko a prší většinou jen v krátké části roku.','Delhi, Lahore, Dakar, San Diego','Dillí, Láhaur, Dakar, San Diego','steppe'],
+  ['BSk',1,'#ffdc64','Cold semi-arid','Chladná step','Dry grassland and scrub with warm or hot summers and cold winters, often far from the sea or behind mountains.','Suchá travnatá a křovinatá krajina s teplým až horkým létem a studenou zimou, často daleko od moře nebo za horami.','Beijing, Tehran, Madrid, Santiago','Peking, Teherán, Madrid, Santiago de Chile','steppe'],
+  ['Csa',2,'#ffff00','Hot-summer Mediterranean','Středomořské s horkým létem','Hot, dry summers and mild, wetter winters. Olives and vines cope well with the summer drought.','Horké suché léto a mírná, deštivější zima. Letní sucho dobře snášejí olivovníky a vinná réva.','Rome, Athens, Lisbon, Los Angeles','Řím, Atény, Lisabon, Los Angeles','med'],
+  ['Csb',2,'#c8c800','Warm-summer Mediterranean','Středomořské s teplým létem','Dry summers like the classic Mediterranean, but cooler, often because of cold ocean water or altitude.','Léto je suché jako u Středozemního moře, ale chladnější, často kvůli studenému oceánu nebo nadmořské výšce.','San Francisco, Cape Town, Porto, Seattle','San Francisco, Kapské Město, Porto, Seattle','med'],
+  ['Csc',2,'#969600','Cold-summer Mediterranean','Středomořské se studeným létem','A rare mountain climate with dry, short, cool summers and mild winters for the altitude.','Vzácné horské podnebí se suchým, krátkým a chladným létem a na danou výšku mírnou zimou.','','','med'],
+  ['Cwa',2,'#96ff96','Humid subtropical, dry winter','Vlhké subtropické se suchou zimou','Hot, rainy summers under the monsoon and mild, dry winters.','Horké deštivé léto pod vlivem monzunu a mírná suchá zima.','Hong Kong, Hanoi, Dhaka, Guadalajara','Hongkong, Hanoj, Dháka, Guadalajara','sub'],
+  ['Cwb',2,'#64c864','Subtropical highland','Subtropické horské','Highlands in the tropics and subtropics. Mild all year, with a dry winter and summer rain.','Vysočiny v tropech a subtropech. Mírno po celý rok, zima je suchá a prší v létě.','Mexico City, Johannesburg, Addis Ababa, Kunming','Ciudad de México, Johannesburg, Addis Abeba, Kchun-ming','ocean'],
+  ['Cwc',2,'#329632','Cold subtropical highland','Studené subtropické horské','High mountain slopes, mainly in the Andes, with cool summers and a dry winter.','Vysoko položené svahy, hlavně v Andách, s chladným létem a suchou zimou.','Achacachi','Achacachi','ocean'],
+  ['Cfa',2,'#c8ff50','Humid subtropical','Vlhké subtropické','Hot, humid summers and mild to cool winters, with rain or snow through the whole year.','Horké vlhké léto a mírná až chladná zima, srážky přicházejí po celý rok.','Tokyo, New York, Shanghai, Buenos Aires','Tokio, New York, Šanghaj, Buenos Aires','sub'],
+  ['Cfb',2,'#64ff50','Oceanic','Oceánské','Mild winters, warm but seldom hot summers and rain in every season. Sea air evens out the temperatures.','Mírná zima, teplé, ale málokdy horké léto a srážky v každém ročním období. Teploty vyrovnává mořský vzduch.','London, Paris, Prague, Melbourne','Londýn, Paříž, Praha, Melbourne','ocean'],
+  ['Cfc',2,'#32c800','Subpolar oceanic','Subpolární oceánské','Cool, short summers and winters that stay mild for the latitude thanks to the sea.','Chladné krátké léto a zima, která je díky moři na danou zeměpisnou šířku mírná.','Reykjavík, Punta Arenas','Reykjavík, Punta Arenas','ocean'],
+  ['Dsa',3,'#ff00ff','Continental, hot dry summer','Kontinentální s horkým suchým létem','Cold, snowy winters and hot, dry summers, mostly in the highlands of western and central Asia.','Studená zima se sněhem a horké suché léto, nejčastěji na vysočinách západní a střední Asie.','Kabul, Bishkek, Hamadan','Kábul, Biškek, Hamadán','cont'],
+  ['Dsb',3,'#c800c8','Continental, warm dry summer','Kontinentální s teplým suchým létem','Cold winters and warm summers with little rain, usually in mountains near dry regions.','Studená zima a teplé léto s malým množstvím srážek, obvykle v horách poblíž suchých oblastí.','Sivas, Flagstaff','Sivas, Flagstaff','cont'],
+  ['Dsc',3,'#963296','Subarctic, dry summer','Subarktické se suchým létem','Long, cold winters and short, cool summers. The summer is the drier part of the year.','Dlouhá studená zima a krátké chladné léto, které je sušší částí roku.','Anchorage, Whitehorse, Magadan','Anchorage, Whitehorse, Magadan','arctic'],
+  ['Dsd',3,'#966496','Severe subarctic, dry summer','Krutě subarktické se suchým létem','A rare climate of eastern Siberia. The coldest month averages below −38 °C.','Vzácné podnebí východní Sibiře. Nejchladnější měsíc má průměr pod −38 °C.','Ust-Maya','Usť-Maja','arctic'],
+  ['Dwa',3,'#aaafff','Continental, hot summer, dry winter','Kontinentální s horkým létem a suchou zimou','Hot, rainy monsoon summers, then cold and dry winters with wind from the continent.','Horké a deštivé monzunové léto, pak studená suchá zima s větrem z pevniny.','Seoul, Pyongyang, Harbin','Soul, Pchjongjang, Charbin','cont'],
+  ['Dwb',3,'#5a78dc','Continental, warm summer, dry winter','Kontinentální s teplým létem a suchou zimou','Warm summers with most of the rain, and long, cold, dry winters.','Teplé léto, kdy spadne většina srážek, a dlouhá studená suchá zima.','Vladivostok, Irkutsk, Lhasa','Vladivostok, Irkutsk, Lhasa','cont'],
+  ['Dwc',3,'#4b50b4','Subarctic, dry winter','Subarktické se suchou zimou','Short, cool, wetter summers and very cold winters with little snow.','Krátké chladné a vlhčí léto a velmi studená zima s malým množstvím sněhu.','Neryungri, Tynda, Bayankhongor','Něrjungri, Tynda, Bajanchongor','arctic'],
+  ['Dwd',3,'#320087','Severe subarctic, dry winter','Krutě subarktické se suchou zimou','Among the coldest inhabited places on Earth. The coldest month averages below −38 °C and the ground stays frozen.','Jedny z nejchladnějších obydlených míst na Zemi. Nejchladnější měsíc má průměr pod −38 °C a půda je trvale zmrzlá.','Oymyakon, Ust-Nera','Ojmjakon, Usť-Něra','arctic'],
+  ['Dfa',3,'#00ffff','Humid continental, hot summer','Vlhké kontinentální s horkým létem','Large differences between the seasons: hot, humid summers and freezing winters, with rain or snow all year.','Velké rozdíly mezi ročními obdobími: horké vlhké léto a mrazivá zima, srážky padají po celý rok.','Chicago, Toronto, Bucharest, Sapporo','Chicago, Toronto, Bukurešť, Sapporo','cont'],
+  ['Dfb',3,'#37c8ff','Humid continental, warm summer','Vlhké kontinentální s teplým létem','Four distinct seasons with warm summers, cold snowy winters and rain or snow all year.','Čtyři výrazná roční období, teplé léto, studená zima se sněhem a srážky po celý rok.','Moscow, Warsaw, Stockholm, Montréal','Moskva, Varšava, Stockholm, Montréal','cont'],
+  ['Dfc',3,'#007d7d','Subarctic','Subarktické','Long, very cold winters and a short, cool summer of one to three months. This is the home of the taiga.','Dlouhá, velmi studená zima a krátké chladné léto, které trvá jeden až tři měsíce. Tady roste tajga.','Murmansk, Yakutsk, Oulu','Murmansk, Jakutsk, Oulu','arctic'],
+  ['Dfd',3,'#00465f','Severe subarctic','Krutě subarktické','Extremely cold winters in Siberia, where the coldest month averages below −38 °C, but summers can be surprisingly warm.','Extrémně studená sibiřská zima, kdy má nejchladnější měsíc průměr pod −38 °C. Léto ale může být překvapivě teplé.','Verkhoyansk, Batagay','Verchojansk, Batagaj','arctic'],
+  ['ET',4,'#b2b2b2','Tundra','Tundra','Even the warmest month averages below 10 °C, so trees cannot grow. It covers the Arctic coast and high mountains.','Ani nejteplejší měsíc nemá v průměru 10 °C, takže tu nerostou stromy. Patří sem arktické pobřeží i vysoká pohoří.','La Paz, Ushuaia, Iqaluit','La Paz, Ushuaia, Iqaluit','tundra'],
+  ['EF',4,'#666666','Ice cap','Trvalý mráz','Every month averages below 0 °C. Snow does not melt enough and builds up into ice.','Průměr žádného měsíce nevystoupí nad 0 °C. Sníh nestačí odtát a hromadí se v led.','McMurdo Station','Stanice McMurdo','ice']
+ ];
+ const czech=()=>/^cs/i.test(document.documentElement.lang),version='?v=20261230-1',folder='/data/climate/';
+ const zone=f=>zones[f.properties.k];
+ window.rmEarthClimate=window.rmRegisterLayer({
+  id:'96',key:'climate-zones',type:'climate',selectionParam:'climate',geometry:'polygon',name:'Climate Zones',nameCs:'Podnebné pásy',priority:34.92,
+  compact:[folder+'world.json.gz'+version],minFeatures:1000,
+  detail:{index:folder+'index.json.gz'+version,url:(level,x,y)=>folder+level+'/'+x+'-'+y+'.json.gz'+version,
+   levels:[{level:1,from:4.5,zoom:4},{level:2,from:6.5,zoom:6}]},
+  selectionOuterOnly:true,flatRasterCache:true,background:false,globeMode:'texture',tiledGlobe:true,labels:false,
+  outline:'rgba(40,44,52,.4)',outlineWidth:.5,
+  credit:'Climate: <a href="https://doi.org/10.1038/s41597-023-02549-6">Beck et al. (2023)</a>, simplified (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)',
+  coversBasemap:true,legend:'note',legendRows:groups.map(([name,nameCs,colors])=>({name,nameCs,colors,symbol:'area'})),
+  legendNote:'Köppen–Geiger, 1991–2020. Select an area to see its zone.',legendNoteCs:'Köppen–Geiger, 1991–2020. Zónu zjistíte kliknutím na plochu.',
+  color:f=>zone(f)[2],labelFilter:()=>false,
+  featureName:f=>zone(f)[czech()?4:3]+' ('+zone(f)[0]+')',
+  featureDetails:f=>{const z=zone(f);return {group:groups[z[1]][czech()?1:0],cities:z[czech()?8:7],desc:z[5],descCs:z[6],wiki:'https://en.wikipedia.org/wiki/'+wiki[z[9]]};},
+  fields:[{key:'group',name:'Climate group',nameCs:'Skupina podnebí'},{key:'cities',name:'For example',nameCs:'Například'}]
+ });
+})();
 window.rmEarthBiomes=window.rmRegisterLayer({
  id:'84',key:'biomes',selectionParam:'biome',geometry:'polygon',
  name:'Biomes',nameCs:'Biomy',priority:34.75,

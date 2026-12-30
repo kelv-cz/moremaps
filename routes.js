@@ -5837,7 +5837,6 @@ function rmMergeEarthLayerIds(current, owned, selected) {
                         (r.className = "rm-earth-basemap-thumb rm-earth-basemap-thumb-" + e),
                         e === "weather" && (function () { var stamp = new Date().toISOString().slice(0, 13).replace(/[-T:]/g, ""); r.style.backgroundImage = "url('https://weathermaps.weatherapi.com/tmp2m/tiles/" + stamp + "/2/2/1.png'),url('https://tile.openstreetmap.org/2/2/1.png')"; })(),
                         e === "soilgrids" && window.rmSoilgridsWmsTileUrl && (r.style.backgroundImage = "url('" + window.rmSoilgridsWmsTileUrl(2, 2, 1) + "')"),
-                        e === "koppen" && (r.style.backgroundImage = "url('/tiles/koppen/2/2/1.png')"),
                         e === "worldcover" && window.rmWorldcoverTileUrl && (r.style.backgroundImage = "url('" + window.rmWorldcoverTileUrl(4, 8, 5) + "')"),
                         r.setAttribute("data-k", e),
                         r.setAttribute("aria-label", t),
@@ -5862,9 +5861,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
                       e("rail", "OpenRailwayMap", "Railways"),
                       e("weather", "WeatherAPI 2m Temperature", "Temp Map"),
 
-                      e("macrostrat", "Macrostrat Geology", "Geology"),
                       e("soilgrids", "Soil Types (SoilGrids)", "Soil Types"),
-                      e("koppen", "Köppen Climate", "Climate Zones"),
                       e("worldcover", "ESA WorldCover 2021", "Land Cover"));
                     i.querySelectorAll(".rm-earth-basemap-thumb-worldcover").forEach(function (button) { button.setAttribute("data-2d-only", "true"); if (window.rmEarthModeFromUrl && window.rmEarthModeFromUrl() === "globe") button.style.setProperty("display", "none", "important"); else button.style.removeProperty("display"); });
                     var strip = document.createElement("div");
@@ -7385,7 +7382,7 @@ window.addEventListener('click', function (event) {
   ['symbols','National Symbols','Národní symboly',['5','6','75','77']],
   ['water','Water','Voda',['63','69','67','71','86']],
   ['temperature','Temperature','Teplota',['87','88']],
-  ['nature','Nature','Příroda',['90','82','83','84','89','95','72']],
+  ['nature','Nature','Příroda',['90','82','83','96','84','89','95','72']],
   ['population','Population','Obyvatelstvo',['80','92','81']],
   ['more','More','Další',['61','85','73','76','74','78']]
  ];
