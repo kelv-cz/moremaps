@@ -2834,7 +2834,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   const api=window.rmEarthGlobeVectorTools;
   if(!api)return;
   const id=selected(),lod=riverLOD(g,w,h);
-  const style=[id,lod.tolerance,g._zoom>=6,config.lineFilter&&KEY!=='rivers'?Math.floor(g._zoom):0].join('|');
+  const style=[id,lod.tolerance,g._zoom>=6,config.lineFilter&&KEY!=='rivers'?Math.floor(window.rmEarthLineZoom(g)):0].join('|');
   if(!mesh||mesh.parent!==g._group||mesh.userData.style!==style){
    api.release(mesh);
    mesh=new THREE.Group();
@@ -3258,7 +3258,13 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  window.RMLayers.registerRenderer('polygon',createVectorRenderer);
  window.RMLayers.registerRenderer('point',createVectorRenderer);
  window.RMLayers.registerRenderer('line',createVectorRenderer);
- window.rmEarthRoads=window.rmRegisterLayer({
+ // Zoom of the 2D map with the same scale. The globe itself keeps the camera distance.
+window.rmEarthLineZoom=function(g){
+ if(g._flatCenter)return Number(g._flatZoom)||0;
+ const c=g._camera,d=c?.position?.length?.()||3;
+ return Math.log2(g._container.clientHeight/2/Math.tan((c?.fov||38)*Math.PI/360)/Math.max(.001,d-1)*Math.PI/180*360/256);
+};
+window.rmEarthRoads=window.rmRegisterLayer({
   id:'85',key:'roads',geometry:'line',selectionParam:'road',name:'Roads',nameCs:'Silnice',priority:36,
   data:'/data/roads.geojson?v=20261222-1',
   fallback:'https://raw.githubusercontent.com/kelv-cz/moremaps/c8b830db4893ac95d2f098b6d3725c12c1ef55a9/data/roads.geojson',
@@ -3276,7 +3282,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    }
    return d;
   },
-  lineFilter:(f,g)=>!f.properties.detail||Number(g._flatCenter?g._flatZoom:g._zoom)>=5,
+  lineFilter:(f,g)=>!f.properties.detail||window.rmEarthLineZoom(g)>=5,
   featureLineWidth:f=>f.properties.m?1.65:.85,
   labels:false,
   fields:[{key:'kind',name:'Road class',nameCs:'Kategorie'},{key:'km',name:'Mapped length (approx. km)',nameCs:'Délka úseku (přibl. km)'}]
@@ -3302,7 +3308,7 @@ window.rmEarthRailways=window.rmRegisterLayer({
    }
    return d;
   },
-  lineFilter:(f,g)=>Number(g._flatCenter?g._flatZoom:g._zoom)>=(f.properties.z||0),
+  lineFilter:(f,g)=>!f.properties.z||Math.floor(window.rmEarthLineZoom(g))>=f.properties.z,
   featureLineWidth:f=>[.8,1.1,1.9][f.properties.m],
   labels:false,
   fields:[{key:'kind',name:'Class',nameCs:'Kategorie'},{key:'local',name:'Local name',nameCs:'Místní název'},{key:'country',name:'Country',nameCs:'Země'},{key:'speed',name:'Top speed on the line',nameCs:'Nejvyšší rychlost na trati'},{key:'power',name:'Electrified',nameCs:'Elektrifikovaná'},{key:'km',name:'Mapped length (approx. km)',nameCs:'Délka (přibl. km)'}]
