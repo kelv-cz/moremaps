@@ -2889,7 +2889,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  }
  function drawPoints(g,w,h,r){
   const occupied=[],visible=[],id=selected(),project=frameProjector(g,w,h);ctx.setTransform(r,0,0,r,0,0);
-  const from=byId.get(id),links=from?config.pointLinks?.(from.f,g):config.worldLinks?.(g);if(links)drawLinks(links,project);
+  const from=byId.get(id),links=from&&config.pointLinks?.(from.f,g);if(links)drawLinks(links,project);
   for(const z of features){if(!pointShown(z,g,from))continue;const q=project(z.lon,z.lat,z);if(!q||q.x<0||q.x>w||q.y<0||q.y>h)continue;visible.push({z,q});}
   visible.sort((a,b)=>Number(a.z.id===id)-Number(b.z.id===id)||(config.pointRadius?pointRadius(b.z)-pointRadius(a.z):0));
   for(const {z,q} of visible){const chosen=z.id===id,pr=pointRadius(z);if(config.pointGlow){ctx.beginPath();ctx.arc(q.x,q.y,pr+3,0,2*Math.PI);ctx.fillStyle=z.color+'35';ctx.fill();}ctx.beginPath();ctx.arc(q.x,q.y,pr,0,2*Math.PI);ctx.fillStyle=z.color;ctx.fill();ctx.strokeStyle=chosen?'#ffff00':config.pointGlow?'#ffffff':'#26343c';ctx.lineWidth=chosen?3:config.pointGlow?1.4:1;ctx.stroke();}
@@ -3349,15 +3349,14 @@ window.rmEarthRoads=window.rmRegisterLayer({
   credit:'Airports: '+credit+' · '+flights,
   fields:[{key:'g',name:'City',nameCs:'Město'},{key:'country',name:'Country',nameCs:'Země'},{key:'codes',name:'Codes (IATA / ICAO)',nameCs:'Kódy (IATA / ICAO)'},{key:'height',name:'Elevation',nameCs:'Nadmořská výška'},{key:'places',name:'Direct destinations (2014)',nameCs:'Přímá spojení (2014)'},{key:'top',name:'Most airlines fly to',nameCs:'Nejvíc aerolinek létá do'},{key:'far',name:'Farthest flight',nameCs:'Nejdelší let'}]
  });
- // Trade in goods (scripts/build-trade.py): the largest flows of the world, or the main
- // partners of the selected country. Amounts are in millions of US dollars.
+ // Trade in goods (scripts/build-trade.py): the main partners of the selected country. Amounts are in millions of US dollars.
  const OUT='#961c81',IN='#f39301',names={HK:['Hong Kong','Hongkong'],MO:['Macao','Macao'],PS:['West Bank and Gaza','Západní břeh a Gaza']};
  const land=i=>names[i]?.[czech()?1:0]||countryName(i);
  const money=v=>{
   const big=v>=1e6,mid=v>=1000,n=big?v/1e6:mid?v/1000:v,text=n.toLocaleString(czech()?'cs-CZ':'en-US',{maximumFractionDigits:big?2:n<10?1:0});
   return czech()?text+(big?' bil. $':mid?' mld. $':' mil. $'):'$'+text+(big?' trillion':mid?' billion':' million');
  };
- let trade=null,shown={id:'',groups:[],near:null},world={};
+ let trade=null,shown={id:'',groups:[],near:null};
  // The flat map gets straight lines the shorter way round, over the map edge if needed;
  // the globe gets great circles.
  const flat=g=>!!g._flatCenter;
@@ -3370,14 +3369,14 @@ window.rmEarthRoads=window.rmRegisterLayer({
  const spot=n=>trade.features[n].geometry.coordinates,partners=f=>trade.links[f.properties.n];
  window.rmEarthTrade=window.rmRegisterLayer({
   id:'103',key:'trade',type:'trade',selectionParam:'trade',geometry:'point',name:'Trade',nameCs:'Obchod',priority:53.5,
-  compact:['/data/trade.json.gz?v=20261230-1'],minFeatures:200,background:false,radius:3,pointZoom:4,
+  compact:['/data/trade.json.gz?v=20261230-2'],minFeatures:200,background:false,radius:3,pointZoom:4,
   categoryField:'c',categories:[
    {value:1,color:OUT,name:'More exports',nameCs:'Větší vývoz'},
    {value:0,color:IN,name:'More imports',nameCs:'Větší dovoz'}
   ],
   legend:'note',legendTitle:'Trade 2025',legendTitleCs:'Obchod 2025',legendRows:[{color:OUT,name:'More exports',nameCs:'Větší vývoz',symbol:'point'},{color:IN,name:'More imports',nameCs:'Větší dovoz',symbol:'point'}],
   transformData:d=>{
-   trade=d;shown={id:'',groups:[],near:null};world={};
+   trade=d;shown={id:'',groups:[],near:null};
    const top=list=>list.slice(0,5).map(([n,v])=>land(d.features[n].properties.i)+' ('+money(v)+')').join(', ');
    d.features.forEach((f,n)=>{
     const p=f.properties,[out,into]=d.links[n],balance=p.x-p.m;
@@ -3395,11 +3394,10 @@ window.rmEarthRoads=window.rmRegisterLayer({
    }
    const z=zoom(g),v=f.properties.x+f.properties.m;return z>=4||v>=(z>=3?5e3:4e4);
   },
-  worldLinks:g=>trade&&(world[flat(g)]||=trade.world.map(([a,b,v])=>line(g,spot(a),spot(b),.8+v/trade.world[0][2]*8,'#7a4fa3',0)).reverse()),
   pointLinks:(f,g)=>{
    const key=f.properties.id+flat(g);
    if(shown.id!==key){
-    const home=f.geometry.coordinates,[out,into]=partners(f),most=Math.max(out[0]?.[1]||0,into[0]?.[1]||0,1e-9),width=v=>.8+Math.sqrt(v/most)*6;
+    const home=f.geometry.coordinates,[out,into]=partners(f),most=Math.max(out[0]?.[1]||0,into[0]?.[1]||0,1e-9),width=v=>.8+v/most*11;
     shown.id=key;
     shown.groups=[...out.map(([n,v])=>({v,...line(g,home,spot(n),width(v),OUT,.09)})),...into.map(([n,v])=>({v,...line(g,spot(n),home,width(v),IN,.09)}))].sort((a,b)=>b.v-a.v);
    }

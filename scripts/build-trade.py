@@ -11,9 +11,9 @@ line per country, without groups of countries:
 in millions of US dollars, partners by ISO alpha-3 code. A missing total is the sum
 of partners. Taiwan does not report to the IMF; its trade is what partners report.
 """
-import collections, gzip, json, sys, urllib.request
+import gzip, json, sys, urllib.request
 
-TOP, WORLD = 15, 40
+TOP = 15
 NE = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_admin_0_%s.geojson"
 place = {"WBG": ("PS", 35.27, 31.95)}
 shapes = [f["properties"] for part in ("countries", "map_units") for f in json.load(urllib.request.urlopen(NE % part, timeout=120))["features"]]
@@ -36,10 +36,6 @@ for c in codes:
     features.append({"type": "Feature", "properties": {"id": c, "i": a2, "x": round(x), "m": round(m), **({"mirror": 1} if c == "TWN" else {})},
                      "geometry": {"type": "Point", "coordinates": [round(lon * 100), round(lat * 100)]}})
     links.append([[[number[p], round(v, 1)] for p, v in sorted(s.items(), key=lambda e: -e[1]) if p in number and v >= .05][:TOP] for s in (xs, ms)])
-pairs = collections.Counter()
-for c in codes:
-    for p, v in trade[c][0][1].items():
-        if p in number: pairs[tuple(sorted((number[c], number[p])))] += v
-out = {"type": "FeatureCollection", "scale": 100, "features": features, "links": links, "world": [[a, b, round(v)] for (a, b), v in pairs.most_common(WORLD)]}
+out = {"type": "FeatureCollection", "scale": 100, "features": features, "links": links}
 with open("data/trade.json.gz", "wb") as f, gzip.GzipFile(fileobj=f, mode="wb", mtime=0) as z: z.write(json.dumps(out, separators=(",", ":")).encode())
-print(len(codes), "countries;", ", ".join(f"{codes[a]}-{codes[b]} {v}" for a, b, v in out["world"]))
+print(len(codes), "countries")
