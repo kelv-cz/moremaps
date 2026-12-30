@@ -3671,6 +3671,40 @@ window.rmEarthPhysiography=window.rmRegisterLayer({
   fields:[{key:'group',name:'Soil group',nameCs:'Skupina půd'},{key:'places',name:'Largest areas',nameCs:'Největší plochy'}]
  });
 })();
+// Land cover of the world (ESA WorldCover 2021), strongly generalised
+// (scripts/build-landcover.py). A feature holds only the number of its cover.
+(function(){
+ // name, Czech name, color, share of the mapped land, text, Czech text, largest areas, Czech, article
+ const covers=[null,
+  ['Trees','Stromy','#4f8f5b','35%','Forests, woods and plantations. The largest ones are the taiga of Russia and Canada and the rainforests of the Amazon and the Congo.','Lesy, háje i plantáže stromů. Největší jsou tajga v Rusku a Kanadě a deštné pralesy v Amazonii a Kongu.','Russia, Brazil, Canada','Rusko, Brazílie, Kanada','Forest'],
+  ['Shrubland','Křoviny','#c0a765','7%','Bushes and low woody plants, mostly where it is too dry for a forest.','Keře a nízké dřeviny, většinou tam, kde je na les příliš sucho.','Australia, Brazil, Mexico','Austrálie, Brazílie, Mexiko','Shrubland'],
+  ['Grassland','Travnaté plochy','#bcd884','24%','Steppes, savannas, pastures and meadows. Much of it feeds cattle, sheep and wild herds.','Stepi, savany, pastviny a louky. Velká část živí dobytek, ovce a stáda divokých zvířat.','Australia, Russia, USA','Austrálie, Rusko, USA','Grassland'],
+  ['Cropland','Pole','#f2dc9b','10%','Fields sown and harvested at least once a year. Orchards and other tree crops count as trees.','Pole, která se aspoň jednou za rok osejí a sklidí. Sady a jiné stromové plodiny se počítají ke stromům.','India, China, USA','Indie, Čína, USA','Agricultural_land'],
+  ['Built-up','Zástavba','#d8442f','0.7%','Buildings, roads and other built surfaces. Only larger towns are shown, small ones merge with their surroundings.','Domy, silnice a další zastavěné plochy. Vidět jsou jen větší města, malá splývají s okolím.','China, USA, India','Čína, USA, Indie','Urban_area'],
+  ['Bare land','Holá země','#e6d8c3','17%','Sand, stones and rock with hardly any plants, mainly in deserts and high mountains.','Písek, kamení a skály téměř bez rostlin, hlavně v pouštích a vysokých horách.','China, Algeria, Saudi Arabia','Čína, Alžírsko, Saúdská Arábie','Desert'],
+  ['Snow and ice','Sníh a led','#f7fafc','2%','Glaciers and lasting snow. Three quarters of the area shown lie in Greenland; Antarctica is missing from the data.','Ledovce a trvalý sníh. Tři čtvrtiny zobrazené plochy leží v Grónsku, Antarktida v datech chybí.','Greenland, Canada, USA','Grónsko, Kanada, USA','Glacier'],
+  ['Wetland','Mokřady','#6fb3b8','2%','Marshes, bogs and flooded grassland, wet for much of the year.','Bažiny, rašeliniště a zaplavované louky, velkou část roku pod vodou nebo podmáčené.','Russia, Canada, USA','Rusko, Kanada, USA','Wetland'],
+  ['Mangroves','Mangrovy','#157a63','0.1%','Trees that grow in salt water on warm coasts. Their roots protect the shore and shelter young fish.','Stromy, které rostou ve slané vodě na teplých pobřežích. Jejich kořeny chrání břeh a schovávají se v nich mladé ryby.','Indonesia, Mexico, Nigeria','Indonésie, Mexiko, Nigérie','Mangrove'],
+  ['Moss and lichen','Mechy a lišejníky','#c3bfae','2%','Low plant cover of the far north, where the summer is too short and cold for grass and shrubs.','Nízký porost dalekého severu, kde je léto na trávu a keře příliš krátké a studené.','Canada, Russia, Greenland','Kanada, Rusko, Grónsko','Lichen']
+ ];
+ const czech=()=>/^cs/i.test(document.documentElement.lang),version='?v=20261230-1',folder='/data/landcover/';
+ const cover=f=>covers[f.properties.k];
+ window.rmEarthLandCover=window.rmRegisterLayer({
+  id:'100',key:'land-cover',type:'land cover',selectionParam:'cover',geometry:'polygon',name:'Land Cover',nameCs:'Povrch země',priority:34.93,
+  compact:[folder+'world.json.gz'+version],minFeatures:1000,
+  detail:{index:folder+'index.json.gz'+version,url:(level,x,y)=>folder+level+'/'+x+'-'+y+'.json.gz'+version,
+   levels:[{level:1,from:4.5,zoom:4},{level:2,from:6.5,zoom:6}]},
+  selectionOuterOnly:true,flatRasterCache:true,background:false,globeMode:'texture',tiledGlobe:true,labels:false,
+  outline:'rgba(44,52,40,.28)',outlineWidth:.5,
+  credit:'Land cover: © <a href="https://esa-worldcover.org/">ESA WorldCover</a> 2021, contains modified Copernicus Sentinel data, simplified (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)',
+  coversBasemap:true,legend:'note',legendRows:covers.slice(1).map(c=>({name:c[0],nameCs:c[1],color:c[2],symbol:'area'})),
+  legendNote:'The main cover of each area, 2021.',legendNoteCs:'Co v dané oblasti převládá, 2021.',
+  color:f=>cover(f)[2],labelFilter:()=>false,
+  featureName:f=>cover(f)[czech()?1:0],
+  featureDetails:f=>{const c=cover(f),cs=czech();return {share:cs?c[3].replace('.',',').replace('%',' %'):c[3],places:c[cs?7:6],desc:c[4],descCs:c[5],wiki:'https://en.wikipedia.org/wiki/'+c[8]};},
+  fields:[{key:'share',name:'Share of land (without Antarctica)',nameCs:'Podíl na souši (bez Antarktidy)'},{key:'places',name:'Largest areas',nameCs:'Největší plochy'}]
+ });
+})();
 window.rmEarthBiomes=window.rmRegisterLayer({
  id:'84',key:'biomes',selectionParam:'biome',geometry:'polygon',
  name:'Biomes',nameCs:'Biomy',priority:34.75,

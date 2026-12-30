@@ -314,6 +314,7 @@
  define({id:'95',key:'geology',selectionParam:'rock',name:'Geology',nameCs:'Geologie',priority:34.9});
  define({id:'96',key:'climate-zones',type:'climate',selectionParam:'climate',name:'Climate Zones',nameCs:'Podnebné pásy',priority:34.92});
  define({id:'97',key:'soil-types',type:'soil',selectionParam:'soil',name:'Soil Types',nameCs:'Půdní typy',priority:34.94});
+ define({id:'100',key:'land-cover',type:'land cover',selectionParam:'cover',name:'Land Cover',nameCs:'Povrch země',priority:34.93});
  define({id:'72',key:'plate-tectonics',selectionParam:'plate',name:'Plate Tectonics',nameCs:'Desková tektonika',priority:35});
  define({id:'85',key:'roads',geometry:'line',selectionParam:'road',name:'Roads',nameCs:'Silnice',priority:36});
  define({id:'98',key:'railways',type:'railway',geometry:'line',selectionParam:'railway',name:'Railways',nameCs:'Železnice',priority:36.5});

@@ -1,0 +1,24 @@
+name: Land Cover layer
+on:
+  workflow_dispatch:
+  push:
+    branches: [cover]
+    paths: ['scripts/build-landcover.py', 'scripts/build-climate.py', '.github/workflows/build-landcover.yml']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q numpy scipy shapely rasterio
+      - { uses: actions/cache/restore@v4, id: cache, with: { path: cover.tif, key: worldcover-2021-30s-1 } }
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: python scripts/build-landcover.py fetch cover.tif
+      - { uses: actions/cache/save@v4, if: steps.cache.outputs.cache-hit != 'true', with: { path: cover.tif, key: worldcover-2021-30s-1 } }
+      - shell: bash
+        run: |
+          mkdir -p landcover-built; python scripts/build-landcover.py build cover.tif landcover-built/out 2>&1 | tee landcover-built/log.txt
+          git config user.name 'github-actions[bot]'; git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git checkout -q --orphan landcover-data; git rm -rfq --cached .; git add -f landcover-built; git commit -qm 'Land Cover tiles'; git push -qf origin landcover-data
