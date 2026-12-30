@@ -6706,7 +6706,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
     classic.forEach(function (item) {
       var show = on && mode === "classic";
       setLayer(group, item, show);
-      // The 2D/3D switch adds these straight to the map, outside the group.
+      // The map can still hold a layer that its group no longer lists.
       if (!show) setLayer(window.map, item, false);
     });
     if (classicOutlineTile) setLayer(group, classicOutlineVec, false);
