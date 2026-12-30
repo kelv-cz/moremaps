@@ -10,9 +10,10 @@ const paths = ['/', '/earth/egypt?lat=26&lng=30&z=4&v=37-33', '/earth?z=3&lat=26
   '/moon', '/moon?g=1', '/mars', '/mars?g=1', '/solar', '/solar?v=2', '/stars', '/stars?v=2', '/milkyway', '/milkyway?v=2', '/local-group', '/local-group?v=2', '/laniakea', '/laniakea?v=2', '/universe', '/universe?v=2', '/solar/mars', '/stars/sirius'];
 const jobs = paths.flatMap(p => [[p, 0], [p, 1]]).filter((_, i) => i % parts === part);
 const oldCss = fs.readFileSync('/tmp/before.css', 'utf8'), newCss = fs.readFileSync('css.css', 'utf8'), compare = oldCss !== newCss;
+const RULES = compare ? null : JSON.parse(fs.readFileSync(__dirname + '/important-rules.json', 'utf8')), seenIds = new Set(), keepIds = new Map(), edgeIds = new Set();
 const elements = new Map(), sheets = new Map(), differences = new Map(); let checked = 0;
 
-const setup = () => {
+const setup = RULES => {
   const inline = window.__inline = new WeakMap();
   const note = el => { if (!el.style) return; let set = inline.get(el); if (!set) inline.set(el, set = new Set()); for (const p of el.style) if (!el.style.getPropertyPriority(p)) set.add(p); };
   new MutationObserver(list => { for (const m of list) { if (m.type === 'attributes') note(m.target); for (const n of m.addedNodes) if (n.nodeType === 1) { if (n.style?.length) note(n); n.querySelectorAll('[style]').forEach(note); } } })
@@ -28,6 +29,24 @@ const setup = () => {
       if (!window.__seen.has(key)) { window.__seen.add(key); out.push(key); }
     }
     return out;
+  };
+  const cache = new Set(); let sent = new Set();
+  window.__judge = () => {
+    const at = new Map();
+    RULES.forEach((rule, i) => { for (const [sel, spec, pe] of rule.s) { let list; try { list = document.querySelectorAll(sel); } catch { continue; }
+      for (const el of list) { let m = at.get(el); if (!m) at.set(el, m = new Map()); const k = pe + '|' + i, old = m.get(k); if (old === undefined || spec > old) m.set(k, spec); } } });
+    const seen = [], keep = [], edges = [], say = (list, name, value) => { const k = name + value; if (!sent.has(k)) { sent.add(k); list.push(value); } };
+    for (const [el, m] of at) {
+      const inl = [...(inline.get(el) || [])], key = [...m].join() + '#' + inl; if (cache.has(key)) continue; cache.add(key);
+      const pes = new Map(); for (const [k, spec] of m) { const [pe, i] = k.split('|'); if (!pes.has(pe)) pes.set(pe, []); for (const d of RULES[i].d) pes.get(pe).push([d, spec, RULES[i].r]); }
+      for (const [pe, ds] of pes) { const by = {}; for (const x of ds) for (const p in x[0][5]) (by[p] = by[p] || []).push(x);
+        for (const [d, spec, range] of ds) { if (!d[1] || !d[3] || d[2]) continue; say(seen, 's', d[0]); if (sent.has('k' + d[0])) continue;
+          let why = ''; if (!pe && inl.some(p => p in d[5])) why = 'inline';
+          if (!why) for (const p in d[5]) { for (const [c, cspec, cr] of by[p]) { if (c === d || c[2] && !c[1] || c[5][p] !== '' && c[5][p] === d[5][p] || Math.max(cr[0], range[0]) > Math.min(cr[1], range[1])) continue;
+            const q = cspec - spec || c[4] - d[4]; if (!c[1] && q > 0) { why = 'beats ' + c[0]; break; } if (c[1] && (c[2] || q < 0)) say(edges, 'e', c[0] + ',' + d[0]); } if (why) break; }
+          if (why) { sent.add('k' + d[0]); keep.push([d[0], why]); } } }
+    }
+    return { seen, keep, edges };
   };
   window.__compare = (oldCss, newCss) => {
     let style = document.getElementById('rm-swap');
@@ -48,17 +67,18 @@ const setup = () => {
     let clicks = 0;
     const take = async () => {
       for (const key of await page.evaluate(() => __collect())) elements.set(key, 1);
+      if (!compare) { const r = await page.evaluate(() => __judge()); r.seen.forEach(i => seenIds.add(i)); r.keep.forEach(([i, w]) => keepIds.set(i, w)); r.edges.forEach(e => edgeIds.add(e)); }
       if (compare) { const r = await page.evaluate(([a, b]) => __compare(a, b), [oldCss, newCss]); checked += r.count; for (const d of r.out) { const k = JSON.stringify(d.slice(0, 3)); if (!differences.has(k)) differences.set(k, [...d, path, phone]); } }
     };
     try {
       await page.route(/googletagmanager|google-analytics|smartlook|rainviewer|matteason/, r => r.abort());
       page.on('popup', p => p.close().catch(() => {})); page.on('dialog', d => d.dismiss().catch(() => {}));
-      await page.addInitScript(setup); await page.goto(LIVE + path, { waitUntil: 'domcontentloaded', timeout: 60000 });
+      await page.addInitScript(setup, RULES); await page.goto(LIVE + path, { waitUntil: 'domcontentloaded', timeout: 60000 });
       await page.waitForSelector('.rm-maps-control', { state: 'attached', timeout: 60000 }); await page.waitForTimeout(8000); await take().catch(() => page.waitForTimeout(4000).then(take));
       await page.fill('.rm-search-input', 'mar', { timeout: 2000 }).catch(() => {}); await page.waitForTimeout(900); await take();
       const done = new Set(), end = started + (compare ? 100000 : 75000);
       let empty = 0;
-      while (Date.now() < end && clicks < 90) { try {
+      while (Date.now() < end && clicks < 80) { try {
         const key = await page.evaluate(done => {
           const list = [...document.querySelectorAll('#map button,#map a,#map label,#map input[type=checkbox],#map [role=button],.rm-pop button,.rm-pop img')];
           for (const el of list) {
@@ -75,9 +95,13 @@ const setup = () => {
       const text = await page.evaluate(() => [...document.styleSheets].map(s => { try { return [s.href ? s.href.replace(/.*\//, '').replace(/\?.*/, '') : '', s.href && /css\.css/.test(s.href) ? '' : [...s.cssRules].map(r => r.cssText).join('\n')]; } catch { return [s.href, '']; } }));
       let after = false; for (const [name, css] of text) { if (name === 'css.css') { after = true; continue; } if (css) sheets.set(css, [name, after]); }
     } catch (error) { console.log('  problem', path, String(error).split('\n')[0]); }
-    console.log(path, phone ? 'phone' : 'wide', 'clicks', clicks, 'elements', elements.size, 'differences', differences.size, ((Date.now() - started) / 1000 | 0) + ' s'); await context.close();
+    console.log(path, phone ? 'phone' : 'wide', 'clicks', clicks, 'elements', elements.size, 'differences', differences.size, ((Date.now() - started) / 1000 | 0) + ' s', 'judged', seenIds.size, 'kept', keepIds.size); save(); await context.close();
   }
-  fs.mkdirSync('out', { recursive: true });
-  fs.writeFileSync(`out/part-${part}.json`, JSON.stringify({ elements: [...elements.keys()], sheets: [...sheets].map(([css, [name, after]]) => ({ css, name, after })), differences: [...differences.values()], checked }));
-  await browser.close();
+  save(); await browser.close(); process.exit(0);
 })();
+function save() {
+  fs.mkdirSync('out', { recursive: true });
+  fs.writeFileSync(`out/part-${part}.json`, JSON.stringify({ elements: [...elements.keys()], sheets: [...sheets].map(([css, [name, after]]) => ({ css, name, after })), differences: [...differences.values()], checked, seen: [...seenIds], keep: [...keepIds], edges: [...edgeIds].map(e => e.split(',').map(Number)) }));
+}
+// One stuck page must not hold up the rest.
+setTimeout(() => { console.log('time is up'); save(); process.exit(0); }, 330000);
