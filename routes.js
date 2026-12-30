@@ -6552,7 +6552,11 @@ function rmMergeEarthLayerIds(current, owned, selected) {
   function isCountriesActive() {
     try {
       var row = document.querySelector(".rm-countries-base-row");
-      return !!row && getComputedStyle(row).display !== "none" && row.getClientRects().length > 0;
+      if (!row) return false;
+      // A collapsed layer panel does not make Earth inactive.
+      var route = window.RMRouteIdentity && window.RMRouteIdentity.resolve(location.href);
+      if (route && route.key) return route.key === "earth";
+      return getComputedStyle(row).display !== "none" && row.getClientRects().length > 0;
     } catch (_e) {
       return false;
     }
