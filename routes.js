@@ -7299,6 +7299,21 @@ window.rmPersistSpaceYears=function(min,max,from,to){
     if (threeD) finish(threeD, pending.get(threeD));
   }, true);
 })();
+/* The 2D/3D switch always does something: the active half switches to the other. */
+window.addEventListener('click', function (event) {
+  var target = event.isTrusted && event.target.closest ? event.target : null;
+  var button = target && target.closest('[data-rm-projection-map] .rm-moon-mode-btn.is-active');
+  if (!button) return;
+  var other = Array.prototype.find.call(button.closest('[data-rm-projection-map]').querySelectorAll('.rm-moon-mode-btn:not(.is-active)'), function (item) {
+    return item.getClientRects().length;
+  });
+  if (!other) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  // The second half of a double click must not switch straight back.
+  if (event.detail < 2) other.click();
+}, true);
+
 /* Keep original checkbox semantics, including no selected thematic layer. */
 (function(){
  function markEmpty(){
