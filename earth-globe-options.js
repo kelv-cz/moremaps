@@ -1761,6 +1761,56 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   }
   joinedFor=key;return joinedList=list.map(item=>item.z);
  }
+ // Outer border of all joined pieces as open or closed paths. Each ring is split
+ // at its cuts, an end continues at the nearest start in another square, and a
+ // finished loop that turns the other way is only a hole that a cut went through.
+ let outlineOf=null,outlinePaths=[],outlineFlat=null;
+ function joinedOutline(z){
+  const list=joined(z);if(outlineOf===list)return outlinePaths;
+  const unit=z.cut/4096,arcs=[],paths=[],reach=100,starts=new Map();
+  const place=c=>[(c[0]+180)/unit,(180-merc(c[1]))/unit];
+  const turn=path=>{let sum=0,a=place(path[path.length-1]);for(const c of path){const b=place(c);sum+=a[0]*b[1]-b[0]*a[1];a=b;}return sum;};
+  for(const piece of list)for(const poly of polygons(piece.f)){
+   const ring=turn(poly[0])<0?poly[0].slice().reverse():poly[0],n=ring.length-1,square=piece.id.replace(/-\d+$/,'');
+   tileCut=z.cut;const cut=ring.map((c,i)=>i>0&&cutEdge(ring[i-1],c));tileCut=0;
+   const first=cut.indexOf(true);if(first<0){paths.push(ring);continue;}
+   let path=null;
+   for(let k=1;k<=n;k++){
+    const i=(first-1+k)%n+1;
+    if(cut[i]){path=null;continue;}
+    if(!path){path=[ring[i-1]];arcs.push({path,square,next:null,previous:null});}
+    path.push(ring[i]);
+   }
+  }
+  for(const arc of arcs){
+   arc.from=place(arc.path[0]);arc.to=place(arc.path[arc.path.length-1]);
+   const key=Math.floor(arc.from[0]/reach)+','+Math.floor(arc.from[1]/reach);
+   (starts.get(key)||starts.set(key,[]).get(key)).push(arc);
+  }
+  const pairs=[];
+  for(const arc of arcs){
+   const u=Math.floor(arc.to[0]/reach),v=Math.floor(arc.to[1]/reach);
+   for(let i=u-1;i<=u+1;i++)for(let j=v-1;j<=v+1;j++)for(const other of starts.get(i+','+j)||[]){
+    const d=Math.hypot(arc.to[0]-other.from[0],arc.to[1]-other.from[1]);
+    if(other.square!==arc.square&&d<reach)pairs.push([d,arc,other]);
+   }
+  }
+  for(const [,arc,other] of pairs.sort((a,b)=>a[0]-b[0]))if(!arc.next&&!other.previous){arc.next=other;other.previous=arc;}
+  const used=new Set();
+  for(const open of [true,false])for(const arc of arcs){
+   if(used.has(arc)||open&&arc.previous)continue;
+   const path=[];for(let a=arc;a&&!used.has(a);a=a.next){used.add(a);for(const c of a.path)path.push(c);}
+   if(!open){if(turn(path)<0)continue;path.push(path[0]);}
+   paths.push(path);
+  }
+  outlineOf=list;outlineFlat=null;return outlinePaths=paths;
+ }
+ function flatOutline(z){
+  const paths=joinedOutline(z);if(outlineFlat)return outlineFlat;
+  outlineFlat=new Path2D();
+  for(const path of paths)path.forEach((c,i)=>outlineFlat[i?'lineTo':'moveTo'](c[0],-merc(c[1])));
+  return outlineFlat;
+ }
  function trimSquares(){
   let total=0;for(const s of squares.values())total+=s.features.length;
   for(const s of [...squares.values()].filter(s=>s.state==='ready').sort((a,b)=>a.used-b.used)){
@@ -2744,7 +2794,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   if(config.relief){mesh.userData.update(g,selected());return;}
   const id=selected(),z=id?byId.get(id):null,shape=z?.cut?id+'|'+joinRevision:id;if(shape!==meshSelected){api.release(selection);selection=null;meshSelected=shape;if(z?.cut){
    // Outer borders of all pieces, without the straight cuts between squares.
-   const segments=[];for(const piece of joined(z)){tileCut=piece.cut;for(const poly of polygons(piece.f)){const ring=poly[0];for(let i=1;i<ring.length;i++)if(!cutEdge(ring[i-1],ring[i]))segments.push({a:ring[i-1],b:ring[i]});}}tileCut=0;
+   const segments=[];for(const path of joinedOutline(z))for(let i=1;i<path.length;i++)segments.push({a:path[i-1],b:path[i]});
    selection=new THREE.Group();selection.name='rmMarineSelection';if(segments.length)selection.add(api.stroke(api.segmentGeometry(segments),2.5,true,1,5.2,'#ffff00'));g._group.add(selection);
   }else if(z){selection=new THREE.Group();selection.name='rmMarineSelection';const selectedFeature=config.selectionOuterOnly?{...z.f,geometry:{type:'MultiPolygon',coordinates:polygons(z.f).map(poly=>[poly[0]])}}:z.f;const line=api.countryOutlines([selectedFeature]);line.material.uniforms.radius.value=2.5;line.material.uniforms.centerColor.value.set('#ffff00');line.renderOrder=5.2;selection.add(line);g._group.add(selection);}g.__rmGlobeTilesDirty=true;}
   for(const group of [mesh,selection])if(group&&(group.__w!==w||group.__h!==h)){group.__w=w;group.__h=h;for(const m of group.children)m.material.uniforms?.viewport?.value.set(w,h);g.__rmGlobeTilesDirty=true;}
@@ -3236,7 +3286,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
 
    if(!(flatRasterCache&&(fillOpacity===1||config.riverUnderlay)&&paintFlatTiles(ctx,west,east,top,bottom,p,r)))for(const z of visible){ctx.fillStyle=z.color;if(fillOpacity>0){ctx.globalAlpha=fillOpacity;for(const part of z.parts)if(part.left<=east&&part.right>=west&&part.top<=bottom&&part.bottom>=top){if(config.artwork)paintCover(ctx,z,part,false);else ctx.fill(part.p,'evenodd');}ctx.globalAlpha=1;}ctx.strokeStyle=outline;ctx.lineWidth=(config.outlineWidth||(countryBorders()?.65:.85))/p;for(const part of z.parts)if(part.left<=east&&part.right>=west&&part.top<=bottom&&part.bottom>=top)ctx.stroke(part.edge);}
    if(countryBorders())drawFlatCountryBorders(p,ctx);
-   const z=byId.get(selected());if(z)for(const piece of joined(z)){ensureFlatPaths(piece);ctx.strokeStyle='#ffff00';ctx.lineWidth=5/p;ctx.lineJoin='round';for(const part of piece.parts)if(part.left<=east&&part.right>=west&&part.top<=bottom&&part.bottom>=top)ctx.stroke(part.selectionEdge||part.edge);}
+   const z=byId.get(selected());if(z?.cut){ctx.strokeStyle='#ffff00';ctx.lineWidth=5/p;ctx.lineJoin='round';ctx.stroke(flatOutline(z));}else if(z){ensureFlatPaths(z);ctx.strokeStyle='#ffff00';ctx.lineWidth=5/p;ctx.lineJoin='round';for(const part of z.parts)if(part.left<=east&&part.right>=west&&part.top<=bottom&&part.bottom>=top)ctx.stroke(part.selectionEdge||part.edge);}
    ctx.restore();
    }
    return visible;
