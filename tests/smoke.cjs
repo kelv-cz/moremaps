@@ -61,7 +61,7 @@ const pinch = async page => {
 };
 
 // Switching Countries off must remove the borders together with the names,
-// also while the layer panel is collapsed.
+// also while the map menu covers the layer buttons.
 const countriesOff = async page => {
   const box = '.rm-countries-base-cb', failed = [];
   const state = () => page.evaluate(box => {
@@ -69,11 +69,10 @@ const countriesOff = async page => {
     return { checked: document.querySelector(box).checked, borders: !!scene._vectorMesh.visible, names: scene._markers.some(on) };
   }, box);
   const click = selector => page.evaluate(s => document.querySelector(s).click(), selector);
-  const panel = open => page.evaluate(async open => {
-    const visible = () => document.querySelector('.rm-countries-base-row').getClientRects().length > 0, control = document.querySelector('.rm-maps-control');
-    for (const value of [open, !open]) if (visible() !== open) control.__rmSetCollapsed(value);
-    if (visible() !== open) throw Error('the layer panel did not ' + (open ? 'open' : 'collapse'));
-  }, open);
+  // The open map menu takes the place of the layer buttons.
+  const shown = open => page.waitForFunction(open => document.querySelector('.rm-countries-base-row').getClientRects().length > 0 === open, open, { timeout: 15000 })
+    .catch(() => { throw Error('the layer buttons did not ' + (open ? 'appear' : 'hide')); });
+  const panel = async open => { await click('.rm-maps-control .mm-control-layers-toggle'); await shown(open); };
   const view = async globe => {
     await click(`.rm-countries-mode-btn[data-mode="${globe ? 'globe' : 'classic'}"]`);
     await page.waitForFunction(globe => map.hasLayer(window.layer_earth_2d) !== globe, globe, { timeout: 40000 });
@@ -84,12 +83,12 @@ const countriesOff = async page => {
     if (now.checked !== wanted || now.borders !== wanted || now.names !== wanted) failed.push(`${step}: ${JSON.stringify(now)}`);
   };
   await page.waitForFunction(box => document.querySelector(box) && window.layer_earth_2d?._markers?.length && window.layer_earth_2d._vectorMesh.visible, box, { timeout: 60000 });
-  await panel(true); await expect(true, 'start');
+  await shown(true); await expect(true, 'start');
   await click(box); await expect(false, 'off');
-  await panel(false); await view(true); await page.waitForTimeout(2000); await view(false); await expect(false, '3D and back, panel collapsed');
-  await panel(true); await expect(false, 'panel opened');
+  await panel(false); await view(true); await page.waitForTimeout(2000); await view(false); await expect(false, '3D and back, menu open');
+  await panel(true); await expect(false, 'menu closed');
   await click(box); await expect(true, 'on');
-  await click(box); await panel(false); await expect(false, 'off and collapsed at once');
+  await click(box); await panel(false); await expect(false, 'off and menu at once');
   await panel(true); await click(box); await expect(true, 'on again');
   if (failed.length) throw Error('Countries: ' + failed.join('; '));
 };
