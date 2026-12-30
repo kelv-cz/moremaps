@@ -3398,7 +3398,7 @@ window.rmEarthRoads=window.rmRegisterLayer({
    });
    return d;
   },
-  pointRadius:f=>2.2+Math.sqrt((f.properties.x+f.properties.m)/6.4e6)*20,
+  pointRadius:f=>2.9+Math.sqrt((f.properties.x+f.properties.m)/6.4e6)*26.7,
   pointLod:(f,g,chosen)=>{
    if(chosen){
     if(shown.near!==chosen.properties.id){shown.near=chosen.properties.id;shown.set=new Set(partners(chosen).map(l=>l[0]));}
@@ -3409,7 +3409,7 @@ window.rmEarthRoads=window.rmRegisterLayer({
   pointLinks:(f,g)=>{
    const key=f.properties.id+flat(g);
    if(shown.id!==key){
-    const home=f.geometry.coordinates,list=partners(f),most=Math.max(...list.flatMap(l=>[l[1],l[2]]),1e-9),width=v=>.8+v/most*11;
+    const home=f.geometry.coordinates,list=partners(f),most=Math.max(...list.flatMap(l=>[l[1],l[2]]),1e-9),width=v=>1.1+v/most*14.6;
     shown.id=key;
     shown.groups=list.flatMap(([n,x,m])=>[x&&{v:x,...line(g,home,spot(n),width(x),OUT,.09)},m&&{v:m,...line(g,spot(n),home,width(m),IN,.09)}]).filter(Boolean).sort((a,b)=>b.v-a.v);
    }
