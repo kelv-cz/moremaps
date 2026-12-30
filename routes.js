@@ -1855,10 +1855,6 @@ function rmMergeEarthLayerIds(current, owned, selected) {
                 if (!t) return;
                 if (e) {
                   if (D()) return void j();
-                  // Countries can be switched off on its own. Changing the view must
-                  // not put its borders back on the map.
-                  var countriesInput = document.querySelector(".rm-countries-base-cb");
-                  if (countriesInput && !countriesInput.checked) return void q(!1);
                   try {
                     !window.layer_staty_1 ||
                       (t.hasLayer && t.hasLayer(window.layer_staty_1)) ||
@@ -6552,11 +6548,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
   function isCountriesActive() {
     try {
       var row = document.querySelector(".rm-countries-base-row");
-      if (!row) return false;
-      // A collapsed layer panel does not make Earth inactive.
-      var route = window.RMRouteIdentity && window.RMRouteIdentity.resolve(location.href);
-      if (route && route.key) return route.key === "earth";
-      return getComputedStyle(row).display !== "none" && row.getClientRects().length > 0;
+      return !!row && getComputedStyle(row).display !== "none" && row.getClientRects().length > 0;
     } catch (_e) {
       return false;
     }
@@ -6708,10 +6700,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
     ];
     var globe = [layer("layer_countries_globe")];
     classic.forEach(function (item) {
-      var show = on && mode === "classic";
-      setLayer(group, item, show);
-      // The map can still hold a layer that its group no longer lists.
-      if (!show) setLayer(window.map, item, false);
+      setLayer(group, item, on && mode === "classic");
     });
     if (classicOutlineTile) setLayer(group, classicOutlineVec, false);
     /* Tile outlines are only the empty-state decoration of the first,
