@@ -5836,7 +5836,6 @@ function rmMergeEarthLayerIds(current, owned, selected) {
                       ((r.type = "button"),
                         (r.className = "rm-earth-basemap-thumb rm-earth-basemap-thumb-" + e),
                         e === "weather" && (function () { var stamp = new Date().toISOString().slice(0, 13).replace(/[-T:]/g, ""); r.style.backgroundImage = "url('https://weathermaps.weatherapi.com/tmp2m/tiles/" + stamp + "/2/2/1.png'),url('https://tile.openstreetmap.org/2/2/1.png')"; })(),
-                        e === "soilgrids" && window.rmSoilgridsWmsTileUrl && (r.style.backgroundImage = "url('" + window.rmSoilgridsWmsTileUrl(2, 2, 1) + "')"),
                         e === "worldcover" && window.rmWorldcoverTileUrl && (r.style.backgroundImage = "url('" + window.rmWorldcoverTileUrl(4, 8, 5) + "')"),
                         r.setAttribute("data-k", e),
                         r.setAttribute("aria-label", t),
@@ -5861,7 +5860,6 @@ function rmMergeEarthLayerIds(current, owned, selected) {
                       e("rail", "OpenRailwayMap", "Railways"),
                       e("weather", "WeatherAPI 2m Temperature", "Temp Map"),
 
-                      e("soilgrids", "Soil Types (SoilGrids)", "Soil Types"),
                       e("worldcover", "ESA WorldCover 2021", "Land Cover"));
                     i.querySelectorAll(".rm-earth-basemap-thumb-worldcover").forEach(function (button) { button.setAttribute("data-2d-only", "true"); if (window.rmEarthModeFromUrl && window.rmEarthModeFromUrl() === "globe") button.style.setProperty("display", "none", "important"); else button.style.removeProperty("display"); });
                     var strip = document.createElement("div");
@@ -7384,7 +7382,8 @@ window.addEventListener('click', function (event) {
   ['temperature','Temperature','Teplota',['87','88']],
   ['nature','Nature','Příroda',['90','82','83','96','84','89','97','95','72']],
   ['population','Population','Obyvatelstvo',['80','92','81']],
-  ['more','More','Další',['61','85','73','76','74','78']]
+  ['transport','Transport','Doprava',['85','98']],
+  ['more','More','Další',['61','73','76','74','78']]
  ];
  function orderRows(parent,nodes){
   nodes.forEach(function(node,index){
@@ -7446,7 +7445,7 @@ window.addEventListener('click', function (event) {
    orderRows(group.lastElementChild,items);
    groups.set(key,group);
   });
-  var order=['37','3','4','symbols','water','temperature','nature','population','more'];
+  var order=['37','3','4','symbols','water','temperature','nature','population','transport','more'];
   var top=order.map(function(key){return groups.get(key)||rows.get(key);}).filter(Boolean);
   Array.from(choices.children).forEach(function(node){if(!top.includes(node))top.push(node);});
   orderRows(choices,top);

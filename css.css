@@ -1898,7 +1898,6 @@ body{
 .rm-earth-basemap-thumb-rail{background-image:url('https://a.tiles.openrailwaymap.org/standard/2/2/1.png'),url('images/basemaps/dark.jpg');background-size:cover,cover;background-position:center,center;background-repeat:no-repeat,no-repeat}
 #map#map#map .rm-countries-overlay-control .rm-earth-basemap-more-tray>.rm-earth-basemap-thumb:nth-child(n+4){display:block}
 .rm-earth-basemap-thumb-weather{background-image:linear-gradient(135deg,#6dadd4,#a7d2ad,#f6c76f,#d76e58)}
-.rm-earth-basemap-thumb-soilgrids{background-color:#e4dfc6;background-image:url('https://maps.isric.org/mapserv?map=/map/wrb.map&SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=MostProbable&STYLES=&SRS=EPSG:3857&BBOX=0,0,10018754.171394622,10018754.171394622&WIDTH=256&HEIGHT=256&FORMAT=image/png&TRANSPARENT=FALSE')}
 #map#map#map{
  & .rm-earth-basemap-strip.is-more-open>.rm-earth-basemap-more-tray{max-width:calc(100vw - 16px);scrollbar-width:auto;scrollbar-color:#777 #e8e8e8}
  & .rm-earth-basemap-more-tray{
