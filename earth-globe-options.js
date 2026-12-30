@@ -1801,6 +1801,8 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    if(used.has(arc)||open&&arc.previous)continue;
    const path=[];for(let a=arc;a&&!used.has(a);a=a.next){used.add(a);for(const c of a.path)path.push(c);}
    if(!open){if(turn(path)<0)continue;path.push(path[0]);}
+   // Specks: a corner of a hole that found no counterpart.
+   else{const o=place(path[0]);if(path.every(c=>{const q=place(c);return Math.abs(q[0]-o[0])<120&&Math.abs(q[1]-o[1])<120;}))continue;}
    paths.push(path);
   }
   outlineOf=list;outlineFlat=null;return outlinePaths=paths;
