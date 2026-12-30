@@ -3281,7 +3281,33 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   labels:false,
   fields:[{key:'kind',name:'Road class',nameCs:'Kategorie'},{key:'km',name:'Mapped length (approx. km)',nameCs:'Délka úseku (přibl. km)'}]
  });
- window.rmEarthRivers=window.rmRegisterLayer({id:'69',key:'rivers',compact:['/data/rivers-delta-661782f1498f.json.gz',1201],selectionParam:'river',geometry:'line',name:'Rivers & Lakes',nameCs:'Řeky a jezera',data:'/data/rivers-ne10m-part-01.geojson?v=20261215-stlawrence-fix',fallback:'https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/rivers-ne10m-part-01.geojson?v=20261215-stlawrence-fix',credit:'Rivers: Natural Earth (public domain)',minFeatures:1,background:false,
+ // Railways: Natural Earth, high-speed lines from OpenStreetMap.
+// m: 2 high-speed, 1 main, 0 other. z: first zoom that shows the line.
+window.rmEarthRailways=window.rmRegisterLayer({
+  id:'98',key:'railways',type:'railway',geometry:'line',selectionParam:'railway',name:'Railways',nameCs:'Železnice',priority:36.5,
+  compact:['/data/railways.json.gz?v=20261230-1'],
+  credit:'Railways: <a href="https://www.naturalearthdata.com/">Natural Earth</a>, high-speed © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, simplified (<a href="https://opendatacommons.org/licenses/odbl/">ODbL</a>)',
+  minFeatures:5000,background:false,
+  categoryField:'m',categories:[
+   {value:2,color:'#d6186b',name:'High-speed lines',nameCs:'Vysokorychlostní tratě'},
+   {value:1,color:'#34418f',name:'Main lines',nameCs:'Hlavní tratě'},
+   {value:0,color:'#7a86c4',name:'Other lines',nameCs:'Ostatní tratě'}
+  ],
+  transformData:d=>{
+   const cz=/^cs/i.test(document.documentElement.lang),kinds=cz?['Ostatní trať','Hlavní trať','Vysokorychlostní trať']:['Other line','Main line','High-speed line'];
+   for(const {properties:p} of d.features){
+    p.kind=kinds[p.m];p.name=p.e||p.n||p.kind;p.local=p.e?p.n:'';p.country=d.countries[p.a]?.[cz?1:0]||'';
+    if(p.s)p.speed=p.s+' km/h';
+    if(p.w!=null)p.power=(cz?['Ne','Ano','Částečně']:['No','Yes','Partly'])[p.w];
+   }
+   return d;
+  },
+  lineFilter:(f,g)=>Number(g._flatCenter?g._flatZoom:g._zoom)>=(f.properties.z||0),
+  featureLineWidth:f=>[.8,1.1,1.9][f.properties.m],
+  labels:false,
+  fields:[{key:'kind',name:'Class',nameCs:'Kategorie'},{key:'local',name:'Local name',nameCs:'Místní název'},{key:'country',name:'Country',nameCs:'Země'},{key:'speed',name:'Top speed on the line',nameCs:'Nejvyšší rychlost na trati'},{key:'power',name:'Electrified',nameCs:'Elektrifikovaná'},{key:'km',name:'Mapped length (approx. km)',nameCs:'Délka (přibl. km)'}]
+});
+window.rmEarthRivers=window.rmRegisterLayer({id:'69',key:'rivers',compact:['/data/rivers-delta-661782f1498f.json.gz',1201],selectionParam:'river',geometry:'line',name:'Rivers & Lakes',nameCs:'Řeky a jezera',data:'/data/rivers-ne10m-part-01.geojson?v=20261215-stlawrence-fix',fallback:'https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/rivers-ne10m-part-01.geojson?v=20261215-stlawrence-fix',credit:'Rivers: Natural Earth (public domain)',minFeatures:1,background:false,
   loadSupplement:()=>Promise.all([
    (async()=>{let systems=null;for(const url of ['/data/river-systems.json?v=20261215d','https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/river-systems.json'])try{const r=await fetch(url);if(!r.ok)continue;const m=await r.json();if(!m.features||!m.lakes)continue;systems=m;break;}catch(e){console.warn('River system metadata unavailable',e);}if(!systems)throw Error('Missing river system metadata');return systems;})(),
    (async()=>{let basinIds={};for(const url of ['/data/river-basin-colors.json?v=1','https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/river-basin-colors.json'])try{const r=await fetch(url);if(!r.ok)continue;basinIds=await r.json();break;}catch(e){console.warn('River basin colors unavailable',e);}return basinIds;})()
