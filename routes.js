@@ -7376,7 +7376,7 @@ window.addEventListener('click', function (event) {
   ['water','Water','Voda',['63','69','67','71']],
   ['climate','Climate','Podnebí',['87','88','86','96']],
   ['nature','Nature','Příroda',['90','82','83','100','84','89','97','95','72']],
-  ['population','Population','Obyvatelstvo',['80','92','81']],
+  ['population','Population','Obyvatelstvo',['80','92','102','81']],
   ['transport','Transport','Doprava',['85','98','99']],
   ['more','More','Další',['61','73','76','74','78']]
  ];
