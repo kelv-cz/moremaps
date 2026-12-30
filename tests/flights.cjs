@@ -1,7 +1,7 @@
 /* Flights layer with made-up aircraft: drawing, detail, empty click, reload, arrows, zoom,
    both projections, wide and narrow. Serves this checkout; other files come from the live site.
    Run: node tests/flights.cjs (needs playwright; OFFLINE=dir with three.min.js for no network) */
-const fs=require('fs'),http=require('http'),path=require('path'),zlib=require('zlib'),{chromium}=require('playwright');
+const fs=require('fs'),http=require('http'),path=require('path'),{chromium}=require('playwright');
 const ROOT=path.join(__dirname,'..'),PORT=8198,BASE=`http://127.0.0.1:${PORT}`,OUT=process.env.OUT||'flights-report',OFFLINE=process.env.OFFLINE;
 const TYPES={js:'text/javascript',css:'text/css',html:'text/html',svg:'image/svg+xml',png:'image/png',webp:'image/webp',json:'application/json',geojson:'application/json',gz:'application/gzip'};
 let mode='ok';
@@ -9,12 +9,13 @@ function flights(){
  const time=Math.floor(Date.now()/1000)-(mode==='old'?3600:0),rows=[];let seed=7;const random=()=>(seed=seed*16807%2147483647)/2147483647;
  // One known aircraft in the middle of the map; the rest is spread over the world.
  rows.push(['49d001','CSA001',0,15,50,11000,250,90,0,5]);
+ // Went down to the ground after the file was made: must not be drawn.
+ rows.push(['49d002','LANDED',0,15.6,50.3,100,70,90,-5,60]);
  for(let i=0;i<10000;i++){const a=random()*360-180,b=Math.asin(random()*1.8-.9)*57.3;if(Math.hypot(a-15,b-50)<4)continue;rows.push([(0x500000+i).toString(16),'TST'+i,1,+a.toFixed(4),+b.toFixed(4),i%7?i%12000:null,i%9?230:null,i%11?i%360:null,.4,10]);}
- return zlib.gzipSync(JSON.stringify({time,countries:['Czech Republic','Testland'],rows}));
+ return JSON.stringify({time,countries:['Czech Republic','Testland'],rows});
 }
 const server=http.createServer(async(q,r)=>{
  const name=decodeURIComponent(q.url.split('?')[0]),page=!/\.\w+$/.test(name),file=page?path.join(ROOT,'index.html'):path.join(ROOT,path.normalize(name));
- if(name==='/live/flights.json.gz'){if(mode==='none'){r.writeHead(404);return r.end();}r.writeHead(200,{'content-type':'application/gzip'});return r.end(flights());}
  if(file.startsWith(ROOT)&&fs.existsSync(file)&&fs.statSync(file).isFile()){r.writeHead(200,{'content-type':TYPES[file.split('.').pop()]||'application/octet-stream'});return r.end(fs.readFileSync(file));}
  if(OFFLINE){r.writeHead(404);return r.end();}
  try{const a=await fetch('https://www.moremaps.org'+q.url,{signal:AbortSignal.timeout(30000)});r.writeHead(a.status,{'content-type':a.headers.get('content-type')||''});r.end(Buffer.from(await a.arrayBuffer()));}catch(e){r.writeHead(502);r.end();}
@@ -29,6 +30,7 @@ const check=(ok,text)=>{if(!ok)throw Error(text);};
   await page.route(/googletagmanager|google-analytics|smartlook|rainviewer|matteason|open-meteo/,x=>x.abort());
   if(OFFLINE)await page.addInitScript(()=>{const land={type:'FeatureCollection',features:[{type:'Feature',properties:{name:'Testland',id:'TL'},geometry:{type:'Polygon',coordinates:[[[10,45],[20,45],[20,52],[10,52],[10,45]]]}}]};for(const n of ['flags','countries','coats','eez','cities'])window['json_'+n]=structuredClone(land);window.__rmCountriesDataReady=true;});
   if(OFFLINE)await page.route(/^https:/,x=>/three(\.min)?\.js/.test(x.request().url())?x.fulfill({path:path.join(OFFLINE,'three.min.js'),contentType:'text/javascript'}):x.abort());
+  await page.route('**/moremaps-flights-cache/flights.json',x=>mode==='none'?x.fulfill({status:404,body:''}):x.fulfill({contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:flights()}));
   const stats=()=>page.evaluate(()=>window.rmEarthFlights?.stats()),wait=(f,text)=>page.waitForFunction(f,null,{timeout:60000}).catch(()=>{throw Error(text);});
   const param=()=>new URL(page.url()).searchParams.get('flight'),popup='.rm-flights-popup',shot=n=>page.screenshot({path:`${OUT}/${label.replace(' ','-')}-${n}.png`});
   const box=()=>page.evaluate(()=>{const r=document.querySelector('.rm-earth-flights').getBoundingClientRect();return {x:r.left,y:r.top};});
@@ -36,6 +38,7 @@ const check=(ok,text)=>{if(!ok)throw Error(text);};
   try{
    await page.goto(`${BASE}/earth?lat=50&lng=15&z=5&v=${globe?'1-':''}104-33`,{waitUntil:'domcontentloaded'});
    await wait(()=>window.rmEarthFlights?.stats().drawn>5,'no aircraft drawn');await page.waitForTimeout(2500);await shot('planes');
+   check(!(await stats()).points.some(p=>p.id==='49d002'),'an aircraft that has landed is still drawn');
    const spot=await at('49d001');
    await page.evaluate(()=>{window.clicks=[];for(const type of ['pointerdown','pointermove','pointerup','click'])window.addEventListener(type,e=>window.clicks.push(type+' '+e.clientX+','+e.clientY+' '+e.target.tagName+'.'+e.target.className),true);});
    await page.mouse.click(...spot);

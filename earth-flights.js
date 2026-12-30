@@ -1,10 +1,10 @@
-/* Earth live flights (v=104). One shared file written by server/flights.py; the browser never
-   contacts OpenSky. Between two files an aircraft moves on by its own speed and heading. */
+/* Earth flights (v=104). One shared file, new about each 15 minutes (.github/workflows/flights-cache.yml);
+   the browser never contacts OpenSky. In between, aircraft move on by estimate: the last speed and course. */
 (function(){
  'use strict';
  if(!window.rmRegisterLayer||!document.getElementById('map'))return;
- const FILE='/live/flights.json.gz',D=Math.PI/180,M=D*6371000,PARAM='flight',KEY='flights';
- const REFRESH=90000,RETRY=60000,STALE=600000,LOST=300000,EASE=4000;
+ const FILE='https://raw.githubusercontent.com/kelv-cz/moremaps/moremaps-flights-cache/flights.json',D=Math.PI/180,R=6371000,PARAM='flight',KEY='flights';
+ const REFRESH=180000,RETRY=60000,STALE=2700000,EASE=4000;
  const bands=[
   {color:'#c2571a',name:'Below 3,000 m',nameCs:'Pod 3 000 m'},
   {color:'#1f8a5b',name:'3,000–9,000 m',nameCs:'3 000–9 000 m'},
@@ -35,9 +35,8 @@
   const old=byId,t=now(),list=[];
   for(const r of d.rows){
    if(!Number.isFinite(r[3])||!Number.isFinite(r[4])||Math.abs(r[4])>89)continue;
-   const speed=r[6]||0,track=r[7],moving=speed>0&&track!=null;
-   const p={id:r[0],name:r[1]||r[0].toUpperCase(),call:r[1],country:d.countries[r[2]]||'',lon0:r[3],lat0:r[4],alt:r[5],speed:r[6],track,climb:r[8],at:(d.time-(r[9]||0))*1000,
-    vx:moving?speed*Math.sin(track*D)/(M*Math.cos(r[4]*D)):0,vy:moving?speed*Math.cos(track*D)/M:0,ex:0,ey:0,since:t,lon:0,lat:0,gone:false};
+   const p={id:r[0],name:r[1]||r[0].toUpperCase(),call:r[1],country:d.countries[r[2]]||'',lon0:r[3],lat0:r[4],alt:r[5],speed:r[6],track:r[7],climb:r[8],at:(d.time-(r[9]||0))*1000,
+    sin:Math.sin(r[4]*D),cos:Math.cos(r[4]*D),ex:0,ey:0,since:t,lon:0,lat:0,course:r[7],gone:false};
    p.band=p.alt==null?3:p.alt<3000?0:p.alt<9000?1:2;
    // Glide from the drawn place to the corrected one instead of jumping.
    const o=old.get(p.id);
@@ -46,21 +45,29 @@
   }
   planes=list;byId=new Map(list.map(p=>[p.id,p]));updated=d.time*1000;generation++;moved=0;
  }
+ // On along the great circle. One that descends to the ground meanwhile has landed.
  function place(p,t){
-  const s=(t-p.at)/1000;p.gone=t-p.at>LOST;if(p.gone)return;
+  const s=Math.max(0,(t-p.at)/1000);
+  p.gone=p.climb<-1&&p.alt!=null&&p.alt+p.climb*s<0;if(p.gone)return;
   const left=p.ex||p.ey?Math.max(0,1-(t-p.since)/EASE):0;
-  p.lon=((p.lon0+p.vx*s+p.ex*left+540)%360+360)%360-180;
-  p.lat=Math.max(-89.9,Math.min(89.9,p.lat0+p.vy*s+p.ey*left));
+  let lon=p.lon0,lat=p.lat0;
+  if(p.speed>0&&p.track!=null){
+   const w=p.speed*s/R,sw=Math.sin(w),cw=Math.cos(w),a=p.track*D,sa=Math.sin(a),ca=Math.cos(a),y=p.sin*cw+p.cos*sw*ca;
+   lat=Math.asin(Math.max(-1,Math.min(1,y)))/D;lon+=Math.atan2(sa*sw*p.cos,cw-p.sin*y)/D;
+   p.course=(Math.atan2(sa*p.cos,cw*ca*p.cos-sw*p.sin)/D+360)%360;
+  }
+  p.lon=((lon+p.ex*left+540)%360+360)%360-180;p.lat=Math.max(-89.9,Math.min(89.9,lat+p.ey*left));
  }
  const fresh=()=>updated>0&&now()-updated<STALE;
  function load(){
   if(loading||Date.now()<next)return;
   loading=(async()=>{
    try{
-    const r=await fetch(FILE,{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);
-    const date=Date.parse(r.headers.get('Date'));if(Number.isFinite(date))skew=date-Date.now();
-    const packed=r.headers.get('Content-Encoding')!=='gzip';
-    accept(await new Response(packed?r.body.pipeThrough(new DecompressionStream('gzip')):r.body).json());
+    const r=await fetch(FILE,{cache:'no-cache'});if(!r.ok)throw Error('HTTP '+r.status);
+    const d=await r.json();
+    // A clock behind the file would show an aircraft before its last known place.
+    skew=Math.max(0,d.time*1000-Date.now());
+    if(d.time*1000!==updated)accept(d);
     state=fresh()?'live':'unavailable';next=Date.now()+(fresh()?REFRESH:RETRY);
    }catch(e){console.warn('Moremaps flights:',e.message);next=Date.now()+RETRY;if(!fresh())state='unavailable';}
   })().finally(()=>{loading=null;frame='';});
@@ -107,7 +114,7 @@
   const angled=s=>{
    // Direction on the screen, so that it is right on both maps and after turning them.
    const p=s.p,step=.02;let angle=0;
-   if(p.track!=null){const q=project(p.lon+step*Math.sin(p.track*D)/Math.max(.02,Math.cos(p.lat*D)),p.lat+step*Math.cos(p.track*D));if(q)angle=Math.atan2(q.x-s.x,s.y-q.y);}
+   if(p.course!=null){const q=project(p.lon+step*Math.sin(p.course*D)/Math.max(.02,Math.cos(p.lat*D)),p.lat+step*Math.cos(p.course*D));if(q)angle=Math.atan2(q.x-s.x,s.y-q.y);}
    const chosen=p.id===id,image=sprite(bands[p.band].color,chosen?Math.max(20,size+4):size,ratio),side=image.width/ratio;
    ctx.save();ctx.translate(s.x,s.y);ctx.rotate(angle);ctx.drawImage(image,-side/2,-side/2,side,side);ctx.restore();
   };
@@ -137,7 +144,7 @@
   ['track',tr('Heading','Směr letu'),p=>p.track==null?'—':Math.round(p.track)%360+'° '+compass(p.track)],
   ['climb',tr('Climb or descent','Stoupání nebo klesání'),p=>p.climb==null?'—':Math.abs(p.climb)<.5?tr('Level flight','Letí vodorovně'):(p.climb>0?'+':'−')+Math.abs(p.climb).toFixed(1)+' m/s'],
   ['icao',tr('ICAO address','Adresa ICAO'),p=>p.id.toUpperCase()],
-  ['age',tr('Position received','Poloha přijata'),p=>{const s=Math.max(0,Math.round((now()-p.at)/1000));return tr(s+' s ago','před '+s+' s');}]
+  ['age',tr('Last known position','Poslední známá poloha'),p=>{const m=Math.max(0,Math.round((now()-p.at)/60000));return tr(m+' min ago','před '+m+' min')+tr(', estimated since',', dál odhad');}]
  ];
  function updatePanel(p){for(const [key,,value] of facts){const el=panel.querySelector('[data-flight="'+key+'"]'),text=value(p);if(el&&el.textContent!==text)el.textContent=text;}}
  function showPanel(){
@@ -195,8 +202,8 @@
  function legend(){
   const time=updated?new Date(updated).toLocaleTimeString(cs()?'cs-CZ':'en-GB',{hour:'2-digit',minute:'2-digit'}):'';
   return {title:'Flights',titleCs:'Lety',rows:bands.map(b=>({color:b.color,name:b.name,nameCs:b.nameCs,symbol:'point'})),
-   note:state==='live'?number(planes.length)+' aircraft · '+time+'. Few receivers over oceans and remote areas.':state==='loading'?'Loading live positions…':'Live positions are not available now.',
-   noteCs:state==='live'?number(planes.length)+' letadel · '+time+'. Nad oceány a odlehlými místy je málo přijímačů.':state==='loading'?'Načítám aktuální polohy…':'Aktuální polohy teď nejsou k dispozici.'};
+   note:state==='live'?number(planes.length)+' aircraft. Data from '+time+', movement since then is an estimate. Few receivers over oceans.':state==='loading'?'Loading positions…':'Current positions are not available now.',
+   noteCs:state==='live'?number(planes.length)+' letadel. Data z '+time+', pohyb od té doby je odhad. Nad oceány je málo přijímačů.':state==='loading'?'Načítám aktuální polohy…':'Aktuální polohy teď nejsou k dispozici.'};
  }
  // Country names stay, but a click on an aircraft under a name must reach the aircraft.
  const style=document.createElement('style');style.textContent='.rm-flights-on .rm-country-label-clickable{pointer-events:none!important}';document.head.appendChild(style);
