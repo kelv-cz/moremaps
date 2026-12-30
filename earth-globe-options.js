@@ -3601,7 +3601,6 @@ window.rmEarthRivers=window.rmRegisterLayer({id:'69',key:'rivers',compact:['/dat
   flatRasterCache:true,background:false,globeMode:'texture',tiledGlobe:true,outline:'#736961',outlineWidth:.7,
   credit:'Landforms: <a href="https://www.naturalearthdata.com/">Natural Earth</a> (public domain)',
   minFeatures:421,legend:'note',legendRows:groups.map(([,name,nameCs,colors])=>({name,nameCs,colors,symbol:'area'})),
-  legendNote:'Approximate boundaries',legendNoteCs:'Orientační hranice',
   fields:[{key:'kind',name:'Landform',nameCs:'Typ reliéfu'}],
   color:f=>styles.get(f.properties.sourceClass)[f.properties.id%3],
   async data(){
@@ -3673,7 +3672,6 @@ window.rmEarthPhysiography=window.rmRegisterLayer({
   countryOutlineLayerId:'91',outline:'rgba(30,57,65,.16)',outlineWidth:.4,
   credit:'<a href="https://github.com/NCAR/geocat-datafiles/blob/main/binary_files/ETOPO5.DAT">ETOPO5</a> · <a href="https://www.naturalearthdata.com/">Natural Earth</a> · <a href="https://www.glims.org/RGI/randolph60.html">RGI Consortium v6</a> (simplified, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)',
   coversBasemap:true,legend:'note',legendRows:[13,12,11,10,9,8,7,6,5,4,3,2,1,0,14,15].map(i=>({name:bands[i][0],nameCs:i===15?'Ledovce':i===14?'Jezera':bands[i][0],color:bands[i][1],symbol:'area'})),
-  legendNote:'Elevation and depth · generalized',legendNoteCs:'Výška a hloubka · generalizováno',
   featureDetails:f=>details[f.properties.band],
   labelFilter:()=>false,color:f=>bands[f.properties.band][1],
   featureName:f=>f.properties.band===15?(/^cs/i.test(document.documentElement.lang)?'Ledovce':'Ice'):f.properties.band===14?(document.documentElement.lang==='cs'?'Jezero':'Lake'):bands[f.properties.band][0]
@@ -3704,7 +3702,6 @@ window.rmEarthPhysiography=window.rmRegisterLayer({
   outline:'rgba(52,44,38,.55)',outlineWidth:.5,
   credit:'Geology: <a href="https://macrostrat.org/">Macrostrat</a> and original map sources, simplified (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)',
   coversBasemap:true,legend:'note',legendRows:periods.map(([name,nameCs,color])=>({name,nameCs,color,symbol:'area'})),
-  legendNote:'Age of the rocks, youngest first. Shades mark their subdivisions.',legendNoteCs:'Stáří hornin od nejmladších. Odstíny odlišují jejich dílčí období.',
   color:f=>f.properties.c,labelFilter:()=>false,
   featureName:f=>{const p=f.properties;return p.n||first(p.l)||period(p)||(czech()?'Neurčená hornina':'Unclassified rock');},
   featureDetails:f=>{const p=f.properties,out={period:period(p),rock:p.n||p.l?first(p.l):''};
@@ -3765,7 +3762,6 @@ window.rmEarthPhysiography=window.rmRegisterLayer({
   outline:'rgba(40,44,52,.4)',outlineWidth:.5,
   credit:'Climate: <a href="https://doi.org/10.1038/s41597-023-02549-6">Beck et al. (2023)</a>, simplified (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)',
   coversBasemap:true,legend:'note',legendRows:groups.map(([name,nameCs,colors])=>({name,nameCs,colors,symbol:'area'})),
-  legendNote:'Köppen–Geiger, 1991–2020. Select an area to see its zone.',legendNoteCs:'Köppen–Geiger, 1991–2020. Zónu zjistíte kliknutím na plochu.',
   color:f=>zone(f)[2],labelFilter:()=>false,
   featureName:f=>zone(f)[czech()?4:3]+' ('+zone(f)[0]+')',
   featureDetails:f=>{const z=zone(f);return {group:groups[z[1]][czech()?1:0],cities:z[czech()?8:7],desc:z[5],descCs:z[6],wiki:'https://en.wikipedia.org/wiki/'+wiki[z[9]]};},
@@ -3828,7 +3824,6 @@ window.rmEarthPhysiography=window.rmRegisterLayer({
   outline:'rgba(52,44,38,.4)',outlineWidth:.5,
   credit:'Soils: <a href="https://www.isric.org/explore/soilgrids">ISRIC SoilGrids</a>, simplified (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)',
   coversBasemap:true,legend:'note',legendRows:groups.map(([name,nameCs,colors])=>({name,nameCs,colors,symbol:'area'})),
-  legendNote:'Most likely soil, estimated by a model.',legendNoteCs:'Nejpravděpodobnější půda podle modelu.',
   color:f=>soil(f)[3],labelFilter:()=>false,
   featureName:f=>soil(f)[czech()?1:0],
   featureDetails:f=>{const s=soil(f),cs=czech()?1:0;return {group:groups[s[2]][cs],places:s[6+cs],desc:s[4],descCs:s[5],wiki:'https://en.wikipedia.org/wiki/'+(s[0]==='Solonetz'?s[0]:s[0].slice(0,-1))};},
@@ -3862,7 +3857,6 @@ window.rmEarthPhysiography=window.rmRegisterLayer({
   outline:'rgba(44,52,40,.28)',outlineWidth:.5,
   credit:'Land cover: © <a href="https://esa-worldcover.org/">ESA WorldCover</a> 2021, contains modified Copernicus Sentinel data, simplified (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)',
   coversBasemap:true,legend:'note',legendRows:covers.slice(1).map(c=>({name:c[0],nameCs:c[1],color:c[2],symbol:'area'})),
-  legendNote:'The main cover of each area, 2021.',legendNoteCs:'Co v dané oblasti převládá, 2021.',
   color:f=>cover(f)[2],labelFilter:()=>false,
   featureName:f=>cover(f)[czech()?1:0],
   featureDetails:f=>{const c=cover(f),cs=czech();return {share:cs?c[3].replace('.',',').replace('%',' %'):c[3],places:c[cs?7:6],desc:c[4],descCs:c[5],wiki:'https://en.wikipedia.org/wiki/'+c[8]};},
@@ -3951,8 +3945,6 @@ window.rmEarthVegetationZones=window.rmRegisterLayer({
   for(const {properties:p} of d.features)Object.assign(p,zones[p.code]);
   return d;
  },
- legendNote:'FAO ecological zones · 2010',
- legendNoteCs:'Ekologické zóny FAO · 2010',
  labelFilter:f=>f.properties.area>=200000,
  color:f=>f.properties.shade
 });
