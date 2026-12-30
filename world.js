@@ -7483,9 +7483,11 @@ function rmInit_earth_globe() {
       if (packagedOverview || /^(physical|photo|night|dark|light|topo)$/.test(baseKey)) {
         var staticKey = baseKey === "topo" ? "physical" : baseKey;
         var staticRoot = baseKey === "rail" ? "/tiles/rail-native-20261208/" : packagedOverview ? "/tiles/globe-bases-20261208/" : "/images/earth/basemaps/";
+        var staticVersion = "";
+        if (staticKey === "physical") { staticRoot = "/"; staticVersion = "?v=1"; }
         var staticDetailSize = packagedOverview && baseKey !== "rail" ? 2048 : 4096;
         var staticCacheKey = staticKey + ":static";
-        var staticAssetKey = baseKey === "light" ? "dark" : staticKey;
+        var staticAssetKey = baseKey === "light" ? "dark" : staticKey === "physical" ? "earth-terrain" : staticKey;
         function staticPixels(img) {
           if(baseKey !== "light") return img;
           var c=document.createElement("canvas");c.width=img.width;c.height=img.height;
@@ -7550,7 +7552,7 @@ function rmInit_earth_globe() {
             staticState.ready = true;
             notifyStatic();
           };
-          detail.src = staticRoot + staticAssetKey + "-" + staticDetailSize + ".webp";
+          detail.src = staticRoot + staticAssetKey + "-" + staticDetailSize + ".webp" + staticVersion;
         }
         var preview = new Image();
         preview.decoding = "async";
@@ -7568,7 +7570,7 @@ function rmInit_earth_globe() {
             notifyStatic();
           }
         };
-        preview.src = staticRoot + staticAssetKey + "-2048.webp";
+        preview.src = staticRoot + staticAssetKey + "-2048.webp" + staticVersion;
         return staticTexture;
       }
       if (baseKey === "osm" && !rmEarthPicture.failed) return rmEarthPicture.get(z, cb);
