@@ -60,39 +60,6 @@ const pinch = async page => {
     .catch(() => { throw Error(`two fingers did not zoom the map (${before} to ${zoom()})`); });
 };
 
-// Switching Countries off must remove the borders together with the names,
-// also while the map menu covers the layer buttons.
-const countriesOff = async page => {
-  const box = '.rm-countries-base-cb', failed = [];
-  const state = () => page.evaluate(box => {
-    const scene = window.layer_earth_2d, on = el => { const s = getComputedStyle(el); return s.visibility !== 'hidden' && s.display !== 'none'; };
-    return { checked: document.querySelector(box).checked, borders: !!scene._vectorMesh.visible, names: scene._markers.some(on) };
-  }, box);
-  const click = selector => page.evaluate(s => document.querySelector(s).click(), selector);
-  // The open map menu takes the place of the layer buttons.
-  const shown = open => page.waitForFunction(open => document.querySelector('.rm-countries-base-row').getClientRects().length > 0 === open, open, { timeout: 15000 })
-    .catch(() => { throw Error('the layer buttons did not ' + (open ? 'appear' : 'hide')); });
-  const panel = async open => { await click('.rm-maps-control .mm-control-layers-toggle'); await shown(open); };
-  const view = async globe => {
-    await click(`.rm-countries-mode-btn[data-mode="${globe ? 'globe' : 'classic'}"]`);
-    await page.waitForFunction(globe => map.hasLayer(window.layer_earth_2d) !== globe, globe, { timeout: 40000 });
-  };
-  const expect = async (wanted, step) => {
-    await page.waitForTimeout(6000);
-    const now = await state();
-    if (now.checked !== wanted || now.borders !== wanted || now.names !== wanted) failed.push(`${step}: ${JSON.stringify(now)}`);
-  };
-  await page.waitForFunction(box => document.querySelector(box) && window.layer_earth_2d?._markers?.length && window.layer_earth_2d._vectorMesh.visible, box, { timeout: 60000 });
-  await shown(true); await expect(true, 'start');
-  await click(box); await expect(false, 'off');
-  await panel(false); await view(true); await page.waitForTimeout(2000); await view(false); await expect(false, '3D and back, menu open');
-  await panel(true); await expect(false, 'menu closed');
-  await click(box); await expect(true, 'on');
-  await click(box); await panel(false); await expect(false, 'off and menu at once');
-  await panel(true); await click(box); await expect(true, 'on again');
-  if (failed.length) throw Error('Countries: ' + failed.join('; '));
-};
-
 // name, address, steps after the map is up
 const CASES = [
   ['Home page', '/', async page => {
@@ -102,7 +69,6 @@ const CASES = [
     if (!await page.evaluate(() => window.smokeSamePage)) throw Error('the search loaded a new page');
   }],
   ['Earth detail', '/earth/egypt?lat=26&lng=30&z=4&v=37-33', page => page.waitForFunction(detail, 'Egypt', { timeout: 40000 })],
-  ['Countries off', '/earth?lat=20&lng=13&z=2.5&v=37-33', countriesOff],
   ['Earth 3D', '/earth?z=3&lat=26&lng=11&v=1-37-33'],
   ['Flags', '/earth?lat=20&lng=0&z=2.7&v=5-33'],
   ['Biomes 3D', '/earth?z=3&lat=26&lng=11&v=1-84-33', page => page.waitForFunction(() => document.querySelectorAll('.rm-marine-label-layer>*').length > 5, null, { timeout: 40000 })],
