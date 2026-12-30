@@ -3483,6 +3483,69 @@ window.rmEarthPhysiography=window.rmRegisterLayer({
   fields:[{key:'group',name:'Climate group',nameCs:'Skupina podnebí'},{key:'cities',name:'For example',nameCs:'Například'}]
  });
 })();
+// Soil types of the world (SoilGrids, WRB reference groups), made like Climate Zones
+// (scripts/build-soils.py). A feature holds only the number of its soil group.
+(function(){
+ const groups=[
+  ['Fertile grassland soils','Úrodné stepní půdy',['#5b3f2b','#96693f','#7b5a3c']],
+  ['Forest soils','Lesní půdy',['#8fbf5a','#b9d99a','#4f9a5c']],
+  ['Weathered tropical soils','Zvětralé tropické půdy',['#e8864a','#c94f3a','#f0a268','#a83c32']],
+  ['Dry and salty soils','Suché a zasolené půdy',['#f7e08a','#fdf0b8','#d9b8d6','#b98fc0']],
+  ['Young and sandy soils','Mladé a písčité půdy',['#c5cf7a','#f5cf9a','#e6d3ae','#7ed0d8']],
+  ['Wet soils and peat','Mokré půdy a rašelina',['#5b8fc9','#2f5d73','#a9d3e6']],
+  ['Volcanic, clay, shallow, frozen','Sopečné, jílovité, mělké, zmrzlé',['#8a4f8f','#4b4f8a','#a9a9a4','#c9dbe8']]
+ ];
+ // name, Czech name, group, color, text, Czech text, largest areas, Czech
+ const soils=[null,
+  ['Acrisols','Akrisoly',2,'#e8864a','Acid, strongly weathered soils of the humid tropics and subtropics. Clay has washed down from the top layer and few nutrients remain.','Kyselé, silně zvětralé půdy vlhkých tropů a subtropů. Jíl se vyplavil z horní vrstvy níž a živin zbylo málo.','Brazil, China, USA','Brazílie, Čína, USA'],
+  ['Albeluvisols','Albeluvisoly',1,'#b9d99a','Forest soils of cool, damp plains. A pale, leached layer reaches down in tongues into the clay below.','Lesní půdy chladných a vlhkých rovin. Světlá vyplavená vrstva zasahuje v jazycích do jílu pod ní.','Russia, Belarus, Ukraine','Rusko, Bělorusko, Ukrajina'],
+  ['Alisols','Alisoly',2,'#d9694a','Acid soils with clay that holds a lot of aluminium, which harms the roots of many crops.','Kyselé půdy s jílem, který obsahuje hodně hliníku. Ten škodí kořenům mnoha plodin.','China, USA','Čína, USA'],
+  ['Andosols','Andosoly',6,'#8a4f8f','Dark, light and porous soils formed from volcanic ash. They hold water well and are often very fertile.','Tmavé, lehké a pórovité půdy ze sopečného popela. Dobře drží vodu a bývají velmi úrodné.','Chile, Russia, New Zealand','Chile, Rusko, Nový Zéland'],
+  ['Arenosols','Arenosoly',4,'#f5cf9a','Sandy soils, from desert dunes to old beaches. Water runs through them quickly and they hold few nutrients.','Písčité půdy od pouštních dun po staré pláže. Voda jimi rychle proteče a živin udrží málo.','Australia, Sudan, Niger','Austrálie, Súdán, Niger'],
+  ['Calcisols','Kalcisoly',3,'#f7e08a','Soils of dry regions with a layer of built-up lime. With irrigation they can give good harvests.','Půdy suchých oblastí s vrstvou nahromaděného vápna. Při zavlažování mohou dávat dobrou úrodu.','USA, China, Mexico','USA, Čína, Mexiko'],
+  ['Cambisols','Kambisoly',4,'#c5cf7a','Fairly young soils that have only begun to form layers. They are common in hills and mountains and many are farmed.','Poměrně mladé půdy, ve kterých se vrstvy teprve začaly tvořit. Jsou běžné v kopcích a horách a často se na nich hospodaří.','Canada, Russia, USA','Kanada, Rusko, USA'],
+  ['Chernozems','Černozemě',0,'#5b3f2b','Black soils of the grasslands with a thick layer rich in humus. They are among the most fertile on Earth.','Černé stepní půdy se silnou vrstvou bohatou na humus. Patří k nejúrodnějším na Zemi.','Russia, USA, Kazakhstan, Ukraine','Rusko, USA, Kazachstán, Ukrajina'],
+  ['Cryosols','Kryosoly',6,'#c9dbe8','Soils over permafrost. Only a thin top layer thaws in summer, and freezing and thawing stirs it.','Půdy nad věčně zmrzlou zemí. V létě rozmrzá jen tenká horní vrstva, kterou mráz a tání promíchávají.','Russia, Canada, Greenland','Rusko, Kanada, Grónsko'],
+  ['Durisols','Durisoly',3,'#e3c25e','Soils of dry regions with a hard layer cemented by silica, which roots can hardly get through.','Půdy suchých oblastí s tvrdou vrstvou stmelenou křemenem, kterou kořeny těžko projdou.','Mexico','Mexiko'],
+  ['Ferralsols','Feralsoly',2,'#c94f3a','Deep red and yellow soils of the humid tropics, coloured by iron. Long weathering has left few nutrients.','Hluboké červené a žluté půdy vlhkých tropů, zbarvené železem. Po dlouhém zvětrávání v nich zbylo málo živin.','Brazil, DR Congo, Angola','Brazílie, DR Kongo, Angola'],
+  ['Fluvisols','Fluvisoly',4,'#7ed0d8','Young soils laid down by rivers, lakes or the sea. Floods add fresh, fertile mud.','Mladé půdy z nánosů řek, jezer nebo moře. Záplavy na ně přinášejí čerstvé úrodné bahno.','China, Paraguay, Iraq, Bangladesh','Čína, Paraguay, Irák, Bangladéš'],
+  ['Gleysols','Glejsoly',5,'#5b8fc9','Soils soaked by groundwater for much of the year. The lack of air turns them grey and blue.','Půdy po velkou část roku nasáklé podzemní vodou. Nedostatek vzduchu je barví do šeda a modra.','Argentina, Nigeria, Brazil','Argentina, Nigérie, Brazílie'],
+  ['Gypsisols','Gypsisoly',3,'#fdf0b8','Soils of the driest regions, where gypsum has built up. Little grows here without irrigation.','Půdy nejsušších oblastí, ve kterých se nahromadil sádrovec. Bez zavlažování tu roste jen málo rostlin.','China, Mongolia, Iran','Čína, Mongolsko, Írán'],
+  ['Histosols','Histosoly',5,'#2f5d73','Peat, made of plant remains that decay slowly in wet ground. It stores a great deal of carbon.','Rašelina ze zbytků rostlin, které se v mokru rozkládají jen pomalu. Ukládá se v ní velké množství uhlíku.','Russia, Canada, Indonesia','Rusko, Kanada, Indonésie'],
+  ['Kastanozems','Kaštanozemě',0,'#96693f','Brown soils of the drier grasslands, rich in humus. They are fertile, but crops often lack water.','Hnědé půdy sušších stepí, bohaté na humus. Jsou úrodné, plodinám ale často chybí voda.','USA, Kazakhstan, Mongolia','USA, Kazachstán, Mongolsko'],
+  ['Leptosols','Leptosoly',6,'#a9a9a4','Very shallow or stony soils over rock, typical of mountains and rocky deserts.','Velmi mělké nebo kamenité půdy na skále, typické pro hory a kamenité pouště.','China, Algeria, Libya','Čína, Alžírsko, Libye'],
+  ['Lixisols','Lixisoly',2,'#f0a268','Weathered soils of tropical savannas. Less acid than acrisols, but they lose their thin top layer easily.','Zvětralé půdy tropických savan. Jsou méně kyselé než akrisoly, tenkou horní vrstvu ale snadno odnese voda.','Mozambique, Brazil, Zambia','Mosambik, Brazílie, Zambie'],
+  ['Luvisols','Luvisoly',1,'#8fbf5a','Soils in which clay has moved from the top to a lower layer. They keep enough nutrients and are good farmland.','Půdy, ve kterých se jíl přesunul z horní vrstvy níž. Mají dost živin a dobře se na nich hospodaří.','Australia, USA, Canada','Austrálie, USA, Kanada'],
+  ['Nitisols','Nitisoly',2,'#a83c32','Deep red tropical soils with shiny clay faces. They are among the most productive soils of the tropics.','Hluboké červené tropické půdy s lesklými plochami jílu. Patří k nejúrodnějším půdám tropů.','Indonesia, Brazil, Malaysia','Indonésie, Brazílie, Malajsie'],
+  ['Phaeozems','Feozemě',0,'#7b5a3c','Dark, humus-rich soils of the wetter grasslands. They are fertile and widely used for grain and soya.','Tmavé půdy vlhčích stepí, bohaté na humus. Jsou úrodné a pěstuje se na nich hlavně obilí a sója.','Russia, Argentina, USA','Rusko, Argentina, USA'],
+  ['Planosols','Planosoly',5,'#a9d3e6','Soils of flat land with a pale top layer over dense clay. Water stands on the clay in the wet season.','Půdy rovin se světlou horní vrstvou nad hutným jílem. V období dešťů na jílu stojí voda.','Brazil, Paraguay, Argentina','Brazílie, Paraguay, Argentina'],
+  ['Plinthosols','Plintosoly',2,'#7d3b30','Tropical soils with an iron-rich layer that hardens for good when it dries out.','Tropické půdy s vrstvou bohatou na železo, která po vyschnutí natrvalo ztvrdne.','Brazil, Burkina Faso','Brazílie, Burkina Faso'],
+  ['Podzols','Podzoly',1,'#4f9a5c','Acid soils under conifers and heath. An ash-grey, leached layer lies over a dark or rusty one.','Kyselé půdy pod jehličnany a vřesovišti. Popelavě šedá vyplavená vrstva leží nad tmavou nebo rezavou.','Canada, Russia, USA','Kanada, Rusko, USA'],
+  ['Regosols','Regosoly',4,'#e6d3ae','Barely developed soils on loose material, common in dry regions and on slopes that wear away.','Sotva vyvinuté půdy na sypkém podkladu, běžné v suchých oblastech a na svazích, které odnáší eroze.','Iran, Argentina, Saudi Arabia','Írán, Argentina, Saúdská Arábie'],
+  ['Solonchaks','Solončaky',3,'#d9b8d6','Salty soils. Water evaporates from them and leaves salt behind, often as a white crust.','Slané půdy. Voda se z nich odpařuje a zanechává sůl, často jako bílou krustu.','Iraq, Iran, China','Irák, Írán, Čína'],
+  ['Solonetz','Solonce',3,'#b98fc0','Soils with dense clay full of sodium. They are hard when dry and sticky when wet.','Půdy s hutným jílem plným sodíku. Za sucha jsou tvrdé, za mokra lepkavé.','Kazakhstan, Australia, Argentina','Kazachstán, Austrálie, Argentina'],
+  ['Stagnosols','Stagnosoly',5,'#8fb3dc','Soils in which rainwater stands on a layer it cannot pass through, so they are wet for part of the year.','Půdy, ve kterých dešťová voda stojí na nepropustné vrstvě, takže jsou část roku mokré.','',''],
+  ['Umbrisols','Umbrisoly',1,'#4a4a35','Acid soils with a dark layer rich in humus, found in cool and wet mountains.','Kyselé půdy s tmavou vrstvou bohatou na humus. Vyskytují se v chladných a vlhkých horách.','',''],
+  ['Vertisols','Vertisoly',6,'#4b4f8a','Dark, heavy clays that swell when wet and open deep cracks when dry. Cotton often grows on them.','Tmavé těžké jíly, které za mokra bobtnají a za sucha hluboce praskají. Často se na nich pěstuje bavlník.','India, Sudan, South Sudan','Indie, Súdán, Jižní Súdán']
+ ];
+ const czech=()=>/^cs/i.test(document.documentElement.lang),version='?v=20261230-1',folder='/data/soils/';
+ const soil=f=>soils[f.properties.k];
+ window.rmEarthSoils=window.rmRegisterLayer({
+  id:'97',key:'soil-types',type:'soil',selectionParam:'soil',geometry:'polygon',name:'Soil Types',nameCs:'Půdní typy',priority:34.94,
+  compact:[folder+'world.json.gz'+version],minFeatures:1000,
+  detail:{index:folder+'index.json.gz'+version,url:(level,x,y)=>folder+level+'/'+x+'-'+y+'.json.gz'+version,
+   levels:[{level:1,from:4.5,zoom:4},{level:2,from:6.5,zoom:6}]},
+  selectionOuterOnly:true,flatRasterCache:true,background:false,globeMode:'texture',tiledGlobe:true,labels:false,
+  outline:'rgba(52,44,38,.4)',outlineWidth:.5,
+  credit:'Soils: <a href="https://www.isric.org/explore/soilgrids">ISRIC SoilGrids</a>, simplified (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)',
+  coversBasemap:true,legend:'note',legendRows:groups.map(([name,nameCs,colors])=>({name,nameCs,colors,symbol:'area'})),
+  legendNote:'Most likely soil, estimated by a model.',legendNoteCs:'Nejpravděpodobnější půda podle modelu.',
+  color:f=>soil(f)[3],labelFilter:()=>false,
+  featureName:f=>soil(f)[czech()?1:0],
+  featureDetails:f=>{const s=soil(f),cs=czech()?1:0;return {group:groups[s[2]][cs],places:s[6+cs],desc:s[4],descCs:s[5],wiki:'https://en.wikipedia.org/wiki/'+(s[0]==='Solonetz'?s[0]:s[0].slice(0,-1))};},
+  fields:[{key:'group',name:'Soil group',nameCs:'Skupina půd'},{key:'places',name:'Largest areas',nameCs:'Největší plochy'}]
+ });
+})();
 window.rmEarthBiomes=window.rmRegisterLayer({
  id:'84',key:'biomes',selectionParam:'biome',geometry:'polygon',
  name:'Biomes',nameCs:'Biomy',priority:34.75,

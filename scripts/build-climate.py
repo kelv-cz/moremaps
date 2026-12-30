@@ -21,6 +21,7 @@ FINE = 1 / 120  # degrees
 LEVELS = {1: (4, 2 * FINE, 1.5, 60, .03, 1000), 2: (6, FINE, .8, 14, .0075, 5000)}
 WORLD = (.1, 1.1, 14, .13, 200)
 OVERLAP = .002
+REACH = {0: 15, 1: 36, 2: 36}  # cells a zone continues over places without data, before the coast cuts it
 
 def polygons(g):
     if g.geom_type == "Polygon": return [] if g.is_empty else [g]
@@ -78,7 +79,7 @@ def square(job):
     try:
         a = GRIDS[level]; pad = 40; left, right = math.floor((west + 180) / step) - pad, math.ceil((west + size + 180) / step) + pad
         top, bottom = max(0, math.floor((90 - north) / step) - pad), min(a.shape[0], math.ceil((90 - south) / step) + pad)
-        labels = zones(np.take(a[top:bottom], range(left, right), axis=1, mode="wrap"), blur, smallest, 36)
+        labels = zones(np.take(a[top:bottom], range(left, right), axis=1, mode="wrap"), blur, smallest, REACH[level])
         if labels is None: return ""
         keys, geoms = mosaic(labels, left * step - 180, 90 - top * step, step / 2, tolerance)
         ground = shapely.union_all(near); shapely.prepare(ground); path = f"{OUT}/{level}/{x}-{y}.json.gz"
@@ -93,17 +94,17 @@ def raster(folder):
     assert a.shape == (21600, 43200)
     return np.where(a > 30, 0, a).astype(np.uint8)
 
-def main():
+def build(fine, out):
     global LAND, TREE, GRIDS, OUT
-    folder, OUT = sys.argv[1:3]; load = lambda name: json.load(urllib.request.urlopen(NE + name, timeout=120))["features"]
+    OUT = out; load = lambda name: json.load(urllib.request.urlopen(NE + name, timeout=120))["features"]
     LAND = [shapely.make_valid(q) for f in load("ne_10m_land.geojson") for q in polygons(shape(f["geometry"]))]; TREE = shapely.STRtree(LAND)
-    fine = raster(folder); GRIDS = {2: fine, 1: coarser(fine, 2)}
+    GRIDS = {2: fine, 1: coarser(fine, 2)}
     towns = {}
     for f in load("ne_10m_populated_places_simple.geojson"):
         p = f["properties"]; lon, lat = f["geometry"]["coordinates"]; towns.setdefault(int(fine[min(21599, int((90 - lat) * 120)), min(43199, int((lon + 180) * 120))]), []).append((p["pop_max"], p["name"], p["adm0name"]))
     for k in sorted(towns): print("TOWNS", k, "; ".join(f"{n} ({c})" for _, n, c in sorted(towns[k], reverse=True)[:28]))
     step, blur, smallest, tolerance, scale = WORLD
-    keys, geoms = mosaic(zones(coarser(fine, 12), blur, smallest, 15), -180, 90, step / 2, tolerance)
+    keys, geoms = mosaic(zones(coarser(fine, 12), blur, smallest, REACH[0]), -180, 90, step / 2, tolerance)
     ground = shapely.union_all([q.buffer(.02).simplify(.04) for q in LAND if q.area > .02]); shapely.prepare(ground)
     count, v = write(f"{OUT}/world.json.gz", keys, geoms, ground, scale, "0-"); print("world features", count, "vertices", v, os.path.getsize(f"{OUT}/world.json.gz") // 1024, "kB", flush=True)
     jobs = [(l, x, y) for l in LEVELS for x in range(2 ** LEVELS[l][0]) for y in range(2 ** LEVELS[l][0])]
@@ -114,4 +115,4 @@ def main():
     with open(f"{OUT}/index.json.gz", "wb") as f: f.write(gzip.compress(json.dumps(levels, separators=(",", ":")).encode(), 9, mtime=0))
     print("index", {l: len(t) for l, t in levels.items()})
 
-if __name__ == "__main__": main()
+if __name__ == "__main__": build(raster(sys.argv[1]), sys.argv[2])
