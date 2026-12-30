@@ -1806,7 +1806,9 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    zoom=Math.log2(2*Math.PI*focal*Math.max(.087,Math.abs(Math.cos(g._rotX??g._group.rotation.x)))/(256*Math.max(.000001,c.position.z-1)));
   }
   // The same level as the raster under the pointer.
-  const level=detailLevel(Math.round(zoom-1)+1);
+  // On the globe the tiles on screen know it: their grid starts with the number of columns.
+  const columns=g._flatCenter?0:parseInt(riverSurfaces.get(g._group)?.grid,10);
+  const level=detailLevel(columns?Math.log2(508*columns/256):Math.round(zoom-1)+1);
   for(const group of detailGroups(level,lon,lon,y,y).groups)for(let i=group.features.length-1;i>=0;i--){
    const z=group.features[i];if(lon<z.min||lon>z.max||y<z.top||y>z.bottom)continue;
    for(const p of z.parts)if(lon>=p.left&&lon<=p.right&&hit.isPointInPath(p.q,lon,-lat,'evenodd'))return z;
