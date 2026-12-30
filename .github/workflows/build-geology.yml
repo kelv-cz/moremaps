@@ -1,0 +1,32 @@
+name: Geology layer
+on:
+  workflow_dispatch:
+  push:
+    branches: [geology]
+    paths: ['scripts/build-geology.py', '.github/workflows/build-geology.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  fetch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      max-parallel: 8
+      matrix: { part: [0,1,2,3,4,5,6,7] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        id: cache
+        with: { path: raw, key: "macrostrat-20261230-${{ matrix.part }}" }
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: pip install -q numpy shapely && python scripts/build-geology.py fetch ${{ matrix.part }} 8 raw
+  sample:
+    needs: fetch
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q numpy shapely mapbox-vector-tile
+      - { uses: actions/cache/restore@v4, with: { path: raw, key: macrostrat-20261230-0 } }
+      - run: ls raw | wc -l; du -sh raw; ls -S raw | head -5
