@@ -11,14 +11,14 @@ jobs:
   squares:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
-    strategy: { matrix: { part: [0,1,2,3,4,5,6,7,8,9,10,11] } }
+    strategy: { fail-fast: false, matrix: { part: [0,1,2,3,4,5,6,7,8,9,10,11] } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with: { ref: physical-raw, path: raw }
       - run: pip install -q numpy scipy shapely rasterio
       - run: |
-          set -o pipefail
+          set -o pipefail; mkdir -p built
           [ ${{ matrix.part }} = 0 ] && python scripts/build-physical.py raw built/out world
           PART=${{ matrix.part }}/12 python scripts/build-physical.py raw built/out 2>/dev/null | grep -v '^world' > built/log-${{ matrix.part }}.txt; grep FAILED built/log-* && exit 1; tail -2 built/log-*
       - run: tar cf part.tar built
