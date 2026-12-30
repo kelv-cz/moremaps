@@ -2838,7 +2838,7 @@ function rmInit_countries_globe() {
         this._syncRearSelection();
         var front=this._frontGlobeMaterial,back=this._backGlobeMaterial;
         if(!front||!back)return;
-        if(this._iconMode==='flags'&&window.rmEarthFlagFill?.active()&&window.rmEarthFlagFill?.ready()){
+        if(window.rmEarthFlagFill?.on(this._iconMode)&&window.rmEarthFlagFill?.ready()){
           front.visible=back.visible=false;
           if(this._countryLinesSphere)this._countryLinesSphere.visible=false;
           if(this._highlightSphere)this._highlightSphere.material.visible=false;
@@ -3229,7 +3229,7 @@ function rmInit_countries_globe() {
           if(window.rmEarthThematicPopupClick?.(self,ev))return;
           var hit = self._hitTest(ev);
           if (hit && hit.feature) {
-            if(self._iconMode==='flags'&&window.rmEarthFlagFill?.active()&&window.rmEarthFlagFill?.ready()){
+            if(window.rmEarthFlagFill?.on(self._iconMode)&&window.rmEarthFlagFill?.ready()){
               var flag=window.rmEarthFlagFill.flagFeature(hit.feature);if(flag){self._openIconPopupForFeature(flag,false,{x:ev.clientX,y:ev.clientY});self.__rmGlobeTilesDirty=true;}return;
             }
             // Rear hits refer to the actual clicked territory, not its centroid.
@@ -3539,7 +3539,7 @@ function rmInit_countries_globe() {
       },
       _hitTest: function (ev) {
         try {
-          var flagFill=this._iconMode==='flags'&&window.rmEarthFlagFill?.active()&&window.rmEarthFlagFill?.ready();
+          var flagFill=window.rmEarthFlagFill?.on(this._iconMode)&&window.rmEarthFlagFill?.ready();
           if (this._emptyBaseVisible&&!flagFill) return null;
           if ((this._iconMode&&!flagFill) || this._capitalsVisible) return null;
           var ll = this._latLngFromEvent(ev);
@@ -4104,12 +4104,12 @@ function rmInit_countries_globe() {
               break;
             }
           }
-          if (!item && this._iconMode==="flags" && window.rmEarthFlagFill?.active() && feature.geometry?.type==="Point") {
-            item={properties:p,mode:"flags",id:String(p.s_flags||p.flag||p.code2||"").toLowerCase(),lon:Number(feature.geometry.coordinates[0]),lat:Number(feature.geometry.coordinates[1])};
+          if (!item && window.rmEarthFlagFill?.on(this._iconMode) && feature.geometry?.type==="Point") {
+            item={properties:p,mode:this._iconMode,id:String((this._iconMode==="coats"?p.s_coats||p.coat:p.s_flags||p.flag)||p.code2||"").toLowerCase(),lon:Number(feature.geometry.coordinates[0]),lat:Number(feature.geometry.coordinates[1])};
           }
           if (!item) return false;
           // A filled country click selects the area without moving the camera.
-          if(this._iconMode==="flags"&&window.rmEarthFlagFill?.active()&&!centerForNavigation){
+          if(window.rmEarthFlagFill?.on(this._iconMode)&&!centerForNavigation){
             delete item.__rmStoredView;item.__rmGeoLon=Number(item.lon);item.__rmGeoLat=Number(item.lat);
             var clickRect=this._container.getBoundingClientRect();
             this._showIconPopup(item,clickPosition?clickPosition.x:clickRect.left+clickRect.width/2,clickPosition?clickPosition.y:clickRect.top+clickRect.height/2);
@@ -4225,7 +4225,7 @@ function rmInit_countries_globe() {
           };
           var p = item && item.properties ? item.properties : {};
           var mode = item && item.mode === "coats" ? "coats" : "flags";
-          this.__rmFlagFillSelected=mode==="flags"?(window.rmEarthFlagFill?.countryFeature(p)||null):null;
+          this.__rmFlagFillSelected=mode==="flags"||window.rmEarthFlagFill?.on(mode)?(window.rmEarthFlagFill?.countryFeature(p)||null):null;
           this.__rmGlobeTilesDirty=true;
           var type = mode === "coats" ? "coat" : "flag";
           var q = Object.assign({}, p, {
@@ -4298,7 +4298,7 @@ function rmInit_countries_globe() {
                   t: Date.now(),
                 });
               var sp = new URLSearchParams(location.search || "");
-              var fillView=mode==="flags"&&window.rmEarthFlagFill?.active();
+              var fillView=window.rmEarthFlagFill?.on(mode);
               sp.set("lng", String(Math.round((fillView?viewLng:c.lon) * 100000) / 100000));
               sp.set("lat", String(Math.round((fillView?viewLat:c.lat) * 100000) / 100000));
               if(fillView)sp.set("z",String(cameraToUrlZoom(this._zoom)));
@@ -5642,7 +5642,7 @@ function rmInit_countries_globe() {
           var w = Math.max(1, rect.width);
           var h = Math.max(1, rect.height);
           var z = this._equivalentFlatZoom(h);
-          if(!this._iconMode||(this._iconMode==='flags'&&window.rmEarthFlagFill?.active())){
+          if(!this._iconMode||(window.rmEarthFlagFill?.on(this._iconMode))){
             if(this.__rmHiddenIconLabels!==this._iconLabels||this.__rmHiddenIconCount!==this._iconLabels.length){
               this._iconLabels.forEach(function(item){item.el.style.display="none";});
               this.__rmHiddenIconLabels=this._iconLabels;this.__rmHiddenIconCount=this._iconLabels.length;
