@@ -17,8 +17,19 @@ const fs=require('fs'),{chromium}=require('playwright');
    c.width=Math.round(w*k);c.height=Math.round(h*k);const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(image,0,0,c.width,c.height);
    return c.toDataURL('image/webp',.86).split(',')[1];
   },code).catch(e=>null);
-  if(!data){failed.push(code);continue;}
-  const b=Buffer.from(data,'base64');bytes+=b.length;fs.writeFileSync(out+'/'+code+'.webp',b);
+  let b=data&&Buffer.from(data,'base64');
+  if(!b){
+   // Some SVG files cannot be read back from a canvas. Take their picture instead.
+   const shot=await browser.newPage({viewport:{width:600,height:600}});
+   try{
+    await shot.goto('https://www.moremaps.org/robots.txt');
+    await shot.evaluate(code=>new Promise((done,fail)=>{document.documentElement.innerHTML='<body style="margin:0;background:none"><img style="max-width:512px;max-height:512px;width:auto;height:512px;object-fit:contain"></body>';const i=document.querySelector('img');i.onload=done;i.onerror=()=>fail(Error('image'));i.src='/markers/coats/'+code+'.svg';}),code);
+    const png=await shot.locator('img').screenshot({omitBackground:true});
+    b=Buffer.from(await page.evaluate(async s=>{const i=new Image();i.src='data:image/png;base64,'+s;await i.decode();const c=document.createElement('canvas');c.width=i.width;c.height=i.height;c.getContext('2d').drawImage(i,0,0);return c.toDataURL('image/webp',.86).split(',')[1];},png.toString('base64')),'base64');
+   }catch(e){failed.push(code+' '+String(e).slice(0,120));}
+   await shot.close();if(!b)continue;
+  }
+bytes+=b.length;fs.writeFileSync(out+'/'+code+'.webp',b);
  }
  console.log(codes.length,'coats',Math.round(bytes/1024),'kB failed',failed.join());await browser.close();
 })();
