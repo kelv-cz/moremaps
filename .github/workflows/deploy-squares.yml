@@ -1,8 +1,8 @@
-name: Geology, Climate Zones, Soil Types and Land Cover data deployment
-# The finished files live on the branches geology-data, climate-data, soils-data and landcover-data, so that main stays small.
+name: Geology, Climate Zones, Soil Types, Land Cover and Physical data deployment
+# The finished files live on the branches geology-data, climate-data, soils-data, landcover-data and physical-data, so that main stays small.
 on:
   workflow_dispatch:
-    inputs: { layer: { type: choice, options: [landcover, soils, climate, geology], default: landcover } }
+    inputs: { layer: { type: choice, options: [physical, landcover, soils, climate, geology], default: physical } }
   push:
     branches: [main]
     paths: ['.github/workflows/deploy-squares.yml']
@@ -13,13 +13,13 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
-        with: { ref: "${{ inputs.layer || 'landcover' }}-data", persist-credentials: false }
+        with: { ref: "${{ inputs.layer || 'physical' }}-data", persist-credentials: false }
       - run: python3 -m pip install -q paramiko==3.5.1
       - env:
-          LAYER: ${{ inputs.layer || 'landcover' }}
+          LAYER: ${{ inputs.layer || 'physical' }}
           SSH_PRIVATE_KEY: ${{ secrets.MOREMAPS }}
         run: |
           set -euo pipefail; umask 077; export WORK="$(mktemp -d)"; trap 'rm -rf "$WORK"' EXIT
@@ -53,7 +53,7 @@ jobs:
                   except Exception as error:
                       last = error; local.__dict__.clear()
               raise last
-          with ThreadPoolExecutor(6) as pool: list(pool.map(put, [p for p in todo if p.parent != source]))
+          with ThreadPoolExecutor(8) as pool: list(pool.map(put, [p for p in todo if p.parent != source]))
           for p in todo:
               if p.parent == source: put(p)
           print("done", flush=True); os._exit(0)
