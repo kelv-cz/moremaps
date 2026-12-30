@@ -84,6 +84,10 @@ const CASES = [
   ['Phone Local Galaxies 3D', '/local-group?v=2', pinch], ['Phone Laniakea 3D', '/laniakea?v=2', pinch], ['Phone Universe 3D', '/universe?v=2', pinch],
 ];
 
+// Every deployment opens these three. Run the workflow by hand for all maps.
+const QUICK = ['Home page', 'Earth 3D', 'Solar System'];
+if (!process.env.ALL_MAPS) CASES.splice(0, CASES.length, ...CASES.filter(item => QUICK.includes(item[0])));
+
 // The runner has no graphics card. These globes get it for themselves.
 const HEAVY = /^(Earth|Biomes|Oceans) 3D$/;
 
@@ -126,7 +130,7 @@ async function run(browser, [name, url, steps]) {
 
 function finish() {
   if (problems.length) { console.log('\nNOT DEPLOYED. Problems found:\n\n- ' + problems.join('\n- ')); process.exit(1); }
-  console.log('\nAll maps work.'); process.exit(0);
+  console.log(process.env.ALL_MAPS ? '\nAll maps work.' : '\nThe main maps work.'); process.exit(0);
 }
 (async () => {
   await new Promise(ready => server.listen(PORT, '127.0.0.1', ready));

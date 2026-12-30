@@ -26,6 +26,8 @@ jobs:
       - run: npm install --no-save --no-package-lock playwright@1.56.1
       - run: npx playwright install --with-deps --only-shell chromium
       - run: node tests/smoke.cjs
+        env:
+          ALL_MAPS: ${{ github.event_name == 'workflow_dispatch' && github.workflow == 'Do all maps work' && '1' || '' }}
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
