@@ -2872,15 +2872,16 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   }
  }
  // Curves from the selected point, below the points. Parts behind the globe are left out.
- function drawLinks(links,project){
-  ctx.lineCap='round';ctx.lineJoin='round';ctx.globalAlpha=.8;
+ function drawLinks(links,project,home){
+  ctx.lineCap='round';ctx.lineJoin='round';ctx.globalAlpha=config.linkScale?1:.8;
+  const scale=config.linkScale?.(kmPixels,home)||1;
   for(const {color,width,paths,side} of links){
-   ctx.beginPath();ctx.strokeStyle=color;ctx.lineWidth=width;
+   ctx.beginPath();ctx.strokeStyle=color;ctx.lineWidth=width*scale;
    // Straight links: two ends each, the two directions side by side.
    if(side!==undefined){
     for(const [a,b] of paths){
      const p=project(a[0],a[1]),q=project(b[0],b[1]);if(!p||!q)continue;
-     const l=Math.hypot(q.x-p.x,q.y-p.y)||1,x=-(q.y-p.y)/l*side,y=(q.x-p.x)/l*side;
+     const l=Math.hypot(q.x-p.x,q.y-p.y)||1,x=-(q.y-p.y)/l*(side*scale+.4),y=(q.x-p.x)/l*(side*scale+.4);
      ctx.moveTo(p.x+x,p.y+y);ctx.lineTo(q.x+x,q.y+y);
     }
     ctx.stroke();continue;
@@ -2893,10 +2894,10 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  function drawPoints(g,w,h,r){
   const occupied=[],visible=[],id=selected(),project=frameProjector(g,w,h);ctx.setTransform(r,0,0,r,0,0);
   if(config.pointKm)kmPixels=config.kmPixels(g,project);
-  const from=byId.get(id),links=from&&config.pointLinks?.(from.f,g);if(links)drawLinks(links,project);
+  const from=byId.get(id),links=from&&config.pointLinks?.(from.f,g);if(links)drawLinks(links,project,from.f);
   for(const z of features){if(!pointShown(z,g,from))continue;const q=project(z.lon,z.lat,z),m=config.pointKm?pointRadius(z):0;if(!q||q.x<-m||q.x>w+m||q.y<-m||q.y>h+m)continue;visible.push({z,q});}
   visible.sort((a,b)=>Number(a.z.id===id)-Number(b.z.id===id)||(config.pointRadius?pointRadius(b.z)-pointRadius(a.z):0));
-  for(const {z,q} of visible){const chosen=z.id===id,pr=pointRadius(z);if(config.pointGlow){ctx.beginPath();ctx.arc(q.x,q.y,pr+3,0,2*Math.PI);ctx.fillStyle=z.color+'35';ctx.fill();}ctx.beginPath();ctx.arc(q.x,q.y,pr,0,2*Math.PI);ctx.fillStyle=from&&!chosen&&config.linkedColor?.(z.f,from.f)||z.color;if(config.pointKm)ctx.globalAlpha=Math.max(.35,1-.2*Math.log2(pr/smallRadius(z)));ctx.fill();ctx.globalAlpha=1;ctx.strokeStyle=chosen?'#ffff00':config.pointGlow?'#ffffff':'#26343c';ctx.lineWidth=chosen?3:config.pointGlow?1.4:1;ctx.stroke();}
+  for(const {z,q} of visible){const chosen=z.id===id,pr=pointRadius(z);if(config.pointGlow){ctx.beginPath();ctx.arc(q.x,q.y,pr+3,0,2*Math.PI);ctx.fillStyle=z.color+'35';ctx.fill();}ctx.beginPath();ctx.arc(q.x,q.y,pr,0,2*Math.PI);ctx.fillStyle=from&&!chosen&&config.linkedColor?.(z.f,from.f)||z.color;ctx.fill();ctx.strokeStyle=chosen?'#ffff00':config.pointGlow?'#ffffff':'#26343c';ctx.lineWidth=chosen?3:config.pointGlow?1.4:1;ctx.stroke();}
   if(config.labels!==false){for(const {z,q} of visible.slice().sort((a,b)=>Number(b.z.id===id)-Number(a.z.id===id)||(config.pointRadius?pointRadius(b.z)-pointRadius(a.z):0))){label(z,q.x,pointRadius(z)>40?q.y:q.y-pointRadius(z)-10,w,h,occupied,config.pointLabel?.(z.f));const item=labelNodes.get(z.id);if(item&&item.active!==(z.id===id)){item.active=z.id===id;window.rmSyncEarthLabelActive?.(item.el,item.active,'globe');}}}
  }
  // Cache only the static 2D fills/outlines in bounded Mercator tiles.
@@ -3369,7 +3370,7 @@ window.rmEarthRoads=window.rmRegisterLayer({
   const edge=turn>0?180:-180,lat=a[1]+(b[1]-a[1])*(edge-a[0])/(b[0]+turn-a[0]);
   return [[a,[edge,lat]],[[-edge,lat],b]];
  }
- const line=(g,a,b,width,color,bow)=>flat(g)?{color,width,side:bow?width/2+.4:0,paths:straight(a,b)}:{color,width,paths:curve([a,b],bow)};
+ const line=(g,a,b,width,color,bow)=>flat(g)?{color,width,side:bow?width/2:0,paths:straight(a,b)}:{color,width,paths:curve([a,b],bow)};
  const spot=n=>trade.features[n].geometry.coordinates,partners=f=>trade.links[f.properties.n];
  // The panel: both totals and the balance, then the same for every main partner.
  const short=v=>{
@@ -3406,6 +3407,8 @@ window.rmEarthRoads=window.rmRegisterLayer({
   // Zoomed in, the circles keep their size on the ground: the Czech one just fits into
   // Czechia (98 km from its centre to the border) and the others follow by their trade.
   pointKm:f=>98*Math.sqrt((f.properties.x+f.properties.m)/czechTrade),
+  // Lines grow together with the circles; the widest pair fits the selected circle.
+  linkScale:(km,f)=>Math.max(1,Math.min(98*km/(2.9+Math.sqrt(czechTrade/6.4e6)*26.7),1.9*km*98*Math.sqrt((f.properties.x+f.properties.m)/czechTrade)/shown.pair)),
   kmPixels:(g,project)=>{
    if(!flat(g))return 256*2**zoom(g)/360/111.2;
    const a=project(15,49.4),b=project(15,50.4);return a&&b?Math.hypot(a.x-b.x,a.y-b.y)/111.2:0;
@@ -3421,7 +3424,7 @@ window.rmEarthRoads=window.rmRegisterLayer({
    const key=f.properties.id+flat(g);
    if(shown.id!==key){
     const home=f.geometry.coordinates,list=partners(f),most=Math.max(...list.flatMap(l=>[l[1],l[2]]),1e-9),width=v=>1.1+v/most*14.6;
-    shown.id=key;
+    shown.id=key;shown.pair=Math.max(...list.map(l=>width(l[1])+width(l[2])),1);
     shown.groups=list.flatMap(([n,x,m])=>[x&&{v:x,...line(g,home,spot(n),width(x),OUT,.09)},m&&{v:m,...line(g,spot(n),home,width(m),IN,.09)}]).filter(Boolean).sort((a,b)=>b.v-a.v);
    }
    return shown.groups;
