@@ -1,0 +1,4 @@
+
+# OpenSky key; it belongs only on the server
+credentials*.json
+opensky.json

@@ -1,0 +1,12 @@
+[Unit]
+Description=MoreMaps live flights
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/bin/python3 /opt/moremaps/flights.py /etc/moremaps/opensky.json /www/moremaps.org/www/live/flights.json.gz
+Restart=always
+RestartSec=90
+
+[Install]
+WantedBy=multi-user.target
