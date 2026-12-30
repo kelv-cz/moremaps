@@ -98,7 +98,7 @@
     var globe=ids.includes('1')||ids.includes('8');
     var urls=['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js','data/countries.js?v=20261208-countries-en-1'];
     if(ids.includes('3'))urls.push('data/zones.js?v=20261130-eez-wiki-link-1');
-    if(!globe)urls=urls.concat(['space3d-measure.js?v=20261018-native-host-1','universe3d.js?v=20261228-label-pan-1','universe2d.js?v=20261229-ocean-surround-1','native-tiles.js?v=20261230-terrain-1','earth-flat2d.js?v=20261230-terrain-1']);
+    if(!globe)urls=urls.concat(['space3d-measure.js?v=20261018-native-host-1','universe3d.js?v=20261228-label-pan-1','universe2d.js?v=20261229-ocean-surround-1','native-tiles.js?v=20261230-terrain-2','earth-flat2d.js?v=20261230-terrain-2']);
     window.rmPreloadPlanetScripts(urls);
     // Start the first local Earth tiles in parallel with the renderer, not
     // after its script chain executes. Only use a known OSM camera/provider.
@@ -170,7 +170,7 @@
     'space3d-measure.js?v=20261018-native-host-1',
     'universe3d.js?v=20261228-label-pan-1',
     'universe2d.js?v=20261229-ocean-surround-1',
-    'native-tiles.js?v=20261230-terrain-1',
+    'native-tiles.js?v=20261230-terrain-2',
     'planet-flat2d.js?v=20261210-space-arrow-center-1-nav-core',
     key+'-flat2d.js?v=20261129-earth-horizontal-wrap-1',
     'data/'+key+'.js?v=20261129-space-wiki-3'
@@ -450,18 +450,18 @@ if(window.rmTailLate)window.rmTailMore=load;else load();})();
 if(typeof json_coats==='undefined'){var json_coats={type:'FeatureCollection',name:'coats',features:[]};}
 </script>
 <script defer src="earth2d.js?v=20261220-gub-3"></script>
-<script defer src="world.js?v=20261230-terrain-1"></script>
+<script defer src="world.js?v=20261230-terrain-2"></script>
 <script defer src="earth-country-detail.js?v=20261229-globe-layers-1"></script>
 <script defer src="space.js?v=20261229-mission-names-1"></script>
 <script defer src="planet2d.js?v=20261018-native-host-1"></script>
 <script defer src="solar2d.js?v=20261210-solar-orbit-grid-23"></script>
 <script defer src="stars2d.js?v=20261018-native-host-1"></script>
 <script defer src="astro-style.js?v=20261018-native-host-1"></script>
-<script defer src="globe.js?v=20261230-terrain-1"></script>
+<script defer src="globe.js?v=20261230-terrain-2"></script>
 <script defer src="measure.js?v=20261118-visible-universe-domain-1"></script>
 <script defer src="independent-space-views.js?v=20261212-shared-layer-state-1-state-core"></script>
 <script defer src="earth-projection.js?v=20261229-ocean-surround-1"></script>
-<script defer src="lazy.js?v=20261230-terrain-1"></script>
+<script defer src="lazy.js?v=20261230-terrain-2"></script>
 <script defer src="routes.js?v=20261230-countries-off-1"></script>
 
 <script defer src="titles.js?v=20261118-visible-universe-domain-1"></script>
