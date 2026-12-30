@@ -1855,6 +1855,10 @@ function rmMergeEarthLayerIds(current, owned, selected) {
                 if (!t) return;
                 if (e) {
                   if (D()) return void j();
+                  // Countries can be switched off on its own. Changing the view must
+                  // not put its borders back on the map.
+                  var countriesInput = document.querySelector(".rm-countries-base-cb");
+                  if (countriesInput && !countriesInput.checked) return void q(!1);
                   try {
                     !window.layer_staty_1 ||
                       (t.hasLayer && t.hasLayer(window.layer_staty_1)) ||
@@ -6700,7 +6704,10 @@ function rmMergeEarthLayerIds(current, owned, selected) {
     ];
     var globe = [layer("layer_countries_globe")];
     classic.forEach(function (item) {
-      setLayer(group, item, on && mode === "classic");
+      var show = on && mode === "classic";
+      setLayer(group, item, show);
+      // The 2D/3D switch adds these straight to the map, outside the group.
+      if (!show) setLayer(window.map, item, false);
     });
     if (classicOutlineTile) setLayer(group, classicOutlineVec, false);
     /* Tile outlines are only the empty-state decoration of the first,
