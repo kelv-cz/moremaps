@@ -3372,11 +3372,10 @@ window.rmEarthRoads=window.rmRegisterLayer({
   id:'103',key:'trade',type:'trade',selectionParam:'trade',geometry:'point',name:'Trade',nameCs:'Obchod',priority:53.5,
   compact:['/data/trade.json.gz?v=20261230-1'],minFeatures:200,background:false,radius:3,pointZoom:4,
   categoryField:'c',categories:[
-   {value:1,color:OUT,name:'Exports more than it imports; lines: exports',nameCs:'Víc vyváží než dováží; čáry: vývoz'},
-   {value:0,color:IN,name:'Imports more than it exports; lines: imports',nameCs:'Víc dováží než vyváží; čáry: dovoz'}
+   {value:1,color:OUT,name:'More exports',nameCs:'Větší vývoz'},
+   {value:0,color:IN,name:'More imports',nameCs:'Větší dovoz'}
   ],
-  legendNote:'Trade in goods in 2025. Purple lines: the 40 largest trade links, both directions together. Select a country to see its main partners.',
-  legendNoteCs:'Obchod se zbožím v roce 2025. Fialové čáry: 40 největších obchodních spojení, oba směry dohromady. Po výběru země se ukážou její hlavní partneři.',
+  legend:'note',legendTitle:'Trade 2025',legendTitleCs:'Obchod 2025',legendRows:[{color:OUT,name:'More exports',nameCs:'Větší vývoz',symbol:'point'},{color:IN,name:'More imports',nameCs:'Větší dovoz',symbol:'point'}],
   transformData:d=>{
    trade=d;shown={id:'',groups:[],near:null};world={};
    const top=list=>list.slice(0,5).map(([n,v])=>land(d.features[n].properties.i)+' ('+money(v)+')').join(', ');
