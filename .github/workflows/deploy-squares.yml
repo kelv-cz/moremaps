@@ -1,8 +1,8 @@
-name: Geology, Climate Zones and Soil Types data deployment
-# The finished files live on the branches geology-data, climate-data and soils-data, so that main stays small.
+name: Geology, Climate Zones, Soil Types and Land Cover data deployment
+# The finished files live on the branches geology-data, climate-data, soils-data and landcover-data, so that main stays small.
 on:
   workflow_dispatch:
-    inputs: { layer: { type: choice, options: [soils, climate, geology], default: soils } }
+    inputs: { layer: { type: choice, options: [landcover, soils, climate, geology], default: landcover } }
   push:
     branches: [main]
     paths: ['.github/workflows/deploy-squares.yml']
@@ -16,10 +16,10 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-        with: { ref: "${{ inputs.layer || 'soils' }}-data", persist-credentials: false }
+        with: { ref: "${{ inputs.layer || 'landcover' }}-data", persist-credentials: false }
       - run: python3 -m pip install -q paramiko==3.5.1
       - env:
-          LAYER: ${{ inputs.layer || 'soils' }}
+          LAYER: ${{ inputs.layer || 'landcover' }}
           SSH_PRIVATE_KEY: ${{ secrets.MOREMAPS }}
         run: |
           set -euo pipefail; umask 077; export WORK="$(mktemp -d)"; trap 'rm -rf "$WORK"' EXIT
