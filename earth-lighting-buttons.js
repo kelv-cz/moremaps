@@ -432,13 +432,18 @@
   }
   var observedLayerList = null;
   var layerListObserver = new ResizeObserver(sync);
-  // Phones keep them in the middle; elsewhere they stand on the coffee square.
+  var observedLegend = null, legendObserver = new ResizeObserver(sync);
+  // Phones keep them in the middle; elsewhere they stand on the legend, or on
+  // the coffee square when no legend is open.
   function placeEarthIcons(low) {
     var right = !document.body.classList.contains('rm-ui-right');
     group.style.setProperty('left',right?'auto':'10px','important');
     group.style.setProperty('right',right?'10px':'auto','important');
     group.style.setProperty('bottom','auto','important');
-    group.style.setProperty('top',Math.max(56,Math.round(low&&right?innerHeight-group.getBoundingClientRect().height-54:(innerHeight-group.getBoundingClientRect().height)/2))+'px','important');
+    var legend=low&&right?root.querySelector('.rm-earth-map-info-panel'):null,box=legend&&legend.getBoundingClientRect();
+    if(legend&&legend!==observedLegend){if(observedLegend)legendObserver.unobserve(observedLegend);observedLegend=legend;legendObserver.observe(legend);}
+    var floor=box&&box.height?box.top-8:innerHeight-54;
+    group.style.setProperty('top',Math.max(56,Math.round(low&&right?floor-group.getBoundingClientRect().height:(innerHeight-group.getBoundingClientRect().height)/2))+'px','important');
     return true;
   }
   function positionGroup() {

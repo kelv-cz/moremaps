@@ -619,7 +619,7 @@
     tempScale.append(tempBar,tempTicks);temp.appendChild(tempScale);
     // OpenTopoMap mapnik/relief_color_text_file.txt, CC BY-SA.
     const terrain=document.createElement('section');terrain.className='rm-earth-terrain-legend';terrain.hidden=true;
-    const terrainTitle=document.createElement('h3');terrainTitle.textContent=czech?'Výška / hloubka (m)':'Elevation / Depth (m)';terrain.appendChild(terrainTitle);
+    const terrainTitle=document.createElement('h3');terrainTitle.textContent=czech?'Výška (m)':'Elevation (m)';terrain.appendChild(terrainTitle);
     const reliefStops=[[-8000,'#062455'],[-6000,'#07336e'],[-4000,'#07529c'],[-2000,'#147bb4'],[-200,'#77c3df'],[0,'#117803'],[100,'#48a245'],[300,'#e7da9e'],[1500,'#a14300'],[3000,'#821e1e'],[4000,'#6e6e6e'],[5000,'#ffffff'],[6000,'#ffffff']];
     const relief=document.createElement('div');relief.className='rm-earth-relief-scale';
     relief.style.background='linear-gradient(to top,'+reliefStops.map(([m,c],i)=>c+' '+(i/(reliefStops.length-1)*100)+'%').join(',')+')';
@@ -925,7 +925,10 @@
 #map>.rm-earth-map-info .rm-earth-geology-age{text-align:right}
 #map>.rm-earth-map-info :is(.rm-earth-soil-legend,.rm-earth-land-legend) .rm-earth-land-row{grid-template-columns:12px max-content;gap:5px}
 #map>.rm-earth-map-info .rm-earth-climate-group .rm-earth-climate-row{grid-template-columns:12px 26px max-content;gap:4px}
-#map>.rm-earth-map-info .rm-earth-relief-ticks.rm-earth-terrain-ticks{height:220px}
+#map>.rm-earth-map-info .rm-earth-map-info-panel[data-compact-legend='terrain']{padding:6px 8px}
+#map>.rm-earth-map-info .rm-earth-terrain-legend .rm-earth-relief-layout{padding:2px 0}
+#map>.rm-earth-map-info .rm-earth-terrain-legend .rm-earth-relief-scale{width:12px}
+#map>.rm-earth-map-info .rm-earth-relief-ticks.rm-earth-terrain-ticks{height:146px;font-size:10px}
 #map>.rm-earth-map-info .rm-earth-temp-layout{padding:9px 0}
 #map>.rm-earth-map-info .rm-earth-relief-ticks.rm-earth-temp-ticks{position:relative;width:28px;height:176px}
 #map>.rm-earth-map-info .rm-earth-relief-ticks.rm-earth-temp-ticks span{position:absolute;transform:translateY(-50%);white-space:nowrap}
@@ -972,7 +975,7 @@
 #map>.rm-earth-map-info .rm-earth-soil-fallback{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:8px}
 #map>.rm-earth-map-info .rm-earth-info-fact{display:flex;justify-content:space-between;gap:8px;margin:4px 0;font-variant-numeric:tabular-nums}
 body.rm-ui-hidden #map>.rm-earth-map-info,#map:has(>.rm-popup-docked)>.rm-earth-map-info,#map.rm-mobile-detail-sheet-open>.rm-earth-map-info{display:none!important}
-@media (min-width:791px) and (min-height:521px),(min-width:1101px){body.earth:not(.rm-ui-right) #map>.rm-earth-map-info{right:96px;bottom:10px}body.earth #map>.rm-earth-map-info .rm-earth-map-info-panel.rm-opaque-theme{margin-right:0}}
+@media (min-width:791px) and (min-height:521px),(min-width:1101px){body.earth:not(.rm-ui-right) #map>.rm-earth-map-info{right:10px;bottom:54px}body.earth #map>.rm-earth-map-info .rm-earth-map-info-panel{margin-right:0;max-height:calc(100dvh - 320px)}}
 @media(max-width:600px){#map>.rm-earth-map-info{right:8px;bottom:56px}#map>.rm-earth-map-info .rm-earth-map-info-panel{max-height:calc(100dvh - 160px)}}
 `;document.head.appendChild(infoStyle);
   function syncInfoFrame(){if(document.hidden){if(infoFrame)cancelAnimationFrame(infoFrame);infoFrame=0;}else if(!infoFrame){lastInfoFrame=-Infinity;infoFrame=requestAnimationFrame(globeFrame);}}
