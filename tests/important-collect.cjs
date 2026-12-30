@@ -54,10 +54,11 @@ const setup = () => {
       await page.route(/googletagmanager|google-analytics|smartlook|rainviewer|matteason/, r => r.abort());
       page.on('popup', p => p.close().catch(() => {})); page.on('dialog', d => d.dismiss().catch(() => {}));
       await page.addInitScript(setup); await page.goto(LIVE + path, { waitUntil: 'domcontentloaded', timeout: 60000 });
-      await page.waitForSelector('.rm-maps-control', { state: 'attached', timeout: 60000 }); await page.waitForTimeout(8000); await take();
+      await page.waitForSelector('.rm-maps-control', { state: 'attached', timeout: 60000 }); await page.waitForTimeout(8000); await take().catch(() => page.waitForTimeout(4000).then(take));
       await page.fill('.rm-search-input', 'mar', { timeout: 2000 }).catch(() => {}); await page.waitForTimeout(900); await take();
       const done = new Set(), end = started + (compare ? 100000 : 75000);
-      while (Date.now() < end && clicks < 70) {
+      let empty = 0;
+      while (Date.now() < end && clicks < 90) { try {
         const key = await page.evaluate(done => {
           const list = [...document.querySelectorAll('#map button,#map a,#map label,#map input[type=checkbox],#map [role=button],.rm-pop button,.rm-pop img')];
           for (const el of list) {
@@ -68,9 +69,9 @@ const setup = () => {
           }
           return null;
         }, [...done]);
-        if (!key) break; done.add(key); clicks++; await page.waitForTimeout(350);
+        if (!key) { if (++empty > 3) break; await page.waitForTimeout(2500); continue; } empty = 0; done.add(key); clicks++; await page.waitForTimeout(350);
         if (!compare || clicks % 4 === 0) await take();
-      }
+      } catch (error) { if (!/context was destroyed|navigation/i.test(String(error))) throw error; await page.waitForLoadState('domcontentloaded').catch(() => {}); await page.waitForTimeout(4000); } }
       const text = await page.evaluate(() => [...document.styleSheets].map(s => { try { return [s.href ? s.href.replace(/.*\//, '').replace(/\?.*/, '') : '', s.href && /css\.css/.test(s.href) ? '' : [...s.cssRules].map(r => r.cssText).join('\n')]; } catch { return [s.href, '']; } }));
       let after = false; for (const [name, css] of text) { if (name === 'css.css') { after = true; continue; } if (css) sheets.set(css, [name, after]); }
     } catch (error) { console.log('  problem', path, String(error).split('\n')[0]); }
