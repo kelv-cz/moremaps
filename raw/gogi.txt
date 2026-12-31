@@ -1,0 +1,569 @@
+Layer name: Processing_Plants
+Geometry: Point
+Feature Count: 1922
+Geometry Column = Shape
+MD_Country: String (255.0)
+MD_Source_Date: String (50.0)
+MD_Source: String (255.0)
+Onshore_Offshore: String (255.0)
+Capacity: String (255.0)
+Operator: String (255.0)
+Installation_Date: String (255.0)
+Facility_Name: String (255.0)
+Status: String (255.0)
+Type: String (255.0)
+Commodity: String (255.0)
+MD_Fkey: String (50.0)
+Spat_Ranks: String (255.0), alternative name="Spatial Quality Rankings"
+Temp_Ranks: String (255.0), alternative name="Temporal Quality Rankings"
+Sour_Ranks: String (255.0), alternative name="Source Quality Rankings"
+MD_Region: String (255.0)
+MD_Source_Data_Quality: Real(Float32) (0.0)
+MD_Temporal_Data_Quality: Real(Float32) (0.0)
+MD_Spatial_Data_Quality: Real(Float32) (0.0)
+NumberSources: Real(Float32) (0.0)
+Layer name: LNG
+Geometry: Point
+Feature Count: 329
+Geometry Column = Shape
+MD_Country: String (255.0)
+MD_Source_Date: String (50.0)
+MD_Source: String (255.0)
+Onshore_Offshore: String (255.0)
+Capacity: String (255.0)
+Operator: String (255.0)
+Installation_Date: String (255.0)
+Facility_Name: String (255.0)
+Status: String (255.0)
+Type: String (255.0)
+Commodity: String (255.0)
+MD_Fkey: String (50.0)
+Spat_Ranks: String (255.0), alternative name="Spatial Quality Rankings"
+Temp_Ranks: String (255.0), alternative name="Temporal Quality Rankings"
+Sour_Ranks: String (255.0), alternative name="Source Quality Rankings"
+MD_Region: String (255.0)
+MD_Source_Data_Quality: Real(Float32) (0.0)
+MD_Temporal_Data_Quality: Real(Float32) (0.0)
+MD_Spatial_Data_Quality: Real(Float32) (0.0)
+NumberSources: Real(Float32) (0.0)
+Layer name: Power_Plants
+Geometry: Point
+Feature Count: 14097
+Geometry Column = Shape
+MD_Country: String (255.0)
+MD_Source_Date: String (50.0)
+MD_Source: String (255.0)
+Onshore_Offshore: String (255.0)
+Capacity: String (255.0)
+Operator: String (255.0)
+Installation_Date: String (255.0)
+Facility_Name: String (255.0)
+Status: String (255.0)
+Type: String (255.0)
+Commodity: String (255.0)
+MD_Fkey: String (50.0)
+Spat_Ranks: String (255.0), alternative name="Spatial Quality Rankings"
+Temp_Ranks: String (255.0), alternative name="Temporal Quality Rankings"
+Sour_Ranks: String (255.0), alternative name="Source Quality Rankings"
+MD_Region: String (255.0)
+MD_Source_Data_Quality: Real(Float32) (0.0)
+MD_Temporal_Data_Quality: Real(Float32) (0.0)
+MD_Spatial_Data_Quality: Real(Float32) (0.0)
+NumberSources: Real(Float32) (0.0)
+Layer name: Fields
+Geometry: Multi Polygon
+Feature Count: 25236
+Geometry Column = Shape
+MD_Country: String (255.0)
+MD_Source_Date: String (50.0)
+MD_Source: String (255.0)
+Onshore_Offshore: String (255.0)
+Operator: String (255.0)
+Installation_Date: String (255.0)
+Facility_Name: String (255.0)
+Status: String (255.0)
+Type: String (255.0)
+Commodity: String (255.0)
+MD_Fkey: String (50.0)
+Shape_Length: Real (0.0) DEFAULT FILEGEODATABASE_SHAPE_LENGTH
+Shape_Area: Real (0.0) DEFAULT FILEGEODATABASE_SHAPE_AREA
+Spat_Ranks: String (255.0), alternative name="Spatial Quality Rankings"
+Temp_Ranks: String (255.0), alternative name="Temporal Quality Rankings"
+Sour_Ranks: String (255.0), alternative name="Source Quality Rankings"
+MD_Region: String (255.0)
+MD_Source_Data_Quality: Real(Float32) (0.0)
+MD_Temporal_Data_Quality: Real(Float32) (0.0)
+MD_Spatial_Data_Quality: Real(Float32) (0.0)
+NumberSources: Real(Float32) (0.0)
+Layer name: Mines
+Geometry: Point
+Feature Count: 51602
+Geometry Column = Shape
+MD_Country: String (255.0)
+MD_Source_Date: String (50.0)
+MD_Source: String (255.0)
+Onshore_Offshore: String (255.0)
+Capacity: String (255.0)
+Operator: String (255.0)
+Installation_Date: String (255.0)
+Facility_Name: String (255.0)
+Status: String (255.0)
+Type: String (255.0)
+Commodity: String (255.0)
+MD_Fkey: String (50.0)
+Spat_Ranks: String (255.0), alternative name="Spatial Quality Rankings"
+Temp_Ranks: String (255.0), alternative name="Temporal Quality Rankings"
+Sour_Ranks: String (255.0), alternative name="Source Quality Rankings"
+MD_Region: String (255.0)
+MD_Source_Data_Quality: Real(Float32) (0.0)
+MD_Temporal_Data_Quality: Real(Float32) (0.0)
+MD_Spatial_Data_Quality: Real(Float32) (0.0)
+NumberSources: Real(Float32) (0.0)
+Layer name: Storage
+Geometry: Point
+Feature Count: 26103
+Geometry Column = Shape
+MD_Country: String (255.0)
+MD_Source_Date: String (50.0)
+MD_Source: String (255.0)
+Onshore_Offshore: String (255.0)
+Capacity: String (255.0)
+Operator: String (255.0)
+Installation_Date: String (255.0)
+Facility_Name: String (255.0)
+Status: String (255.0)
+Type: String (255.0)
+Commodity: String (255.0)
+MD_Fkey: String (50.0)
+Spat_Ranks: String (255.0), alternative name="Spatial Quality Rankings"
+Temp_Ranks: String (255.0), alternative name="Temporal Quality Rankings"
+Sour_Ranks: String (255.0), alternative name="Source Quality Rankings"
+MD_Region: String (255.0)
+MD_Source_Data_Quality: Real(Float32) (0.0)
+MD_Temporal_Data_Quality: Real(Float32) (0.0)
+MD_Spatial_Data_Quality: Real(Float32) (0.0)
+NumberSources: Real(Float32) (0.0)
+Layer name: Data_Catalog_North_America
+Geometry: None
+Feature Count: 991
+Dataset: String (8000.0)
+Category: String (8000.0)
+Spatial_extent: String (8000.0), alternative name="Spatial extent"
+Temporal_resolution: String (8000.0), alternative name="Temporal resolution"
+Format_s_: String (8000.0), alternative name="Format(s)"
+Size__MB_: String (8000.0), alternative name="Size (MB)"
+F__of_records: String (8000.0), alternative name="# of records"
+Related_data_catagories: String (8000.0), alternative name="Related data catagories"
+Available_at__link_to_data_source_: String (8000.0), alternative name="Available at (link to data source)"
+Data_Source_Owner: String (8000.0), alternative name="Data Source/Owner"
+Date_Acquired: String (8000.0), alternative name="Date Acquired"
+Acquired_by: String (8000.0)
+Available_on_EDX_: String (8000.0), alternative name="Available on EDX?"
+Comments: String (8000.0)
+Layer name: Data_Catalog_South_America
+Geometry: None
+Feature Count: 998
+Country: String (8000.0)
+Dataset: String (8000.0)
+Category: String (8000.0)
+Spatial_extent: String (8000.0), alternative name="Spatial extent"
+Spatial_Data_Quality: String (8000.0)
+Temporal_resolution: String (8000.0), alternative name="Temporal resolution"
+Format: String (8000.0)
+Size__MB_: String (8000.0), alternative name="Size (MB)"
+F__of_records: String (8000.0), alternative name="# of records"
+Related_data_catagories: String (8000.0), alternative name="Related data catagories"
+Available_at__link_to_data_source_: String (8000.0), alternative name="Available at (link to data source)"
+Data_Source_Owner: String (8000.0), alternative name="Data Source/Owner"
+Available_on_EDX_: String (8000.0), alternative name="Available on EDX?"
+Additional_Comments: String (8000.0), alternative name="Additional Comments"
+Layer name: Data_Catalog_Validation
+Geometry: None
+Feature Count: 1000
+Dataset: String (8000.0)
+Category: String (8000.0)
+Spatial_extent: String (8000.0), alternative name="Spatial extent"
+Spatial_Data_Quality: String (8000.0)
+Temporal_resolution: String (8000.0), alternative name="Temporal resolution"
+Temporal_Data_Quality: String (8000.0)
+Format: String (8000.0)
+Size__MB_: String (8000.0), alternative name="Size (MB)"
+F__of_records: String (8000.0), alternative name="# of records"
+Related_data_catagories: String (8000.0), alternative name="Related data catagories"
+Available_at__link_to_data_source_: String (8000.0), alternative name="Available at (link to data source)"
+Data_Source_Owner: String (8000.0), alternative name="Data Source/Owner"
+Available_on_EDX_: String (8000.0), alternative name="Available on EDX?"
+Comments_from_data_collection: String (8000.0), alternative name="Comments from data collection"
+Should_be_digitized__Yes_No_: String (8000.0), alternative name="Should be digitized?(Yes/No)"
+Validation_comments: String (8000.0), alternative name="Validation comments"
+Layer name: Data_Catalog_Mid_East
+Geometry: None
+Feature Count: 993
+Dataset: String (8000.0)
+Category: String (8000.0)
+Spatial_extent: String (8000.0), alternative name="Spatial extent"
+Spatial_Data_Quality: String (8000.0)
+Temporal_resolution: String (8000.0), alternative name="Temporal resolution"
+Temporal_Data_Quality: String (8000.0)
+Format: String (8000.0)
+Size__MB_: Real (0.0), alternative name="Size (MB)"
+F__of_records: String (8000.0), alternative name="# of records"
+Related_data_catagories: String (8000.0), alternative name="Related data catagories"
+Available_at__link_to_data_source_: String (8000.0), alternative name="Available at (link to data source)"
+Data_Source_Owner: String (8000.0), alternative name="Data Source/Owner"
+Available_on_EDX_: String (8000.0), alternative name="Available on EDX?"
+other_info: String (8000.0), alternative name="other info"
+Layer name: Data_Catalog_Europe
+Geometry: None
+Feature Count: 1043
+Country: String (8000.0)
+Dataset: String (8000.0)
+Category: String (8000.0)
+Spatial_Extent: String (8000.0), alternative name="Spatial Extent"
+Spatial_Data_Quality: String (8000.0)
+Temporal_resolution: String (8000.0), alternative name="Temporal resolution"
+Temporal_Data_Quality: String (8000.0)
+Format: String (8000.0)
+Size: String (8000.0)
+F__of_records: String (8000.0), alternative name="# of records"
+Related_data_categories: String (8000.0), alternative name="Related data categories"
+Available_at__link_to_data_source_: String (8000.0), alternative name="Available at (link to data source)"
+Data_Source_Owner: String (8000.0), alternative name="Data Source/Owner"
+Available_on_EDX_: String (8000.0), alternative name="Available on EDX?"
+Additional_Comments: String (8000.0), alternative name="Additional Comments"
+Layer name: Data_Catalog_Global
+Geometry: None
+Feature Count: 1002
+Dataset: String (8000.0)
+Category: String (8000.0)
+Spatial_extent: String (8000.0), alternative name="Spatial extent"
+Temporal_resolution: String (8000.0), alternative name="Temporal resolution"
+Format: String (8000.0)
+Size__MB_: String (8000.0), alternative name="Size (MB)"
+F__of_records: String (8000.0), alternative name="# of records"
+Related_data_catagories: String (8000.0), alternative name="Related data catagories"
+Available_at__link_to_data_source_: String (8000.0), alternative name="Available at (link to data source)"
+Data_Source_Owner: String (8000.0), alternative name="Data Source/Owner"
+Available_on_EDX_: String (8000.0), alternative name="Available on EDX?"
+Additional_Comments: String (8000.0), alternative name="Additional Comments"
+Layer name: Data_Catalog_Marine
+Geometry: None
+Feature Count: 998
+Dataset: String (8000.0)
+Catagory: String (8000.0)
+Spatial_extent: String (8000.0), alternative name="Spatial extent"
+Temporal_resolution: String (8000.0), alternative name="Temporal resolution"
+Format: String (8000.0)
+Size__MB_: Real (0.0), alternative name="Size (MB)"
+Related_data_catagories: String (8000.0), alternative name="Related data catagories"
+Available_at__link_to_data_source_: String (8000.0), alternative name="Available at (link to data source)"
+Data_Source_Owner: String (8000.0), alternative name="Data Source/Owner"
+Available_on_EDX_: String (8000.0), alternative name="Available on EDX?"
+Notes: String (8000.0)
+Layer name: Data_Catalog_Austrailia
+Geometry: None
+Feature Count: 1001
+Dataset: String (8000.0)
+Catagory: String (8000.0)
+Spatial_extent: String (8000.0), alternative name="Spatial extent"
+Temporal_resolution: String (8000.0), alternative name="Temporal resolution"
+Temporal_Data_Quality: String (8000.0)
+Format: String (8000.0)
+Size__MB_: Real (0.0), alternative name="Size (MB)"
+F__of_records: String (8000.0), alternative name="# of records"
+Related_data_catagories: String (8000.0), alternative name="Related data catagories"
+Available_at__link_to_data_source_: String (8000.0), alternative name="Available at (link to data source)"
+Data_Source_Owner: String (8000.0), alternative name="Data Source/Owner"
+Date_Aquired: String (8000.0), alternative name="Date Aquired"
+Available_on_EDX_: String (8000.0), alternative name="Available on EDX?"
+other_info: String (8000.0), alternative name="other info"
+Layer name: Data_Catalog_Asia
+Geometry: None
+Feature Count: 1996
+Dataset: String (8000.0)
+Category: String (8000.0)
+Spatial_extent: String (8000.0), alternative name="Spatial extent"
+Temporal_resolution: String (8000.0), alternative name="Temporal resolution"
+Format: String (8000.0)
+Size__MB_: String (8000.0), alternative name="Size (MB)"
+F__of_records: String (8000.0), alternative name="# of records"
+Related_data_catagories: String (8000.0), alternative name="Related data catagories"
+Available_at__link_to_data_source_: String (8000.0), alternative name="Available at (link to data source)"
+Data_Source_Owner: String (8000.0), alternative name="Data Source/Owner"
+Available_on_EDX_: String (8000.0), alternative name="Available on EDX?"
+Layer name: Data_Catalog_Antarctica
+Geometry: None
+Feature Count: 4
+Dataset: String (8000.0)
+Category: String (8000.0)
+Spatial_extent: String (8000.0), alternative name="Spatial extent"
+Temporal_resolution: String (8000.0), alternative name="Temporal resolution"
+Format: String (8000.0)
+Size__MB_: Real (0.0), alternative name="Size (MB)"
+Related_data_catagories: String (8000.0), alternative name="Related data catagories"
+Available_at__link_to_data_source_: String (8000.0), alternative name="Available at (link to data source)"
+Data_Source_Owner: String (8000.0), alternative name="Data Source/Owner"
+Available_on_EDX_: String (8000.0), alternative name="Available on EDX?"
+Layer name: Data_Catalog_Africa
+Geometry: None
+Feature Count: 39
+Dataset: String (8000.0)
+Catagory: String (8000.0)
+Spatial_extent: String (8000.0), alternative name="Spatial extent"
+Temporal_resolution: String (8000.0), alternative name="Temporal resolution"
+Format: String (8000.0)
+Size__MB_: String (8000.0), alternative name="Size (MB)"
+F__of_records: String (8000.0), alternative name="# of records"
+Related_data_catagories: String (8000.0), alternative name="Related data catagories"
+Available_at__link_to_data_source_: String (8000.0), alternative name="Available at (link to data source)"
+Data_Source_Owner: String (8000.0), alternative name="Data Source/Owner"
+Available_on_EDX_: String (8000.0), alternative name="Available on EDX?"
+Comments: String (8000.0)
+Layer name: Wells
+Geometry: Point
+Feature Count: 736476
+Geometry Column = Shape
+MD_Country: String (255.0)
+MD_Source_Date: String (50.0)
+MD_Source: String (255.0)
+Onshore_Offshore: String (255.0)
+Capacity: String (255.0)
+Operator: String (255.0)
+Installation_Date: String (255.0)
+Facility_Name: String (255.0)
+Status: String (255.0)
+Type: String (255.0)
+Commodity: String (255.0)
+MD_Fkey: String (50.0)
+Spat_Ranks: String (255.0), alternative name="Spatial Quality Rankings"
+Temp_Ranks: String (255.0), alternative name="Temporal Quality Rankings"
+Sour_Ranks: String (255.0), alternative name="Source Quality Rankings"
+MD_Region: String (255.0)
+MD_Source_Data_Quality: Real(Float32) (0.0)
+MD_Temporal_Data_Quality: Real(Float32) (0.0)
+MD_Spatial_Data_Quality: Real(Float32) (0.0)
+NumberSources: Real(Float32) (0.0)
+Layer name: Railways
+Geometry: Multi Line String
+Feature Count: 280734
+Geometry Column = Shape
+MD_Country: String (255.0)
+MD_Source_Date: String (50.0)
+MD_Source: String (255.0)
+Onshore_Offshore: String (255.0)
+Operator: String (255.0)
+Installation_Date: String (255.0)
+Facility_Name: String (255.0)
+Status: String (255.0)
+Type: String (255.0)
+MD_Fkey: String (50.0)
+Spat_Ranks: String (255.0), alternative name="Spatial Quality Rankings"
+Temp_Ranks: String (255.0), alternative name="Temporal Quality Rankings"
+Sour_Ranks: String (255.0), alternative name="Source Quality Rankings"
+MD_Region: String (255.0)
+MD_Source_Data_Quality: Real(Float32) (0.0)
+MD_Temporal_Data_Quality: Real(Float32) (0.0)
+MD_Spatial_Data_Quality: Real(Float32) (0.0)
+NumberSources: Real(Float32) (0.0)
+Shape_Length: Real (0.0) DEFAULT FILEGEODATABASE_SHAPE_LENGTH
+Layer name: Ports
+Geometry: Point
+Feature Count: 3702
+Geometry Column = Shape
+MD_Country: String (255.0)
+MD_Source_Date: String (50.0)
+MD_Source: String (255.0)
+Onshore_Offshore: String (255.0)
+Capacity: String (255.0)
+Operator: String (255.0)
+Installation_Date: String (255.0)
+Facility_Name: String (255.0)
+Status: String (255.0)
+Type: String (255.0)
+Commodity: String (255.0)
+MD_Fkey: String (50.0)
+Spat_Ranks: String (255.0), alternative name="Spatial Quality Rankings"
+Temp_Ranks: String (255.0), alternative name="Temporal Quality Rankings"
+Sour_Ranks: String (255.0), alternative name="Source Quality Rankings"
+MD_Region: String (255.0)
+MD_Source_Data_Quality: Real(Float32) (0.0)
+MD_Temporal_Data_Quality: Real(Float32) (0.0)
+MD_Spatial_Data_Quality: Real(Float32) (0.0)
+NumberSources: Real(Float32) (0.0)
+Layer name: Wells_Vector_Grid
+Geometry: Multi Polygon
+Feature Count: 34381
+Geometry Column = Shape
+Count: Real (0.0)
+Spatial_Quality_Rankings: String (50.0), alternative name="Spatial Quality Rankings"
+Temporal_Quality_Rankings: String (50.0), alternative name="Temporal Quality Rankings"
+Source_Quality_Rankings: String (50.0), alternative name="Source Quality Rankings"
+MD_Region: String (50.0)
+Shape_Length: Real (0.0) DEFAULT FILEGEODATABASE_SHAPE_LENGTH
+Shape_Area: Real (0.0) DEFAULT FILEGEODATABASE_SHAPE_AREA
+Onshore_Offshore: String (25.0)
+MD_Source_Data_Quality: Real(Float32) (0.0)
+MD_Temporal_Data_Quality: Real(Float32) (0.0)
+MD_Spatial_Data_Quality: Real(Float32) (0.0)
+MD_Country: String (150.0)
+Layer name: Basins
+Geometry: Multi Polygon
+Feature Count: 1046
+Geometry Column = Shape
+MD_Country: String (255.0)
+MD_Source_Date: String (50.0)
+MD_Source: String (255.0)
+Onshore_Offshore: String (255.0)
+Installation_Date: String (255.0)
+Facility_Name: String (255.0)
+Type: String (255.0)
+MD_Fkey: String (50.0)
+REG_TL_NAM: String (100.0)
+MAX_FILLKM: Real(Float32) (0.0)
+SUB_REGIME: String (100.0)
+BASIN_ID: String (11.0)
+SUBREGCODE: String (20.0)
+REG_TL_ABV: String (10.0)
+OWNER: String (3.0)
+AVAILABLE: Real (0.0)
+SUBREG_GRP: String (100.0)
+Shape_Leng: Real (0.0)
+Spat_Ranks: String (255.0), alternative name="Spatial Quality Rankings"
+Temp_Ranks: String (255.0), alternative name="Temporal Quality Rankings"
+Sour_Ranks: String (255.0), alternative name="Source Quality Rankings"
+MD_Region: String (255.0)
+MD_Source_Data_Quality: Real(Float32) (0.0)
+MD_Temporal_Data_Quality: Real(Float32) (0.0)
+MD_Spatial_Data_Quality: Real(Float32) (0.0)
+NumberSources: Real(Float32) (0.0)
+Shape_Length: Real (0.0) DEFAULT FILEGEODATABASE_SHAPE_LENGTH
+Shape_Area: Real (0.0) DEFAULT FILEGEODATABASE_SHAPE_AREA
+Layer name: Stations
+Geometry: Point
+Feature Count: 13876
+Geometry Column = Shape
+MD_Country: String (255.0)
+MD_Source_Date: String (50.0)
+MD_Source: String (255.0)
+Onshore_Offshore: String (255.0)
+Capacity: String (255.0)
+Operator: String (255.0)
+Installation_Date: String (255.0)
+Facility_Name: String (255.0)
+Status: String (255.0)
+Type: String (255.0)
+Commodity: String (255.0)
+MD_Fkey: String (50.0)
+Spat_Ranks: String (255.0), alternative name="Spatial Quality Rankings"
+Temp_Ranks: String (255.0), alternative name="Temporal Quality Rankings"
+Sour_Ranks: String (255.0), alternative name="Source Quality Rankings"
+MD_Region: String (255.0)
+MD_Source_Data_Quality: Real(Float32) (0.0)
+MD_Temporal_Data_Quality: Real(Float32) (0.0)
+MD_Spatial_Data_Quality: Real(Float32) (0.0)
+NumberSources: Real(Float32) (0.0)
+Layer name: Platforms_and_Well_Pads
+Geometry: Point
+Feature Count: 9845
+Geometry Column = Shape
+MD_Country: String (255.0)
+MD_Source_Date: String (50.0)
+MD_Source: String (255.0)
+Onshore_Offshore: String (255.0)
+Capacity: String (255.0)
+Operator: String (255.0)
+Installation_Date: String (255.0)
+Facility_Name: String (255.0)
+Status: String (255.0)
+Type: String (255.0)
+Commodity: String (255.0)
+MD_Fkey: String (50.0)
+Spat_Ranks: String (255.0), alternative name="Spatial Quality Rankings"
+Temp_Ranks: String (255.0), alternative name="Temporal Quality Rankings"
+Sour_Ranks: String (255.0), alternative name="Source Quality Rankings"
+MD_Region: String (255.0)
+MD_Source_Data_Quality: Real(Float32) (0.0)
+MD_Temporal_Data_Quality: Real(Float32) (0.0)
+MD_Spatial_Data_Quality: Real(Float32) (0.0)
+NumberSources: Real(Float32) (0.0)
+Layer name: Underground_Storage
+Geometry: Point
+Feature Count: 3731
+Geometry Column = Shape
+MD_Country: String (255.0)
+MD_Source_Date: String (50.0)
+MD_Source: String (255.0)
+Onshore_Offshore: String (255.0)
+Capacity: String (255.0)
+Operator: String (255.0)
+Installation_Date: String (255.0)
+Facility_Name: String (255.0)
+Status: String (255.0)
+Type: String (255.0)
+Commodity: String (255.0)
+MD_Fkey: String (50.0)
+Spat_Ranks: String (255.0), alternative name="Spatial Quality Rankings"
+Temp_Ranks: String (255.0), alternative name="Temporal Quality Rankings"
+Sour_Ranks: String (255.0), alternative name="Source Quality Rankings"
+MD_Region: String (255.0)
+MD_Source_Data_Quality: Real(Float32) (0.0)
+MD_Temporal_Data_Quality: Real(Float32) (0.0)
+MD_Spatial_Data_Quality: Real(Float32) (0.0)
+NumberSources: Real(Float32) (0.0)
+Layer name: Refineries
+Geometry: 3D Measured Point
+Feature Count: 2272
+Geometry Column = Shape
+MD_Country: String (255.0)
+MD_Source_Date: String (50.0)
+MD_Source: String (255.0)
+Onshore_Offshore: String (255.0)
+Capacity: String (255.0)
+Operator: String (255.0)
+Installation_Date: String (255.0)
+Facility_Name: String (255.0)
+Status: String (255.0)
+Type: String (255.0)
+Commodity: String (255.0)
+MD_Fkey: String (50.0)
+Spat_Ranks: String (255.0), alternative name="Spatial Quality Rankings"
+Temp_Ranks: String (255.0), alternative name="Temporal Quality Rankings"
+Sour_Ranks: String (255.0), alternative name="Source Quality Rankings"
+MD_Region: String (255.0)
+MD_Source_Data_Quality: Real(Float32) (0.0)
+MD_Temporal_Data_Quality: Real(Float32) (0.0)
+MD_Spatial_Data_Quality: Real(Float32) (0.0)
+NumberSources: Real(Float32) (0.0)
+Layer name: Active_Wells
+Geometry: Multi Polygon
+Feature Count: 6990
+Geometry Column = Shape
+Shape_Length: Real (0.0) DEFAULT FILEGEODATABASE_SHAPE_LENGTH
+Shape_Area: Real (0.0) DEFAULT FILEGEODATABASE_SHAPE_AREA
+Layer name: Pipelines
+Geometry: Multi Line String
+Feature Count: 411521
+Geometry Column = Shape
+MD_Country: String (255.0)
+MD_Source_Date: String (50.0)
+MD_Source: String (255.0)
+Onshore_Offshore: String (255.0)
+Diameter: String (255.0)
+Capacity: String (255.0)
+Operator: String (255.0)
+Installation_Date: String (255.0)
+Facility_Name: String (255.0)
+Status: String (255.0)
+Type: String (255.0)
+Commodity: String (255.0)
+Throughput: String (255.0)
+MD_Fkey: String (50.0)
+Spat_Ranks: String (255.0), alternative name="Spatial Quality Rankings"
+Temp_Ranks: String (255.0), alternative name="Temporal Quality Rankings"
+Sour_Ranks: String (255.0), alternative name="Source Quality Rankings"
+MD_Region: String (255.0)
+MD_Source_Data_Quality: Real(Float32) (0.0)
+MD_Temporal_Data_Quality: Real(Float32) (0.0)
+MD_Spatial_Data_Quality: Real(Float32) (0.0)
+NumberSources: Real(Float32) (0.0)
+Shape_Length: Real (0.0) DEFAULT FILEGEODATABASE_SHAPE_LENGTH
