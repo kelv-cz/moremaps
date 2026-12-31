@@ -14,10 +14,26 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          sudo apt-get update -q >/dev/null; sudo apt-get install -yq gdal-bin >/dev/null; mkdir raw; cd /tmp
-          C=https://publicgemdata.nyc3.cdn.digitaloceanspaces.com
-          for f in gmet/2025-12/gmet_map_2026-01-16.geojson GOGET/2026-03/europe_map_2026-03-02.geojson GOGET/2026-03/asia_map_2026-03-02.geojson; do
-            o=$GITHUB_WORKSPACE/raw/$(basename $f); curl -fsS -o $o "$C/$f" && echo "OK $f $(stat -c %s $o)" || echo "FAIL $f"; done
+          sudo apt-get update -q >/dev/null; sudo apt-get install -yq gdal-bin >/dev/null; mkdir raw; cd /tmp; set +e
+          cat > ct.py <<'P'
+          import json,urllib.request,sys,os
+          H={"User-Agent":"moremaps.org resources layer (one-time build)"}
+          get=lambda u:urllib.request.urlopen(urllib.request.Request(u,headers=H),timeout=180).read()
+          for v in ("v7","v6"):
+              for sec in ("coal-mining","oil-and-gas-production","iron-mining","copper-mining","bauxite-mining"):
+                  try:
+                      out=[];off=0
+                      while True:
+                          d=json.loads(get(f"https://api.climatetrace.org/{v}/assets?sectors={sec}&limit=1000&offset={off}"))
+                          a=(d.get("assets") if isinstance(d,dict) else d) or []; out+=a
+                          if len(a)<1000 or off>30000: break
+                          off+=1000
+                      print("OK",v,sec,len(out),str(out[:1])[:900],flush=True)
+                      if out: json.dump(out,open(f"{os.environ['GITHUB_WORKSPACE']}/raw/ct-{sec}-{v}.geojson","w"))
+                  except Exception as e: print("FAIL",v,sec,e,flush=True)
+          P
+          python3 ct.py
+          curl -sSIL https://downloads.climatetrace.org/latest/sector_packages/co2/fossil_fuel_operations.zip | grep -iE "^HTTP|length" | sed 's/^/OK zip /'
           for f in "$GITHUB_WORKSPACE"/raw/*.geojson; do gzip "$f"; done
           curl -fsSL -o prov.zip "https://www.sciencebase.gov/catalog/file/get/60ad2fd7d34e4043c850edb3" && unzip -qo prov.zip -d prov; find prov -type f | sed 's/^/P /'
           for z in $(find prov -iname '*.zip'); do unzip -qo $z -d prov; done
