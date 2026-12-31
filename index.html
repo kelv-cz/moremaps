@@ -881,7 +881,18 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
    const id=closeups.get(taxon);
    return id?'/plant-'+id+'-261231.png':null;
  }
+ // The map draws from one small sheet (scripts/build-plant-sheet.py). The large
+ // files load only in the detail panel, or here for a plant not in the sheet yet.
+ const plantSheet='/plants-sheet.webp?v=1',sheetCell=320,sheetColumns=13;
+ const sheetKeys='ru-v2 fr es it at be nl dk hu gr se fi no is ua bg ba mk ad mt sm ie pt cy li me xk tr va am az ge dz tn ly eg lb jo ir kw sa bh qa ae om ye uz af pk in np bt bd cn-v2 mn kp kr jp tw mm th la kh vn my sg bn id tl lk mv au gl ca mx bz gt hn sv ni cr pa co ve gy sr ec pe bo br ar cl py bs cu do jm ag kn dm bb gd tt nz pg fj ws nr to ck nu sn km mu sc za ls sz bw zw tz bj bi cm cv dj et gh gw lr mr na ne st ss ug'.split(' ');
  const plantPhotos=new Map();
+ async function loadImage(url){
+  const image=new Image();image.crossOrigin='anonymous';image.referrerPolicy='no-referrer';
+  const timeout=setTimeout(()=>image.removeAttribute('src'),20000);
+  try{image.src=url;await image.decode();return image;}
+  catch{return null;/* Keep the country selectable even when artwork is unavailable. */}
+  finally{clearTimeout(timeout);}
+ }
  function loadArtwork(field,allowed){return async d=>{
    // Align the leaf and flowers with each country's outline in the shared atlas renderer.
    const linden={cz:[.41,.49,.204],sk:[.47,.515,.165],si:[.51,.49,.187]};
@@ -890,19 +901,16 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
      ? {cz:[.345,.51,.375],sk:[.44,.55,.31],si:[.515,.51,.34]}[p.id]
      : linden[p.id];
    }
-   const urls=[...new Set(d.features.map(f=>f.properties[field]))];
-   const portraits=new Map();
+   const portraits=new Map(),urls=new Set();
    for(const {properties:p} of d.features){
     const url=plantPortrait(p.taxon);
-    if(url)portraits.set(p,url);
+    if(url){portraits.set(p,url);if(!sheetKeys.includes(closeups.get(p.taxon)))urls.add(url);}
+    else if(p[field]&&allowed.test(p[field]))urls.add(p[field]);
    }
-   await Promise.all([...new Set([...urls.filter(url=>url&&allowed.test(url)),...portraits.values()])].map(async url=>{
-    const image=new Image();image.crossOrigin='anonymous';image.referrerPolicy='no-referrer';
-    const timeout=setTimeout(()=>image.removeAttribute('src'),8000);
-    try{image.src=url;await image.decode();covers.set(url,image);}
-    catch{ /* Keep the country selectable even when artwork is unavailable. */ }
-    finally{clearTimeout(timeout);}
-   }));
+   const cover=async url=>{const image=await loadImage(url);if(image)covers.set(url,image);};
+   const [sheet]=await Promise.all([loadImage(plantSheet),...[...urls].map(cover)]);
+   // Without the sheet, use the older atlas art.
+   if(!sheet)await Promise.all([...new Set([...portraits.keys()].map(p=>p[field]))].filter(url=>url&&allowed.test(url)).map(cover));
    prepareEarthAtlasPhotos(d.features,covers,plantPhotos,p=>p.credit?.tightLinden);
    // Share the original atlas illustrations too, keeping each country's own geometry.
    const original=new Map(d.features.map(f=>[f.properties.id,f.properties]));
@@ -914,28 +922,18 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
     p.art=source.art;
     p.credit=source.credit;
    }
-   // Crop each decoded file once. Keep the existing atlas art on failure.
+   // Cut each plant out once. Keep the existing atlas art on failure.
    const crops=new Map();
    for(const [p,url] of portraits){
-    const image=covers.get(url);
+    const cell=sheetKeys.indexOf(closeups.get(p.taxon)),image=cell<0?covers.get(url):sheet;
     if(!image)continue;
     if(!crops.has(url)){
-     const photo=document.createElement('canvas'),size=Math.min(image.width,image.height);
+     const photo=document.createElement('canvas'),size=cell<0?Math.min(image.width,image.height):sheetCell;
      photo.width=photo.height=size;
      const ctx=photo.getContext('2d');
      if(!ctx)continue;
-     // Position the subject inside the mainland outline. The panel retains the full 3:2 frame.
-     const key=closeups.get(p.taxon);
-     if(key==='cn-v2'||key==='ru-v2'){
-      // Leave space below Mongolia and fit the larch cone across Siberia.
-      const [zoom,cx,cy]=key==='cn-v2'?[1.1,.54,.605]:[2/3,.5,.445];
-      const w=image.width*zoom,h=image.height*zoom,left=size*cx-w/2,top=size*cy-h/2;
-      ctx.drawImage(image,left,top,w,h);
-      // Mirror only the outer margins for island polygons that use the full square.
-      ctx.scale(1,-1);
-      if(top>0)ctx.drawImage(image,left,-top,w,h);
-      if(top+h<size)ctx.drawImage(image,left,-top-2*h,w,h);
-     }else ctx.drawImage(image,(image.width-size)/2,(image.height-size)/2,size,size,0,0,size,size);
+     const [x,y]=cell<0?[(image.width-size)/2,(image.height-size)/2]:[cell%sheetColumns*size,Math.floor(cell/sheetColumns)*size];
+     ctx.drawImage(image,x,y,size,size,0,0,size,size);
      crops.set(url,photo);
     }
     plantPhotos.set(p.id,crops.get(url));

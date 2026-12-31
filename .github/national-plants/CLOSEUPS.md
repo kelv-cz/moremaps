@@ -142,3 +142,5 @@
 | Welwitschia mirabilis | plant-na-261231.png | NA |
 | Zantedeschia aethiopica | plant-et-261231.png | ET |
 | Ziziphus spina-christi | plant-qa-261231.png | QA |
+
+Mapa kreslí z jednoho malého listu `plants-sheet.webp`. Po přidání nebo výměně obrázku spusť `python3 scripts/build-plant-sheet.py`, vypsané klíče vlož do `sheetKeys` v `index.html` a zvyš verzi v `plantSheet`.
