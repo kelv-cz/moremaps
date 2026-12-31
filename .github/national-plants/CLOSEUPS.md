@@ -95,3 +95,23 @@ Postupně nahradit fotografie u všech zemí botanickými detaily 3:2. Při výb
 - LK – Mesua ferrea
 - MV – Cocos nucifera
 - AU – Acacia pycnantha
+- GL – Chamaenerion latifolium
+- CA – Acer
+- US – Quercus
+- MX – Taxodium mucronatum
+- BZ – Swietenia macrophylla
+- GT – Ceiba pentandra
+- HN – Pinus oocarpa
+- SV – Tabebuia rosea
+- NI – Calycophyllum candidissimum
+- CR – Enterolobium cyclocarpum
+- PA – Sterculia apetala
+- CO – Ceroxylon quindiuense
+- VE – Tabebuia chrysantha
+- GY – Victoria amazonica
+- SR – Ixora coccinea
+- EC – Cinchona pubescens
+- PE – Cinchona officinalis
+- BO – Cantua buxifolia
+- BR – Paubrasilia echinata
+- AR – Erythrina crista-galli
