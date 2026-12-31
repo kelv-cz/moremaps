@@ -3343,4 +3343,9 @@ body.rm-mobile-detail-sheet-open #map#map#map#map#map#map#map#map#map#map .rm-ea
  &>i{flex:0 0 auto;height:9px}
  &>span{flex:0 0 auto;font-size:11px;white-space:nowrap}
 }
+.rm-trade-share{margin-top:8px;
+ &>div{display:flex;justify-content:space-between}
+ &>div+div{margin-top:3px;background:#e3e8e5;border-radius:3px}
+ & i{--c:#5b6863;height:9px}
+}
 .pop-wrap[data-rm-type="trade"] .pop-row{display:none!important}
