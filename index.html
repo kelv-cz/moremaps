@@ -765,7 +765,64 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
  const covers=new Map();
  const landmarkImage=/^\/data\/landmarks\/[a-f0-9]{24}\.webp$/;
  const landmarkPhotos=new Map();
+ // Focal point of each 3:2 illustration as percentages, used by both map views.
+ const landmarkFocus={
+  af:[54,44],
+  al:[52,50],
+  dz:[50,48],
+  ad:[42,50],
+  ao:[51,57],
+  ag:[37,56],
+  ar:[54,50],
+  am:[61,54],
+  au:[49,49],
+  at:[50,42],
+  az:[49,40],
+  bs:[50,49],
+  bh:[51,45],
+  bd:[49,50],
+  bb:[51,46],
+  by:[54,43],
+  be:[51,46],
+  bz:[51,45],
+  bj:[41,38],
+  bt:[41,45],
+  bo:[50,52],
+  ba:[51,45],
+  bw:[46,44],
+  br:[65,22],
+  bn:[47,38],
+  bg:[55,48],
+  bf:[48,47],
+  bi:[52,50],
+  kh:[53,40],
+  cm:[52,44],
+  ca:[51,36],
+  cv:[50,52],
+  cf:[50,47],
+  td:[51,45],
+  cl:[72,49],
+  cn:[39,51],
+  co:[63,45],
+  km:[78,51],
+  cd:[50,60],
+  cg:[55,48]
+ };
+ async function loadLandmark(f){
+  const p=f.properties,point=landmarkFocus[p.id];
+  if(!Array.isArray(point))return;
+  const url='/landmark-'+p.id+'-261231.png',photo=new Image();
+  const timeout=setTimeout(()=>photo.removeAttribute('src'),8000);
+  try{
+   photo.src=url;
+   await photo.decode();
+   landmarkPhotos.set(p.id,photo);
+   Object.assign(p,{art:url,image:null,credit:null,focus:point.map(v=>v/100)});
+  }catch{ /* Fall back to the original atlas and attribution. */ }
+  finally{clearTimeout(timeout);}
+ }
  function loadArtwork(field,allowed){return async d=>{
+   const photos=Promise.all(d.features.map(loadLandmark));
    const urls=[...new Set(d.features.map(f=>f.properties[field]))];
    await Promise.all(urls.map(async url=>{
     if(!url||!allowed.test(url))return;
@@ -775,7 +832,8 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
     catch{ /* Keep the country selectable even when artwork is unavailable. */ }
     finally{clearTimeout(timeout);}
    }));
-   prepareEarthAtlasPhotos(d.features,covers,landmarkPhotos);
+   await photos;
+   prepareEarthAtlasPhotos(d.features.filter(f=>!f.properties.focus),covers,landmarkPhotos);
    return d;
   };}
  window.rmEarthLandmarks=window.rmRegisterLayer({
@@ -788,7 +846,8 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
   popup:f=>{
    const p=f.properties,cs=/^cs/i.test(document.documentElement.lang);
    return window.rmEarthPhotoDetail({
-    name:p.landmark,image:landmarkImage.test(p.art)?p.art:null,
+    name:p.landmark,image:landmarkImage.test(p.art)||p.art==='/landmark-'+p.id+'-261231.png'?p.art:null,
+    creditNote:p.focus?(cs?'Ilustrace vytvořená pomocí AI':'AI-generated illustration'):null,
     rows:[[cs?'Stát':'Country',countryName(f)]],
     credit:p.credit&&{...p.credit,cropped:true}
    });
