@@ -59,7 +59,7 @@
 | Garcinia sessilis | plant-to-261231.png | TO |
 | Gardenia taitensis | plant-ck-261231.png | CK |
 | Gerbera | plant-cv-261231.png | CV, TD |
-| Ginkgo biloba | plant-cn-261231.png | CN |
+| Ginkgo biloba | plant-cn-v2-261231.png | CN |
 | Gloriosa superba | plant-zw-261231.png | ZW |
 | Gossypium | plant-uz-261231.png | UZ |
 | Guaiacum sanctum | plant-bs-261231.png | BS |
@@ -74,7 +74,7 @@
 | Iris | plant-fr-261231.png | FR |
 | Ixora coccinea | plant-sr-261231.png | SR |
 | Jasminum | plant-tn-261231.png | ML, SY, TN |
-| Larix sibirica | plant-ru-261231.png | RU |
+| Larix sibirica | plant-ru-v2-261231.png | RU |
 | Laurus nobilis | plant-dj-261231.png | DJ |
 | Leontopodium nivale | plant-at-261231.png | AT, CH |
 | Lilium bosniacum | plant-ba-261231.png | BA |

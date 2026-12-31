@@ -665,7 +665,7 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
  const plantImage=/^\/data\/national-plants\/[a-f0-9]{24}\.webp$/;
  // One file per botanical subject, shared by the map and the detail panel.
  const closeups=new Map(Object.entries({
-   "Larix sibirica":'ru',"Iris":'fr',"Quercus rotundifolia":'es',
+   "Larix sibirica":'ru-v2',"Iris":'fr',"Quercus rotundifolia":'es',
    "Arbutus unedo":'it',"Leontopodium nivale":'at',"Papaver rhoeas":'be',
    "Bellis perennis":'nl',"Fagus sylvatica":'dk',"Ulmus":'hu',
    "Olea europaea":'gr',"Betula pendula 'Dalecarlica'":'se',"Betula pendula":'fi',
@@ -682,7 +682,7 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
    "Ziziphus spina-christi":'qa',"Prosopis cineraria":'ae',"Adenium obesum":'om',
    "Dracaena cinnabari":'ye',"Gossypium":'uz',"Pinus eldarica":'af',
    "Cedrus deodara":'pk',"Ficus benghalensis":'in',"Rhododendron":'np',
-   "Cupressus cashmeriana":'bt',"Mangifera indica":'bd',"Ginkgo biloba":'cn',
+   "Cupressus cashmeriana":'bt',"Mangifera indica":'bd',"Ginkgo biloba":'cn-v2',
    "Scabiosa comosa":'mn',"Pinus":'kp',"Pinus densiflora":'kr',
    "Prunus serrulata":'jp',"Prunus mume":'tw',"Pterocarpus indicus":'mm',
    "Cassia fistula":'th',"Plumeria":'la',"Borassus flabellifer":'kh',
@@ -759,7 +759,18 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
      photo.width=photo.height=size;
      const ctx=photo.getContext('2d');
      if(!ctx)continue;
-     ctx.drawImage(image,(image.width-size)/2,(image.height-size)/2,size,size,0,0,size,size);
+     // Position the subject inside the mainland outline. The panel retains the full 3:2 frame.
+     const key=closeups.get(p.taxon);
+     if(key==='cn-v2'||key==='ru-v2'){
+      // Leave space below Mongolia and fit the larch cone across Siberia.
+      const [zoom,cx,cy]=key==='cn-v2'?[1.1,.54,.605]:[2/3,.5,.445];
+      const w=image.width*zoom,h=image.height*zoom,left=size*cx-w/2,top=size*cy-h/2;
+      ctx.drawImage(image,left,top,w,h);
+      // Mirror only the outer margins for island polygons that use the full square.
+      ctx.scale(1,-1);
+      if(top>0)ctx.drawImage(image,left,-top,w,h);
+      if(top+h<size)ctx.drawImage(image,left,-top-2*h,w,h);
+     }else ctx.drawImage(image,(image.width-size)/2,(image.height-size)/2,size,size,0,0,size,size);
      crops.set(url,photo);
     }
     plantPhotos.set(p.id,crops.get(url));
