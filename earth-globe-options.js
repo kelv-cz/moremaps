@@ -3514,9 +3514,9 @@ window.rmEarthRoads=window.rmRegisterLayer({
    return d;
   },
   pointRadius:f=>2.9+Math.sqrt((f.properties.x+f.properties.m)/6.4e6)*26.7,
-  // Zoomed in, the circles keep their size on the ground: the Czech one just fits into
-  // Czechia (98 km from its centre to the border) and the others follow by their trade.
-  pointKm:f=>98*Math.sqrt((f.properties.x+f.properties.m)/czechTrade),
+  // Zoomed in, the circles keep their size on the ground: the Czech one is a third larger
+  // than what fits into Czechia (98 km to the border) and the others follow by their trade.
+  pointKm:f=>131*Math.sqrt((f.properties.x+f.properties.m)/czechTrade),
   // Lines grow together with the circles; the widest pair never takes more than 70% of the selected one.
   linkScale:(km,f)=>{
    const size=v=>2.9+Math.sqrt(v/6.4e6)*26.7,v=f.properties.x+f.properties.m,radius=Math.max(size(v),98*km*Math.sqrt(v/czechTrade));
@@ -3554,7 +3554,7 @@ window.rmEarthRoads=window.rmRegisterLayer({
   linkFeature:(f,to,onFlat)=>{
    const o=trade.features.find(o=>o.properties.id===to),a=f.geometry.coordinates,b=o.geometry.coordinates,ring=[];
    for(const e of [f,o]){
-    const [lon,lat]=e.geometry.coordinates,r=98*Math.sqrt((e.properties.x+e.properties.m)/czechTrade)/111.2,wide=Math.min(60,r/Math.max(.2,Math.cos(lat*R)));
+    const [lon,lat]=e.geometry.coordinates,r=131*Math.sqrt((e.properties.x+e.properties.m)/czechTrade)/111.2,wide=Math.min(60,r/Math.max(.2,Math.cos(lat*R)));
     ring.push([lon-wide,lat],[lon,Math.min(84,lat+r)],[lon+wide,lat],[lon,Math.max(-84,lat-r)]);
    }
    // Over the edge of the flat map the line takes its whole width.
