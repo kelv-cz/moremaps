@@ -3346,7 +3346,9 @@ window.rmEarthRoads=window.rmRegisterLayer({
    {value:1,color:'#f29a1f',name:'30–99',nameCs:'30–99'},
    {value:0,color:'#2f7fc1',name:'Fewer than 30',nameCs:'Méně než 30'}
   ],
-  transformData:d=>{
+  loadSupplement:()=>fetch('/data/airport-descriptions.json?v=1').then(r=>r.ok?r.json():null).catch(()=>null),
+  transformData:async(d,supplement)=>{
+   const descriptions=await supplement;
    links=new Map();drawn={id:'',groups:[]};
    for(const r of d.routes){
     const km=length(track(d,r));
@@ -3357,6 +3359,8 @@ window.rmEarthRoads=window.rmRegisterLayer({
     f.geometry.coordinates=point(f);
     p.c=p.d>=100?2:p.d>=30?1:0;p.name=p.n+' ('+p.id+')';p.codes=p.id+' / '+p.o;p.country=countryName(p.i);
     if(p.h!=null)p.height=p.h+' m';if(p.w)p.wiki=p.w;
+    const entry=descriptions?.[p.id];
+    if(entry){p.desc=entry.desc;p.descCs=entry.descCs;}
     if(to.length){
      p.places=to.length;p.top=[...new Set(to.map(l=>city(l.to)))].slice(0,8).join(', ');
      const far=to.reduce((a,b)=>b.km>a.km?b:a);p.far=city(far.to)+' ('+far.km.toLocaleString(czech()?'cs-CZ':'en-US')+' km)';

@@ -1,0 +1,402 @@
+{
+  "AMS": {
+    "desc": "Schiphol occupies part of the former bed of Haarlemmermeer, a lake drained in the 19th century southwest of Amsterdam. Its runways lie several metres below sea level. The airport began as a military airfield in 1916 and became the home base of KLM.",
+    "descCs": "Schiphol leží jihozápadně od Amsterdamu na dně někdejšího jezera Haarlemmermeer, které Nizozemci v 19. století vysušili. Vzletové dráhy jsou několik metrů pod úrovní moře. V roce 1916 zde vzniklo vojenské letiště, později si tu vybudovala základnu společnost KLM."
+  },
+  "FRA": {
+    "desc": "Frankfurt Airport lies in the city forest southwest of Frankfurt, close to the junction of the A3 and A5 motorways. Lufthansa uses it as a major connecting hub. A long-distance railway station links the terminals to high-speed trains for Cologne and beyond.",
+    "descCs": "Frankfurtské letiště leží v městském lese jihozápadně od centra poblíž křižovatky dálnic A3 a A5. Pro Lufthansu je jedním z hlavních přestupních uzlů. Z dálkového nádraží u terminálů vyjíždějí vysokorychlostní vlaky mimo jiné směrem na Kolín nad Rýnem."
+  },
+  "CDG": {
+    "desc": "Charles de Gaulle Airport opened in 1974 near the village of Roissy, northeast of Paris. Its first terminal has a circular concrete core with moving walkways crossing an open central courtyard. Air France later built its main connecting hub around Terminal 2.",
+    "descCs": "Letiště Charlese de Gaulla zahájilo provoz v roce 1974 u obce Roissy severovýchodně od Paříže. První terminál má tvar betonového válce a jeho otevřené vnitřní nádvoří křižují pohyblivé chodníky. Kolem druhého terminálu vybudovala Air France svůj hlavní uzel."
+  },
+  "IST": {
+    "desc": "Istanbul Airport stands near the Black Sea coast in the Arnavutköy district on the European side of the city. It opened in 2018. In April 2019 Turkish Airlines moved its main operation here from Atatürk Airport in a transfer that took less than two days.",
+    "descCs": "Istanbulské letiště leží nedaleko pobřeží Černého moře ve městském obvodu Arnavutköy v evropské části města. Otevřelo se v roce 2018. V dubnu 2019 sem společnost Turkish Airlines během necelých dvou dnů přestěhovala hlavní základnu z Atatürkova letiště."
+  },
+  "ATL": {
+    "desc": "Atlanta’s airport grew on the site of a former motor racing track south of the city. Five parallel runways serve the main hub of Delta Air Lines. An underground train links the domestic and international terminals with the long rows of gates between them.",
+    "descCs": "Letiště jižně od Atlanty vzniklo na místě někdejšího automobilového závodiště. Hlavní základna společnosti Delta Air Lines má pět rovnoběžných drah. Vnitrostátní a mezinárodní terminál spojuje podzemní vlak, který zastavuje i u odbavovacích hal mezi nimi."
+  },
+  "PEK": {
+    "desc": "Beijing Capital Airport opened in 1958 northeast of the Chinese capital. Its red and gold Terminal 3 welcomed travellers ahead of the 2008 Olympics. The airport code PEK preserves the older spelling Peking, once widely used for the city in English.",
+    "descCs": "Letiště Peking se otevřelo v roce 1958 severovýchodně od čínské metropole. Červenozlatý terminál 3 přivítal první cestující před olympijskými hrami v roce 2008. V kódu PEK se uchovala starší podoba názvu města Peking, kterou dříve používala i angličtina."
+  },
+  "ORD": {
+    "desc": "O’Hare began as a factory airfield on the northwestern edge of Chicago, where Douglas built transport aircraft during World War II. Its code ORD comes from the old name Orchard Field. The airport honours World War II naval aviator Edward O’Hare.",
+    "descCs": "Na severozápadním okraji Chicaga vzniklo za druhé světové války tovární letiště, kde společnost Douglas vyráběla dopravní letadla. Kód ORD pochází z původního názvu Orchard Field. Dnešní jméno letiště připomíná amerického námořního pilota Edwarda O’Hara."
+  },
+  "DFW": {
+    "desc": "Dallas Fort Worth Airport opened in 1974 between the two Texas cities that gave it its name. A central highway runs between pairs of semicircular terminals. The elevated Skylink trains carry connecting passengers between gates at this American Airlines hub.",
+    "descCs": "Letiště Dallas Fort Worth zahájilo provoz v roce 1974 mezi dvěma texaskými městy, která mu dala jméno. Středem areálu mezi půlkruhovými terminály prochází dálnice. Cestující při přestupu na základně American Airlines rozvážejí nadzemní vlaky Skylink."
+  },
+  "DXB": {
+    "desc": "Dubai International opened in 1960 with a runway of compacted sand near Dubai Creek. It became the home of Emirates in 1985. Terminal 3 includes a concourse designed for the Airbus A380, with boarding bridges that reach both passenger decks of the aircraft.",
+    "descCs": "Dubajské letiště zahájilo provoz v roce 1960 s dráhou z udusaného písku poblíž zálivu Dubai Creek. Od roku 1985 zde sídlí společnost Emirates. Součástí terminálu 3 je hala pro Airbusy A380 s nástupními mosty, které vedou přímo na obě paluby letadla."
+  },
+  "MUC": {
+    "desc": "Munich Airport opened in 1992 on the Erdinger Moos plain northeast of the city, replacing the old airport at Riem. It bears the name of Bavarian politician Franz Josef Strauss. Lufthansa and the airport operator jointly developed its second terminal.",
+    "descCs": "Mnichovské letiště zahájilo provoz v roce 1992 na rovině Erdinger Moos severovýchodně od města a nahradilo letiště ve čtvrti Riem. Nese jméno bavorského politika Franze Josefa Strausse. Druhý terminál vybudovala Lufthansa společně s provozovatelem letiště."
+  },
+  "DEN": {
+    "desc": "Denver International opened in 1995 on the plains northeast of the city, replacing Stapleton Airport. Its white fabric roof echoes the peaks of the Rocky Mountains. A runway nearly 4.9 kilometres long gives heavy aircraft room to take off in the thin air.",
+    "descCs": "Denverské letiště se otevřelo v roce 1995 na pláních severovýchodně od města a nahradilo letiště Stapleton. Bílá stanová střecha připomíná vrcholky Skalnatých hor. Téměř 4,9 kilometru dlouhá dráha usnadňuje těžkým letadlům vzlet v řidším vzduchu."
+  },
+  "LHR": {
+    "desc": "Heathrow takes its name from a small hamlet that once stood west of London on land now occupied by the airport. Civil flights began in 1946. Two parallel runways flank the central terminals, where British Airways and its partners connect flights across the world.",
+    "descCs": "Heathrow získalo jméno po malé osadě západně od Londýna, která stávala na místě dnešního letiště. Civilní provoz začal v roce 1946. Mezi dvěma rovnoběžnými drahami leží centrální terminály, kde na sebe navazují lety British Airways a partnerských aerolinek."
+  },
+  "IAH": {
+    "desc": "Houston’s Intercontinental Airport opened in 1969 north of the city and took the name of former US president George H. W. Bush in 1997. Two separate trains link its terminals. One runs underground in the public area and the other above ground beyond security.",
+    "descCs": "Mezikontinentální letiště severně od Houstonu se otevřelo v roce 1969 a od roku 1997 nese jméno amerického prezidenta George H. W. Bushe. Terminály spojují dvě dráhy. Ve veřejné části jezdí vlak pod zemí, za bezpečnostní kontrolou vede nadzemní trať."
+  },
+  "LGW": {
+    "desc": "Gatwick lies near Crawley in West Sussex, south of London. A railway station beside the South Terminal puts the airport on the main line from London to Brighton. An automated shuttle carries passengers between the North and South terminals in about two minutes.",
+    "descCs": "Gatwick leží u města Crawley v hrabství West Sussex jižně od Londýna. Nádraží u jižního terminálu je součástí hlavní železniční trati z Londýna do Brightonu. Mezi severním a jižním terminálem převáží cestující automatický vlak zhruba za dvě minuty."
+  },
+  "JFK": {
+    "desc": "New York’s Kennedy Airport opened in 1948 beside Jamaica Bay in Queens. Its original name, Idlewild, came from a golf course on the site. In 1963 the city renamed the airport in memory of President John F. Kennedy, a month after his assassination.",
+    "descCs": "Kennedyho letiště se otevřelo v roce 1948 u zálivu Jamaica Bay v newyorské čtvrti Queens. Původní jméno Idlewild převzalo po golfovém hřišti, které na místě leželo. V roce 1963, měsíc po atentátu na prezidenta Johna F. Kennedyho, dostalo letiště jeho jméno."
+  },
+  "BCN": {
+    "desc": "Barcelona’s airport sits on the low delta of the Llobregat between the city and the Mediterranean. Its first flights date to 1918. The two main terminals stand on opposite sides of a runway, with Ricardo Bofill’s glass Terminal 1 closer to the sea.",
+    "descCs": "Barcelonské letiště leží v nízko položené deltě řeky Llobregat u Středozemního moře. První letadla zde vzlétla v roce 1918. Dva hlavní terminály stojí na opačných stranách dráhy. Blíže k moři je prosklený terminál 1 od architekta Ricarda Bofilla."
+  },
+  "PVG": {
+    "desc": "Pudong Airport opened in 1999 on Shanghai’s eastern shore, where the Yangtze meets the East China Sea. It took over many international services from Hongqiao. A magnetic levitation train links the terminals with Longyang Road station in the city.",
+    "descCs": "Letiště Pchu-tung se otevřelo v roce 1999 na východním pobřeží Šanghaje při ústí řeky Jang-c’-ťiang do Východočínského moře. Převzalo řadu zahraničních linek z letiště Chung-čchiao. Se stanicí Lung-jang-lu ve městě je spojuje vlak na magnetickém polštáři."
+  },
+  "FCO": {
+    "desc": "Rome’s Leonardo da Vinci Airport lies at Fiumicino near the Tyrrhenian Sea and the mouth of the Tiber. It took over most international traffic from Ciampino in the early 1960s. The Leonardo Express runs nonstop to Roma Termini in the centre of the capital.",
+    "descCs": "Římské letiště Leonarda da Vinciho leží u města Fiumicino poblíž ústí Tibery do Tyrhénského moře. Začátkem šedesátých let převzalo většinu mezinárodní dopravy z letiště Ciampino. Vlak Leonardo Express je bez zastávky spojuje s hlavním nádražím Roma Termini."
+  },
+  "MAD": {
+    "desc": "Madrid’s Barajas Airport opened in 1931 northeast of the city. Its name also honours Adolfo Suárez, Spain’s first prime minister after the Franco era. In Terminal 4 a wave-shaped roof lined with bamboo rests on columns that change colour along the building.",
+    "descCs": "Letiště Barajas se otevřelo roku 1931 severovýchodně od Madridu. Nese také jméno Adolfa Suáreze, prvního španělského premiéra po skončení Frankovy éry. Zvlněnou střechu terminálu 4 s bambusovým obložením podpírají sloupy, jejichž barva se podél haly mění."
+  },
+  "EWR": {
+    "desc": "Newark Liberty Airport opened in 1928 on reclaimed marshland in New Jersey, across the Hudson from New York City. It straddles the boundary between Newark and Elizabeth. The AirTrain connects its terminals with trains on the Northeast Corridor rail line.",
+    "descCs": "Letiště Newark Liberty se otevřelo v roce 1928 na vysušených mokřadech v New Jersey na opačné straně Hudsonu než New York. Leží na hranici měst Newark a Elizabeth. Automatická dráha AirTrain spojuje terminály s nádražím na hlavní trati mezi Bostonem a Washingtonem."
+  },
+  "STN": {
+    "desc": "Stansted began as a wartime airfield in Essex northeast of London. The terminal designed by Norman Foster opened in 1991. Its steel roof rests on branching columns, with much of the machinery tucked below the floor to leave an open, naturally lit hall.",
+    "descCs": "Stansted vznikl za druhé světové války jako vojenské letiště v Essexu severovýchodně od Londýna. Terminál podle návrhu Normana Fostera se otevřel v roce 1991. Střechu nesou rozvětvené sloupy a technické zázemí pod podlahou uvolnilo prostor pro světlou halu."
+  },
+  "CAN": {
+    "desc": "Guangzhou’s Baiyun Airport opened in 2004 north of the city, replacing an older airport much closer to the centre. It kept the earlier airport’s name and code. The letters CAN come from Canton, the name once commonly used for Guangzhou in English.",
+    "descCs": "Letiště Paj-jün se otevřelo v roce 2004 severně od Kantonu a nahradilo starší letiště mnohem blíže centru. Převzalo po něm jméno i třípísmenný kód CAN. Ten vychází z názvu Canton, který se v angličtině dříve běžně používal pro čínské město Kuang-čou."
+  },
+  "BRU": {
+    "desc": "Brussels Airport lies at Zaventem in Flemish Brabant, northeast of the Belgian capital. A new terminal opened here for the 1958 World’s Fair in Brussels. Today a railway station below the terminal offers direct trains to the city, Antwerp and other Belgian towns.",
+    "descCs": "Bruselské letiště leží v Zaventemu ve Vlámském Brabantu severovýchodně od belgické metropole. Pro světovou výstavu v Bruselu roku 1958 zde vznikl nový terminál. Z nádraží pod odbavovací halou dnes jezdí přímé vlaky do centra Bruselu, Antverp a dalších měst."
+  },
+  "LAX": {
+    "desc": "Los Angeles International occupies a strip of land between the Westchester neighbourhood and the Pacific. Its four parallel runways lie on either side of the terminals. In the middle stands the Theme Building, whose sweeping white arches date from 1961.",
+    "descCs": "Letiště Los Angeles leží mezi čtvrtí Westchester a pobřežím Tichého oceánu. Odbavovací haly obklopují ze dvou stran čtyři rovnoběžné dráhy. Uprostřed areálu stojí od roku 1961 budova Theme Building s výraznými bílými oblouky připomínajícími létající talíř."
+  },
+  "YYZ": {
+    "desc": "Toronto Pearson lies mostly in Mississauga, west of Toronto. The airport began as Malton Airport in the late 1930s and later took the name of Canadian prime minister and Nobel Peace Prize winner Lester B. Pearson. Air Canada operates its main hub here.",
+    "descCs": "Letiště Toronto Pearson leží převážně ve městě Mississauga západně od Toronta. Koncem třicátých let vzniklo pod názvem Malton. Později dostalo jméno kanadského premiéra a nositele Nobelovy ceny za mír Lestera B. Pearsona. Hlavní základnu tu má Air Canada."
+  },
+  "MAN": {
+    "desc": "Manchester Airport opened in 1938 under the name Ringway. During World War II the airfield trained parachutists and served aircraft factories nearby. A visitor park beside the runways now houses a retired British Airways Concorde in a purpose-built hangar.",
+    "descCs": "Manchesterské letiště zahájilo provoz v roce 1938 pod názvem Ringway. Za druhé světové války zde cvičili parašutisté a plochu využívaly okolní letecké továrny. V návštěvnickém parku u drah dnes stojí ve zvláštním hangáru vyřazený Concorde British Airways."
+  },
+  "DUS": {
+    "desc": "Düsseldorf Airport lies just north of the city centre, close to the Rhine and the Ruhr industrial region. The terminal has its own suburban rail station. A suspended train called the SkyTrain carries passengers to a separate station for long-distance services.",
+    "descCs": "Düsseldorfské letiště leží severně od centra města nedaleko Rýna a průmyslového Porúří. Přímo u hlavního terminálu je stanice příměstské železnice. K samostatnému nádraží pro dálkové vlaky převáží cestující automatická zavěšená dráha s názvem SkyTrain."
+  },
+  "DUB": {
+    "desc": "Dublin Airport opened at Collinstown in 1940 with a flight to Liverpool. It serves as a base for both Aer Lingus and Ryanair. Passengers on eligible flights to the United States can complete American immigration and customs formalities before leaving Ireland.",
+    "descCs": "Dublinské letiště v Collinstownu zahájilo provoz v roce 1940 letem do Liverpoolu. Sídlí tu společnosti Aer Lingus i Ryanair. Cestující na vybraných letech do Spojených států mohou projít americkou pasovou a celní kontrolou ještě před odletem z Irska."
+  },
+  "CLT": {
+    "desc": "Charlotte Douglas opened west of the North Carolina city in 1935 as a municipal airport. Its name honours Ben Elbert Douglas, the mayor who helped establish it. Several concourses radiate from a single terminal at this major American Airlines transfer point.",
+    "descCs": "Městské letiště západně od Charlotte v Severní Karolíně se otevřelo roku 1935. Jméno připomíná starostu Bena Elberta Douglase, který se zasloužil o jeho vznik. Z jediné odbavovací budovy tohoto přestupního uzlu American Airlines vybíhá několik křídel."
+  },
+  "MIA": {
+    "desc": "Miami International grew out of an airfield opened by Pan American Airways in 1928. Its location near the southern tip of Florida made it a natural stopping point on routes to the Caribbean and Latin America. Flowers from South America are a major cargo here.",
+    "descCs": "Letiště v Miami otevřela v roce 1928 americká společnost Pan American Airways. Poloha u jižního cípu Floridy přála rozvoji linek do Karibiku a Latinské Ameriky. Významnou část zdejší letecké nákladní dopravy tvoří dovoz řezaných květin z Jižní Ameriky."
+  },
+  "BER": {
+    "desc": "Berlin Brandenburg Airport opened at Schönefeld in October 2020 and took over the last flights from Tegel a week later. Its name honours former West German chancellor Willy Brandt. Trains run beneath the main terminal to central Berlin and nearby Potsdam.",
+    "descCs": "Letiště Berlín Braniborsko se otevřelo v Schönefeldu v říjnu 2020 a o týden později převzalo poslední spoje z Tegelu. Nese jméno bývalého západoněmeckého kancléře Willyho Brandta. Z nádraží pod hlavním terminálem jezdí vlaky do centra Berlína i do Postupimi."
+  },
+  "HKG": {
+    "desc": "Hong Kong International opened in 1998 on land built up around the islands of Chek Lap Kok and Lam Chau off Lantau. It replaced Kai Tak, where aircraft had flown low over Kowloon’s rooftops. The new site gave the airport room to expand farther out to sea.",
+    "descCs": "Hongkongské letiště se otevřelo v roce 1998 na ploše vzniklé spojením ostrovů Chek Lap Kok a Lam Chau poblíž Lantau. Nahradilo letiště Kai Tak, kde letadla přilétala nízko nad střechami Kowloonu. Nová poloha umožnila rozšiřovat areál dále do moře."
+  },
+  "DTW": {
+    "desc": "Detroit Metropolitan Airport lies in Romulus, southwest of Detroit in Wayne County. It opened in 1930 and later became a major base for Northwest Airlines. Inside the McNamara Terminal a red elevated train runs along the mile-long main concourse.",
+    "descCs": "Letiště Detroit Metropolitan leží ve městě Romulus v okrese Wayne jihozápadně od Detroitu. Otevřelo se roku 1930 a později se stalo významnou základnou Northwest Airlines. Podél hlavní haly terminálu McNamara dlouhé zhruba 1,6 kilometru jezdí červený nadzemní vlak."
+  },
+  "ZRH": {
+    "desc": "Zurich Airport opened at Kloten in 1948 on a former military training ground north of the city. It is the home hub of Swiss International Air Lines. The underground Skymetro carries travellers beneath the taxiways to the separate gates of Dock E.",
+    "descCs": "Curyšské letiště se otevřelo v roce 1948 na bývalém vojenském cvičišti u Klotenu severně od města. Hlavní základnu zde má společnost Swiss International Air Lines. Podzemní dráha Skymetro vozí cestující pod pojížděcími drahami k nástupním branám samostatné haly E."
+  },
+  "LAS": {
+    "desc": "Harry Reid International lies in Paradise, just east of the hotels and casinos on the Las Vegas Strip. It opened at its present site in 1948. Known for decades as McCarran Airport, it took the name of former Nevada senator Harry Reid in December 2021.",
+    "descCs": "Letiště Harryho Reida leží v obci Paradise východně od hotelů a kasin na bulváru Las Vegas Strip. Na dnešním místě zahájilo provoz v roce 1948. Po desetiletí neslo jméno McCarran, v prosinci 2021 je přejmenovali na počest nevadského senátora Harryho Reida."
+  },
+  "MSP": {
+    "desc": "Minneapolis–Saint Paul Airport grew on the grounds of a former speedway between Minnesota’s Twin Cities. Its two terminals bear the names of aviator Charles Lindbergh and US vice president Hubert Humphrey. Light rail links both to downtown Minneapolis.",
+    "descCs": "Letiště Minneapolis–Saint Paul vzniklo na někdejším závodním okruhu mezi dvěma největšími městy Minnesoty. Jeho terminály nesou jména letce Charlese Lindbergha a amerického viceprezidenta Huberta Humphreyho. Oba spojuje s centrem Minneapolisu městská dráha."
+  },
+  "ICN": {
+    "desc": "Incheon Airport opened in 2001 on land reclaimed between the islands of Yeongjong and Yongyu, west of Seoul. It took over most international services from Gimpo. Two long road bridges and the airport railway connect the island terminals with the mainland.",
+    "descCs": "Letiště Inčchon se otevřelo v roce 2001 na území získaném zasypáním mořské mělčiny mezi ostrovy Jongdžong a Jongju západně od Soulu. Převzalo většinu mezinárodních linek z letiště Kimpo. S pevninou je spojují dva dlouhé silniční mosty a železnice."
+  },
+  "VIE": {
+    "desc": "Vienna Airport lies at Schwechat on the plain southeast of the Austrian capital, about 57 kilometres west of Bratislava. A former military airfield, it took over civil traffic from Aspern in 1954 and developed into the main hub of Austrian Airlines.",
+    "descCs": "Vídeňské letiště leží u Schwechatu v nížině jihovýchodně od rakouské metropole, zhruba 57 kilometrů západně od Bratislavy. Bývalé vojenské letiště převzalo v roce 1954 civilní provoz z Aspernu a postupně se stalo hlavní základnou společnosti Austrian Airlines."
+  },
+  "DME": {
+    "desc": "Domodedovo lies south of Moscow and bears the name of the Russian scientist Mikhail Lomonosov. Passenger services began in the 1960s. In 1977 the Soviet supersonic Tu-144 started carrying passengers from here to Alma-Ata, now Almaty in Kazakhstan.",
+    "descCs": "Domodědovo leží jižně od Moskvy a nese jméno ruského vědce Michaila Lomonosova. Osobní letecká doprava tu začala v šedesátých letech. V roce 1977 odtud začal sovětský nadzvukový letoun Tu-144 vozit cestující do Alma-Aty, dnešního Almaty v Kazachstánu."
+  },
+  "IAD": {
+    "desc": "Dulles Airport opened in 1962 in northern Virginia, west of Washington, D.C. Architect Eero Saarinen designed its main terminal with a sweeping suspended roof. Mobile lounges originally carried passengers from the building directly to waiting aircraft.",
+    "descCs": "Letiště Dulles se otevřelo roku 1962 na severu Virginie západně od Washingtonu. Architekt Eero Saarinen navrhl hlavní terminál s výrazně prohnutou zavěšenou střechou. Od haly původně vozily cestující přímo k letadlům speciální vozy se zdvižnou kabinou."
+  },
+  "SIN": {
+    "desc": "Singapore moved its main airport from Paya Lebar to Changi on the eastern tip of the island in 1981. Land reclaimed from the sea made room for long runways. Between the terminals a glass dome shelters Jewel, a terraced indoor garden with a waterfall at its centre.",
+    "descCs": "Singapur v roce 1981 přesunul hlavní letiště z Paya Lebar do Changi na východním cípu ostrova. Pro dlouhé dráhy získal místo zasypáním části moře. Mezi terminály se pod skleněnou kupolí komplexu Jewel rozkládá terasovitá zahrada s vodopádem uprostřed."
+  },
+  "PMI": {
+    "desc": "Palma de Mallorca Airport lies about eight kilometres east of Palma, near the seaside resort of Can Pastilla. Known locally as Son Sant Joan, it replaced Son Bonet for commercial flights in 1960 as holiday travel to the Balearic Islands began to grow.",
+    "descCs": "Letiště Palma de Mallorca leží asi osm kilometrů východně od Palmy u přímořského letoviska Can Pastilla. Místní mu říkají Son Sant Joan. V roce 1960 převzalo obchodní lety z letiště Son Bonet v době, kdy začal růst zájem o dovolenou na Baleárských ostrovech."
+  },
+  "PHL": {
+    "desc": "Philadelphia International stretches along the Delaware River southwest of the city. Part of the airfield lies across the county line in Tinicum Township. A rail line follows the curve of the terminals, with four stops for trains to central Philadelphia.",
+    "descCs": "Filadelfské letiště se táhne podél řeky Delaware jihozápadně od centra města. Část areálu přesahuje hranici okresu a leží v obci Tinicum. Železniční trať sleduje oblouk odbavovacích budov a vlaky do centra Filadelfie mají u terminálů čtyři zastávky."
+  },
+  "BKK": {
+    "desc": "Suvarnabhumi Airport opened east of Bangkok in 2006, taking over most flights from Don Mueang. Its name comes from a Sanskrit term meaning “land of gold”. Long tubes of glass and fabric extend from the main hall to the gates beneath a series of steel arches.",
+    "descCs": "Letiště Suvarnabhumi se otevřelo východně od Bangkoku roku 2006 a převzalo většinu letů z letiště Don Mueang. Jeho název pochází ze sanskrtu a znamená zemi zlata. Z hlavní haly vedou k letadlům chodby ze skla a textilie podepřené ocelovými oblouky."
+  },
+  "ORY": {
+    "desc": "Orly lies about 13 kilometres south of Paris. Before Charles de Gaulle Airport opened in 1974, Orly handled most of the capital’s international flights. The former South and West terminals now form a single building with four numbered departure areas.",
+    "descCs": "Orly leží asi 13 kilometrů jižně od Paříže. Než se v roce 1974 otevřelo letiště Charlese de Gaulla, odbavovalo většinu mezinárodních letů francouzské metropole. Někdejší jižní a západní terminál dnes spojuje jediná budova se čtyřmi číslovanými částmi."
+  },
+  "ARN": {
+    "desc": "Stockholm Arlanda lies near Märsta, between Stockholm and Uppsala. It opened officially in 1962, giving jet aircraft more runway space than was available at Bromma. The Arlanda Express links two stations beneath the terminals with Stockholm Central Station.",
+    "descCs": "Letiště Arlanda leží u města Märsta mezi Stockholmem a Uppsalou. Oficiálně se otevřelo v roce 1962 a nabídlo proudovým letadlům delší dráhy než městské letiště Bromma. Vlak Arlanda Express spojuje dvě stanice pod terminály s hlavním nádražím ve Stockholmu."
+  },
+  "CPH": {
+    "desc": "Copenhagen Airport opened at Kastrup in 1925 on the island of Amager beside the Øresund. Its railway station serves two countries. From beneath Terminal 3 trains run west to central Copenhagen or east across the bridge and tunnel to Malmö in Sweden.",
+    "descCs": "Kodaňské letiště se otevřelo v roce 1925 u obce Kastrup na ostrově Amager na břehu průlivu Øresund. Jeho nádraží slouží dvěma zemím. Zpod terminálu 3 míří vlaky na západ do centra Kodaně nebo na východ tunelem a po mostě do švédského města Malmö."
+  },
+  "DOH": {
+    "desc": "Hamad International opened in 2014 on the shore of the Persian Gulf, just east of Doha’s former main airport. Qatar Airways moved its hub here that year. A giant yellow teddy bear beneath a huge black desk lamp marks the centre of the departure hall.",
+    "descCs": "Letiště Hamad se otevřelo v roce 2014 na pobřeží Perského zálivu východně od někdejšího hlavního letiště v Dauhá. Téhož roku sem přesunula základnu společnost Qatar Airways. Uprostřed odletové haly sedí pod černou stolní lampou obrovský žlutý medvídek."
+  },
+  "KUL": {
+    "desc": "Kuala Lumpur International opened at Sepang in 1998, south of the Malaysian capital. Japanese architect Kisho Kurokawa designed the original complex around the idea of an airport in a forest. A pocket of rainforest grows inside the satellite building.",
+    "descCs": "Mezinárodní letiště v Sepangu jižně od malajsijské metropole Kuala Lumpuru zahájilo provoz roku 1998. Japonský architekt Kišó Kurokawa navrhl původní areál jako letiště v lese. Uprostřed jedné z odbavovacích budov roste malý tropický deštný les."
+  },
+  "AGP": {
+    "desc": "Málaga Airport began in 1919 as a stop on the pioneering air route between Toulouse and Casablanca. It lies southwest of Málaga near the mouth of the Guadalhorce. A suburban railway links the terminals to holiday resorts along Spain’s Costa del Sol.",
+    "descCs": "Letiště v Málaze vzniklo v roce 1919 jako zastávka na jedné z prvních leteckých linek mezi Toulouse a Casablankou. Leží jihozápadně od města poblíž ústí řeky Guadalhorce. Příměstská železnice spojuje terminály s letovisky na španělském pobřeží Costa del Sol."
+  },
+  "JED": {
+    "desc": "King Abdulaziz Airport north of Jeddah receives pilgrims travelling to Mecca. Its Hajj Terminal opened in 1981 with a distinctive roof of tent-like fabric modules. The open sides allow air to circulate through the shaded waiting areas beneath the canopy.",
+    "descCs": "Letiště krále Abd al-Azíze severně od Džiddy přijímá poutníky mířící do Mekky. V roce 1981 pro ně vznikl zvláštní terminál se střechou složenou z textilních dílů připomínajících stany. Otevřenými boky proudí vzduch do zastíněných prostor pro čekající."
+  },
+  "CTU": {
+    "desc": "Shuangliu began as a military airfield southwest of Chengdu in 1938. For decades it was the main airport for the capital of Sichuan. Since the opening of Tianfu Airport in 2021, Chengdu has had two major airports on opposite sides of its southern suburbs.",
+    "descCs": "Šuang-liou vzniklo roku 1938 jako vojenské letiště jihozápadně od Čcheng-tu. Po desetiletí sloužilo jako hlavní letiště metropole provincie S’-čchuan. Po otevření letiště Tchien-fu v roce 2021 má město dvě velká letiště na opačných koncích jižního předměstí."
+  },
+  "MXP": {
+    "desc": "Malpensa lies northwest of Milan near the Ticino River in Lombardy. The Caproni brothers tested an early aircraft here in 1910, long before the site became an international airport. The Malpensa Express links both terminals with railway stations in Milan.",
+    "descCs": "Malpensa leží severozápadně od Milána poblíž řeky Ticino v Lombardii. Už v roce 1910 tu bratři Caproniové zkoušeli jedno z prvních letadel, dávno před vznikem mezinárodního letiště. Vlaky Malpensa Express spojují oba terminály s milánskými nádražími."
+  },
+  "SFO": {
+    "desc": "San Francisco International occupies the western shore of San Francisco Bay near Millbrae, south of the city. It opened in 1927 as Mills Field on land leased from a local estate. Two pairs of parallel runways cross one another beside the edge of the bay.",
+    "descCs": "Letiště San Francisco leží na západním břehu Sanfranciského zálivu u města Millbrae v Kalifornii. Otevřelo se roku 1927 pod názvem Mills Field na pozemcích pronajatých od místní rodiny. Přímo u břehu zálivu se navzájem kříží dvě dvojice rovnoběžných drah."
+  },
+  "TPE": {
+    "desc": "Taoyuan Airport opened in 1979 west of Taipei and took over most international services from the city’s Songshan Airport. Originally named after Chiang Kai-shek, it adopted the name of its home county in 2006. Both China Airlines and EVA Air have hubs here.",
+    "descCs": "Letiště Tchao-jüan západně od Tchaj-peje převzalo v roce 1979 většinu mezinárodních spojů z městského letiště Sung-šan. Původně neslo jméno Čankajška, roku 2006 dostalo název podle zdejšího okresu. Základny tu mají společnosti China Airlines a EVA Air."
+  },
+  "MCO": {
+    "desc": "Orlando International inherited its code MCO from McCoy Air Force Base, which once occupied the site southeast of Orlando. The base closed in the 1970s. Automated trains now carry travellers from the main terminal across the airfield to separate gate buildings.",
+    "descCs": "Orlandské letiště získalo kód MCO po letecké základně McCoy, která stávala na jeho místě jihovýchodně od města. Armáda ji uzavřela v sedmdesátých letech. Cestující dnes z hlavního terminálu do samostatných budov s nástupními branami rozvážejí automatické vlaky."
+  },
+  "BOS": {
+    "desc": "Logan Airport opened in East Boston in 1923 and later expanded into Boston Harbor by filling the water between several islands. The airport bears the name of General Edward Lawrence Logan. A water shuttle connects the airport dock with the city waterfront.",
+    "descCs": "Letiště Logan se otevřelo ve východním Bostonu roku 1923. Později se rozšířilo do přístavu zasypáním prostoru mezi několika ostrovy. Jméno dostalo po generálu Edwardu Lawrenci Loganovi. Od letištního mola spojuje areál s bostonským nábřežím lodní doprava."
+  },
+  "LIS": {
+    "desc": "Lisbon Airport opened at Portela in 1942, when Portugal was neutral in World War II. The city has since grown around its runways. Named after General Humberto Delgado, the airport lies about seven kilometres from Lisbon’s historic centre and has a metro station.",
+    "descCs": "Lisabonské letiště se otevřelo v Portele roku 1942, kdy bylo Portugalsko za druhé světové války neutrální. Město mezitím obklopilo jeho dráhy. Letiště pojmenované po generálu Humbertu Delgadovi leží asi sedm kilometrů od historického centra a má stanici metra."
+  },
+  "OSL": {
+    "desc": "Gardermoen served as a military training ground long before it became Oslo’s main airport in 1998, replacing Fornebu. The terminal between its two parallel runways makes extensive use of timber. Express trains run south from the airport to central Oslo.",
+    "descCs": "Gardermoen sloužil jako vojenské cvičiště dávno předtím, než v roce 1998 nahradil Fornebu jako hlavní letiště Osla. V konstrukci terminálu mezi dvěma rovnoběžnými drahami vyniká dřevo. Z nádraží pod halou vyjíždějí expresní vlaky na jih do centra Osla."
+  },
+  "NRT": {
+    "desc": "Narita Airport opened in 1978 amid farmland in Chiba Prefecture, about 60 kilometres east of central Tokyo. Originally called New Tokyo International Airport, it took over most overseas flights from Haneda. The two airports now share international traffic.",
+    "descCs": "Letiště Narita se otevřelo roku 1978 uprostřed polí v prefektuře Čiba asi 60 kilometrů východně od centra Tokia. Pod původním názvem Nové tokijské mezinárodní letiště převzalo většinu zahraničních letů z Hanedy. Dnes si mezinárodní dopravu dělí obě letiště."
+  },
+  "DEL": {
+    "desc": "Delhi’s main airport grew from the former military airfield at Palam, southwest of the capital. It took the name of former prime minister Indira Gandhi in 1986. Terminal 3 opened in 2010, just before Delhi hosted the Commonwealth Games that October.",
+    "descCs": "Hlavní letiště Dillí vzniklo z vojenského letiště Palam ležícího jihozápadně od indické metropole. Od roku 1986 nese jméno někdejší premiérky Indiry Gándhíové. Terminál 3 se otevřel v roce 2010 krátce před říjnovým zahájením Her Commonwealthu v Dillí."
+  },
+  "FLL": {
+    "desc": "Fort Lauderdale–Hollywood Airport lies between the two Florida cities, close to the cruise terminals at Port Everglades. The airfield opened in 1929 on a former golf course. Its southern runway climbs onto a bridge over a highway and railway at the eastern end.",
+    "descCs": "Letiště mezi floridskými městy Fort Lauderdale a Hollywood leží poblíž přístavu výletních lodí Port Everglades. Otevřelo se roku 1929 na místě golfového hřiště. Jeho jižní dráha směrem k východu stoupá na most, pod kterým vede silnice a železniční trať."
+  },
+  "ATH": {
+    "desc": "Athens International opened at Spata in 2001, replacing the coastal airport at Ellinikon. The new site lies east of Mount Hymettus on the Mesogeia plain. Its name honours Eleftherios Venizelos, a Greek prime minister who supported the early development of aviation.",
+    "descCs": "Aténské letiště se otevřelo u města Spata roku 2001 a nahradilo přímořské letiště Ellinikon. Leží na planině Mesogeia východně od pohoří Hyméttos. Jméno dostalo po řeckém premiérovi Eleftheriu Venizelovi, který podporoval letectví už v jeho počátcích."
+  },
+  "YUL": {
+    "desc": "Montréal’s main airport opened at Dorval in 1941 on the site of a former racecourse. During World War II crews flew aircraft from here across the Atlantic to Britain. In 2004 the airport took the name of former Canadian prime minister Pierre Elliott Trudeau.",
+    "descCs": "Hlavní letiště Montréalu se otevřelo v Dorvalu v roce 1941 na místě dostihového závodiště. Za druhé světové války odtud posádky přelétávaly s letadly přes Atlantik do Británie. Od roku 2004 nese letiště jméno kanadského premiéra Pierra Elliotta Trudeaua."
+  },
+  "GVA": {
+    "desc": "Geneva Airport lies against the French border on the northwestern edge of the Swiss city. In the 1950s France and Switzerland exchanged land to let the runway grow. A dedicated road from Ferney-Voltaire gives access to a French sector inside the terminal.",
+    "descCs": "Ženevské letiště leží přímo u francouzských hranic na severozápadním okraji města. V padesátých letech si Francie a Švýcarsko vyměnily pozemky, aby bylo možné prodloužit dráhu. Z města Ferney-Voltaire vede zvláštní silnice do francouzské části terminálu."
+  },
+  "MEX": {
+    "desc": "Mexico City’s Benito Juárez Airport lies east of the historic centre at more than 2,200 metres above sea level. The dense city surrounds its two closely spaced runways. An elevated train called the Aerotrén links the terminals on either side of the airfield.",
+    "descCs": "Letiště Benita Juáreze leží východně od historického centra Ciudad de México v nadmořské výšce přes 2 200 metrů. Kolem dvou drah s malým vzájemným odstupem se rozkládá hustá zástavba. Terminály na opačných stranách letiště spojuje nadzemní vlak Aerotrén."
+  },
+  "KMG": {
+    "desc": "Kunming Changshui opened in 2012 on a levelled mountain site northeast of the capital of Yunnan. It replaced Wujiaba Airport, whose runways lay close to the city centre. The new terminal sits about 2,100 metres above sea level under a sweeping gold roof.",
+    "descCs": "Letiště Čchang-šuej u Kchun-mingu se otevřelo roku 2012 na zarovnaném horském terénu severovýchodně od metropole provincie Jün-nan. Nahradilo letiště Wu-ťia-pa poblíž centra města. Terminál se zvlněnou zlatou střechou leží asi 2 100 metrů nad mořem."
+  },
+  "SEA": {
+    "desc": "Seattle–Tacoma Airport opened in 1944 between the two cities on Washington’s Puget Sound. The nearby city of SeaTac later took its name from the airport’s nickname. Underground trains connect the central terminal with two separate groups of gates.",
+    "descCs": "Letiště Seattle–Tacoma se otevřelo v roce 1944 mezi oběma městy u Pugetova zálivu ve státě Washington. Podle jeho zkráceného názvu se později pojmenovalo město SeaTac. Podzemní vlaky spojují hlavní terminál se dvěma samostatnými skupinami nástupních bran."
+  },
+  "ALC": {
+    "desc": "Alicante Airport opened at El Altet in 1967, replacing the old airfield at La Rabassa. It lies within the municipality of Elche and serves Spain’s Costa Blanca resorts. The airport also bears the name of Miguel Hernández, a poet born in nearby Orihuela.",
+    "descCs": "Letiště Alicante se otevřelo v roce 1967 u El Altetu a nahradilo staré letiště La Rabassa. Leží na území města Elche a slouží letoviskům na španělském pobřeží Costa Blanca. Nese také jméno básníka Miguela Hernándeze, rodáka z nedalekého města Orihuela."
+  },
+  "CMN": {
+    "desc": "Casablanca’s Mohammed V Airport lies near Nouaceur, south of Morocco’s largest city. The site once housed a US Air Force base. Named for the king who led Morocco to independence, the airport became the principal transfer point for Royal Air Maroc.",
+    "descCs": "Letiště Muhammada V. leží u města Nouaceur jižně od Casablanky, největšího marockého města. Na místě bývala základna amerického letectva. Letiště pojmenované po králi, za něhož země získala nezávislost, je hlavním přestupním uzlem společnosti Royal Air Maroc."
+  },
+  "SLC": {
+    "desc": "Salt Lake City Airport lies between downtown and the Great Salt Lake, with the Wasatch Range rising to the east. It grew from a landing field laid out in 1911. A new terminal opened in 2020, with long parallel concourses linked by tunnels beneath the aprons.",
+    "descCs": "Letiště Salt Lake City leží mezi centrem města a Velkým Solným jezerem, východně se zvedá pohoří Wasatch. Počátky letiště sahají do roku 1911. V roce 2020 se otevřel nový terminál s dlouhými rovnoběžnými halami, které spojují tunely pod letištní plochou."
+  },
+  "SAW": {
+    "desc": "Sabiha Gökçen Airport opened in 2001 at Pendik on the Asian side of Istanbul. It bears the name of a pioneering Turkish combat pilot and adopted daughter of Mustafa Kemal Atatürk. The M4 metro line links the airport with Kadıköy on the Bosporus.",
+    "descCs": "Letiště Sabiha Gökçen se otevřelo v roce 2001 ve čtvrti Pendik v asijské části Istanbulu. Nese jméno průkopnice tureckého vojenského letectví a adoptivní dcery Mustafy Kemala Atatürka. Istanbulská linka metra M4 spojuje letiště se čtvrtí Kadıköy u Bosporu."
+  },
+  "GRU": {
+    "desc": "São Paulo’s main international airport opened in 1985 in the neighbouring city of Guarulhos. Brazilians also call it Cumbica after the district where it shares land with an air base. It took over long-haul flights that had previously used Viracopos near Campinas.",
+    "descCs": "Hlavní mezinárodní letiště São Paula se otevřelo roku 1985 v sousedním městě Guarulhos. Brazilci mu říkají také Cumbica podle čtvrti, v níž sousedí s vojenskou základnou. Převzalo dálkové lety, které do té doby využívaly letiště Viracopos u města Campinas."
+  },
+  "PHX": {
+    "desc": "Sky Harbor sits on the north bank of the Salt River just east of downtown Phoenix in Arizona. The city bought the airfield in 1935. An automated train connects the terminals with the car rental centre to the west and a light rail stop east of the airport.",
+    "descCs": "Sky Harbor leží na severním břehu řeky Salt východně od centra arizonského Phoenixu. Město koupilo letiště v roce 1935. Automatický letištní vlak spojuje terminály s centrem autopůjčoven na západním okraji areálu a se zastávkou městské dráhy na východě."
+  },
+  "CGN": {
+    "desc": "Cologne Bonn Airport sits in the Wahner Heide heathland between Cologne and the former West German capital, Bonn. It bears the name of Konrad Adenauer, who led the country as chancellor after serving as mayor of Cologne. Cargo flights also operate at night.",
+    "descCs": "Letiště Kolín nad Rýnem–Bonn leží uprostřed vřesovišť Wahner Heide mezi Kolínem a někdejším hlavním městem západního Německa Bonnem. Nese jméno Konrada Adenauera, kolínského starosty a pozdějšího spolkového kancléře. Nákladní lety tu probíhají i v noci."
+  },
+  "DCA": {
+    "desc": "Reagan National opened in 1941 on the Virginia bank of the Potomac, across from Washington, D.C. On the River Visual approach, pilots follow bends in the river past Georgetown before lining up with the runway, keeping clear of restricted airspace over the capital.",
+    "descCs": "Letiště Reagan National se otevřelo roku 1941 na virginském břehu Potomacu naproti Washingtonu. Při přiblížení zvaném River Visual sledují piloti zákruty řeky kolem Georgetownu a teprve poté se srovnají s dráhou. Vyhnou se tak zakázanému prostoru nad městem."
+  },
+  "AUH": {
+    "desc": "Abu Dhabi’s main airport opened in 1982, replacing Al Bateen for commercial flights. Its new X-shaped Terminal A began operating in 2023. The following year the airport took the name of Sheikh Zayed, the first president of the United Arab Emirates.",
+    "descCs": "Hlavní letiště Abú Zabí se otevřelo v roce 1982 a převzalo obchodní lety z letiště Al Bateen. V roce 2023 zahájil provoz nový terminál A ve tvaru písmene X. O rok později dostalo letiště jméno šejka Zajda, prvního prezidenta Spojených arabských emirátů."
+  },
+  "CKG": {
+    "desc": "Chongqing Jiangbei opened in 1990 northeast of the city, replacing Baishiyi Airport for civilian flights. Two metro lines now reach the airport. Line 3 stops at Terminal 2, while Line 10 links the older terminal with the much larger Terminal 3A.",
+    "descCs": "Letiště Ťiang-pej se otevřelo v roce 1990 severovýchodně od Čchung-čchingu a převzalo civilní dopravu z letiště Paj-š’-i. K letišti vedou dvě linky metra. Linka 3 zastavuje u terminálu 2, zatímco linka 10 ho spojuje i s mnohem větším terminálem 3A."
+  },
+  "EDI": {
+    "desc": "Edinburgh Airport began as the military airfield at Turnhouse in 1916, west of the Scottish capital. The first regular commercial flights arrived after World War II. A tram now runs from the terminal to Princes Street and onward to the waterfront at Newhaven.",
+    "descCs": "Edinburské letiště vzniklo v roce 1916 jako vojenská základna Turnhouse západně od skotského hlavního města. Pravidelné civilní lety začaly po druhé světové válce. Od terminálu dnes jezdí tramvaj přes ulici Princes Street v centru až k pobřeží v Newhavenu."
+  },
+  "XIY": {
+    "desc": "Xi’an Xianyang Airport opened in 1991 in the city of Xianyang, northwest of Xi’an in Shaanxi province. It replaced the smaller Xiguan airfield near the old city walls. The airport’s name brings together two cities that served as capitals of ancient China.",
+    "descCs": "Letiště Si-an Sien-jang se otevřelo roku 1991 na území města Sien-jang severozápadně od Si-anu v provincii Šen-si. Nahradilo menší letiště Si-kuan u starých městských hradeb. Jeho název spojuje dvě města, která byla v minulosti metropolemi čínských říší."
+  },
+  "SZX": {
+    "desc": "Shenzhen Bao’an opened in 1991 on the eastern shore of the Pearl River estuary. Its Terminal 3, designed by Italian architects Massimiliano and Doriana Fuksas, opened in 2013. Hexagonal openings in the roof filter daylight into the long departure hall.",
+    "descCs": "Letiště Pao-an v Šen-čenu se otevřelo v roce 1991 na východním břehu ústí Perlové řeky. Terminál 3 navrhli italští architekti Massimiliano a Doriana Fuksasovi. Od roku 2013 přivádějí do jeho dlouhé odletové haly denní světlo šestiúhelníkové otvory ve střeše."
+  },
+  "SYD": {
+    "desc": "Sydney Airport occupies the northern shore of Botany Bay at Mascot, south of the city centre. Two of its runways extend out into the bay on reclaimed land. The airport honours Charles Kingsford Smith, who led the first flight across the Pacific in 1928.",
+    "descCs": "Letiště Sydney leží ve čtvrti Mascot na severním břehu zálivu Botany Bay jižně od centra. Dvě jeho dráhy vybíhají na umělých náspech do zálivu. Letiště nese jméno Charlese Kingsforda Smithe, který v roce 1928 vedl první přelet Tichého oceánu letadlem."
+  },
+  "HAM": {
+    "desc": "Hamburg Airport began in 1911 as an airship field at Fuhlsbüttel, north of the city centre. It is one of the oldest airports still operating at its original site. In 2016 it added the name of Helmut Schmidt, the former German chancellor born in Hamburg.",
+    "descCs": "Letiště v hamburské čtvrti Fuhlsbüttel vzniklo roku 1911 jako základna vzducholodí. Patří k nejstarším letištím, která dodnes fungují na původním místě. V roce 2016 přibylo do jeho názvu jméno někdejšího německého kancléře a hamburského rodáka Helmuta Schmidta."
+  },
+  "BOM": {
+    "desc": "Mumbai’s airport grew from the wartime airfield at Santacruz. Its two runways cross each other amid densely built neighbourhoods. In Terminal 2, tall flared columns support a patterned roof inspired by the outspread tail feathers of the Indian peacock.",
+    "descCs": "Bombajské letiště vzniklo z válečného letiště v Santacruzu. Jeho dvě dráhy se kříží uprostřed husté městské zástavby. V terminálu 2 podpírají vysoké sloupy s rozšířenými hlavicemi střechu se vzorem inspirovaným rozprostřeným ocasem páva, národního ptáka Indie."
+  },
+  "NCE": {
+    "desc": "Nice Côte d’Azur Airport lies beside the mouth of the Var at the western end of the Promenade des Anglais. Both parallel runways stand on land reclaimed from the Mediterranean. Helicopter flights link the airport with Monaco farther east along the French Riviera.",
+    "descCs": "Letiště v Nice leží u ústí řeky Var na západním konci pobřežní promenády Promenade des Anglais. Obě rovnoběžné dráhy stojí na ploše získané zasypáním části Středozemního moře. Vrtulníky odtud létají podél Francouzské riviéry na východ do Monaka."
+  },
+  "MRS": {
+    "desc": "Marseille Provence Airport opened in 1922 at Marignane on the shore of the Étang de Berre, a large lagoon northwest of Marseille. In its early years flying boats used the sheltered water alongside the airfield for services across the Mediterranean.",
+    "descCs": "Letiště Marseille Provence se otevřelo roku 1922 u města Marignane na břehu rozlehlé laguny Étang de Berre severozápadně od Marseille. V prvních letech provozu využívaly chráněnou hladinu vedle letiště létající čluny na linkách přes Středozemní moře."
+  },
+  "LTN": {
+    "desc": "Luton Airport opened in 1938 on a hill east of Luton in Bedfordshire. It grew with the rise of package holidays from Britain to the Mediterranean. An automated shuttle called the DART now climbs from Luton Airport Parkway railway station to the terminal.",
+    "descCs": "Letiště Luton se otevřelo roku 1938 na kopci východně od města Luton v hrabství Bedfordshire. K jeho rozvoji přispěla obliba zájezdů z Británie do Středomoří. Od železniční stanice Luton Airport Parkway dnes stoupá k terminálu automatická dráha DART."
+  },
+  "JNB": {
+    "desc": "Johannesburg’s main airport opened in 1952 at Kempton Park, on the high plateau east of the city. At nearly 1,700 metres above sea level, the thin air calls for long takeoff runs. Its name commemorates Oliver Tambo, a leader of the struggle against apartheid.",
+    "descCs": "Hlavní letiště Johannesburgu se otevřelo roku 1952 v Kempton Parku na náhorní plošině východně od města. Ve výšce téměř 1 700 metrů nad mořem potřebují letadla při vzletu delší rozjezd. Název připomíná Olivera Tamba, jednoho z vůdců boje proti apartheidu."
+  },
+  "LPA": {
+    "desc": "Gran Canaria Airport lies on the eastern coast of the island, between Las Palmas and the resorts of the south. It shares its two parallel runways with the Spanish air base at Gando. Flights link the islands with the Atlantic coast of West Africa and Madeira.",
+    "descCs": "Letiště Gran Canaria leží na východním pobřeží ostrova mezi městem Las Palmas a letovisky na jihu. Obě rovnoběžné dráhy sdílí se španělskou leteckou základnou Gando. Odtud vedou linky na další Kanárské ostrovy i do pobřežních měst západní Afriky."
+  },
+  "HEL": {
+    "desc": "Helsinki Airport opened at Vantaa in 1952 in time for the Summer Olympics in the Finnish capital. It replaced Malmi as the main airport for the city. Its location in northern Europe helped Finnair build a hub for connecting flights between Europe and East Asia.",
+    "descCs": "Letiště ve Vantaa se otevřelo roku 1952 před zahájením letních olympijských her v Helsinkách. V roli hlavního letiště finské metropole vystřídalo Malmi. Severní poloha pomohla společnosti Finnair vybudovat tu přestupní uzel pro lety z Evropy do východní Asie."
+  },
+  "CRL": {
+    "desc": "Brussels South Charleroi Airport lies at Gosselies in Wallonia, about 46 kilometres south of central Brussels. Flying schools used the site as early as 1919. The airport grew rapidly after Ryanair chose it in 2001 for its first base on the European mainland.",
+    "descCs": "Letiště Brusel Jih leží v Gosselies u města Charleroi ve Valonsku, asi 46 kilometrů jižně od centra Bruselu. Už v roce 1919 zde působila letecká škola. Růst letiště urychlilo rozhodnutí Ryanairu zřídit tu v roce 2001 svou první základnu na evropské pevnině."
+  },
+  "RUH": {
+    "desc": "King Khalid Airport opened in 1983 in the desert north of Riyadh. Its original design grouped four triangular passenger terminals along a central road. A large mosque with a golden dome stands on the main axis of the complex between the terminal buildings.",
+    "descCs": "Letiště krále Chálida se otevřelo v roce 1983 v poušti severně od Rijádu. Původní návrh soustředil čtyři odbavovací budovy s trojúhelníkovým půdorysem podél příjezdové silnice. Na hlavní ose areálu mezi terminály stojí velká mešita se zlatou kupolí."
+  },
+  "CUN": {
+    "desc": "Cancún Airport lies on Mexico’s Yucatán Peninsula, south of the city and close to the Caribbean resorts of the Riviera Maya. It opened in 1974 as Cancún was taking shape. A second parallel runway opened in 2009, allowing two aircraft to land at the same time.",
+    "descCs": "Letiště Cancún leží na mexickém poloostrově Yucatán jižně od města, nedaleko karibských letovisek Mayské riviéry. Otevřelo se roku 1974, kdy samotný Cancún teprve vznikal. Druhá rovnoběžná dráha z roku 2009 umožnila současné přistání dvou letadel."
+  },
+  "CAI": {
+    "desc": "Cairo International grew from an Allied airfield built during World War II in the desert east of Heliopolis. It replaced Almaza as Cairo’s main passenger airport. An automated train links the terminals at this home base of Egypt’s national carrier, Egyptair.",
+    "descCs": "Káhirské letiště vzniklo ze spojenecké letecké základny postavené za druhé světové války v poušti východně od Héliopole. V osobní dopravě nahradilo letiště Almaza. Mezi terminály hlavní základny egyptské společnosti Egyptair jezdí automatický vlak."
+  },
+  "TFS": {
+    "desc": "Tenerife South opened in 1978 at Granadilla de Abona and bears the name of Queen Sofía of Spain. Its coastal site offered an alternative to the island’s northern airport at Los Rodeos, where low cloud and fog often made it difficult for aircraft to land.",
+    "descCs": "Letiště Tenerife Jih se otevřelo roku 1978 v obci Granadilla de Abona a nese jméno španělské královny Sofie. Poloha na jižním pobřeží nabídla alternativu k letišti Los Rodeos na severu ostrova, kde přistání letadel často komplikovaly nízká oblačnost a mlha."
+  },
+  "STR": {
+    "desc": "Stuttgart Airport lies on the Filder plateau south of the city, beside the A8 motorway and the Stuttgart trade fair grounds. Its four terminals share one runway. Inside Terminal 1 branching steel columns support the roof like the crowns of trees in a forest.",
+    "descCs": "Stuttgartské letiště leží na plošině Filder jižně od města mezi dálnicí A8 a okolními obcemi, hned vedle výstaviště. Čtyři terminály využívají jedinou dráhu. Střechu terminálu 1 podpírají ocelové sloupy, které se větví jako koruny stromů v lese."
+  },
+  "PRG": {
+    "desc": "Prague’s airport at Ruzyně opened in 1937, taking over civil flights from Kbely. Its original terminal by architect Adolf Benš earned a gold medal at the Paris International Exhibition that year. In 2012 the airport took the name of Czech president Václav Havel.",
+    "descCs": "Pražské letiště v Ruzyni převzalo v roce 1937 civilní provoz ze Kbel. Původní odbavovací budova architekta Adolfa Benše získala téhož roku zlatou medaili na mezinárodní výstavě v Paříži. Od roku 2012 nese letiště jméno prvního českého prezidenta Václava Havla."
+  },
+  "BHX": {
+    "desc": "Birmingham Airport opened at Elmdon in 1939. In 1984 a new terminal opened across the runway beside Birmingham International railway station. The link between them was the world’s first commercial train service to use magnetic levitation, in operation until 1995.",
+    "descCs": "Birminghamské letiště se otevřelo v Elmdonu roku 1939. V roce 1984 vznikl na druhé straně dráhy nový terminál u nádraží Birmingham International. Spojoval je první komerčně provozovaný vlak na magnetickém polštáři na světě, který jezdil do roku 1995."
+  },
+  "MNL": {
+    "desc": "Manila’s main airport lies between Pasay and Parañaque, south of the Philippine capital. It took the name of Senator Benigno “Ninoy” Aquino Jr., who was assassinated at the airport in 1983 as he returned to the Philippines after years of exile in the United States.",
+    "descCs": "Hlavní letiště Manily leží mezi městy Pasay a Parañaque jižně od filipínské metropole. Nese jméno senátora Benigna Aquina mladšího, přezdívaného Ninoy. V roce 1983 ho na letišti zavraždili krátce po příletu z několikaletého exilu ve Spojených státech."
+  },
+  "LYS": {
+    "desc": "Lyon’s airport opened at Satolas in 1975 and took the name of local writer and pilot Antoine de Saint-Exupéry in 2000. A covered walkway leads to the high-speed rail station, whose soaring steel and concrete arches were designed by Santiago Calatrava.",
+    "descCs": "Lyonské letiště se otevřelo roku 1975 pod názvem Satolas. Od roku 2000 nese jméno lyonského rodáka, spisovatele a letce Antoina de Saint-Exupéryho. Krytá lávka vede k nádraží rychlovlaků TGV, jehož ocelové a betonové oblouky navrhl Santiago Calatrava."
+  }
+}
