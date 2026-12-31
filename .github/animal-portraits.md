@@ -1,6 +1,6 @@
 # Animals — shared portrait progress
 
-First 40 countries in data/national-animals.geojson, through Gambia. Continue with Germany. 35 generated 3:2 PNGs. Reuse an existing file for the same animal. The frames and shared keys in index.html control the map crop and panel together. Keep the original atlas available for fallback.
+First 80 countries in data/national-animals.geojson, through Pakistan. Continue with Panama. 62 generated 3:2 PNGs. Reuse an existing file for the same animal. The frames and shared keys in index.html control the map crop and panel together. Keep the original atlas available for fallback.
 
 Country | Symbol | Portrait
 --- | --- | ---
@@ -44,3 +44,43 @@ fi Finland | Brown bear | animal-fi-261231.png
 fr France | Gallic rooster | animal-fr-261231.png
 ga Gabon | Black panther | animal-ga-261231.png
 gm Gambia | Spotted hyena | animal-gm-261231.png
+de Germany | Federal eagle | animal-al-261231.png
+gr Greece | Dolphin | animal-gr-261231.png
+gd Grenada | Grenada dove | animal-gd-261231.png
+gt Guatemala | Resplendent quetzal | animal-gt-261231.png
+gy Guyana | Jaguar | animal-br-261231.png
+ht Haiti | Hispaniolan trogon | animal-ht-261231.png
+hn Honduras | White-tailed deer | animal-cr-261231.png
+hu Hungary | Turul | animal-hu-261231.png
+is Iceland | Gyrfalcon | animal-is-261231.png
+in India | Bengal tiger | animal-bd-261231.png
+id Indonesia | Komodo dragon | animal-id-261231.png
+ir Iran | Asiatic lion | animal-be-261231.png
+iq Iraq | Chukar partridge | animal-iq-261231.png
+ie Ireland | Irish hare | animal-ie-261231.png
+il Israel | Lion of Judah | animal-be-261231.png
+it Italy | Italian wolf | animal-ee-261231.png
+jm Jamaica | Red-billed streamertail | animal-jm-261231.png
+jp Japan | Green pheasant | animal-jp-261231.png
+ke Kenya | Lion | animal-be-261231.png
+la Laos | Asian elephant | animal-la-261231.png
+lv Latvia | White wagtail | animal-lv-261231.png
+lb Lebanon | Striped hyena | animal-lb-261231.png
+lt Lithuania | White stork | animal-lt-261231.png
+mg Madagascar | Ring-tailed lemur | animal-mg-261231.png
+my Malaysia | Malayan tiger | animal-bd-261231.png
+mt Malta | Pharaoh hound | animal-mt-261231.png
+mu Mauritius | Dodo | animal-mu-261231.png
+mx Mexico | Golden eagle | animal-al-261231.png
+md Moldova | Aurochs | animal-md-261231.png
+mc Monaco | European hedgehog | animal-mc-261231.png
+mn Mongolia | Przewalski's horse | animal-mn-261231.png
+ma Morocco | Barbary lion | animal-be-261231.png
+np Nepal | Cow | animal-np-261231.png
+nl Netherlands | Lion | animal-be-261231.png
+nz New Zealand | Kiwi | animal-nz-261231.png
+ni Nicaragua | Turquoise-browed motmot | animal-ni-261231.png
+ng Nigeria | Eagle | animal-al-261231.png
+kp North Korea | Chollima | animal-kp-261231.png
+no Norway | Moose | animal-no-261231.png
+pk Pakistan | Markhor | animal-pk-261231.png
