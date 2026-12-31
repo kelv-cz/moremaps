@@ -626,9 +626,16 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
   de:'al',gy:'br',hn:'cr',in:'bd',ir:'be',il:'be',it:'ee',ke:'be',my:'bd',mx:'al',ma:'be',nl:'be',ng:'al',
   pl:'by',pt:'ee',ru:'fi',sa:'er',rs:'ee',sg:'be',so:'rw',kr:'bd',se:'no',th:'la',tg:'be',tr:'ee',ae:'qa',vn:'ph',zw:'ao',sv:'ni',
   sz:'be',sy:'fi',kg:'af',uy:'ar',cm:'be',sn:'be',lr:'be',lu:'be',kz:'al',ge:'ee',gh:'al',me:'al',ad:'ch',sk:'fi',jo:'qa',om:'qa',bh:'qa',ye:'rw',tn:'er',kw:'er',ec:'co',zm:'ss',ci:'mz'};
+ // The map draws from one small sheet (scripts/build-animal-sheet.py). The large
+ // files load only in the detail panel, or here for an animal not in the sheet yet.
+ const animalSheet='/animals-sheet.webp?v=1',sheetWidth=432,sheetHeight=288,sheetColumns=10;
+ const sheetKeys='af al dz ao ag ar au az bs bd by be bz bt bw br kh ca cl cn cd co cr hr cu cy dk dm eg er ee fi fr ga gm gr gd gt ht hu is id iq ie jm jp la lv lb lt mg mt mu md mc mn np nz ni kp no pk pa pg pe ph qa ro rw sl za ss es lk sd ch tw tz ug ua gb us ve mv bn uz mw sb tt vc lc gl py do ps tj ki bo sm mm na tl fj kn ls sc tm mz'.split(' ');
+ async function loadImage(url){
+  const image=new Image();image.src=url;
+  try{await image.decode();return image;}catch{return null;}
+ }
  const portraitSheets=new Map();
  async function loadAnimals(d){
-  const fallback=loadArtwork('atlas',animalImage)(d);
   const groups=new Map();
   for(const {properties:p} of d.features){
    const key=shared[p.id]||p.id;
@@ -641,14 +648,20 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
   const atlas=document.createElement('canvas');
   atlas.width=n*10;atlas.height=n*Math.ceil(groups.size/10);
   const ctx=atlas.getContext('2d');
-  if(!ctx)return fallback;
+  if(!ctx)return loadArtwork('atlas',animalImage)(d);
   const sheet='portraits-261231';
+  const small=await loadImage(animalSheet);
   await Promise.all([...groups].map(async ([key,rows],cell)=>{
-   const url='/animal-'+key+'-261231.png',img=new Image();
-   img.src=url;
-   try{await img.decode();}catch{return;}
+   const url='/animal-'+key+'-261231.png',place=small?sheetKeys.indexOf(key):-1;
+   let img;
+   if(place<0)img=await loadImage(url);
+   else{
+    img=document.createElement('canvas');img.width=sheetWidth;img.height=sheetHeight;
+    img.getContext('2d').drawImage(small,place%sheetColumns*sheetWidth,Math.floor(place/sheetColumns)*sheetHeight,sheetWidth,sheetHeight,0,0,sheetWidth,sheetHeight);
+   }
+   if(!img)return;
    const u=cell%10*n,v=Math.floor(cell/10)*n;
-   const h=img.naturalHeight,w=img.naturalWidth;
+   const h=img.height,w=img.width,edge=h/64;
    const [x,y,diameter]=frames[key];
    ctx.save();
    ctx.beginPath();ctx.rect(u,v,n,n);ctx.clip();
@@ -658,10 +671,10 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
    const dx=u+pad-left*core/h,dy=v+pad,dw=w*core/h;
    ctx.filter='blur(6px)';
    ctx.drawImage(img,dx,dy,dw,core);
-   ctx.drawImage(img,0,0,w,8,dx,v-pad,dw,2*pad+4);
-   ctx.drawImage(img,0,h-8,w,8,dx,dy+core-4,dw,2*pad+4);
-   if(dx>u-16)ctx.drawImage(img,0,0,8,h,u-pad,v-pad,dx-u+pad+4,n+2*pad);
-   if(dx+dw<u+n+16)ctx.drawImage(img,w-8,0,8,h,dx+dw-4,v-pad,u+n+pad-dx-dw+4,n+2*pad);
+   ctx.drawImage(img,0,0,w,edge,dx,v-pad,dw,2*pad+4);
+   ctx.drawImage(img,0,h-edge,w,edge,dx,dy+core-4,dw,2*pad+4);
+   if(dx>u-16)ctx.drawImage(img,0,0,edge,h,u-pad,v-pad,dx-u+pad+4,n+2*pad);
+   if(dx+dw<u+n+16)ctx.drawImage(img,w-edge,0,edge,h,dx+dw-4,v-pad,u+n+pad-dx-dw+4,n+2*pad);
    ctx.filter='none';
    ctx.drawImage(img,left,0,h,h,u+pad,v+pad,core,core);
    ctx.restore();
@@ -673,7 +686,9 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
    }
   }));
   portraitSheets.set(sheet,atlas);
-  return fallback;
+  // The older atlases are needed only for countries left without a portrait.
+  await loadArtwork('atlas',animalImage)({features:d.features.filter(f=>f.properties.atlas!==sheet)});
+  return d;
  }
  window.rmEarthNationalAnimals=window.rmRegisterLayer({
   id:'75',key:'national-animals',selectionParam:'animal',geometry:'polygon',

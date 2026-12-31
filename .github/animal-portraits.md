@@ -169,3 +169,5 @@ tm Turkmenistan | Akhal-Teke | animal-tm-261231.png
 zm Zambia | African fish eagle | animal-ss-261231.png
 mz Mozambique | African elephant | animal-mz-261231.png
 ci Côte d’Ivoire | African elephant | animal-mz-261231.png
+
+Mapa kreslí z jednoho malého listu `animals-sheet.webp`. Po přidání nebo výměně obrázku spusť `python3 scripts/build-animal-sheet.py`, vypsané klíče vlož do `sheetKeys` u Animals v `index.html` a zvyš verzi v `animalSheet`.
