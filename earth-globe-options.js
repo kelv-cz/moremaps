@@ -3093,14 +3093,16 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  // All DOM creation precedes layout reads; all layout reads precede position writes.
  let globeLabelSource,globeLabels;
  // Circles over the areas: the size on the ground grows with the map once it is the larger one.
- let bubbleKm=0;
- const bubbleRadius=z=>{const b=config.bubble(z.f);return b?Math.max(b.radius,b.km*bubbleKm):0;};
+ let bubbleKm=0,bubbleGrow=1;
+ const bubbleRadius=z=>{const b=config.bubble(z.f);return b?Math.max(b.radius,b.km*bubbleKm)*bubbleGrow:0;};
  const bubblePlace=z=>z.best&&labelAnchor(z)||(z.middle||={lon:(z.min+z.max)/2,lat:Math.atan(Math.sinh(-(z.top+z.bottom)/2*D))/D});
  const bubbleOrder=()=>features.bubbles||(features.bubbles=features.filter(z=>config.bubble(z.f)).sort((a,b)=>config.bubble(b.f).radius-config.bubble(a.f).radius));
  const bubbleLabels=()=>features.bubbleLabels||(features.bubbleLabels=[...bubbleOrder(),...features.filter(z=>!config.bubble(z.f))]);
  function drawBubbles(g,w,h,r){
   const project=frameProjector(g,w,h),id=selected();ctx.setTransform(r,0,0,r,0,0);
   if(g._flatCenter){const a=project(15,49.4),b=project(15,50.4);bubbleKm=a&&b?Math.hypot(a.x-b.x,a.y-b.y)/111.2:0;}else bubbleKm=256*2**window.rmEarthLineZoom(g)/360/111.2;
+  // Twice as large from zoom 4, growing on the way there.
+  bubbleGrow=1+Math.max(0,Math.min(1,(window.rmEarthLineZoom(g)-3.5)*2));
   // The small ones lie over the large ones.
   for(const z of bubbleOrder()){
    const place=bubblePlace(z),q=project(place.lon,place.lat),R=bubbleRadius(z);if(!q||q.x<-R||q.x>w+R||q.y<-R||q.y>h+R)continue;
@@ -5334,7 +5336,7 @@ document.currentScript.addEventListener('load',function(){
  'use strict';
  const cs=()=>/^cs/i.test(document.documentElement.lang),number=(v,digits=0)=>v.toLocaleString(cs()?'cs-CZ':'en-US',{maximumFractionDigits:digits});
  const cuts=[2500,5000,10000,20000,35000,50000,75000,100000,Infinity],colors=['#ffefa0','#ffdc73','#ffbd45','#fb8d2c','#ee5522','#d0201f','#a00a3c','#6a0a5e','#2b0a4a'],missing='#bbc2cb';
- const SECTORS=[['Services','Služby','#ffffff',2],['Industry','Průmysl','#8a949e',1],['Agriculture','Zemědělství','#14181d',0]],NONE='#c9d0d6';
+ const SECTORS=[['Services','Služby','#5cc4f5',2],['Industry','Průmysl','#1f4e9c',1],['Agriculture','Zemědělství','#4bb543',0]],NONE='#c9d0d6';
  const rows=cuts.map((cut,i)=>{
   const low=i?cuts[i-1]/1000:0,high=cut/1000,text=i===8?'≥ 100':i?low+'–'+high:'< '+high;
   return {name:text.replace(/^(\D*)([\d.]+)/,'$1$$$2')+'k',nameCs:text.replaceAll('.',',')+' tis. $',color:colors[i]};
