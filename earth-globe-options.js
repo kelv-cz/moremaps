@@ -2981,7 +2981,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  function drawPoints(g,w,h,r){
   const occupied=[],visible=[],id=selected(),paired=pickedLink(),project=frameProjector(g,w,h);ctx.setTransform(r,0,0,r,0,0);
   if(config.pointKm)kmPixels=config.kmPixels(g,project);
-  const from=byId.get(id),links=from&&config.pointLinks?.(from.f,g);if(links)drawLinks(links,project,from.f);
+  const from=byId.get(id),links=from?config.pointLinks?.(from.f,g):config.backdrop?.(g);if(links)drawLinks(links,project,from?.f);
   for(const z of features){if(!pointShown(z,g,from))continue;const q=project(z.lon,z.lat,z),m=config.pointKm?pointRadius(z):0;if(!q||q.x<-m||q.x>w+m||q.y<-m||q.y>h+m)continue;visible.push({z,q});}
   visible.sort((a,b)=>Number(a.z.id===id)-Number(b.z.id===id)||(config.pointRadius?pointRadius(b.z)-pointRadius(a.z):0));
   for(const {z,q} of visible){const chosen=z.id===id,pr=pointRadius(z);if(config.pointGlow){ctx.beginPath();ctx.arc(q.x,q.y,pr+3,0,2*Math.PI);ctx.fillStyle=z.color+'35';ctx.fill();}ctx.beginPath();ctx.arc(q.x,q.y,pr,0,2*Math.PI);ctx.fillStyle=z.color;ctx.fill();if(config.pointSplit){const [share,color]=config.pointSplit(z.f);if(share>0){ctx.beginPath();ctx.moveTo(q.x,q.y);ctx.arc(q.x,q.y,pr,-Math.PI/2,-Math.PI/2+share*2*Math.PI);ctx.closePath();ctx.fillStyle=color;ctx.fill();}ctx.beginPath();ctx.arc(q.x,q.y,pr,0,2*Math.PI);}ctx.strokeStyle=chosen&&!paired?'#ffff00':config.pointGlow?'#ffffff':'#26343c';ctx.lineWidth=chosen&&!paired?3:config.pointGlow?1.4:1;ctx.stroke();}
@@ -3450,6 +3450,78 @@ window.rmEarthRoads=window.rmRegisterLayer({
   },
   credit:'Airports: '+credit+' · '+flights,
   fields:[{key:'g',name:'City',nameCs:'Město'},{key:'country',name:'Country',nameCs:'Země'},{key:'codes',name:'Codes (IATA / ICAO)',nameCs:'Kódy (IATA / ICAO)'},{key:'height',name:'Elevation',nameCs:'Nadmořská výška'},{key:'places',name:'Direct destinations (2014)',nameCs:'Přímá spojení (2014)'},{key:'top',name:'Most airlines fly to',nameCs:'Nejvíc aerolinek létá do'},{key:'far',name:'Farthest flight',nameCs:'Nejdelší let'}]
+ });
+ // Sea routes between the main ports (scripts/build-sea-routes.py). Without a selected port the
+ // map shows all lanes; a port shows its own routes and ?port=NLRTM-SGSIN one of them.
+ const LANES=['#4f7fb8','#e58a1b','#cf2e3a'],KNOTS=16;
+ const STRAITS=[['Suez Canal','Suezský průplav'],['Panama Canal','Panamský průplav'],['Bab-el-Mandeb','Báb al-Mandab'],['Strait of Gibraltar','Gibraltarský průliv'],['Strait of Malacca','Malacký průliv'],['Strait of Hormuz','Hormuzský průliv'],['Bosporus','Bospor'],['Strait of Dover','Doverský průliv'],['Cape of Good Hope','Mys Dobré naděje'],['Strait of Magellan','Magalhãesův průliv']];
+ let sea=null,seaLanes=null,sailed={id:'',groups:[]};
+ const unpack=list=>{const out=[];let x=0,y=0;for(let i=0;i<list.length;i+=2)out.push([(x+=list[i])/100,(y+=list[i+1])/100]);return out;};
+ const seaNumber=v=>Math.round(v).toLocaleString(czech()?'cs-CZ':'en-US');
+ const sailing=km=>{
+  const hours=km/1.852/KNOTS,days=hours/24,n=hours<36?Math.max(1,Math.round(hours)):Math.round(days),few=n>1&&n<5;
+  if(hours<36)return n+(czech()?' h':n>1?' hours':' hour');
+  return n+(czech()?(few?' dny':' dní'):' days');
+ };
+ const portLink=id=>{const url=new URL(location.href);url.searchParams.set('port',id);return 'data-select="'+id+'" href="'+(url.pathname+url.search).replace(/&/g,'&amp;')+'"';};
+ const seaRoutes=f=>sea.get(f.properties.id)||[];
+ // A selected route stays on the map alone.
+ const seaShown=f=>{
+  const key=new URLSearchParams(location.search).get('port')||'',to=key.split('-')[1],all=seaRoutes(f),one=to&&all.filter(r=>r.to.properties.id===to);
+  return {key:f.properties.id+'|'+key,routes:one?.length?one:all};
+ };
+ window.rmEarthSeaRoutes=window.rmRegisterLayer({
+  id:'105',key:'sea-routes',type:'port',selectionParam:'port',geometry:'point',name:'Sea Routes',nameCs:'Námořní trasy',priority:36.65,
+  compact:['/data/sea-routes.json.gz?v=1'],minFeatures:190,background:false,radius:3,pointZoom:5,
+  color:()=>'#17456e',
+  legend:'note',legendTitle:'Sea Routes',legendTitleCs:'Námořní trasy',
+  legendRows:[{color:LANES[2],name:'Main routes',nameCs:'Hlavní trasy',symbol:'line'},{color:LANES[1],name:'Secondary routes',nameCs:'Vedlejší trasy',symbol:'line'},{color:LANES[0],name:'Other routes',nameCs:'Ostatní trasy',symbol:'line'},{color:'#17456e',name:'Port',nameCs:'Přístav',symbol:'point'}],
+  legendNote:'Shortest ways by sea. Their importance is estimated from the size of the ports.',legendNoteCs:'Nejkratší cesty po moři. Význam tras je odhad podle velikosti přístavů.',
+  transformData:d=>{
+   sea=new Map();sailed={id:'',groups:[]};
+   seaLanes=d.lanes.map((lines,k)=>({color:LANES[k],width:[.8,1.5,2.6][k],paths:lines.flatMap(l=>curve(unpack(l)))}));
+   for(const f of d.features){
+    const p=f.properties;f.geometry.coordinates=point(f);
+    p.name=czech()&&p.cs||p.n;p.country=countryName(p.id.slice(0,2));
+    if(p.t)p.boxes=czech()?(p.t/1000).toLocaleString('cs-CZ',{maximumFractionDigits:1})+' mil. TEU':(p.t/1000).toLocaleString('en-US',{maximumFractionDigits:1})+' million TEU';
+   }
+   for(const [a,b,km,way,straits] of d.routes)for(const [from,to] of [[a,b],[b,a]]){
+    const id=d.features[from].properties.id;(sea.get(id)||sea.set(id,[]).get(id)).push({to:d.features[to],km,way,straits});
+   }
+   for(const list of sea.values())list.sort((a,b)=>a.km-b.km);
+   return d;
+  },
+  pointRadius:f=>2.6+Math.sqrt(f.properties.t||0)/45,
+  pointLod:(f,g,chosen)=>{
+   if(chosen){const {key,routes}=seaShown(chosen);if(sailed.near!==key){sailed.near=key;sailed.set=new Set(routes.map(r=>r.to.properties.id));}return sailed.set.has(f.properties.id);}
+   return true;
+  },
+  backdrop:()=>seaLanes,
+  pointLinks:f=>{
+   const {key,routes}=seaShown(f);
+   if(sailed.id!==key){sailed.id=key;sailed.groups=routes.map(r=>({to:r.to.properties.id,color:'#cf2e3a',width:routes.length>1?1.6:2.6,paths:curve(unpack(r.way))}));}
+   return sailed.groups;
+  },
+  linkIds:f=>seaRoutes(f).map(r=>r.to.properties.id),
+  linkFeature:(f,to,onFlat)=>{
+   const paths=curve(unpack(seaRoutes(f).find(r=>r.to.properties.id===to).way)),ring=paths.flat();
+   // Over the edge of the flat map the route takes its whole width.
+   if(onFlat&&paths.length>1)for(let lon=-180;lon<=180;lon+=20)ring.push([lon,ring[0][1]]);
+   return {type:'Feature',properties:{...f.properties},geometry:{type:'Polygon',coordinates:[[...ring,ring[0]]]}};
+  },
+  popup:(f,to)=>{
+   const cs=czech(),row=(name,value)=>'<div class="pop-row"><span>'+name+': '+value+'</span></div>',speed='<small>'+(cs?'Nejkratší cesta po moři, rychlost '+KNOTS+' uzlů (30 km/h).':'Shortest way by sea at '+KNOTS+' knots (30 km/h).')+'</small>';
+   if(to){
+    const r=seaRoutes(f).find(r=>r.to.properties.id===to),via=STRAITS.filter((s,i)=>r.straits>>i&1).map(s=>s[cs?1:0]);
+    return {name:f.properties.name+' ↔ '+r.to.properties.name,__rm_facts_html:'<div class="rm-sea">'+row(cs?'Délka':'Distance',seaNumber(r.km)+' km ('+seaNumber(r.km/1.852)+(cs?' námořních mil)':' nautical miles)'))
+     +row(cs?'Doba plavby':'Sailing time',sailing(r.km))+(via.length?row(cs?'Vede přes':'Passes',via.join(', ')):'')
+     +[f,r.to].map(o=>'<a class="rm-sea-row" '+portLink(o.properties.id)+'><span>'+o.properties.name+'</span><b>'+o.properties.country+'</b></a>').join('')+speed+'</div>'};
+   }
+   const p=f.properties;
+   return {__rm_facts_html:'<div class="rm-sea">'+row(cs?'Země':'Country',p.country)+(p.boxes?row(cs?'Kontejnery 2024':'Containers 2024',p.boxes):'')
+    +seaRoutes(f).map(r=>'<a class="rm-sea-row" '+portLink(p.id+'-'+r.to.properties.id)+'><span>'+r.to.properties.name+'</span><b>'+seaNumber(r.km)+' km</b><em>'+sailing(r.km)+'</em></a>').join('')+speed+'</div>'};
+  },
+  credit:'Sea routes: <a href="https://github.com/eurostat/searoute">Eurostat SeaRoute</a>, <a href="https://github.com/genthalili/searoute-py">searoute-py</a>, adapted · Containers: <a href="https://en.wikipedia.org/wiki/List_of_busiest_container_ports">Wikipedia</a>'
  });
  // Trade in goods (scripts/build-trade.py): the main partners of the selected country. Amounts are in millions of US dollars.
  const OUT='#961c81',IN='#f39301',names={HK:['Hong Kong','Hongkong'],MO:['Macao','Macao'],PS:['West Bank and Gaza','Západní břeh a Gaza']};

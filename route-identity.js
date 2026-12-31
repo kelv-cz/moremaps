@@ -334,6 +334,7 @@
  define({id:'98',key:'railways',type:'railway',geometry:'line',selectionParam:'railway',name:'Railways',nameCs:'Železnice',priority:36.5});
  define({id:'99',key:'airports',type:'airport',geometry:'point',selectionParam:'airport',name:'Airports',nameCs:'Letiště',priority:36.6});
  define({id:'104',key:'flights',type:'flight',geometry:'point',selectionParam:'flight',name:'Flights',nameCs:'Lety',priority:36.7});
+ define({id:'105',key:'sea-routes',type:'port',geometry:'point',selectionParam:'port',name:'Sea Routes',nameCs:'Námořní trasy',priority:36.65});
  define({id:'103',key:'trade',geometry:'point',selectionParam:'trade',name:'Trade',nameCs:'Obchod',priority:53.5});
  define({id:'73',key:'music',selectionParam:'music',name:'Music',nameCs:'Hudba',priority:45});
  define({id:'74',key:'leaders',selectionParam:'leaders',name:'Leaders',nameCs:'Lídři',priority:46});
