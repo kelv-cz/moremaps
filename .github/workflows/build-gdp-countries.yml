@@ -3,7 +3,7 @@ name: Build GDP of countries
 on:
   workflow_dispatch:
   push:
-    branches: [gdp-countries]
+    branches: [gdp-countries, gdp-countries-nominal]
     paths: ['.github/workflows/build-gdp-countries.yml', 'scripts/build_gdp_countries.py']
 permissions:
   contents: write
@@ -13,10 +13,10 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
-      - run: python3 scripts/build_gdp_countries.py
+      - run: python3 scripts/build_gdp_countries.py nominal
       - run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/gdp-countries.json
+          git add data/gdp-countries-nominal.json
           git diff --cached --quiet || git commit -m "GDP of countries"
           git push origin "HEAD:$GITHUB_REF_NAME"
