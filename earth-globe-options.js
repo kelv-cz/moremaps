@@ -2935,15 +2935,18 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   for(const [link,lines,width] of top)stroke(link,lines,link.color,width);
   ctx.globalAlpha=1;
  }
- // Circles that overlap the selected one hide their lines: both directions then go on
+ // Circles that overlap the selected one or lie close to it hide their lines or leave them
+ // short under those of other countries: both directions then go on
  // top as a short band along the common edge, in the part that no smaller circle covers.
  function drawBridges(links,visible,home,f){
   const scale=config.linkScale(kmPixels,f),R=pointRadius(home.z),pairs=new Map(),taken=[];
   for(const l of links)pairs.set(l.to,{...pairs.get(l.to),[l.back?'back':'out']:l});
-  const chosen=pickedLink(),near=visible.filter(v=>v!==home&&pairs.has(v.z.id)).map(v=>({id:v.z.id,pair:pairs.get(v.z.id),r:pointRadius(v.z),x:v.q.x-home.q.x,y:v.q.y-home.q.y})).sort((a,b)=>a.r-b.r);
-  for(const {id,pair,r,x,y} of near){
-   const d=Math.hypot(x,y),reach=(d*d+R*R-(r+3)**2)/(2*d*R);if(!(reach<1))continue;
-   const middle=Math.atan2(y,x),half=Math.acos(Math.max(0,reach));let from=-half,to=half;
+  const chosen=pickedLink(),near=visible.filter(v=>v!==home&&pairs.has(v.z.id)).map(v=>({id:v.z.id,pair:pairs.get(v.z.id),r:pointRadius(v.z),x:v.q.x-home.q.x,y:v.q.y-home.q.y}));
+  for(const n of near){n.d=Math.hypot(n.x,n.y);n.gap=n.d-R-n.r;}
+  near.sort((a,b)=>(a.gap>3)-(b.gap>3)||(a.gap>3?a.gap-b.gap:a.r-b.r));
+  for(const {id,pair,r,x,y,d,gap} of near){
+   const apart=gap>3,reach=(d*d+R*R-(r+3)**2)/(2*d*R);if(apart?gap>.8*R:!(reach<1))continue;
+   const middle=Math.atan2(y,x),half=apart?Math.min(Math.asin(r/d),[pair.back,pair.out].reduce((n,l)=>n+(l?.width||0),0)*scale/R/2+.02):Math.acos(Math.max(0,reach));let from=-half,to=half;
    for(const t of taken){
     const c=Math.atan2(Math.sin(t.middle-middle),Math.cos(t.middle-middle)),a=c-t.half,b=c+t.half;
     if(b<=from||a>=to)continue;
@@ -2953,7 +2956,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    const parts=[pair.back,pair.out].filter(Boolean),sum=parts.reduce((n,l)=>n+l.width,0),angle=Math.min(sum*scale/R,(to-from)*.86),pad=Math.max(2,.14*Math.min(R,r));
    let at=middle+(from+to)/2-angle/2;
    const active=id===chosen,centre=at+angle/2;
-   linkHits.push({to:id,band:(px,py)=>{const a=Math.atan2(py-home.q.y,px-home.q.x)-centre;return Math.abs(Math.hypot(px-home.q.x,py-home.q.y)-R)<=pad+3&&Math.abs(Math.atan2(Math.sin(a),Math.cos(a)))<=angle/2+3/R;}});
+   linkHits.push({to:id,band:(px,py)=>{const a=Math.atan2(py-home.q.y,px-home.q.x)-centre;const far=Math.hypot(px-home.q.x,py-home.q.y)-R;return far>=-pad-3&&far<=Math.max(pad,apart?gap:0)+3&&Math.abs(Math.atan2(Math.sin(a),Math.cos(a)))<=angle/2+3/R;}});
    if(active){ctx.beginPath();ctx.arc(home.q.x,home.q.y,R+pad,at,at+angle);ctx.arc(home.q.x,home.q.y,Math.max(0,R-pad),at+angle,at,true);ctx.closePath();ctx.strokeStyle='#ffff00';ctx.lineWidth=6;ctx.stroke();}
    for(const l of parts){
     const end=at+angle*l.width/sum;
