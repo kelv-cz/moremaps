@@ -14,36 +14,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          mkdir raw; cat > /tmp/get.py <<'P'
-          import json,urllib.request,urllib.parse,sys
-          H={"User-Agent":"moremaps.org resources layer (one-time build)"}
-          get=lambda u:urllib.request.urlopen(urllib.request.Request(u,headers=H),timeout=180).read()
-          def save(name,u):
-              try: d=get(u); open("raw/"+name,"wb").write(d); print("OK",name,len(d),u,flush=True); return d
-              except Exception as e: print("FAIL",name,u,e,flush=True)
-          B="https://energy.usgs.gov/arcgis/rest/services/Hosted/"
-          def layer(name,service,n):
-              try:
-                  out=[];off=0
-                  while True:
-                      d=json.loads(get(f"{B}{service}/FeatureServer/{n}/query?where=1%3D1&outFields=*&outSR=4326&f=geojson&resultRecordCount=1000&resultOffset={off}"))
-                      out+=d["features"]
-                      if len(d["features"])<1000: break
-                      off+=1000
-                  json.dump({"type":"FeatureCollection","features":out},open(f"raw/{name}-{n}.geojson","w")); print("OK",name,n,len(out),flush=True)
-              except Exception as e: print("FAIL",name,n,e,flush=True)
-          layer("major","Major_mineral_deposits",0)
-          d=save("critical-info.json",B+"Global_distribution_of_selected_critical_minerals/FeatureServer?f=json")
-          for l in json.loads(d or b"{}").get("layers",[]): print(l["id"],l["name"]); layer("critical","Global_distribution_of_selected_critical_minerals",l["id"])
-          save("coal.geojson","https://publicgemdata.nyc3.cdn.digitaloceanspaces.com/GCMT/2025-09/gcmt_map_2025-09-22-sectionfix.geojson")
-          for q in ("Geologic Provinces of the World, 2000 World Petroleum Assessment, all defined provinces","coal-bearing areas world"):
-              save("sb-"+q[:12].replace(" ","_")+".json","https://www.sciencebase.gov/catalog/items?format=json&max=5&fields=title,webLinks,files&q="+urllib.parse.quote(q))
-          save("sb-prov.json","https://www.sciencebase.gov/catalog/item/60ad2fd7d34e4043c850edb3?format=json")
-          save("edx.json","https://edx.netl.doe.gov/api/3/action/package_show?id=global-oil-gas-features-database")
-          save("goget.csv","https://publicgemdata.nyc3.cdn.digitaloceanspaces.com/goget/Oil%20&%20Gas%20Extraction-map-file-2025-02-26.csv")
-          save("iron.geojson","https://publicgemdata.nyc3.cdn.digitaloceanspaces.com/giomt/2025-10/giomt_map_2025-10-17.geojson")
-          P
-          python3 /tmp/get.py | tee raw/log.txt
+          sudo apt-get update -q >/dev/null; sudo apt-get install -yq gdal-bin >/dev/null; mkdir raw; cd /tmp
+          C=https://publicgemdata.nyc3.cdn.digitaloceanspaces.com
+          for f in gmet/2025-12/gmet_map_2026-01-16.geojson GOGET/2026-03/europe_map_2026-03-02.geojson GOGET/2026-03/asia_map_2026-03-02.geojson; do
+            o=$GITHUB_WORKSPACE/raw/$(basename $f); curl -fsS -o $o "$C/$f" && echo "OK $f $(stat -c %s $o)" || echo "FAIL $f"; done
+          for f in "$GITHUB_WORKSPACE"/raw/*.geojson; do gzip "$f"; done
+          curl -fsSL -o prov.zip "https://www.sciencebase.gov/catalog/file/get/60ad2fd7d34e4043c850edb3" && unzip -qo prov.zip -d prov; find prov -type f | sed 's/^/P /'
+          for z in $(find prov -iname '*.zip'); do unzip -qo $z -d prov; done
+          S=$(find prov -iname '*.shp' | head -1); [ -n "$S" ] && ogr2ogr -f GeoJSON -t_srs EPSG:4326 -lco COORDINATE_PRECISION=3 $GITHUB_WORKSPACE/raw/prov.geojson "$S" && gzip $GITHUB_WORKSPACE/raw/prov.geojson
+          curl -fsSL -o gogi.zip "https://edx.netl.doe.gov/storage/f/edx/2023/06/2023-06-14T20:13:36.952Z/0e0a7fe3-e15b-4ce1-805e-541231cef9ad/gogi_v10_3_1-gdb.zip" && unzip -qo gogi.zip -d gogi
+          G=$(find gogi -type d -name '*.gdb' | head -1); echo "G $G"; [ -n "$G" ] && ogrinfo -so -al "$G" | grep -E "^(Layer name|Geometry|Feature Count|[A-Za-z_]+: String|[A-Za-z_]+: Real)" > $GITHUB_WORKSPACE/raw/gogi.txt; grep -E "^Layer" -A2 $GITHUB_WORKSPACE/raw/gogi.txt
+          for l in $(grep -oP '(?<=^Layer name: ).*' $GITHUB_WORKSPACE/raw/gogi.txt | grep -iE "field|basin"); do ogr2ogr -f GeoJSON -t_srs EPSG:4326 -lco COORDINATE_PRECISION=3 $GITHUB_WORKSPACE/raw/gogi-$l.geojson "$G" $l && gzip $GITHUB_WORKSPACE/raw/gogi-$l.geojson; done
+          true
       - run: |
           ls -la raw; find raw -size +90M -exec gzip {} \;
           git config user.name 'github-actions[bot]'; git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
