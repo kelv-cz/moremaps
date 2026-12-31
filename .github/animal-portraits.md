@@ -1,6 +1,6 @@
 # Animals — shared portrait progress
 
-First 80 countries in data/national-animals.geojson, through Pakistan. Continue with Panama. 62 generated 3:2 PNGs. Reuse an existing file for the same animal. The frames and shared keys in index.html control the map crop and panel together. Keep the original atlas available for fallback.
+First 120 countries in data/national-animals.geojson, through Uzbekistan. Continue with Malawi. 86 generated 3:2 PNGs. Reuse an existing file for the same animal. The frames and shared keys in index.html control the map crop and panel together. Keep the original atlas available for fallback.
 
 Country | Symbol | Portrait
 --- | --- | ---
@@ -84,3 +84,43 @@ ng Nigeria | Eagle | animal-al-261231.png
 kp North Korea | Chollima | animal-kp-261231.png
 no Norway | Moose | animal-no-261231.png
 pk Pakistan | Markhor | animal-pk-261231.png
+pa Panama | Harpy eagle | animal-pa-261231.png
+pg Papua New Guinea | Dugong | animal-pg-261231.png
+pe Peru | Vicuna | animal-pe-261231.png
+ph Philippines | Carabao | animal-ph-261231.png
+pl Poland | European bison | animal-by-261231.png
+pt Portugal | Iberian wolf | animal-ee-261231.png
+qa Qatar | Arabian oryx | animal-qa-261231.png
+ro Romania | Eurasian lynx | animal-ro-261231.png
+ru Russia | Brown bear | animal-fi-261231.png
+rw Rwanda | Leopard | animal-rw-261231.png
+sa Saudi Arabia | Dromedary | animal-er-261231.png
+rs Serbia | Wolf | animal-ee-261231.png
+sl Sierra Leone | Chimpanzee | animal-sl-261231.png
+sg Singapore | Lion | animal-be-261231.png
+so Somalia | Leopard | animal-rw-261231.png
+za South Africa | Springbok | animal-za-261231.png
+kr South Korea | Siberian tiger | animal-bd-261231.png
+ss South Sudan | African fish eagle | animal-ss-261231.png
+es Spain | Bull | animal-es-261231.png
+lk Sri Lanka | Grizzled giant squirrel | animal-lk-261231.png
+sd Sudan | Secretarybird | animal-sd-261231.png
+se Sweden | Moose | animal-no-261231.png
+ch Switzerland | Cow | animal-ch-261231.png
+tw Taiwan | Formosan black bear | animal-tw-261231.png
+tz Tanzania | Giraffe | animal-tz-261231.png
+th Thailand | Asian elephant | animal-la-261231.png
+tg Togo | Lion | animal-be-261231.png
+tr T�rkiye | Gray wolf | animal-ee-261231.png
+ug Uganda | Ugandan kob | animal-ug-261231.png
+ua Ukraine | Nightingale | animal-ua-261231.png
+ae United Arab Emirates | Arabian oryx | animal-qa-261231.png
+gb United Kingdom | Bulldog | animal-gb-261231.png
+us United States | Bald eagle | animal-us-261231.png
+ve Venezuela | Venezuelan troupial | animal-ve-261231.png
+vn Vietnam | Water buffalo | animal-ph-261231.png
+zw Zimbabwe | Sable antelope | animal-ao-261231.png
+mv Maldives | White-breasted waterhen | animal-mv-261231.png
+bn Brunei | White-bellied sea eagle | animal-bn-261231.png
+sv El Salvador | Turquoise-browed motmot | animal-ni-261231.png
+uz Uzbekistan | Turkestan sand cat | animal-uz-261231.png
