@@ -3471,10 +3471,10 @@ window.rmEarthRoads=window.rmRegisterLayer({
   return {key:f.properties.id+'|'+key,routes:one?.length?one:all};
  };
  window.rmEarthSeaRoutes=window.rmRegisterLayer({
-  id:'105',key:'sea-routes',type:'port',selectionParam:'port',geometry:'point',name:'Sea Routes',nameCs:'Námořní trasy',priority:36.65,
-  compact:['/data/sea-routes.json.gz?v=1'],minFeatures:190,background:false,radius:3,pointZoom:5,
+  id:'105',key:'sea-routes',type:'port',selectionParam:'port',geometry:'point',name:'Ports & Sea Routes',nameCs:'Přístavy a námořní trasy',priority:36.65,
+  compact:['/data/sea-routes.json.gz?v=2'],minFeatures:190,background:false,radius:3,pointZoom:5,
   color:()=>'#17456e',
-  legend:'note',legendTitle:'Sea Routes',legendTitleCs:'Námořní trasy',
+  legend:'note',legendTitle:'Ports & Sea Routes',legendTitleCs:'Přístavy a námořní trasy',
   legendRows:[{color:LANES[2],name:'Main routes',nameCs:'Hlavní trasy',symbol:'line'},{color:LANES[1],name:'Secondary routes',nameCs:'Vedlejší trasy',symbol:'line'},{color:LANES[0],name:'Other routes',nameCs:'Ostatní trasy',symbol:'line'},{color:'#17456e',name:'Port',nameCs:'Přístav',symbol:'point'}],
   legendNote:'Shortest ways by sea. Their importance is estimated from the size of the ports.',legendNoteCs:'Nejkratší cesty po moři. Význam tras je odhad podle velikosti přístavů.',
   transformData:d=>{
