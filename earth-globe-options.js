@@ -5088,9 +5088,9 @@ document.currentScript.addEventListener('load', function () {
     id: '92', key: 'gdp', name: 'GDP', nameCs: 'HDP', priority: 53,
     groupName: 'rmGdp', dataUrl: '/data/gdp-2024-grid.json?v=20261229-1', blockMean: true,
     bands: [
-      [1, 0xffe680, '< 0.1'], [2, 0xffc64a, '0.1–0.5'], [10, 0xff9a2e, '0.5–2'],
-      [40, 0xf5682a, '2–10'], [200, 0xd9301f, '10–50'], [1000, 0x9e1026, '50–200'],
-      [4000, 0x560a22, '≥ 200']
+      [1, 0xffefa0, '< 0.2'], [4, 0xffdc73, '0.2–1'], [20, 0xffbd45, '1–5'],
+      [100, 0xfb8d2c, '5–20'], [400, 0xee5522, '20–50'], [1000, 0xd0201f, '50–100'],
+      [2000, 0xa00a3c, '100–250'], [5000, 0x6a0a5e, '250–500'], [10000, 0x2b0a4a, '≥ 500']
     ].map(([min, hex, label]) => ({ min, hex, label })),
     columnHeight: value => 0.085 * Math.pow(value / 31000, 0.42),
     legendTitle: 'GDP per km² (million $)', legendTitleCs: 'HDP na km² (mil. $)', credit: 'GDP PPP 2024: Kummu et al. (2025), CC BY 4.0'
