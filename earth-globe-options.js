@@ -2906,7 +2906,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  }
  // Curves from the selected point, below the points. Parts behind the globe are left out.
  function drawLinks(links,project,home){
-  ctx.lineCap='round';ctx.lineJoin='round';ctx.globalAlpha=config.linkScale?.5:.8;
+  ctx.lineCap='round';ctx.lineJoin='round';ctx.globalAlpha=config.linkScale?.7:.8;
   const scale=config.linkScale?.(kmPixels,home)||1,wide=v=>scale===1?v:Math.max(1.3,v*scale);
   const chosen=pickedLink();linkHits=[];
   const trace=({paths,side})=>{
@@ -2957,7 +2957,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    if(active){shape(-total/2,total/2);ctx.strokeStyle='#ffff00';ctx.lineWidth=6;ctx.stroke();}
    let low=-total/2;
    for(const l of parts){
-    shape(low,low+=l.width);ctx.fillStyle=l.color;ctx.globalAlpha=active?1:.5;ctx.fill();ctx.globalAlpha=1;ctx.strokeStyle='#26343c';ctx.lineWidth=1;ctx.stroke();
+    shape(low,low+=l.width);ctx.fillStyle=l.color;ctx.globalAlpha=active?1:.7;ctx.fill();ctx.globalAlpha=1;
    }
    ctx.restore();covers.push({q,r});
   }
