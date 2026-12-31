@@ -1,6 +1,6 @@
 # Animals — shared portrait progress
 
-First 120 countries in data/national-animals.geojson, through Uzbekistan. Continue with Malawi. 86 generated 3:2 PNGs. Reuse an existing file for the same animal. The frames and shared keys in index.html control the map crop and panel together. Keep the original atlas available for fallback.
+All 165 countries in data/national-animals.geojson, through Côte d’Ivoire. 108 generated 3:2 PNGs. Reuse an existing file for the same animal. The frames and shared keys in index.html control the map crop and panel together. Keep the original atlas available for fallback.
 
 Country | Symbol | Portrait
 --- | --- | ---
@@ -124,3 +124,48 @@ mv Maldives | White-breasted waterhen | animal-mv-261231.png
 bn Brunei | White-bellied sea eagle | animal-bn-261231.png
 sv El Salvador | Turquoise-browed motmot | animal-ni-261231.png
 uz Uzbekistan | Turkestan sand cat | animal-uz-261231.png
+mw Malawi | Thomson's gazelle | animal-mw-261231.png
+sz Eswatini | Lion | animal-be-261231.png
+sy Syria | Syrian brown bear | animal-fi-261231.png
+kg Kyrgyzstan | Snow leopard | animal-af-261231.png
+sb Solomon Islands | Sea turtle | animal-sb-261231.png
+tt Trinidad & Tobago | Scarlet ibis | animal-tt-261231.png
+vc St. Vincent & Grenadines | Saint Vincent amazon | animal-vc-261231.png
+lc St. Lucia | Saint Lucia amazon | animal-lc-261231.png
+uy Uruguay | Rufous hornero | animal-ar-261231.png
+gl Greenland | Polar bear | animal-gl-261231.png
+py Paraguay | Pampas fox | animal-py-261231.png
+do Dominican Republic | Palmchat | animal-do-261231.png
+ps Palestinian Territories | Palestine sunbird | animal-ps-261231.png
+tj Tajikistan | Marco Polo sheep | animal-tj-261231.png
+ki Kiribati | Magnificent frigatebird | animal-ki-261231.png
+bo Bolivia | Llama | animal-bo-261231.png
+cm Cameroon | Lion | animal-be-261231.png
+sn Senegal | Lion | animal-be-261231.png
+lr Liberia | Lion | animal-be-261231.png
+lu Luxembourg | Red lion | animal-be-261231.png
+sm San Marino | Peregrine falcon | animal-sm-261231.png
+mm Myanmar (Burma) | Green peafowl | animal-mm-261231.png
+kz Kazakhstan | Golden eagle | animal-al-261231.png
+na Namibia | Gemsbok | animal-na-261231.png
+ge Georgia | Eurasian wolf | animal-ee-261231.png
+gh Ghana | Eagle | animal-al-261231.png
+me Montenegro | Double-headed eagle | animal-al-261231.png
+tl Timor-Leste | Crocodile | animal-tl-261231.png
+ad Andorra | Cow | animal-ch-261231.png
+fj Fiji | Collared lory | animal-fj-261231.png
+kn St. Kitts & Nevis | Brown pelican | animal-kn-261231.png
+sk Slovakia | Brown bear | animal-fi-261231.png
+ls Lesotho | Black rhinoceros | animal-ls-261231.png
+jo Jordan | Arabian oryx | animal-qa-261231.png
+om Oman | Arabian oryx | animal-qa-261231.png
+bh Bahrain | Arabian oryx | animal-qa-261231.png
+ye Yemen | Arabian leopard | animal-rw-261231.png
+tn Tunisia | Dromedary | animal-er-261231.png
+kw Kuwait | Dromedary | animal-er-261231.png
+ec Ecuador | Andean condor | animal-co-261231.png
+sc Seychelles | Aldabra giant tortoise | animal-sc-261231.png
+tm Turkmenistan | Akhal-Teke | animal-tm-261231.png
+zm Zambia | African fish eagle | animal-ss-261231.png
+mz Mozambique | African elephant | animal-mz-261231.png
+ci Côte d’Ivoire | African elephant | animal-mz-261231.png

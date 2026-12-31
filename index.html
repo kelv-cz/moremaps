@@ -598,11 +598,34 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
   ve:[50,35,57],
   mv:[50,38,59],
   bn:[50,38,64],
-  uz:[50,41,88]
+  uz:[50,41,88],
+  mw:[51,43,78],
+  sb:[39,39,69,10],
+  tt:[55,40,104,23],
+  vc:[47,34,72],
+  lc:[51,31,72],
+  gl:[42,34,81,11],
+  py:[50,43,78],
+  do:[39,33,73,10],
+  ps:[55,32,85,24],
+  tj:[55,40,93,20],
+  ki:[57,33,90,27],
+  bo:[48,39,78],
+  sm:[41,37,77,7],
+  mm:[51,40,67],
+  na:[48,52,84],
+  tl:[39,53,98,0],
+  fj:[53,34,73],
+  kn:[48,50,113,16],
+  ls:[54,48,100,23],
+  sc:[45,38,64],
+  tm:[57,40,85,21],
+  mz:[48,42,99,8]
  };
  const shared={am:'al',at:'al',bg:'be',cz:'be',et:'be',
   de:'al',gy:'br',hn:'cr',in:'bd',ir:'be',il:'be',it:'ee',ke:'be',my:'bd',mx:'al',ma:'be',nl:'be',ng:'al',
-  pl:'by',pt:'ee',ru:'fi',sa:'er',rs:'ee',sg:'be',so:'rw',kr:'bd',se:'no',th:'la',tg:'be',tr:'ee',ae:'qa',vn:'ph',zw:'ao',sv:'ni'};
+  pl:'by',pt:'ee',ru:'fi',sa:'er',rs:'ee',sg:'be',so:'rw',kr:'bd',se:'no',th:'la',tg:'be',tr:'ee',ae:'qa',vn:'ph',zw:'ao',sv:'ni',
+  sz:'be',sy:'fi',kg:'af',uy:'ar',cm:'be',sn:'be',lr:'be',lu:'be',kz:'al',ge:'ee',gh:'al',me:'al',ad:'ch',sk:'fi',jo:'qa',om:'qa',bh:'qa',ye:'rw',tn:'er',kw:'er',ec:'co',zm:'ss',ci:'mz'};
  const portraitSheets=new Map();
  async function loadAnimals(d){
   const fallback=loadArtwork('atlas',animalImage)(d);
@@ -630,13 +653,15 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
    ctx.save();
    ctx.beginPath();ctx.rect(u,v,n,n);ctx.clip();
    // Continue the outer colours into the stretched margins of long countries.
-   const left=key==='bs'?0:(w-h)/2;
+   // Optional left crop in percent keeps a profile’s bill or muzzle in the sharp square.
+   const left=frames[key][3]!=null?w*frames[key][3]/100:key==='bs'?0:(w-h)/2;
    const dx=u+pad-left*core/h,dy=v+pad,dw=w*core/h;
    ctx.filter='blur(6px)';
    ctx.drawImage(img,dx,dy,dw,core);
    ctx.drawImage(img,0,0,w,8,dx,v-pad,dw,2*pad+4);
    ctx.drawImage(img,0,h-8,w,8,dx,dy+core-4,dw,2*pad+4);
-   if(!left)ctx.drawImage(img,0,0,8,h,u-pad,v-pad,2*pad+4,n+2*pad);
+   if(dx>u-16)ctx.drawImage(img,0,0,8,h,u-pad,v-pad,dx-u+pad+4,n+2*pad);
+   if(dx+dw<u+n+16)ctx.drawImage(img,w-8,0,8,h,dx+dw-4,v-pad,u+n+pad-dx-dw+4,n+2*pad);
    ctx.filter='none';
    ctx.drawImage(img,left,0,h,h,u+pad,v+pad,core,core);
    ctx.restore();
