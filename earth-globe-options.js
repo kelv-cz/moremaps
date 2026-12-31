@@ -5384,3 +5384,34 @@ document.currentScript.addEventListener('load',function(){
   credit:'GDP 2025: <a href="https://data.worldbank.org/indicator/'+(nominal?'NY.GDP.MKTP.CD':'NY.GDP.MKTP.PP.CD')+'">World Bank</a> (CC BY 4.0), <a href="https://www.imf.org/external/datamapper/'+(nominal?'NGDPD':'PPPGDP')+'@WEO">IMF</a>'
  });
 },{once:true});
+// Languages (scripts/build-languages.py). Every group has its own colour, its languages
+// five shades of it. Smaller areas lie over the larger ones.
+(function(){
+ const cs=()=>/^cs/i.test(document.documentElement.lang);
+ const GROUPS={
+  germanic:['Germanic','Germánské','#3f7fd9'],romance:['Romance','Románské','#e9584f'],slavic:['Slavic','Slovanské','#3fae6c'],indoaryan:['Indo-Aryan','Indoárijské','#f58a2c'],iranian:['Iranian','Íránské','#c79a1e'],indoeuropean:['Other Indo-European','Ostatní indoevropské','#6fb3b8'],
+  semitic:['Semitic','Semitské','#f4c542'],afroasiatic:['Other Afro-Asiatic','Ostatní afroasijské','#d8a36a'],bantu:['Bantu','Bantuské','#7a52c7'],atlantic:['Other Atlantic-Congo','Ostatní atlanticko-konžské','#b48be3'],africa:['Other African','Ostatní africké','#8f9a3e'],
+  chinese:['Chinese','Čínské','#c22f4b'],tibetan:['Tibeto-Burman','Tibetobarmské','#f08fa8'],turkic:['Turkic','Turkické','#18b3c7'],mongolic:['Mongolic','Mongolské','#e3a5dc'],tungusic:['Tungusic','Tunguzské','#7fd0a8'],uralic:['Uralic','Uralské','#6673d9'],
+  japonic:['Japanese','Japonština','#ff9e80'],korean:['Korean','Korejština','#8fc1f2'],austroasiatic:['Austroasiatic','Austroasijské','#a8cf3a'],taikadai:['Tai-Kadai','Tajsko-kadajské','#5f8f2f'],dravidian:['Dravidian','Drávidské','#94603f'],austronesian:['Austronesian','Austronéské','#e65fb1'],
+  papua:['Other Papuan','Ostatní papuánské','#4fc3a1'],eskimo:['Eskimo-Aleut','Eskymácko-aleutské','#a5dcef'],namerica:['Other North American','Ostatní severoamerické','#d9773a'],samerica:['Other South American','Ostatní jihoamerické','#2f9e8f'],eurasia:['Other Eurasian','Ostatní euroasijské','#8792ab'],unknown:['Unclassified','Nezařazené','#c9ccd1']
+ };
+ const DANGER={not_endangered:['Safe','Není ohrožený'],threatened:['Threatened','Ohrožený'],shifting:['Shifting to another language','Ustupuje jinému jazyku'],moribund:['Moribund','Vymírající'],nearly_extinct:['Nearly extinct','Téměř vymřelý'],extinct:['Extinct','Vymřelý']};
+ const mix=(hex,part)=>'#'+[1,3,5].map(i=>{const v=parseInt(hex.slice(i,i+2),16);return Math.round(part<0?v*(1+part):v+(255-v)*part).toString(16).padStart(2,'0');}).join('');
+ const SHADES=[.3,.15,0,-.12,-.24];
+ window.rmEarthLanguages=window.rmRegisterLayer({
+  id:'109',key:'languages',type:'language',selectionParam:'language',geometry:'polygon',name:'Languages',nameCs:'Jazyky',priority:52.5,
+  compact:['/data/languages.json.gz?v=1'],minFeatures:4000,selectionOuterOnly:true,flatRasterCache:true,background:false,globeMode:'texture',tiledGlobe:true,outline:'#5d5a63',outlineWidth:.5,
+  transformData:d=>{
+   for(const {properties:p} of d.features){
+    const i=cs()?1:0;p.group=GROUPS[p.g][i];p.family=p.f||(p.g==='unknown'||/^atlas/.test(p.id)?'':i?'Izolovaný nebo nezařazený jazyk':'Isolate or unclassified');p.branch=p.b!==p.f?p.b:'';p.state=p.id==='clas1252'?'':DANGER[p.e]?.[i]||''; // The atlas means living Aramaic, the code is of the old one.
+   }
+   return d;
+  },
+  color:f=>mix(GROUPS[f.properties.g][2],SHADES[f.properties.s]),
+  fields:[{key:'group',name:'Group',nameCs:'Skupina'},{key:'family',name:'Family',nameCs:'Jazyková rodina'},{key:'branch',name:'Branch',nameCs:'Větev'},{key:'state',name:'Endangerment',nameCs:'Ohrožení'}],
+  legend:'note',legendTitle:'Languages',legendTitleCs:'Jazyky',
+  legendRows:Object.values(GROUPS).map(([name,nameCs,color])=>({name,nameCs,color,symbol:'area'})),
+  legendNote:'Shades tell the languages of a group apart. Atlas of 2007; where languages overlap, the smaller one is on top.',legendNoteCs:'Odstíny odlišují jazyky ve skupině. Atlas z roku 2007; kde se jazyky překrývají, je navrchu ten menší.',
+  credit:'Languages: <a href="https://github.com/Glottography/asher2007world">Asher &amp; Moseley (2007), Glottography</a>, <a href="https://glottolog.org/">Glottolog</a>, simplified (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)'
+ });
+})();
