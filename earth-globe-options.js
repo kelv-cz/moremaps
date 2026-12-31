@@ -1561,7 +1561,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  // Globe fills and picking use geographic paths. Only build the separate
  // Mercator paths when a flat view actually draws this feature.
  function ensureFlatPaths(z,clip){
-  if(z.flat)return;
+  if(z.flat||z.spot)return;
   tileCut=z.cut||0;
   const flat=z.partialFlat||new Path2D(),polys=polygons(z.f);
   let complete=true;
@@ -1597,7 +1597,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   tileCut=0;
  }
  function appendVector(source,i,features,byId,joined){
-   if(isPoint?source.geometry?.type!=='Point':isLine?!['LineString','MultiLineString'].includes(source.geometry?.type):!['Polygon','MultiPolygon'].includes(source.geometry?.type))return;
+   if(isPoint?source.geometry?.type!=='Point':isLine?!['LineString','MultiLineString'].includes(source.geometry?.type):!['Polygon','MultiPolygon'].includes(source.geometry?.type)&&!(config.bubble&&source.geometry?.type==='Point'))return;
    const props=source.properties||{},rawId=config.featureId?config.featureId(source):props.id??source.id;if(rawId==null||rawId==='')throw Error('Missing feature ID: '+KEY);const fid=String(rawId);if(byId.has(fid))throw Error('Duplicate feature ID: '+fid);
    const f={...source,properties:{...props,...config.featureDetails?.(source),id:fid,type:TYPE,name:String(config.featureName?config.featureName(source):props.name||fid)}};
    if(isPoint){
@@ -1606,6 +1606,8 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
     const z={f,id:fid,color:featureColor(f,i),lon,lat};features.push(z);byId.set(fid,z);return;
    }
    if(isLine){const parts=lineParts(source.geometry);if(!parts.length){console.warn('Skipping empty line:',KEY,fid);return;}const z={f:{...f,geometry:{type:'MultiLineString',coordinates:parts}},id:fid,color:featureColor(f,i),lines:parts};features.push(z);byId.set(fid,z);return;}
+   // A circle of its own between the areas.
+   if(source.geometry.type==='Point'){const [lon,lat]=source.geometry.coordinates,y=-merc(lat),z={f,id:fid,color:featureColor(f,i),spot:true,middle:{lon,lat},best:{lon,lat,score:0},anchorChecked:true,parts:[],min:lon,max:lon,top:y,bottom:y,drawOrder:i};features.push(z);byId.set(fid,z);return;}
    if(joined)f.geometry={type:'MultiPolygon',coordinates:polygons(source).map(poly=>poly.map(ring=>joined.get(ring)||ring))};
    const geo=config.relief||config.globeMode==='solid'?null:new Path2D(),geoEdge=rasterGlobe?new Path2D():null,parts=[];let min=180,max=-180,top=180,bottom=-180,best=null;
    for(const poly of polygons(f)){
@@ -2007,7 +2009,9 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    else photo?.addEventListener('load',restore,{once:true});
   }
  }
- function fitFeature(){const z=byId.get(selected()),to=pickedLink();return z?to?config.linkFeature(z.f,to,!!owner?._flatCenter):config.globeFit&&owner&&!owner._flatCenter?config.globeFit(z.f):z.f:null;}
+ function fitFeature(){const z=byId.get(selected()),to=pickedLink();return z?to?config.linkFeature(z.f,to,!!owner?._flatCenter):config.globeFit&&owner&&!owner._flatCenter?config.globeFit(z.f):aroundSpot(z):null;}
+ // A circle on its own is shown with its surroundings.
+ function aroundSpot(z){if(!z.spot)return z.f;const {lon,lat}=z.middle,d=1.6;return {...z.f,geometry:{type:'Polygon',coordinates:[[[lon-d,lat-d],[lon+d,lat-d],[lon+d,lat+d],[lon-d,lat+d],[lon-d,lat-d]]]}};}
  // The globe counts zoom in another way; some layers give it an area to show instead.
  function fitPoint(f){if(config.globeFit&&!owner._flatCenter)window.rmFitEarthArrowPolygon?.(owner,config.globeFit(f));else window.rmFitEarthRegisteredPoint?.(owner,f,config.pointZoom);}
  // Selects a link between two points and brings all of it into view.
@@ -2015,7 +2019,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   write(from+'-'+to);frame='';showPanel();
   window.rmMapViewStateIsolation?.cancelPendingProjection('earth');window.rmFitEarthArrowPolygon?.(owner,fitFeature());
  }
- function navigate(dir){const z=byId.get(selected());if(!z||!features.length)return;const to=pickedLink();if(to){const ids=config.linkIds(z.f);selectLink(z.id,ids[window.rmObjectNavigation.index(ids.indexOf(to),ids.length,dir)]);return;}const sorted=detail?[...squares.values()].find(q=>q.features.includes(z))?.features||features:config.sortNavigation?.(features)||features.slice().sort((a,b)=>a.f.properties.name.localeCompare(b.f.properties.name));const i=sorted.indexOf(z),next=sorted[window.rmObjectNavigation.index(i,sorted.length,dir)];write(next.id);frame='';showPanel();window.rmMapViewStateIsolation?.cancelPendingProjection('earth');if(isPoint)fitPoint(next.f);else window.rmFitEarthArrowPolygon?.(owner,next.f);}
+ function navigate(dir){const z=byId.get(selected());if(!z||!features.length)return;const to=pickedLink();if(to){const ids=config.linkIds(z.f);selectLink(z.id,ids[window.rmObjectNavigation.index(ids.indexOf(to),ids.length,dir)]);return;}const sorted=detail?[...squares.values()].find(q=>q.features.includes(z))?.features||features:config.sortNavigation?.(features)||features.slice().sort((a,b)=>a.f.properties.name.localeCompare(b.f.properties.name));const i=sorted.indexOf(z),next=sorted[window.rmObjectNavigation.index(i,sorted.length,dir)];write(next.id);frame='';showPanel();window.rmMapViewStateIsolation?.cancelPendingProjection('earth');if(isPoint)fitPoint(next.f);else window.rmFitEarthArrowPolygon?.(owner,aroundSpot(next));}
  function point(e){return window.rmEarthThematicPoint(owner,e,!!(config.relief||config.artwork)&&owner._flatZoom>=6);}
  let pickGrid=null,longitudeBands;
  // Keep the original reverse feature order and forward part order. Only
@@ -2732,7 +2736,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    // Outer borders of all pieces, without the straight cuts between squares.
    const segments=[];for(const path of joinedOutline(z))for(let i=1;i<path.length;i++)segments.push({a:path[i-1],b:path[i]});
    selection=new THREE.Group();selection.name='rmMarineSelection';if(segments.length)selection.add(api.stroke(api.segmentGeometry(segments),2.5,true,1,5.2,'#ffff00'));g._group.add(selection);
-  }else if(z){selection=new THREE.Group();selection.name='rmMarineSelection';const selectedFeature=config.selectionOuterOnly?{...z.f,geometry:{type:'MultiPolygon',coordinates:polygons(z.f).map(poly=>[poly[0]])}}:z.f;const line=api.countryOutlines([selectedFeature]);line.material.uniforms.radius.value=2.5;line.material.uniforms.centerColor.value.set('#ffff00');line.renderOrder=5.2;selection.add(line);g._group.add(selection);}g.__rmGlobeTilesDirty=true;}
+  }else if(z&&!z.spot){selection=new THREE.Group();selection.name='rmMarineSelection';const selectedFeature=config.selectionOuterOnly?{...z.f,geometry:{type:'MultiPolygon',coordinates:polygons(z.f).map(poly=>[poly[0]])}}:z.f;const line=api.countryOutlines([selectedFeature]);line.material.uniforms.radius.value=2.5;line.material.uniforms.centerColor.value.set('#ffff00');line.renderOrder=5.2;selection.add(line);g._group.add(selection);}g.__rmGlobeTilesDirty=true;}
   for(const group of [mesh,selection])if(group&&(group.__w!==w||group.__h!==h)){group.__w=w;group.__h=h;for(const m of group.children)m.material.uniforms?.viewport?.value.set(w,h);g.__rmGlobeTilesDirty=true;}
  }
  function label(z,x,y,w,h,occupied,displayName=z.f.properties.name,pending=null){
@@ -3110,14 +3114,17 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  // Circles over the areas: the size on the ground grows with the map once it is the larger one.
  let bubbleKm=0;
  const bubbleRadius=z=>{const b=config.bubble(z.f);return b?Math.max(b.radius,b.km*bubbleKm)*2:0;};
- const bubblePlace=z=>z.best&&labelAnchor(z)||(z.middle||={lon:(z.min+z.max)/2,lat:Math.atan(Math.sinh(-(z.top+z.bottom)/2*D))/D});
+ const bubbleShown=(z,zoom)=>!config.bubbleLod||z.id===selected()||config.bubbleLod(z.f,zoom);
+ const bubblePlace=z=>z.spot?z.middle:z.best&&labelAnchor(z)||(z.middle||={lon:(z.min+z.max)/2,lat:Math.atan(Math.sinh(-(z.top+z.bottom)/2*D))/D});
  const bubbleOrder=()=>features.bubbles||(features.bubbles=features.filter(z=>config.bubble(z.f)).sort((a,b)=>config.bubble(b.f).radius-config.bubble(a.f).radius));
  const bubbleLabels=()=>features.bubbleLabels||(features.bubbleLabels=[...bubbleOrder(),...features.filter(z=>!config.bubble(z.f))]);
  function drawBubbles(g,w,h,r){
   const project=frameProjector(g,w,h),id=selected();ctx.setTransform(r,0,0,r,0,0);
   if(g._flatCenter){const a=project(15,49.4),b=project(15,50.4);bubbleKm=a&&b?Math.hypot(a.x-b.x,a.y-b.y)/111.2:0;}else bubbleKm=256*2**window.rmEarthLineZoom(g)/360/111.2;
   // The small ones lie over the large ones.
+  const zoom=window.rmEarthLineZoom(g);
   for(const z of bubbleOrder()){
+   if(!bubbleShown(z,zoom))continue;
    const place=bubblePlace(z),q=project(place.lon,place.lat),R=bubbleRadius(z);if(!q||q.x<-R||q.x>w+R||q.y<-R||q.y>h+R)continue;
    let from=-Math.PI/2;
    for(const [share,color] of config.bubble(z.f).parts){
@@ -3127,8 +3134,8 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   }
  }
  function pickBubble(g,e){
-  const rect=g._container.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top,project=frameProjector(g,g._container.clientWidth,g._container.clientHeight);let best=null;
-  for(const z of bubbleOrder()){const place=bubblePlace(z),q=project(place.lon,place.lat);if(q&&Math.hypot(q.x-x,q.y-y)<=Math.max(5,bubbleRadius(z)))best=z;}
+  const rect=g._container.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top,project=frameProjector(g,g._container.clientWidth,g._container.clientHeight),zoom=window.rmEarthLineZoom(g);let best=null;
+  for(const z of bubbleOrder()){if(!bubbleShown(z,zoom))continue;const place=bubblePlace(z),q=project(place.lon,place.lat);if(q&&Math.hypot(q.x-x,q.y-y)<=Math.max(5,bubbleRadius(z)))best=z;}
   return best;
  }
  function drawAreaLabels(g,w,h,p,areas){
@@ -3146,7 +3153,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   const id=selected(),pending=[],occupied=[];
   let project=null;
   for(const z of areas){
-   const best=z.best;if(!best||(flat?best.score*p*p<3000&&!(config.bubble&&bubbleRadius(z)>=7):best.score<=20)||(config.labelFilter&&!config.labelFilter(z.f)&&z.id!==id))continue;
+   const best=z.best;if(!best||(flat?best.score*p*p<3000&&!(config.bubble&&bubbleRadius(z)>=7):best.score<=20)||(config.labelFilter&&!config.labelFilter(z.f)&&z.id!==id)||z.spot&&(zoom<6||!bubbleShown(z,zoom)))continue;
    const a=labelAnchor(z);if(!a)continue;
    if(!project)project=frameProjector(g,w,h);
    const q=project(a.lon,a.lat);if(!q)continue;
@@ -5426,5 +5433,48 @@ document.currentScript.addEventListener('load',function(){
   legendRows:Object.values(GROUPS).map(([name,nameCs,color])=>({name,nameCs,color,symbol:'area'})),
   legendNote:'Shades tell the languages of a group apart. Atlas of 2007; where languages overlap, the smaller one is on top.',legendNoteCs:'Odstíny odlišují jazyky ve skupině. Atlas z roku 2007; kde se jazyky překrývají, je navrchu ten menší.',
   credit:'Languages: <a href="https://github.com/Glottography/asher2007world">Asher &amp; Moseley (2007), Glottography</a>, <a href="https://glottolog.org/">Glottolog</a>, simplified (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)'
+ });
+})();
+// Resources (scripts/build-resources.py): oil and gas as areas, coal mines and mineral
+// deposits as circles. More of the circles appear with every zoom.
+(function(){
+ const cs=()=>/^cs/i.test(document.documentElement.lang);
+ const KINDS={
+  og:['Oil and gas','Ropa a plyn','#8a6552'],oil:['Oil','Ropa','#4d4a50'],gas:['Natural gas','Zemní plyn','#6fa8dc'],
+  coal:['Coal','Uhlí','#111111'],u:['Uranium','Uran','#b6e61a'],
+  fe:['Iron','Železo','#b5391f'],alloy:['Manganese, chromium, molybdenum…','Mangan, chrom, molybden…','#7d3c98'],al:['Aluminium (bauxite)','Hliník (bauxit)','#f2a7b5'],
+  cu:['Copper','Měď','#e8792b'],pb:['Lead and zinc','Olovo a zinek','#5b7083'],ni:['Nickel and cobalt','Nikl a kobalt','#1f9e89'],sn:['Tin and tungsten','Cín a wolfram','#a08c5b'],ti:['Titanium and zirconium','Titan a zirkonium','#cbb8e8'],
+  li:['Lithium','Lithium','#ff4fd8'],ree:['Rare earths','Vzácné zeminy','#00c853'],
+  au:['Gold','Zlato','#ffd21f'],ag:['Silver','Stříbro','#d5dbe1'],pge:['Platinum group','Platinové kovy','#3f51d8'],dia:['Diamonds','Diamanty','#7df3ff'],gem:['Gemstones','Drahé kameny','#e5194b'],
+  fert:['Phosphates and potash','Fosfáty a draselné soli','#7cb342'],ind:['Salt, clay and other minerals','Sůl, jíly a další nerosty','#f5f0dc']
+ };
+ const TYPES={Hydrothermal:'Hydrotermální',Sedimentary:'Sedimentární',Igneous:'Magmatické',Surficial:'Povrchové',Metamorphic:'Metamorfní',Gemstone:'Drahé kameny'};
+ const CODES={XKX:'XK'},ISO3='CHN CN IND IN USA US AUS AU RUS RU ZAF ZA IDN ID VNM VN POL PL UKR UA KAZ KZ MNG MN DEU DE PRK KP CAN CA TUR TR IRN IR COL CO CZE CZ LAO LA MOZ MZ SRB RS PHL PH THA TH VEN VE GBR GB UZB UZ PAK PK BRA BR GRC GR SVN SI KOR KR MEX MX BGD BD'.split(' ');
+ for(let i=0;i<ISO3.length;i+=2)CODES[ISO3[i]]=ISO3[i+1];
+ window.rmEarthResources=window.rmRegisterLayer({
+  id:'110',key:'resources',type:'resource',selectionParam:'resource',geometry:'polygon',name:'Resources',nameCs:'Suroviny',priority:53.2,
+  compact:['/data/resources.json.gz?v=1'],minFeatures:4000,selectionOuterOnly:true,flatRasterCache:true,background:false,globeMode:'texture',tiledGlobe:true,outline:'#4a4038',outlineWidth:.6,
+  transformData:d=>{
+   const i=cs()?1:0;let names;try{names=new Intl.DisplayNames([i?'cs':'en'],{type:'region'});}catch(e){}
+   for(const f of d.features){
+    const p=f.properties;
+    p.kind=p.m||KINDS[p.k][i];
+    if(p.i)p.c=CODES[p.i]&&names?.of(CODES[p.i])||p.i;
+    if(p.t)p.origin=i?TYPES[p.t]||p.t:p.t;
+    if(p.p)p.year=(p.p<1?p.p:Math.round(p.p*10)/10).toLocaleString(i?'cs-CZ':'en-US')+(i?' mil. tun ročně':' million tonnes a year');
+    if(p.area)p.extent=p.w?(i?'Celá pánev':'Whole basin'):(i?'Oblast s nalezišti':'Area with fields');
+    if(f.geometry.type==='Point'){
+     f.geometry.coordinates=f.geometry.coordinates[0];
+     p.bubble={radius:p.p?Math.min(4.5,1.5+Math.sqrt(p.p)*.35):2,km:p.p?1.6:1.2,parts:[[1,KINDS[p.k][2]]]};
+    }
+   }
+   return d;
+  },
+  color:f=>KINDS[f.properties.k][2],bubble:f=>f.properties.bubble,bubbleLod:(f,zoom)=>f.properties.z<=Math.max(2,Math.round(zoom)),
+  fields:[{key:'kind',name:'Resource',nameCs:'Surovina'},{key:'c',name:'Country',nameCs:'Země'},{key:'year',name:'Output (estimate)',nameCs:'Těžba (odhad)'},{key:'origin',name:'Deposit type',nameCs:'Typ ložiska'},{key:'extent',name:'Shown area',nameCs:'Zakresleno'}],
+  legend:'note',legendTitle:'Resources',legendTitleCs:'Suroviny',
+  legendRows:Object.values(KINDS).map(([name,nameCs,color],n)=>({name,nameCs,color,symbol:n<3?'area':'point'})),
+  legendNote:'Zoom in for more deposits.',legendNoteCs:'Další ložiska se objeví po přiblížení.',
+  credit:'Resources: <a href="https://edx.netl.doe.gov/dataset/global-oil-gas-features-database">NETL GOGI</a> with <a href="https://www.prio.org/data/11">PETRODATA</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY</a>), <a href="https://mrdata.usgs.gov/major-deposits/">USGS</a>, <a href="https://climatetrace.org/">Climate TRACE</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), adapted'
  });
 })();
