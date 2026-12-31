@@ -663,6 +663,11 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
  };
  const covers=new Map();
  const plantImage=/^\/data\/national-plants\/[a-f0-9]{24}\.webp$/;
+ const closeups=new Map(Object.entries({
+   ru:'Larix sibirica',fr:'Iris',es:'Quercus rotundifolia',it:'Arbutus unedo',
+   at:'Leontopodium nivale',be:'Papaver rhoeas',nl:'Bellis perennis',
+   dk:'Fagus sylvatica',hu:'Ulmus',gr:'Olea europaea',se:"Betula pendula 'Dalecarlica'"
+ }));
  const plantPhotos=new Map();
  function loadArtwork(field,allowed){return async d=>{
    // Align the leaf and flowers with each country's outline in the shared atlas renderer.
@@ -673,8 +678,11 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
      : linden[p.id];
    }
    const urls=[...new Set(d.features.map(f=>f.properties[field]))];
-   await Promise.all(urls.map(async url=>{
-    if(!url||!allowed.test(url))return;
+   const portraits=new Map();
+   for(const {properties:p} of d.features){
+    if(p.taxon && closeups.get(p.id)===p.taxon)portraits.set(p,'/plant-'+p.id+'-261231.png');
+   }
+   await Promise.all([...urls.filter(url=>url&&allowed.test(url)),...portraits.values()].map(async url=>{
     const image=new Image();image.crossOrigin='anonymous';image.referrerPolicy='no-referrer';
     const timeout=setTimeout(()=>image.removeAttribute('src'),8000);
     try{image.src=url;await image.decode();covers.set(url,image);}
@@ -682,6 +690,21 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
     finally{clearTimeout(timeout);}
    }));
    prepareEarthAtlasPhotos(d.features,covers,plantPhotos,p=>p.credit?.tightLinden);
+   // Keep the full 3:2 photo for the panel and use a square crop like the atlas.
+   // Only replace an existing photo and its credit once the new one decoded.
+   for(const [p,url] of portraits){
+    const image=covers.get(url);
+    if(!image)continue;
+    const photo=document.createElement('canvas'),size=Math.min(image.width,image.height);
+    photo.width=photo.height=size;
+    const ctx=photo.getContext('2d');
+    if(!ctx)continue;
+    ctx.drawImage(image,(image.width-size)/2,(image.height-size)/2,size,size,0,0,size,size);
+    plantPhotos.set(p.id,photo);
+    delete p.anchor;
+    p.art=url;
+    p.credit={generated:true};
+   }
    return d;
   };}
  window.rmEarthNationalPlants=window.rmRegisterLayer({
@@ -694,7 +717,7 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
   popup:f=>{
    const p=f.properties,cs=/^cs/i.test(document.documentElement.lang),credit=p.credit;
    return window.rmEarthPhotoDetail({
-    name:p.plant,image:plantImage.test(p.art)?p.art:null,contain:!!credit?.tightLinden,
+    name:p.plant,image:plantImage.test(p.art)||(closeups.has(p.id)&&p.art==='/plant-'+p.id+'-261231.png')?p.art:null,contain:!!credit?.tightLinden,
     rows:[[cs?'Stát':'Country',countryName(f)],[cs?'Typ symbolu':'Type',kinds[p.kind]?.[cs?1:0]],
      [cs?'Botanický název':'Botanical name',p.taxon]],
     links:[[p.source,cs?'Zdroj údajů':'Data source']],
