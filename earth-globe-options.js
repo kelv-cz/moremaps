@@ -2977,7 +2977,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   const from=byId.get(id),links=from&&config.pointLinks?.(from.f,g);if(links)drawLinks(links,project,from.f);
   for(const z of features){if(!pointShown(z,g,from))continue;const q=project(z.lon,z.lat,z),m=config.pointKm?pointRadius(z):0;if(!q||q.x<-m||q.x>w+m||q.y<-m||q.y>h+m)continue;visible.push({z,q});}
   visible.sort((a,b)=>Number(a.z.id===id)-Number(b.z.id===id)||(config.pointRadius?pointRadius(b.z)-pointRadius(a.z):0));
-  for(const {z,q} of visible){const chosen=z.id===id,pr=pointRadius(z);if(config.pointGlow){ctx.beginPath();ctx.arc(q.x,q.y,pr+3,0,2*Math.PI);ctx.fillStyle=z.color+'35';ctx.fill();}ctx.beginPath();ctx.arc(q.x,q.y,pr,0,2*Math.PI);ctx.fillStyle=z.color;ctx.fill();if(config.pointSplit){const [share,color]=config.pointSplit(z.f,chosen?null:from?.f);if(share>0){ctx.beginPath();ctx.moveTo(q.x,q.y);ctx.arc(q.x,q.y,pr,-Math.PI/2,-Math.PI/2+share*2*Math.PI);ctx.closePath();ctx.fillStyle=color;ctx.fill();}ctx.beginPath();ctx.arc(q.x,q.y,pr,0,2*Math.PI);}ctx.strokeStyle=chosen&&!paired?'#ffff00':config.pointGlow?'#ffffff':'#26343c';ctx.lineWidth=chosen&&!paired?3:config.pointGlow?1.4:1;ctx.stroke();}
+  for(const {z,q} of visible){const chosen=z.id===id,pr=pointRadius(z);if(config.pointGlow){ctx.beginPath();ctx.arc(q.x,q.y,pr+3,0,2*Math.PI);ctx.fillStyle=z.color+'35';ctx.fill();}ctx.beginPath();ctx.arc(q.x,q.y,pr,0,2*Math.PI);ctx.fillStyle=z.color;ctx.fill();if(config.pointSplit){const [share,color]=config.pointSplit(z.f);if(share>0){ctx.beginPath();ctx.moveTo(q.x,q.y);ctx.arc(q.x,q.y,pr,-Math.PI/2,-Math.PI/2+share*2*Math.PI);ctx.closePath();ctx.fillStyle=color;ctx.fill();}ctx.beginPath();ctx.arc(q.x,q.y,pr,0,2*Math.PI);}ctx.strokeStyle=chosen&&!paired?'#ffff00':config.pointGlow?'#ffffff':'#26343c';ctx.lineWidth=chosen&&!paired?3:config.pointGlow?1.4:1;ctx.stroke();}
   if(links&&config.linkScale){const home=visible.find(v=>v.z.id===id);if(home)drawBridges(links,visible,home,from.f);}
   if(config.labels!==false){for(const {z,q} of visible.slice().sort((a,b)=>Number(b.z.id===id)-Number(a.z.id===id)||(config.pointRadius?pointRadius(b.z)-pointRadius(a.z):0))){label(z,q.x,pointRadius(z)>40?q.y:q.y-pointRadius(z)-10,w,h,occupied,config.pointLabel?.(z.f));const item=labelNodes.get(z.id);const lit=z.id===id||z.id===paired;if(item&&item.active!==lit){item.active=lit;window.rmSyncEarthLabelActive?.(item.el,item.active,'globe');}}}
  }
@@ -3538,9 +3538,8 @@ window.rmEarthRoads=window.rmRegisterLayer({
    return shown.groups;
   },
   credit:'Trade: <a href="https://data.imf.org/en/datasets/IMF.STA:IMTS">International Monetary Fund</a>, International Trade in Goods 2025, adapted',
-  // Every circle is all trade: exports on the left, imports on the right. Partners of the
-  // selected country show their trade with it.
-  pointSplit:(f,home)=>{const l=home&&partners(home).find(l=>l[0]===f.properties.n),x=l?l[1]:f.properties.x,m=l?l[2]:f.properties.m;return [m/(x+m||1),IN];},
+  // Every circle is all trade of the country: exports on the left, imports on the right.
+  pointSplit:({properties:p})=>[p.m/(p.x+p.m||1),IN],
   // The link itself can be selected too: ?trade=DEU-POL.
   linkFeature:(f,to,onFlat)=>{
    const o=trade.features.find(o=>o.properties.id===to),a=f.geometry.coordinates,b=o.geometry.coordinates,ring=[];
