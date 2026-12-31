@@ -2007,13 +2007,15 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    else photo?.addEventListener('load',restore,{once:true});
   }
  }
- function fitFeature(){const z=byId.get(selected()),to=pickedLink();return z?to?config.linkFeature(z.f,to,!!owner?._flatCenter):z.f:null;}
+ function fitFeature(){const z=byId.get(selected()),to=pickedLink();return z?to?config.linkFeature(z.f,to,!!owner?._flatCenter):config.globeFit&&owner&&!owner._flatCenter?config.globeFit(z.f):z.f:null;}
+ // The globe counts zoom in another way; some layers give it an area to show instead.
+ function fitPoint(f){if(config.globeFit&&!owner._flatCenter)window.rmFitEarthArrowPolygon?.(owner,config.globeFit(f));else window.rmFitEarthRegisteredPoint?.(owner,f,config.pointZoom);}
  // Selects a link between two points and brings all of it into view.
  function selectLink(from,to){
   write(from+'-'+to);frame='';showPanel();
   window.rmMapViewStateIsolation?.cancelPendingProjection('earth');window.rmFitEarthArrowPolygon?.(owner,fitFeature());
  }
- function navigate(dir){const z=byId.get(selected());if(!z||!features.length)return;const to=pickedLink();if(to){const ids=config.linkIds(z.f);selectLink(z.id,ids[window.rmObjectNavigation.index(ids.indexOf(to),ids.length,dir)]);return;}const sorted=detail?[...squares.values()].find(q=>q.features.includes(z))?.features||features:config.sortNavigation?.(features)||features.slice().sort((a,b)=>a.f.properties.name.localeCompare(b.f.properties.name));const i=sorted.indexOf(z),next=sorted[window.rmObjectNavigation.index(i,sorted.length,dir)];write(next.id);frame='';showPanel();window.rmMapViewStateIsolation?.cancelPendingProjection('earth');if(isPoint)window.rmFitEarthRegisteredPoint?.(owner,next.f,config.pointZoom);else window.rmFitEarthArrowPolygon?.(owner,next.f);}
+ function navigate(dir){const z=byId.get(selected());if(!z||!features.length)return;const to=pickedLink();if(to){const ids=config.linkIds(z.f);selectLink(z.id,ids[window.rmObjectNavigation.index(ids.indexOf(to),ids.length,dir)]);return;}const sorted=detail?[...squares.values()].find(q=>q.features.includes(z))?.features||features:config.sortNavigation?.(features)||features.slice().sort((a,b)=>a.f.properties.name.localeCompare(b.f.properties.name));const i=sorted.indexOf(z),next=sorted[window.rmObjectNavigation.index(i,sorted.length,dir)];write(next.id);frame='';showPanel();window.rmMapViewStateIsolation?.cancelPendingProjection('earth');if(isPoint)fitPoint(next.f);else window.rmFitEarthArrowPolygon?.(owner,next.f);}
  function point(e){return window.rmEarthThematicPoint(owner,e,!!(config.relief||config.artwork)&&owner._flatZoom>=6);}
  let pickGrid=null,longitudeBands;
  // Keep the original reverse feature order and forward part order. Only
@@ -2077,7 +2079,8 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   const eye=group.worldToLocal(camera.getWorldPosition(new T.Vector3()));
   const rect=clip&&g._renderer?.domElement?.getBoundingClientRect();
   const width=rect?Math.max(1,rect.width):w,height=rect?Math.max(1,rect.height):h;
-  const matrix=group.matrixWorld,point=new T.Vector3();
+  // Lines between points go on past the edge of the screen.
+  const matrix=group.matrixWorld,point=new T.Vector3(),beyond=config.pointLinks?8:1.15;
   // Tectonic point features have fixed coordinates. Both drawing and
   // picking project a scratch copy so camera motion never changes the source.
   const fixedPoints=KEY==='volcanoes'||KEY==='earthquakes';
@@ -2096,7 +2099,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    if(v.dot(eye)<=1.00001)return null;
    v.applyMatrix4(matrix);if(clip&&v.z<=.025)return null;
    v.project(camera);
-   if(!Number.isFinite(v.x)||!Number.isFinite(v.y)||(clip&&(Math.abs(v.x)>1.15||Math.abs(v.y)>1.15)))return null;
+   if(!Number.isFinite(v.x)||!Number.isFinite(v.y)||(clip&&(Math.abs(v.x)>beyond||Math.abs(v.y)>beyond)))return null;
    return {x:(1+v.x)*width/2,y:(1-v.y)*height/2};
   };
  }
@@ -3327,7 +3330,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   if(visibleLayer&&!document.hidden){ensure();if(!raf)raf=requestVectorFrame(tick);}else{if(owner||raf)stop();if(earth()&&!active()&&selected())write('');}
  }
  function setPointFilter(fn){pointFilter=typeof fn==='function'?fn:null;const z=byId.get(selected());if(z&&!pointVisible(z))close();frame='';}
- function selectPoint(id,fit=true){const z=byId.get(String(id));if(!isPoint||!active()||!z||!pointVisible(z)||!owner)return false;write(z.id);frame='';showPanel();if(fit){window.rmMapViewStateIsolation?.cancelPendingProjection('earth');window.rmFitEarthRegisteredPoint?.(owner,z.f,config.pointZoom);}return true;}
+ function selectPoint(id,fit=true){const z=byId.get(String(id));if(!isPoint||!active()||!z||!pointVisible(z)||!owner)return false;write(z.id);frame='';showPanel();if(fit){window.rmMapViewStateIsolation?.cancelPendingProjection('earth');fitPoint(z.f);}return true;}
  const api={borders:config.poster?null:isPoint||isLine&&KEY!=='rivers'?'below':'above',active,legend,syncControls,getFillOpacity,setFillOpacity,setPointFilter,selectPoint,getData:()=>data,mapClick,hit:(g,e)=>{if(!data||g!==owner)return false;return !!pickLink(g,e)||!!pickEvent(g,e);},close,navigate,fitFeature,stats:()=>({ready:!!data,features:features.length,projection:owner?(owner._flatCenter?'2d':'3d'):null,selected:selected(),vector:!!mesh&&!rasterGlobe,globeTexture:!!mesh&&rasterGlobe,fillOpacity,flatCache:flatRasterCache?{tiles:flatTiles.size,hits:flatTileHits,misses:flatTileMisses}:undefined,error}),pick:(lat,lon)=>isPoint?(features.find(z=>z.lat===lat&&z.lon===lon)?.id||null):isLine?null:(pick(lon,lat)?.id||null),sync};
  const style=document.createElement('style');style.textContent='.rm-marine-country-labels>.rm-countries-globe-label-layer:not(.rm-marine-label-layer),.rm-marine-country-labels .rm-timezones-country-label,.rm-marine-country-labels .rm-eez-base-label,.rm-marine-country-labels .rm-countries-base-label{display:none!important;pointer-events:none!important}.rm-marine-label-layer{z-index:4;pointer-events:none}';document.head.appendChild(style);
  window.map?.on('layeradd layerremove baselayerchange rmroute',sync);['rmroute','popstate','rm-earth-globe-options','pageshow','focus'].forEach(t=>window.addEventListener(t,sync));document.addEventListener('change',()=>queueMicrotask(sync));document.addEventListener('visibilitychange',sync);document.addEventListener('keydown',e=>{if(e.key==='Escape'&&panel&&!document.querySelector('.rm-lightbox'))close();});sync();return api;
@@ -3542,6 +3545,11 @@ window.rmEarthRoads=window.rmRegisterLayer({
   // Every circle is all trade of the country: exports on the left, imports on the right.
   pointSplit:({properties:p})=>[p.m/(p.x+p.m||1),IN],
   // The link itself can be selected too: ?trade=DEU-POL.
+  // The same view as zoom 6 of the flat map.
+  globeFit:f=>{
+   const [lon,lat]=f.geometry.coordinates,h=6.5,w=h/Math.max(.2,Math.cos(lat*R)),up=Math.min(84,lat+h),down=Math.max(-84,lat-h);
+   return {type:'Feature',properties:f.properties,geometry:{type:'Polygon',coordinates:[[[lon-w,lat],[lon,up],[lon+w,lat],[lon,down],[lon-w,lat]]]}};
+  },
   linkFeature:(f,to,onFlat)=>{
    const o=trade.features.find(o=>o.properties.id===to),a=f.geometry.coordinates,b=o.geometry.coordinates,ring=[];
    for(const e of [f,o]){
