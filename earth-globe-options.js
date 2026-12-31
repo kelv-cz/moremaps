@@ -4754,7 +4754,7 @@ document.currentScript.addEventListener('load', function () {
       return image;
     }
 
-    // Smaller cells for the zoomed-in flat map (scripts/build_gdp_fine.py, build_gdp_detail.py).
+    // Smaller cells for the zoomed-in flat map (scripts/build_gdp_fine.py, _detail, _km).
     // Each level has square files of some degrees, loaded when they come into view; the
     // larger cells show until then. scale: pixels per degree from which the level is used.
     const levels = fine.map(level => ({ ...level, side: level.degrees * level.cells, tiles: new Map(), index: null }));
@@ -5192,10 +5192,11 @@ document.currentScript.addEventListener('load', function () {
     legendTitle: 'Population per km²', legendTitleCs: 'Obyvatel na km²', credit: 'Population 2020: <a href="https://doi.org/10.7927/H49C6VHW">GPW v4 · CIESIN</a> (CC BY 4.0)'
   });
 
-  // The second level starts at zoom 7.
+  // The second level starts at zoom 7, the third at zoom 8.
   const gdpLevels = [
     { url: '/data/gdp-fine/', version: 2, degrees: 45, cells: 24, scale: 17 },
-    { url: '/data/gdp-detail/', version: 1, degrees: 15, cells: 60, scale: 91 }
+    { url: '/data/gdp-detail/', version: 1, degrees: 15, cells: 60, scale: 91 },
+    { url: '/data/gdp-km/', version: 1, degrees: 7.5, cells: 120, scale: 182 }
   ];
   // Cell values are in units of $50,000 per km².
   registerGrid({
