@@ -55,3 +55,23 @@ Postupně nahradit fotografie u všech zemí botanickými detaily 3:2. Při výb
 - LB – Cedrus libani
 - JO – Iris nigricans
 - SY – Jasminum
+- PS – Olea europaea
+- IQ – Rosa
+- IR – Cupressus sempervirens
+- KW – Rhanterium epapposum
+- SA – Phoenix dactylifera
+- BH – Helianthus annuus
+- QA – Ziziphus spina-christi
+- AE – Prosopis cineraria
+- OM – Adenium obesum
+- YE – Dracaena cinnabari
+- TM – Rosa
+- UZ – Gossypium
+- KG – Tulipa
+- TJ – Tulipa
+- AF – Pinus eldarica
+- PK – Cedrus deodara
+- IN – Ficus benghalensis
+- NP – Rhododendron
+- BT – Cupressus cashmeriana
+- BD – Mangifera indica
