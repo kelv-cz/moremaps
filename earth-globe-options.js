@@ -2921,10 +2921,13 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   const trace=({paths,side})=>{
    const move=side?wide(side*2)/2:0;
    return paths.map(path=>{
-    // Straight links from centre to centre, the two directions side by side.
-    const line=path.map(c=>project(c[0],c[1]));if(!move||!line[0]||!line[1])return line;
-    const [p,q]=line,l=Math.hypot(q.x-p.x,q.y-p.y)||1,x=-(q.y-p.y)/l*move,y=(q.x-p.x)/l*move;
-    return [{x:p.x+x,y:p.y+y},{x:q.x+x,y:q.y+y}];
+    // From centre to centre, the two directions side by side.
+    const line=path.map(c=>{const q=project(c[0],c[1]);return q&&{x:q.x,y:q.y};});if(!move)return line;
+    return line.map((q,i)=>{
+     if(!q)return q;
+     const a=line[i-1]||q,b=line[i+1]||q,l=Math.hypot(b.x-a.x,b.y-a.y);
+     return l?{x:q.x-(b.y-a.y)/l*move,y:q.y+(b.x-a.x)/l*move}:q;
+    });
    });
   };
   const stroke=(link,lines,color,width)=>{
@@ -2940,7 +2943,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   }
   // The selected pair: full colours in one yellow frame.
   ctx.globalAlpha=1;
-  for(const [link,lines,width] of top)stroke(link,lines,'#ffff00',width+6);
+  for(const [link,lines,width] of top)stroke(link,lines,'#ffff00',width+Math.min(6,3+width));
   for(const [link,lines,width] of top)stroke(link,lines,link.color,width);
   ctx.globalAlpha=1;
  }
@@ -3370,16 +3373,14 @@ window.rmEarthRoads=window.rmRegisterLayer({
  const angle=(a,b)=>Math.acos(Math.max(-1,Math.min(1,a[0]*b[0]+a[1]*b[1]+a[2]*b[2])));
  let country;const countryName=code=>{try{country||=new Intl.DisplayNames([czech()?'cs':'en'],{type:'region'});return country.of(code);}catch(e){return code;}};
  const length=points=>{let sum=0;for(let i=1;i<points.length;i++)sum+=angle(unit(points[i-1]),unit(points[i]))*6371;return Math.round(sum);};
- // Great circles through all points, cut where they cross the date line. A bow moves
- // the middle to the right of the way, so that two directions do not cover each other.
- function curve(points,bow=0){
+ // Great circles through all points, cut where they cross the date line.
+ function curve(points){
   const paths=[[points[0]]];
   for(let i=1;i<points.length;i++){
-   const a=unit(points[i-1]),b=unit(points[i]),w=angle(a,b),n=Math.max(bow?12:1,Math.ceil(w/R/1.6)),s=Math.sin(w);
-   const side=bow&&s>1e-6?[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]].map(v=>-v/s*bow*Math.min(w,1.2)):[0,0,0];
+   const a=unit(points[i-1]),b=unit(points[i]),w=angle(a,b),n=Math.max(1,Math.ceil(w/R/1.6)),s=Math.sin(w);
    for(let k=1;k<=n;k++){
-    const t=k/n,p=s<1e-6?1-t:Math.sin((1-t)*w)/s,q=s<1e-6?t:Math.sin(t*w)/s,o=Math.sin(Math.PI*t),x=p*a[0]+q*b[0]+o*side[0],y=p*a[1]+q*b[1]+o*side[1],z=p*a[2]+q*b[2]+o*side[2],l=Math.hypot(x,y,z);
-    const c=k===n?points[i]:[Math.atan2(y,x)/R,Math.asin(Math.max(-1,Math.min(1,z/l)))/R],path=paths[paths.length-1],last=path[path.length-1];
+    const t=k/n,p=s<1e-6?1-t:Math.sin((1-t)*w)/s,q=s<1e-6?t:Math.sin(t*w)/s,x=p*a[0]+q*b[0],y=p*a[1]+q*b[1],z=p*a[2]+q*b[2];
+    const c=k===n?points[i]:[Math.atan2(y,x)/R,Math.asin(Math.max(-1,Math.min(1,z)))/R],path=paths[paths.length-1],last=path[path.length-1];
     if(Math.abs(c[0]-last[0])>180){
      const side=last[0]>0?180:-180,far=c[0]+2*side,u=(side-last[0])/((far-last[0])||1),lat=last[1]+(c[1]-last[1])*u;
      path.push([side,lat]);paths.push([[-side,lat]]);
@@ -3463,7 +3464,7 @@ window.rmEarthRoads=window.rmRegisterLayer({
   return [[a,[edge,lat]],[[-edge,lat],b]];
  }
  // Both directions side by side, the pair centred on the way: each moves by half of the other.
- const line=(g,a,b,width,color,bow,other)=>flat(g)?{color,width,side:other/2,paths:straight(a,b)}:{color,width,paths:curve([a,b],bow)};
+ const line=(g,a,b,width,color,other)=>({color,width,side:other/2,paths:flat(g)?straight(a,b):curve([a,b])});
  const spot=n=>trade.features[n].geometry.coordinates,partners=f=>trade.links[f.properties.n];
  // The panel: both totals and the balance, then the same for every main partner.
  const short=v=>{
@@ -3533,7 +3534,7 @@ window.rmEarthRoads=window.rmRegisterLayer({
    if(shown.id!==key){
     const home=f.geometry.coordinates,list=partners(f),most=Math.max(...list.flatMap(l=>[l[1],l[2]]),1e-9),width=v=>1.1+v/most*14.6;
     shown.id=key;shown.pair=Math.max(...list.map(l=>width(l[1])+width(l[2])),1);
-    shown.groups=list.flatMap(([n,x,m])=>[x&&{v:x,to:trade.features[n].properties.id,...line(g,home,spot(n),width(x),OUT,.09,m&&width(m))},m&&{v:m,to:trade.features[n].properties.id,back:true,...line(g,spot(n),home,width(m),IN,.09,x&&width(x))}]).filter(Boolean).sort((a,b)=>b.v-a.v);
+    shown.groups=list.flatMap(([n,x,m])=>[x&&{v:x,to:trade.features[n].properties.id,...line(g,home,spot(n),width(x),OUT,m&&width(m))},m&&{v:m,to:trade.features[n].properties.id,back:true,...line(g,spot(n),home,width(m),IN,x&&width(x))}]).filter(Boolean).sort((a,b)=>b.v-a.v);
    }
    return shown.groups;
   },
