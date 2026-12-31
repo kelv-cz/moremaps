@@ -4763,7 +4763,7 @@ document.currentScript.addEventListener('load', function () {
     async function loadFine(name) {
       fineTiles.set(name, null);
       try {
-        const codes = await unzip(fineUrl + name + '.gz?v=1');
+        const codes = await unzip(fineUrl + name + '.gz?v=2');
         if (codes.length !== SIDE * SIDE) throw new Error('Incomplete fine grid');
         const palette = new Uint32Array(256), shades = new Uint8Array(256), color = new Uint8Array(4), packed = new Uint32Array(color.buffer);
         for (let code = 1; code < 256; code++) {
@@ -5188,7 +5188,7 @@ document.currentScript.addEventListener('load', function () {
   // Cell values are in units of $50,000 per km².
   registerGrid({
     id: '92', key: 'gdp', name: 'GDP', nameCs: 'HDP', priority: 53,
-    groupName: 'rmGdp', fineUrl: '/data/gdp-fine/', dataUrl: '/data/gdp-2024-grid.json?v=20261229-1', blockMean: true,
+    groupName: 'rmGdp', fineUrl: '/data/gdp-fine/', dataUrl: '/data/gdp-2024-grid.json?v=20261231-1', blockMean: true,
     bands: [
       [1, 0xffefa0, '< 0.2'], [4, 0xffdc73, '0.2–1'], [20, 0xffbd45, '1–5'],
       [100, 0xfb8d2c, '5–20'], [400, 0xee5522, '20–50'], [1000, 0xd0201f, '50–100'],
@@ -5201,9 +5201,9 @@ document.currentScript.addEventListener('load', function () {
   // Hue: GDP per person of the region. Shade: GDP per km², as in the layer above.
   registerGrid({
     id: '106', key: 'gdp-per-capita', name: 'GDP per Capita', nameCs: 'HDP na hlavu', priority: 53.2,
-    groupName: 'rmGdpPerCapita', fineUrl: '/data/gdp-fine/', dataUrl: '/data/gdp-2024-grid.json?v=20261229-1', blockMean: true,
+    groupName: 'rmGdpPerCapita', fineUrl: '/data/gdp-fine/', dataUrl: '/data/gdp-2024-grid.json?v=20261231-1', blockMean: true,
     bands: [1, 20, 100, 500, 2000].map(min => ({ min, hex: 0 })),
-    tint: { url: '/data/gdp-per-capita-2024.gz?v=1', rows: [
+    tint: { url: '/data/gdp-per-capita-2024.gz?v=2', rows: [
       { min: 0, label: '< $10,000', labelCs: 'do 10 tis. $', colors: [0xf9d3bb, 0xf3ab80, 0xe5733f, 0xb84a17, 0x6e2405] },
       { min: 10000, label: '$10,000–25,000', labelCs: '10–25 tis. $', colors: [0xf8e6a0, 0xf0d357, 0xdab31a, 0xa27c06, 0x5c4300] },
       { min: 25000, label: '$25,000–50,000', labelCs: '25–50 tis. $', colors: [0xc9e7bd, 0x9ad08b, 0x57b151, 0x2a7f35, 0x0b4518] },
