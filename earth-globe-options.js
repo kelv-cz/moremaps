@@ -2043,7 +2043,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  }
  function pick(lon,lat){
   if(detail)return pickDetail(lon,lat);
-  if((KEY==='ice'||KEY==='fertility')&&owner?._flatCenter&&!pickGrid)return pickByLongitude(lon,lat);
+  if((KEY==='ice'||KEY==='fertility'||config.bubble)&&owner?._flatCenter&&!pickGrid)return pickByLongitude(lon,lat);
   if(pickGrid){
    const cell=pickGrid.get(Math.floor(lat/5)*100+Math.floor(lon/5));
    if(!cell)return null;
@@ -2108,7 +2108,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    const bounds=canvas.getBoundingClientRect();
    const id=config.poster.hit(e.clientX-bounds.left,e.clientY-bounds.top);
    return id==null?null:byId.get(id);
-  }if(isPoint)return pickPoint(g,e);if(isLine)return pickLine(g,e);const ll=point(e);return ll&&pick(ll.lng,ll.lat);}
+  }if(config.bubble){const z=pickBubble(g,e);if(z)return z;}if(isPoint)return pickPoint(g,e);if(isLine)return pickLine(g,e);const ll=point(e);return ll&&pick(ll.lng,ll.lat);}
  // The link under the pointer: first the bands over the circles, then lines outside of them.
  function pickLink(g,e){
   if(!config.linkIds||!selected())return '';
@@ -3092,6 +3092,30 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  // Preserve order, visibility thresholds, overlap, and existing tooltip style.
  // All DOM creation precedes layout reads; all layout reads precede position writes.
  let globeLabelSource,globeLabels;
+ // Circles over the areas: the size on the ground grows with the map once it is the larger one.
+ let bubbleKm=0;
+ const bubbleRadius=z=>{const b=config.bubble(z.f);return b?Math.max(b.radius,b.km*bubbleKm):0;};
+ const bubblePlace=z=>z.best&&labelAnchor(z)||(z.middle||={lon:(z.min+z.max)/2,lat:Math.atan(Math.sinh(-(z.top+z.bottom)/2*D))/D});
+ const bubbleOrder=()=>features.bubbles||(features.bubbles=features.filter(z=>config.bubble(z.f)).sort((a,b)=>config.bubble(b.f).radius-config.bubble(a.f).radius));
+ const bubbleLabels=()=>features.bubbleLabels||(features.bubbleLabels=[...bubbleOrder(),...features.filter(z=>!config.bubble(z.f))]);
+ function drawBubbles(g,w,h,r){
+  const project=frameProjector(g,w,h),id=selected();ctx.setTransform(r,0,0,r,0,0);
+  if(g._flatCenter){const a=project(15,49.4),b=project(15,50.4);bubbleKm=a&&b?Math.hypot(a.x-b.x,a.y-b.y)/111.2:0;}else bubbleKm=256*2**window.rmEarthLineZoom(g)/360/111.2;
+  // The small ones lie over the large ones.
+  for(const z of bubbleOrder()){
+   const place=bubblePlace(z),q=project(place.lon,place.lat),R=bubbleRadius(z);if(!q||q.x<-R||q.x>w+R||q.y<-R||q.y>h+R)continue;
+   let from=-Math.PI/2;
+   for(const [share,color] of config.bubble(z.f).parts){
+    const to=from+share*2*Math.PI;ctx.beginPath();if(share<1)ctx.moveTo(q.x,q.y);ctx.arc(q.x,q.y,R,from,to);ctx.closePath();ctx.fillStyle=color;ctx.fill();from=to;
+   }
+   ctx.beginPath();ctx.arc(q.x,q.y,R,0,2*Math.PI);ctx.strokeStyle=z.id===id?'#ffff00':'#1d2530';ctx.lineWidth=z.id===id?3:1;ctx.stroke();
+  }
+ }
+ function pickBubble(g,e){
+  const rect=g._container.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top,project=frameProjector(g,g._container.clientWidth,g._container.clientHeight);let best=null;
+  for(const z of bubbleOrder()){const place=bubblePlace(z),q=project(place.lon,place.lat);if(q&&Math.hypot(q.x-x,q.y-y)<=Math.max(5,bubbleRadius(z)))best=z;}
+  return best;
+ }
  function drawAreaLabels(g,w,h,p,areas){
   const flat=!!g._flatCenter,zoom=Number(flat?g._flatZoom:g._zoom);
   if(config.labels===false||(basinUnderlay()&&Math.floor(zoom)!==4))return;
@@ -3107,7 +3131,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   const id=selected(),pending=[],occupied=[];
   let project=null;
   for(const z of areas){
-   const best=z.best;if(!best||(flat?best.score*p*p<3000:best.score<=20)||(config.labelFilter&&!config.labelFilter(z.f)&&z.id!==id))continue;
+   const best=z.best;if(!best||(flat?best.score*p*p<3000&&!(config.bubble&&bubbleRadius(z)>=7):best.score<=20)||(config.labelFilter&&!config.labelFilter(z.f)&&z.id!==id))continue;
    const a=labelAnchor(z);if(!a)continue;
    if(!project)project=frameProjector(g,w,h);
    const q=project(a.lon,a.lat);if(!q)continue;
@@ -3116,7 +3140,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    let item=labelNodes.get(z.id);
    if(item&&item.name!==name){item.el.remove();labelNodes.delete(z.id);item=null;}
    if(!item){const el=window.rmCreateMapTooltip(labelLayer,name,'rm-countries-globe-label');item={el,w:null,h:null,name};labelNodes.set(z.id,item);}
-   pending.push({item,x,y});
+   pending.push({item,x,y:config.bubble?y-bubbleRadius(z)-9:y});
   }
   for(const {item} of pending)if(item.w===null){item.w=item.el.offsetWidth;item.h=item.el.offsetHeight;}
   for(const {item,x,y} of pending){
@@ -3265,9 +3289,11 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    }
    return visible;
    },flatInputs(),riverArea||KEY==='drainage-regions');
-   drawAreaLabels(g,w,h,p,painted||visible||[]);
+   if(config.bubble)drawBubbles(g,w,h,r);
+   drawAreaLabels(g,w,h,p,config.bubble?bubbleLabels():painted||visible||[]);
   }else if(!riverArea||(config.riverUnderlay&&Math.floor(g._zoom)===4)){
-   drawAreaLabels(g,w,h,0,features);
+   if(config.bubble)drawBubbles(g,w,h,r);
+   drawAreaLabels(g,w,h,0,config.bubble?bubbleLabels():features);
   }
   updateLabelVisibility();
  }
@@ -3276,7 +3302,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   raf=0;if(!visualActive()){stop();return;}if(document.hidden){if(!config.retainOnHide)stop();return;}raf=requestVectorFrame(tick);ensure();const g=scene();if(!g||!data){if(owner)detach();return;}attach(g);if(!credit){window.map?.attributionControl?.addAttribution(CREDIT);credit=true;}
   const w=canvas.clientWidth,h=canvas.clientHeight,r=Math.min(devicePixelRatio||1,(config.fillOpacityControl||KEY==='rivers')?1:2);if(!w||!h)return;
   const globeRivers=isLine&&!g._flatCenter&&!!window.rmEarthGlobeVectorTools;
-  const globeOnly=!g._flatCenter&&(globeRivers||(!isPoint&&!isLine&&!config.poster));
+  const globeOnly=!g._flatCenter&&(globeRivers||(!isPoint&&!isLine&&!config.poster&&!config.bubble));
   const cw=globeOnly?1:Math.round(w*r),ch=globeOnly?1:Math.round(h*r);
   if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch;frame='';}
   if(config.poster){
@@ -3332,7 +3358,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  }
  function setPointFilter(fn){pointFilter=typeof fn==='function'?fn:null;const z=byId.get(selected());if(z&&!pointVisible(z))close();frame='';}
  function selectPoint(id,fit=true){const z=byId.get(String(id));if(!isPoint||!active()||!z||!pointVisible(z)||!owner)return false;write(z.id);frame='';showPanel();if(fit){window.rmMapViewStateIsolation?.cancelPendingProjection('earth');fitPoint(z.f);}return true;}
- const api={borders:config.poster?null:isPoint||isLine&&KEY!=='rivers'?'below':'above',active,legend,syncControls,getFillOpacity,setFillOpacity,setPointFilter,selectPoint,getData:()=>data,mapClick,hit:(g,e)=>{if(!data||g!==owner)return false;return !!pickLink(g,e)||!!pickEvent(g,e);},close,navigate,fitFeature,stats:()=>({ready:!!data,features:features.length,projection:owner?(owner._flatCenter?'2d':'3d'):null,selected:selected(),vector:!!mesh&&!rasterGlobe,globeTexture:!!mesh&&rasterGlobe,fillOpacity,flatCache:flatRasterCache?{tiles:flatTiles.size,hits:flatTileHits,misses:flatTileMisses}:undefined,error}),pick:(lat,lon)=>isPoint?(features.find(z=>z.lat===lat&&z.lon===lon)?.id||null):isLine?null:(pick(lon,lat)?.id||null),sync};
+ const api={borders:config.poster?null:config.bubble||isPoint||isLine&&KEY!=='rivers'?'below':'above',active,legend,syncControls,getFillOpacity,setFillOpacity,setPointFilter,selectPoint,getData:()=>data,mapClick,hit:(g,e)=>{if(!data||g!==owner)return false;return !!pickLink(g,e)||!!pickEvent(g,e);},close,navigate,fitFeature,stats:()=>({ready:!!data,features:features.length,projection:owner?(owner._flatCenter?'2d':'3d'):null,selected:selected(),vector:!!mesh&&!rasterGlobe,globeTexture:!!mesh&&rasterGlobe,fillOpacity,flatCache:flatRasterCache?{tiles:flatTiles.size,hits:flatTileHits,misses:flatTileMisses}:undefined,error}),pick:(lat,lon)=>isPoint?(features.find(z=>z.lat===lat&&z.lon===lon)?.id||null):isLine?null:(pick(lon,lat)?.id||null),sync};
  const style=document.createElement('style');style.textContent='.rm-marine-country-labels>.rm-countries-globe-label-layer:not(.rm-marine-label-layer),.rm-marine-country-labels .rm-timezones-country-label,.rm-marine-country-labels .rm-eez-base-label,.rm-marine-country-labels .rm-countries-base-label{display:none!important;pointer-events:none!important}.rm-marine-label-layer{z-index:4;pointer-events:none}';document.head.appendChild(style);
  window.map?.on('layeradd layerremove baselayerchange rmroute',sync);['rmroute','popstate','rm-earth-globe-options','pageshow','focus'].forEach(t=>window.addEventListener(t,sync));document.addEventListener('change',()=>queueMicrotask(sync));document.addEventListener('visibilitychange',sync);document.addEventListener('keydown',e=>{if(e.key==='Escape'&&panel&&!document.querySelector('.rm-lightbox'))close();});sync();return api;
  }
@@ -5300,5 +5326,55 @@ document.currentScript.addEventListener('load', function () {
   legend:'note',legendRows:rows,legendTitle:'Children per woman',legendTitleCs:'Dětí na ženu',
   fields:[{key:'year',name:'Year',nameCs:'Rok'},{key:'value',name:'Children per woman',nameCs:'Dětí na ženu'},{key:'delta',name:'Difference from 2.1',nameCs:'Odchylka od 2,1'}],
   credit:'National statistics, Wikipedia, World Bank, OWID, UN'
+ });
+},{once:true});
+// GDP of countries (scripts/build_gdp_countries.py). Colour: per person, circle: the whole
+// country, its slices: where the GDP comes from. The colours are those of the GDP layer.
+document.currentScript.addEventListener('load',function(){
+ 'use strict';
+ const cs=()=>/^cs/i.test(document.documentElement.lang),number=(v,digits=0)=>v.toLocaleString(cs()?'cs-CZ':'en-US',{maximumFractionDigits:digits});
+ const cuts=[2500,5000,10000,20000,35000,50000,75000,100000,Infinity],colors=['#ffefa0','#ffdc73','#ffbd45','#fb8d2c','#ee5522','#d0201f','#a00a3c','#6a0a5e','#2b0a4a'],missing='#bbc2cb';
+ const SECTORS=[['Services','Služby','#ffffff',2],['Industry','Průmysl','#8a949e',1],['Agriculture','Zemědělství','#14181d',0]],NONE='#c9d0d6';
+ const rows=cuts.map((cut,i)=>{
+  const low=i?cuts[i-1]/1000:0,high=cut/1000,text=i===8?'≥ 100':i?low+'–'+high:'< '+high;
+  return {name:text.replace(/^(\D*)([\d.]+)/,'$1$$$2')+'k',nameCs:text.replaceAll('.',',')+' tis. $',color:colors[i]};
+ });
+ const money=v=>{const big=v>=1e6,n=big?v/1e6:v/1e3,text=number(n,n<10?1:0);return cs()?text+(big?' bil. $':' mld. $'):'$'+text+(big?' trillion':' billion');};
+ async function countries(){
+  const answer=await fetch('/data/gdp-countries.json?v=1');if(!answer.ok)throw Error('HTTP '+answer.status);
+  const gdp=await answer.json();
+  if(!window.json_countries?.features?.length)await new Promise(resolve=>window.rmEnsureCountriesData(resolve));
+  const rank=key=>new Map(Object.keys(gdp).sort((a,b)=>gdp[b][key]-gdp[a][key]).map((code,i)=>[code,i+1])),total=rank('g'),person=rank('c');
+  return {type:'FeatureCollection',features:window.json_countries.features.map(({geometry,properties:p})=>{
+   const code=String(p.code2||'').toUpperCase(),id=code.toLowerCase()||p.name.toLowerCase().replace(/[^a-z]+/g,'-').replace(/-$/,''),d=gdp[code]||null;
+   let bubble=null;
+   if(d){
+    const size=Math.sqrt(d.g/41.3e6),sum=d.p?.reduce((a,b)=>a+b,0);
+    bubble={radius:Math.max(1.8,36*size),km:475*size,parts:sum?SECTORS.map(([,,color,i])=>[d.p[i]/sum,color]):[[1,NONE]]};
+   }
+   return {type:'Feature',geometry,properties:{id,name:p.name,d,bubble,total:total.get(code),person:person.get(code)}};
+  })};
+ }
+ function panel(f){
+  const {d,total,person}=f.properties,c=cs(),row=(name,value)=>'<div class="pop-row"><span>'+name+': '+value+'</span></div>',place=n=>' <small>('+(c?n+'. na světě':'no. '+n+' in the world')+')</small>';
+  if(!d)return {__rm_facts_html:row(c?'HDP':'GDP',c?'bez dat':'no data')};
+  let html=row(c?'Celkem':'Total',money(d.g)+place(total))+row(c?'Na hlavu':'Per person',(c?number(d.c)+' $':'$'+number(d.c))+place(person));
+  if(d.r!=null)html+=row((c?'Růst ':'Growth ')+(d.ry-10)+'–'+d.ry,(d.r>0?'+':d.r<0?'−':'')+number(Math.abs(d.r))+(c?' %':'%'));
+  if(d.p){
+   html+='<strong>'+(c?'Z čeho HDP vzniká':'Where the GDP comes from')+(d.py===d.y?'':' ('+d.py+')')+'</strong>'
+    +SECTORS.map(([en,cz,color,i])=>'<div class="rm-gdp-part"><div><span>'+(c?cz:en)+'</span><b>'+number(d.p[i],1)+(c?' %':'%')+'</b></div><i style="width:'+Math.min(100,d.p[i])+'%;background:'+color+'"></i></div>').join('')
+    +'<small>'+(c?'Zbytek do 100 % jsou hlavně daně z výrobků. Do průmyslu patří i těžba a stavby.':'The rest up to 100% is mostly taxes on products. Industry includes mining and construction.')+'</small>';
+  }
+  return {__rm_facts_html:'<div class="rm-gdp">'+html+'<small>'+(c?'Parita kupní síly, ':'Purchasing power parity, ')+d.y+' · '+(d.f?(c?'MMF':'IMF'):(c?'Světová banka':'World Bank'))+'</small></div>'};
+ }
+ window.rmRegisterLayer({
+  id:'107',key:'gdp-countries',type:'country',selectionParam:'gdpcountry',geometry:'polygon',name:'GDP by Country',nameCs:'HDP států',priority:53.3,
+  data:countries,minFeatures:195,background:false,outline:'#52616d',outlineWidth:.65,
+  color:f=>f.properties.d?colors[cuts.findIndex(cut=>f.properties.d.c<cut)]:missing,palette:colors,
+  bubble:f=>f.properties.bubble,popup:panel,
+  legend:'note',legendTitle:'GDP per person (PPP)',legendTitleCs:'HDP na hlavu (PPP)',
+  legendRows:[...rows,...SECTORS.map(([name,nameCs,color])=>({name,nameCs,color,symbol:'point'}))],
+  legendNote:'Circle size: total GDP of the country.',legendNoteCs:'Velikost kola: celkové HDP státu.',
+  credit:'GDP 2025: <a href="https://data.worldbank.org/indicator/NY.GDP.MKTP.PP.CD">World Bank</a> (CC BY 4.0), <a href="https://www.imf.org/external/datamapper/PPPGDP@WEO">IMF</a>'
  });
 },{once:true});

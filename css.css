@@ -3363,3 +3363,13 @@ body.rm-mobile-detail-sheet-open #map#map#map#map#map#map#map#map#map#map .rm-ea
  &>b:last-child{grid-column:2/4;text-align:right;font-weight:400}
 }
 .pop-row+.rm-sea-row{margin-top:10px}
+/* GDP of a country: shares of the sectors. */
+.rm-gdp{font-size:14px;line-height:1.35;color:#24322d;
+ & strong{display:block;margin-top:14px}
+ & small{color:#5b6863}
+ &>small{display:block;margin-top:10px}
+}
+.rm-gdp-part{margin-top:8px;
+ &>div{display:flex;justify-content:space-between}
+ &>i{display:block;height:12px;margin-top:3px;border:1px solid #1d2530;border-radius:3px;min-width:1px;box-sizing:border-box}
+}
