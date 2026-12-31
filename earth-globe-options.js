@@ -4610,7 +4610,7 @@ window.rmEarthMarine=window.rmRegisterLayer({id:'63',key:'marine',selectionParam
 document.currentScript.addEventListener('load', function () {
   'use strict';
 
-  function registerGrid({ id, key, name, nameCs, priority, groupName, dataUrl, bands, columnHeight, note, noteCs, unit, legendTitle, legendTitleCs, credit, signed = false, blockMean = false, fineUrl = '', tint }) {
+  function registerGrid({ id, key, name, nameCs, priority, groupName, dataUrl, bands, columnHeight, note, noteCs, unit, legendTitle, legendTitleCs, credit, signed = false, blockMean = false, fine = [], tint }) {
     const missing = signed ? -32768 : 65535;
     const radians = Math.PI / 180;
     const translucentZoom = 13;
@@ -4754,17 +4754,19 @@ document.currentScript.addEventListener('load', function () {
       return image;
     }
 
-    // Smaller cells for the zoomed-in flat map (scripts/build_gdp_fine.py): files of
-    // 45 by 45 degrees, loaded when they come into view. The coarse grid shows until then.
-    const FINE = 24, SIDE = 45 * FINE, fineTiles = new Map();
-    let fineIndex = null, fineRevision = 0;
+    // Smaller cells for the zoomed-in flat map (scripts/build_gdp_fine.py, build_gdp_detail.py).
+    // Each level has square files of some degrees, loaded when they come into view; the
+    // larger cells show until then. scale: pixels per degree from which the level is used.
+    const levels = fine.map(level => ({ ...level, side: level.degrees * level.cells, tiles: new Map(), index: null }));
+    let fineRevision = 0;
     const mercator = latitude => -Math.asinh(Math.tan(latitude * radians)) / radians;
 
-    async function loadFine(name) {
-      fineTiles.set(name, null);
+    async function loadFine(level, name) {
+      const { side, cells, tiles } = level;
+      tiles.set(name, null);
       try {
-        const codes = await unzip(fineUrl + name + '.gz?v=2');
-        if (codes.length !== SIDE * SIDE) throw new Error('Incomplete fine grid');
+        const codes = await unzip(level.url + name + '.gz?v=' + level.version);
+        if (codes.length !== side * side) throw new Error('Incomplete fine grid');
         const palette = new Uint32Array(256), shades = new Uint8Array(256), color = new Uint8Array(4), packed = new Uint32Array(color.buffer);
         for (let code = 1; code < 256; code++) {
           const band = bandOf(Math.max(bands[0].min, 0.5 * 2 ** ((code - 0.5) / 16))), { hex } = band;
@@ -4773,40 +4775,45 @@ document.currentScript.addEventListener('load', function () {
           palette[code] = packed[0];
         }
         const image = document.createElement('canvas');
-        image.width = image.height = SIDE;
-        const ctx = image.getContext('2d'), rgba = ctx.createImageData(SIDE, SIDE), pixels = new Uint32Array(rgba.data.buffer);
+        image.width = image.height = side;
+        const ctx = image.getContext('2d'), rgba = ctx.createImageData(side, side), pixels = new Uint32Array(rgba.data.buffer);
         if (!tint) for (let i = 0; i < codes.length; i++) pixels[i] = palette[codes[i]];
         else {
-          const packedHues = packHues(), [column, row] = name.split('-').map(part => part * 540);
-          for (let y = 0, i = 0; y < SIDE; y++) for (let x = 0; x < SIDE; x++, i++)
-            if (codes[i]) pixels[i] = packedHues[hues[(row + (y >> 1)) * 4320 + column + (x >> 1)]][shades[codes[i]]];
+          const packedHues = packHues(), [column, row] = name.split('-').map(part => part * level.degrees * 12), size = cells / 12;
+          for (let y = 0, i = 0; y < side; y++) for (let x = 0; x < side; x++, i++)
+            if (codes[i]) pixels[i] = packedHues[hues[(row + Math.floor(y / size)) * 4320 + column + Math.floor(x / size)]][shades[codes[i]]];
         }
         ctx.putImageData(rgba, 0, 0);
-        fineTiles.set(name, image);
+        tiles.set(name, image);
+        // Keep the 40 files seen last.
+        for (const old of tiles.keys()) { if (tiles.size <= 40) break; tiles.delete(old); }
         fineRevision++;
       } catch (reason) { console.warn(key, name, reason); }
     }
 
     // Whole device pixels, so that neighbouring rows leave no gaps.
-    function drawFine(target, w, h, r, centerX, centerZ, scale) {
+    function drawFine(level, target, w, h, r, centerX, centerZ, scale) {
+      const { index, tiles, side, cells, degrees } = level;
       const X = longitude => Math.round((w / 2 + (longitude - centerX) * scale) * r);
       const Y = latitude => Math.round((h / 2 + (mercator(latitude) - centerZ) * scale) * r);
       const right = Math.round(w * r), bottom = Math.round(h * r);
       target.save();
       target.setTransform(1, 0, 0, 1, 0, 0);
-      target.imageSmoothingEnabled = scale * r < FINE; // smaller than a pixel
-      for (const name of fineIndex) {
-        const [x, y] = name.split('-').map(Number), north = 90 - y * 45;
-        const left = X(x * 45 - 180), width = X(x * 45 - 135) - left;
-        const top = Y(Math.min(85, north)), end = Y(Math.max(-85, north - 45));
+      target.imageSmoothingEnabled = scale * r < cells; // smaller than a pixel
+      for (const name of index || []) {
+        const [x, y] = name.split('-').map(Number), north = 90 - y * degrees;
+        const left = X(x * degrees - 180), width = X((x + 1) * degrees - 180) - left;
+        const top = Y(Math.min(85, north)), end = Y(Math.max(-85, north - degrees));
         if (left >= right || left + width <= 0 || top >= bottom || end <= 0) continue;
-        const image = fineTiles.get(name);
-        if (image === undefined) loadFine(name);
+        const image = tiles.get(name);
+        if (image === undefined) loadFine(level, name);
         if (!image) continue;
+        tiles.delete(name);
+        tiles.set(name, image);
         target.clearRect(left, top, width, end - top);
-        for (let row = y ? 0 : 5 * FINE, from = top; row < SIDE && from < bottom; row++) {
-          const to = Y(Math.max(-85, north - (row + 1) / FINE));
-          if (to > 0 && to > from) target.drawImage(image, 0, row, SIDE, 1, left, from, width, to - from);
+        for (let row = Math.max(0, north - 85) * cells, from = top; row < side && from < bottom; row++) {
+          const to = Y(Math.max(-85, north - (row + 1) / cells));
+          if (to > 0 && to > from) target.drawImage(image, 0, row, side, 1, left, from, width, to - from);
           from = to;
         }
       }
@@ -4817,10 +4824,10 @@ document.currentScript.addEventListener('load', function () {
       const projection = scene._earthProjection;
       const view = projection?.view();
       if (!view?.w || !view.h) return;
-      const fine = !!fineUrl && view.p >= 17 && typeof DecompressionStream === 'function';
-      if (fine && !fineIndex) {
-        fineIndex = [];
-        fetch(fineUrl + 'index.json?v=1').then(response => response.json()).then(names => { fineIndex = names; fineRevision++; }).catch(reason => console.warn(key, reason));
+      const shown = typeof DecompressionStream === 'function' ? levels.filter(level => view.p >= level.scale) : [];
+      for (const level of shown) if (!level.index) {
+        level.index = [];
+        fetch(level.url + 'index.json?v=1').then(response => response.json()).then(names => { level.index = names; fineRevision++; }).catch(reason => console.warn(key, reason));
       }
       if (!canvas) {
         canvas = document.createElement('canvas');
@@ -4849,8 +4856,8 @@ document.currentScript.addEventListener('load', function () {
         target.imageSmoothingEnabled = false;
         target.drawImage(flatRaster(), -180, -180, 360, 360);
         target.restore();
-        if (fine) drawFine(target, w, h, r, centerX, centerZ, view.p);
-      }, [grid, fine, fineRevision]); // Reuse only the identical source rectangle of this fixed raster.
+        for (const level of shown) drawFine(level, target, w, h, r, centerX, centerZ, view.p);
+      }, [grid, shown.length, fineRevision]); // Reuse only the identical source rectangle of this fixed raster.
 
     }
 
@@ -5185,10 +5192,15 @@ document.currentScript.addEventListener('load', function () {
     legendTitle: 'Population per km²', legendTitleCs: 'Obyvatel na km²', credit: 'Population 2020: <a href="https://doi.org/10.7927/H49C6VHW">GPW v4 · CIESIN</a> (CC BY 4.0)'
   });
 
+  // The second level starts at zoom 7.
+  const gdpLevels = [
+    { url: '/data/gdp-fine/', version: 2, degrees: 45, cells: 24, scale: 17 },
+    { url: '/data/gdp-detail/', version: 1, degrees: 15, cells: 60, scale: 91 }
+  ];
   // Cell values are in units of $50,000 per km².
   registerGrid({
     id: '92', key: 'gdp', name: 'GDP', nameCs: 'HDP', priority: 53,
-    groupName: 'rmGdp', fineUrl: '/data/gdp-fine/', dataUrl: '/data/gdp-2024-grid.json?v=20261231-1', blockMean: true,
+    groupName: 'rmGdp', fine: gdpLevels, dataUrl: '/data/gdp-2024-grid.json?v=20261231-1', blockMean: true,
     bands: [
       [1, 0xffefa0, '< 0.2'], [4, 0xffdc73, '0.2–1'], [20, 0xffbd45, '1–5'],
       [100, 0xfb8d2c, '5–20'], [400, 0xee5522, '20–50'], [1000, 0xd0201f, '50–100'],
@@ -5201,7 +5213,7 @@ document.currentScript.addEventListener('load', function () {
   // Hue: GDP per person of the region. Shade: GDP per km², as in the layer above.
   registerGrid({
     id: '106', key: 'gdp-per-capita', name: 'GDP per Capita', nameCs: 'HDP na hlavu', priority: 53.2,
-    groupName: 'rmGdpPerCapita', fineUrl: '/data/gdp-fine/', dataUrl: '/data/gdp-2024-grid.json?v=20261231-1', blockMean: true,
+    groupName: 'rmGdpPerCapita', fine: gdpLevels, dataUrl: '/data/gdp-2024-grid.json?v=20261231-1', blockMean: true,
     bands: [1, 20, 100, 500, 2000].map(min => ({ min, hex: 0 })),
     tint: { url: '/data/gdp-per-capita-2024.gz?v=2', rows: [
       { min: 0, label: '< $10,000', labelCs: 'do 10 tis. $', colors: [0xf9d3bb, 0xf3ab80, 0xe5733f, 0xb84a17, 0x6e2405] },
