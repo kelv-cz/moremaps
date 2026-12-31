@@ -1,6 +1,6 @@
 # Landmarks — generated illustrations
 
-First 120 of 200 in layer order. Continue with Nepal (np). The popup uses the same standalone 3:2 PNG as the map. Original Commons images remain as fallback.
+First 160 of 200 in layer order. Continue with South Africa (za). The popup uses the same standalone 3:2 PNG as the map. Original Commons images remain as fallback.
 
 Country | Landmark | Image
 --- | --- | ---
@@ -124,3 +124,43 @@ mz Mozambique | Maputo Central Railway Station | landmark-mz-261231.png
 mm Myanmar | Shwedagon Pagoda | landmark-mm-261231.png
 na Namibia | Christ Church, Windhoek | landmark-na-261231.png
 nr Nauru | Buada Lagoon | landmark-nr-261231.png
+np Nepal | Boudhanath | landmark-np-261231.png
+nl Netherlands | Kinderdijk | landmark-nl-261231.png
+nz New Zealand | Sky Tower (Auckland) | landmark-nz-261231.png
+ni Nicaragua | León Cathedral, Nicaragua | landmark-ni-261231.png
+ne Niger | Grand Mosque of Niamey | landmark-ne-261231.png
+ng Nigeria | Zuma Rock | landmark-ng-261231.png
+kp North Korea | Juche Tower | landmark-kp-261231.png
+mk North Macedonia | Church of St. John at Kaneo | landmark-mk-261231.png
+no Norway | Nidaros Cathedral | landmark-no-261231.png
+om Oman | Sultan Qaboos Grand Mosque | landmark-om-261231.png
+pk Pakistan | Badshahi Mosque | landmark-pk-261231.png
+pw Palau | Rock Islands | landmark-pw-261231.png
+ps Palestine | Church of the Nativity | landmark-ps-261231.png
+pa Panama | Panama Canal | landmark-pa-261231.png
+pg Papua New Guinea | National Parliament House, Port Moresby | landmark-pg-261231.png
+py Paraguay | Palacio de los López | landmark-py-261231.png
+pe Peru | Machu Picchu | landmark-pe-261231.png
+ph Philippines | Rizal Monument | landmark-ph-261231.png
+pl Poland | Wawel Castle | landmark-pl-261231.png
+pt Portugal | Belém Tower | landmark-pt-261231.png
+qa Qatar | Museum of Islamic Art, Doha | landmark-qa-261231.png
+ro Romania | Bran Castle | landmark-ro-261231.png
+ru Russia | Saint Basil's Cathedral | landmark-ru-261231.png
+rw Rwanda | Kigali Genocide Memorial | landmark-rw-261231.png
+kn Saint Kitts and Nevis | Brimstone Hill Fortress National Park | landmark-kn-261231.png
+lc Saint Lucia | Pitons | landmark-lc-261231.png
+vc Saint Vincent and the Grenadines | St. Mary's Cathedral, Kingstown | landmark-vc-261231.png
+ws Samoa | Immaculate Conception Cathedral, Apia | landmark-ws-261231.png
+sm San Marino | Guaita | landmark-sm-261231.png
+st Sao Tome and Principe | São Sebastião Museum | landmark-st-261231.png
+sa Saudi Arabia | Kaaba | landmark-sa-261231.png
+sn Senegal | African Renaissance Monument | landmark-sn-261231.png
+rs Serbia | Church of Saint Sava | landmark-rs-261231.png
+sc Seychelles | Anse Source d'Argent | landmark-sc-261231.png
+sl Sierra Leone | St. George’s Cathedral, Freetown | landmark-sl-261231.png
+sg Singapore | Marina Bay Sands | landmark-sg-261231.png
+sk Slovakia | Spiš Castle | landmark-sk-261231.png
+si Slovenia | Bled Castle | landmark-si-261231.png
+sb Solomon Islands | National Parliament of Solomon Islands | landmark-sb-261231.png
+so Somalia | Mosque of Islamic Solidarity | landmark-so-261231.png
