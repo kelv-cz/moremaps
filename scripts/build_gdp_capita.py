@@ -1,15 +1,16 @@
-"""Build data/gdp-per-capita-2024.gz: GDP per person (PPP, 2024) by district, 5' cells.
+"""Build data/gdp-per-capita-2024.gz: GDP per person (PPP, 2024) by region, 5' cells.
 
 Source: Kummu et al. 2025, doi:10.5281/zenodo.18429133, CC BY 4.0. 2160 rows of 4320
 bytes from 90 N and 180 W: 1 + floor(16 * log2(dollars / 250)), 1 to 255. Cells without
 a value take the nearest one, because small islands and coasts are missing there.
+The source also has districts, but those are modelled and jump inside large cities.
 """
 import gzip, hashlib, os, urllib.request
 import numpy as np
 import rasterio
 from scipy.ndimage import distance_transform_edt
 
-NAME, MD5 = 'rast_adm2_gdp_perCapita_1990_2024.tif', '0aedd8d85b682f5ee84bf286300f39bb'
+NAME, MD5 = 'rast_adm1_gdp_perCapita_1990_2024.tif', 'e6b3ab82e8855f01dd02dc9a268969a7'
 path = os.path.join(os.environ.get('RUNNER_TEMP', '/tmp'), NAME); md5 = hashlib.md5()
 req = urllib.request.Request(f'https://zenodo.org/records/18429133/files/{NAME}?download=1', headers={'User-Agent': 'moremaps-build'})
 with urllib.request.urlopen(req, timeout=300) as src, open(path, 'wb') as dst:

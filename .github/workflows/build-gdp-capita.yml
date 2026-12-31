@@ -1,5 +1,5 @@
 name: Build GDP per capita grid
-# Kummu et al. GDP per capita 2024 by district, 5' cells. The result is committed to the branch it runs on.
+# Kummu et al. GDP per capita 2024 by region, 5' cells. The result is committed to the branch it runs on.
 on:
   workflow_dispatch:
   push:
