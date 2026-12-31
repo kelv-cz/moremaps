@@ -2220,6 +2220,21 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    x.restore();
    return;
   }
+  if(props.focus){
+   // Cover the part with the whole photo and slide it so that the head comes near the anchor.
+   const ratio=Math.max((part.right-part.left)*scale/image.width,(bottom-top)/image.height);
+   const width=image.width*ratio/scale,height=image.height*ratio;
+   let px=(part.left+part.right)/2,py=(top+bottom)/2;
+   if(anchor){
+    const ax=anchor[0]+360*Math.round((px-anchor[0])/360),ay=globe?-anchor[1]:-merc(anchor[1]);
+    if(ax>part.left&&ax<part.right&&ay>top&&ay<bottom){px=ax;py=ay;}
+   }
+   const left=Math.min(part.left,Math.max(part.right-width,px-props.focus[0]*width));
+   const up=Math.min(top,Math.max(bottom-height,py-props.focus[1]*height));
+   x.drawImage(image,left,up,width,height);
+   x.restore();
+   return;
+  }
   if(!anchor)x.drawImage(image,(part.left+part.right-size/scale)/2,(top+bottom-size)/2,size/scale,size);
   else{
    // Use one continuous crop across islands and across the antimeridian.

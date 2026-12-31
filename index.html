@@ -40,7 +40,7 @@
   // does not need them to appear, so there they load once it is on the screen
   // (or at the first touch or key). Every other address gets them in order at once.
   var tail=window.rmTailScripts=[
-    'earth-globe-options.js?v=20261230-trade-30-river400-airports100-airphotos3-ai3-airroot1-airlb1-photos13-gdpwarm1-photos23-sea3-gdp10-capita4-states3-lang1-gdp2x',
+    'earth-globe-options.js?v=20261230-trade-30-river400-airports100-airphotos3-ai3-airroot1-airlb1-photos13-gdpwarm1-photos23-sea3-gdp10-capita4-states3-lang1-gdp2x-animals2',
     'earth-flights.js?v=20261231-2',
     'earth-clouds.js?v=20261230-temp-opacity-1',
     'earth-precipitation.js?v=20261229-fast-start-1',
@@ -511,116 +511,116 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
    }));
    return d;
   };}
- // Centre x/y in percent of the 3:2 photo, head diameter in percent of its height.
+ // Centre x/y of the head in percent of the 3:2 photo.
  const frames={
-  af:[50,43,73],
-  al:[51,39,59],
-  dz:[50,42,86],
-  ao:[50,44,86],
-  ag:[50,40,81],
-  ar:[50,38,53],
-  au:[50,41,84],
-  az:[51,42,72],
-  bs:[34,48,80],
-  bd:[50,46,74],
-  by:[50,44,78],
-  be:[50,45,73],
-  bz:[50,43,80],
-  bt:[50,44,74],
-  bw:[50,47,74],
-  br:[50,45,76],
-  kh:[50,45,93],
-  ca:[50,46,74],
-  cl:[50,44,84],
-  cn:[50,44,84],
-  cd:[50,43,96],
-  co:[50,42,71],
-  cr:[50,45,88],
-  hr:[50,40,78],
-  cu:[49,29,53],
-  cy:[50,43,91],
-  dk:[50,42,73],
-  dm:[50,38,61],
-  eg:[50,40,65],
-  er:[50,39,70],
-  ee:[50,44,78],
-  fi:[50,44,79],
-  fr:[50,40,68],
-  ga:[50,44,80],
-  gm:[50,42,80],
-  gr:[55,40,67],
-  gd:[49,38,51],
-  gt:[50,36,64],
-  ht:[50,31,54],
-  hu:[50,35,63],
-  is:[50,36,63],
-  id:[50,39,75],
-  iq:[50,38,61],
-  ie:[49,40,77],
-  jm:[50,35,61],
-  jp:[50,39,63],
-  la:[50,49,94],
-  lv:[50,39,56],
-  lb:[51,41,79],
-  lt:[51,45,79],
-  mg:[50,42,84],
-  mt:[49,43,82],
-  mu:[50,40,71],
-  md:[50,44,89],
-  mc:[50,43,86],
-  mn:[51,46,79],
-  np:[50,45,88],
-  nz:[54,51,95],
-  ni:[50,36,58],
-  kp:[50,41,73],
-  no:[50,45,83],
-  pk:[50,42,78],
-  pa:[50,43,82],
-  pg:[50,41,84],
-  pe:[50,32,63],
-  ph:[50,41,98],
-  qa:[50,48,80],
-  ro:[50,46,71],
-  rw:[50,44,78],
-  sl:[50,47,83],
-  za:[50,41,81],
-  ss:[50,36,64],
-  es:[51,41,90],
-  lk:[50,40,69],
-  sd:[50,38,78],
-  ch:[50,43,83],
-  tw:[50,42,81],
-  tz:[50,43,79],
-  ug:[50,43,79],
-  ua:[50,36,59],
-  gb:[50,44,83],
-  us:[50,38,64],
-  ve:[50,35,57],
-  mv:[50,38,59],
-  bn:[50,38,64],
-  uz:[50,41,88],
-  mw:[51,43,78],
-  sb:[39,39,69,10],
-  tt:[55,40,104,23],
-  vc:[47,34,72],
-  lc:[51,31,72],
-  gl:[42,34,81,11],
-  py:[50,43,78],
-  do:[39,33,73,10],
-  ps:[55,32,85,24],
-  tj:[55,40,93,20],
-  ki:[57,33,90,27],
-  bo:[48,39,78],
-  sm:[41,37,77,7],
-  mm:[51,40,67],
-  na:[48,52,84],
-  tl:[39,53,98,0],
-  fj:[53,34,73],
-  kn:[48,50,113,16],
-  ls:[54,48,100,23],
-  sc:[45,38,64],
-  tm:[57,40,85,21],
-  mz:[48,42,99,8]
+  af:[50,43],
+  al:[51,39],
+  dz:[50,42],
+  ao:[50,44],
+  ag:[50,40],
+  ar:[50,38],
+  au:[50,41],
+  az:[51,42],
+  bs:[34,48],
+  bd:[50,46],
+  by:[50,44],
+  be:[50,45],
+  bz:[50,43],
+  bt:[50,44],
+  bw:[50,47],
+  br:[50,45],
+  kh:[50,45],
+  ca:[50,46],
+  cl:[50,44],
+  cn:[50,44],
+  cd:[50,43],
+  co:[50,42],
+  cr:[50,45],
+  hr:[50,40],
+  cu:[49,29],
+  cy:[50,43],
+  dk:[50,42],
+  dm:[50,38],
+  eg:[50,40],
+  er:[50,39],
+  ee:[50,44],
+  fi:[50,44],
+  fr:[50,40],
+  ga:[50,44],
+  gm:[50,42],
+  gr:[55,40],
+  gd:[49,38],
+  gt:[50,36],
+  ht:[50,31],
+  hu:[50,35],
+  is:[50,36],
+  id:[50,39],
+  iq:[50,38],
+  ie:[49,40],
+  jm:[50,35],
+  jp:[50,39],
+  la:[50,49],
+  lv:[50,39],
+  lb:[51,41],
+  lt:[51,45],
+  mg:[50,42],
+  mt:[49,43],
+  mu:[50,40],
+  md:[50,44],
+  mc:[50,43],
+  mn:[51,46],
+  np:[50,45],
+  nz:[54,51],
+  ni:[50,36],
+  kp:[50,41],
+  no:[50,45],
+  pk:[50,42],
+  pa:[50,43],
+  pg:[50,41],
+  pe:[50,32],
+  ph:[50,41],
+  qa:[50,48],
+  ro:[50,46],
+  rw:[50,44],
+  sl:[50,47],
+  za:[50,41],
+  ss:[50,36],
+  es:[51,41],
+  lk:[50,40],
+  sd:[50,38],
+  ch:[50,43],
+  tw:[50,42],
+  tz:[50,43],
+  ug:[50,43],
+  ua:[50,36],
+  gb:[50,44],
+  us:[50,38],
+  ve:[50,35],
+  mv:[50,38],
+  bn:[50,38],
+  uz:[50,41],
+  mw:[51,43],
+  sb:[39,39],
+  tt:[55,40],
+  vc:[47,34],
+  lc:[51,31],
+  gl:[42,34],
+  py:[50,43],
+  do:[39,33],
+  ps:[55,32],
+  tj:[55,40],
+  ki:[57,33],
+  bo:[48,39],
+  sm:[41,37],
+  mm:[51,40],
+  na:[48,52],
+  tl:[39,53],
+  fj:[53,34],
+  kn:[48,50],
+  ls:[54,48],
+  sc:[45,38],
+  tm:[57,40],
+  mz:[48,42]
  };
  const shared={am:'al',at:'al',bg:'be',cz:'be',et:'be',
   de:'al',gy:'br',hn:'cr',in:'bd',ir:'be',il:'be',it:'ee',ke:'be',my:'bd',mx:'al',ma:'be',nl:'be',ng:'al',
@@ -634,60 +634,28 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
   const image=new Image();image.src=url;
   try{await image.decode();return image;}catch{return null;}
  }
- const portraitSheets=new Map();
+ const portraits=new Map();
  async function loadAnimals(d){
   const groups=new Map();
   for(const {properties:p} of d.features){
    const key=shared[p.id]||p.id;
-   if(!Object.hasOwn(frames,key)||!p.anchor)continue;
+   if(!Object.hasOwn(frames,key))continue;
    if(!groups.has(key))groups.set(key,[]);
    groups.get(key).push(p);
   }
-  // Match paintCover's ten columns and nine-patch margins, one tile per species.
-  const n=384,pad=n/8,core=n-2*pad;
-  const atlas=document.createElement('canvas');
-  atlas.width=n*10;atlas.height=n*Math.ceil(groups.size/10);
-  const ctx=atlas.getContext('2d');
-  if(!ctx)return loadArtwork('atlas',animalImage)(d);
-  const sheet='portraits-261231';
   const small=await loadImage(animalSheet);
-  await Promise.all([...groups].map(async ([key,rows],cell)=>{
+  await Promise.all([...groups].map(async ([key,rows])=>{
    const url='/animal-'+key+'-261231.png',place=small?sheetKeys.indexOf(key):-1;
-   let img;
-   if(place<0)img=await loadImage(url);
-   else{
-    img=document.createElement('canvas');img.width=sheetWidth;img.height=sheetHeight;
-    img.getContext('2d').drawImage(small,place%sheetColumns*sheetWidth,Math.floor(place/sheetColumns)*sheetHeight,sheetWidth,sheetHeight,0,0,sheetWidth,sheetHeight);
-   }
-   if(!img)return;
-   const u=cell%10*n,v=Math.floor(cell/10)*n;
-   const h=img.height,w=img.width,edge=h/64;
-   const [x,y,diameter]=frames[key];
-   ctx.save();
-   ctx.beginPath();ctx.rect(u,v,n,n);ctx.clip();
-   // Continue the outer colours into the stretched margins of long countries.
-   // Optional left crop in percent keeps a profile’s bill or muzzle in the sharp square.
-   const left=frames[key][3]!=null?w*frames[key][3]/100:key==='bs'?0:(w-h)/2;
-   const dx=u+pad-left*core/h,dy=v+pad,dw=w*core/h;
-   ctx.filter='blur(6px)';
-   ctx.drawImage(img,dx,dy,dw,core);
-   ctx.drawImage(img,0,0,w,edge,dx,v-pad,dw,2*pad+4);
-   ctx.drawImage(img,0,h-edge,w,edge,dx,dy+core-4,dw,2*pad+4);
-   if(dx>u-16)ctx.drawImage(img,0,0,edge,h,u-pad,v-pad,dx-u+pad+4,n+2*pad);
-   if(dx+dw<u+n+16)ctx.drawImage(img,w-edge,0,edge,h,dx+dw-4,v-pad,u+n+pad-dx-dw+4,n+2*pad);
-   ctx.filter='none';
-   ctx.drawImage(img,left,0,h,h,u+pad,v+pad,core,core);
-   ctx.restore();
-   for(const p of rows){
-    const [lon,lat,radius]=p.anchor;
-    // Suppress the span-based minimum zoom. paintCover derives reach from all parts.
-    Object.assign(p,{art:url,image:null,atlas:sheet,cell,anchor:[lon,lat,radius,0],
-     face:[(x*w/100-left)/h,y/100,diameter/100]});
-   }
+   const image=place<0?await loadImage(url):small;
+   if(!image)return;
+   const photo=document.createElement('canvas');photo.width=sheetWidth;photo.height=sheetHeight;
+   const [x,y,w,h]=place<0?[0,0,image.width,image.height]:[place%sheetColumns*sheetWidth,Math.floor(place/sheetColumns)*sheetHeight,sheetWidth,sheetHeight];
+   photo.getContext('2d').drawImage(image,x,y,w,h,0,0,sheetWidth,sheetHeight);
+   // Every part of the country is filled with the photo, the head as near its middle as it can be.
+   for(const p of rows){portraits.set(p.id,photo);Object.assign(p,{art:url,image:null,focus:[frames[key][0]/100,frames[key][1]/100]});}
   }));
-  portraitSheets.set(sheet,atlas);
   // The older atlases are needed only for countries left without a portrait.
-  await loadArtwork('atlas',animalImage)({features:d.features.filter(f=>f.properties.atlas!==sheet)});
+  await loadArtwork('atlas',animalImage)({features:d.features.filter(f=>!portraits.has(f.properties.id))});
   return d;
  }
  window.rmEarthNationalAnimals=window.rmRegisterLayer({
@@ -695,7 +663,7 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
   name:'National Animals',nameCs:'Národní zvířata',priority:47,
   data:'/data/national-animals/current.geojson',minFeatures:165,validateData:d=>!!d.date,
   background:false,globeMode:'texture',color:()=>'#dedfd8',
-  artwork:f=>portraitSheets.get(f.properties.atlas)||covers.get(f.properties.atlas),
+  artwork:f=>portraits.get(f.properties.id)||covers.get(f.properties.atlas),
   transformData:loadAnimals,
   outline:'rgba(38,42,49,.7)',outlineWidth:1,
   featureName:countryName,
@@ -705,8 +673,8 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
    const reference={wpr:'https://worldpopulationreview.com/country-rankings/national-animals',sz:'https://gov.sz/index.php/national-symbols'}[p.source]||animalSource;
    const media=/^[a-f0-9]\/[a-f0-9]{2}\/[A-Za-z0-9%_.,()'-]+$/.test(p.image)?p.image:null;
    return window.rmEarthPhotoDetail({
-    name,image:portraitSheets.has(p.atlas)||animalImage.test(p.art)?p.art:null,
-    creditNote:portraitSheets.has(p.atlas)?(cs?'Ilustrace vytvořená pomocí AI':'AI-generated illustration'):null,
+    name,image:portraits.has(p.id)||animalImage.test(p.art)?p.art:null,
+    creditNote:portraits.has(p.id)?(cs?'Ilustrace vytvořená pomocí AI':'AI-generated illustration'):null,
     rows:[[cs?'Stát':'Country',countryName(f)],[cs?'Typ symbolu':'Type',cs?role?.nameCs:role?.name],
      [cs?'Vědecký název':'Scientific name',p.scientific]],
     links:[[reference,cs?'Zdroj údajů':'Data source']],
