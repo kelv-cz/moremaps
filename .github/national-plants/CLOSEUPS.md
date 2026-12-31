@@ -30,3 +30,13 @@ Postupně nahradit fotografie u všech zemí botanickými detaily 3:2. Při výb
 - AD – Narcissus poeticus
 - MT – Tetraclinis articulata
 - SM – Cyclamen
+- IE – Quercus petraea
+- PT – Quercus suber
+- CY – Quercus alnifolia
+- LU – Rosa
+- AL – Olea europaea
+- CH – Leontopodium nivale
+- LI – Lilium
+- ME – Dianthus caryophyllus
+- XK – Paeonia peregrina
+- TR – Tulipa
