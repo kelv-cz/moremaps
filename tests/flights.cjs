@@ -30,7 +30,7 @@ const check=(ok,text)=>{if(!ok)throw Error(text);};
   await page.route(/googletagmanager|google-analytics|smartlook|rainviewer|matteason|open-meteo/,x=>x.abort());
   if(OFFLINE)await page.addInitScript(()=>{const land={type:'FeatureCollection',features:[{type:'Feature',properties:{name:'Testland',id:'TL'},geometry:{type:'Polygon',coordinates:[[[10,45],[20,45],[20,52],[10,52],[10,45]]]}}]};for(const n of ['flags','countries','coats','eez','cities'])window['json_'+n]=structuredClone(land);window.__rmCountriesDataReady=true;});
   if(OFFLINE)await page.route(/^https:/,x=>/three(\.min)?\.js/.test(x.request().url())?x.fulfill({path:path.join(OFFLINE,'three.min.js'),contentType:'text/javascript'}):x.abort());
-  await page.route('**/moremaps-flights-cache/flights.json',x=>mode==='none'?x.fulfill({status:404,body:''}):x.fulfill({contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:flights()}));
+  await page.route('**/data/flights-live.json.gz*',x=>mode==='none'?x.fulfill({status:404,body:''}):x.fulfill({contentType:'application/gzip',body:require('zlib').gzipSync(flights())}));
   const stats=()=>page.evaluate(()=>window.rmEarthFlights?.stats()),wait=(f,text)=>page.waitForFunction(f,null,{timeout:60000}).catch(()=>{throw Error(text);});
   const param=()=>new URL(page.url()).searchParams.get('flight'),popup='.rm-flights-popup',shot=n=>page.screenshot({path:`${OUT}/${label.replace(' ','-')}-${n}.png`});
   const box=()=>page.evaluate(()=>{const r=document.querySelector('.rm-earth-flights').getBoundingClientRect();return {x:r.left,y:r.top};});

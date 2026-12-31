@@ -1,10 +1,10 @@
-/* Earth flights (v=104). One shared file, new about each 15 minutes (.github/workflows/flights-cache.yml);
+/* Earth flights (v=104). One shared file, new each 100 seconds (.github/workflows/flights-cache.yml);
    the browser never contacts OpenSky. In between, aircraft move on by estimate: the last speed and course. */
 (function(){
  'use strict';
  if(!window.rmRegisterLayer||!document.getElementById('map'))return;
- const FILE='https://raw.githubusercontent.com/kelv-cz/moremaps/moremaps-flights-cache/flights.json',D=Math.PI/180,R=6371000,PARAM='flight',KEY='flights';
- const REFRESH=180000,RETRY=60000,STALE=2700000,EASE=4000;
+ const FILE='/data/flights-live.json.gz',D=Math.PI/180,R=6371000,PARAM='flight',KEY='flights';
+ const REFRESH=100000,RETRY=60000,STALE=1800000,EASE=4000;
  const bands=[
   {color:'#c2571a',name:'Below 3,000 m',nameCs:'Pod 3 000 m'},
   {color:'#1f8a5b',name:'3,000–9,000 m',nameCs:'3 000–9 000 m'},
@@ -63,8 +63,8 @@
   if(loading||Date.now()<next)return;
   loading=(async()=>{
    try{
-    const r=await fetch(FILE,{cache:'no-cache'});if(!r.ok)throw Error('HTTP '+r.status);
-    const d=await r.json();
+    const r=await fetch(FILE+'?t='+Math.floor(Date.now()/50000),{cache:'no-cache'});if(!r.ok)throw Error('HTTP '+r.status);
+    const packed=r.headers.get('Content-Encoding')!=='gzip',d=await new Response(packed?r.body.pipeThrough(new DecompressionStream('gzip')):r.body).json();
     // A clock behind the file would show an aircraft before its last known place.
     skew=Math.max(0,d.time*1000-Date.now());
     if(d.time*1000!==updated)accept(d);
