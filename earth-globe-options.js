@@ -3371,16 +3371,10 @@ window.rmEarthRoads=window.rmRegisterLayer({
   },
   popup:f=>{
    const id=f.properties.id;
-   const photo={
-    AMS:['Schiphol_Airport_airplanes_1.jpg','Ymblanter','4.0','Schiphol'],
-    FRA:['Frankfurt_airport_terminal_2_(during_takeoff).JPG','Kprateek88','2.5','Frankfurt · Terminal 2'],
-    CDG:['Paris-Charles_de_Gaulle_Airport_sunrise.jpg','Wilfredo Rodríguez','3.0','Paris Charles de Gaulle']
-   }[id];
-   if(!photo)return {};
-   const [fileName,author,license,alt]=photo,src='/images/airports/'+id+'.jpg';
+   if(!['AMS','FRA','CDG'].includes(id))return {};
+   const src='/images/airports/'+id+'.png';
    return {__rm_media_html:
-    '<img class="rm-pop-photo" data-rm-kind="img" src="'+src+'" data-rm-full="'+src+'" alt="'+alt+'" loading="lazy" style="aspect-ratio:3/2!important;object-fit:cover!important;width:100%;height:auto!important">'+
-    '<small style="display:block;text-align:center;margin:4px 0;font-size:11px">© <a href="https://commons.wikimedia.org/wiki/File:'+fileName+'" target="_blank" rel="noopener noreferrer">'+author+'</a> · <a href="https://creativecommons.org/licenses/by-sa/'+license+'/" target="_blank" rel="noopener noreferrer">CC BY-SA '+license+'</a> · '+(czech()?'výřez':'crop')+'</small>'};
+    '<img class="rm-pop-photo" data-rm-kind="img" src="'+src+'" data-rm-full="'+src+'" alt="'+id+'" width="1536" height="1024" loading="lazy" style="aspect-ratio:3/2!important;object-fit:cover!important;width:100%;height:auto!important">'};
   },
   pointRadius:f=>2.2+Math.sqrt(f.properties.d||0)*.4,
   pointLabel:f=>city(f.properties)+' '+f.properties.id,
