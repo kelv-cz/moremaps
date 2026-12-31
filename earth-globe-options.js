@@ -1989,6 +1989,10 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   const extra=config.popup?.(z.f,to)||{};
   const html=config.popupHtml?.(z.f)||window.rmUniversalPopupHtml({name:p.name,desc:(cs()&&p.descCs)||p.desc||'',__rm_facts_html:facts,...extra,type:TYPE,id:z.id,__rm_nav:NAV});
   const card=window.rmCreateDetailPopup(owner,html,close,config.popupClass);panel=card.root;owner._popupGlobeAnchor=null;panelId=key;
+  if(config.linkIds)panel.addEventListener('click',e=>{
+   const a=e.target.closest?.('a[data-select]');if(!a||e.ctrlKey||e.metaKey||e.shiftKey||e.button)return;
+   e.preventDefault();e.stopPropagation();const [from,to]=a.dataset.select.split('-');if(to)selectLink(from,to);else selectPoint(from);
+  });
   owner._positionPopup?.(panel,owner._container.clientWidth/2,owner._container.clientHeight/2);window.rmUiOnPopupOpen?.(panel,null,owner);window.rmSyncWideDetailNow?.();window.rmSyncMobileDetailNow?.();window.rmSetSpaceFeatureTitle?.('earth',extra.name||p.name);
   // Airport details use ?airport=CODE on /earth, outside the slug-based lightbox restorer.
   if(KEY==='airports'&&!to&&new URLSearchParams(location.search).has('lb')){
@@ -2003,8 +2007,13 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    else photo?.addEventListener('load',restore,{once:true});
   }
  }
- function fitFeature(){return byId.get(selected())?.f||null;}
- function navigate(dir){const z=byId.get(selected());if(!z||!features.length)return;const to=pickedLink();if(to){const ids=config.linkIds(z.f);write(z.id+'-'+ids[window.rmObjectNavigation.index(ids.indexOf(to),ids.length,dir)]);frame='';showPanel();return;}const sorted=detail?[...squares.values()].find(q=>q.features.includes(z))?.features||features:config.sortNavigation?.(features)||features.slice().sort((a,b)=>a.f.properties.name.localeCompare(b.f.properties.name));const i=sorted.indexOf(z),next=sorted[window.rmObjectNavigation.index(i,sorted.length,dir)];write(next.id);frame='';showPanel();window.rmMapViewStateIsolation?.cancelPendingProjection('earth');if(isPoint)window.rmFitEarthRegisteredPoint?.(owner,next.f,config.pointZoom);else window.rmFitEarthArrowPolygon?.(owner,next.f);}
+ function fitFeature(){const z=byId.get(selected()),to=pickedLink();return z?to?config.linkFeature(z.f,to,!!owner?._flatCenter):z.f:null;}
+ // Selects a link between two points and brings all of it into view.
+ function selectLink(from,to){
+  write(from+'-'+to);frame='';showPanel();
+  window.rmMapViewStateIsolation?.cancelPendingProjection('earth');window.rmFitEarthArrowPolygon?.(owner,fitFeature());
+ }
+ function navigate(dir){const z=byId.get(selected());if(!z||!features.length)return;const to=pickedLink();if(to){const ids=config.linkIds(z.f);selectLink(z.id,ids[window.rmObjectNavigation.index(ids.indexOf(to),ids.length,dir)]);return;}const sorted=detail?[...squares.values()].find(q=>q.features.includes(z))?.features||features:config.sortNavigation?.(features)||features.slice().sort((a,b)=>a.f.properties.name.localeCompare(b.f.properties.name));const i=sorted.indexOf(z),next=sorted[window.rmObjectNavigation.index(i,sorted.length,dir)];write(next.id);frame='';showPanel();window.rmMapViewStateIsolation?.cancelPendingProjection('earth');if(isPoint)window.rmFitEarthRegisteredPoint?.(owner,next.f,config.pointZoom);else window.rmFitEarthArrowPolygon?.(owner,next.f);}
  function point(e){return window.rmEarthThematicPoint(owner,e,!!(config.relief||config.artwork)&&owner._flatZoom>=6);}
  let pickGrid=null,longitudeBands;
  // Keep the original reverse feature order and forward part order. Only
@@ -3463,14 +3472,16 @@ window.rmEarthRoads=window.rmRegisterLayer({
  };
  const balance=(x,m,text)=>'<b class="rm-trade-balance '+(x>=m?'out':'in')+'">'+(x>=m?'+':'−')+text(Math.abs(x-m))+'</b>';
  const sum=(kind,name,v,total)=>'<div class="rm-trade-sum '+kind+'"><div><span>'+name+'</span><b>'+money(v)+'</b></div><i style="width:'+(v/(total||1)*100).toFixed(1)+'%"></i></div>';
+ // Countries in the panel are links: to a country (DEU) or to its line with another (DEU-POL).
+ const link=id=>{const url=new URL(location.href);url.searchParams.set('trade',id);return 'data-select="'+id+'" href="'+(url.pathname+url.search).replace(/&/g,'&amp;')+'"';};
  // The panel of one link: both directions, the balance and its weight for either country.
  function pairPanel(f,o){
   const cs=czech(),list=partners(f),place=list.findIndex(l=>l[0]===o.properties.n),[,x,m]=list[place],back=partners(o).find(l=>l[0]===f.properties.n);
   const a=f.properties.name,b=o.properties.name,all=p=>p.x+p.m||1,percent=v=>(v*100).toLocaleString(cs?'cs-CZ':'en-US',{maximumFractionDigits:1})+(cs?' %':'%');
-  const share=(name,v)=>'<div class="rm-trade-share"><div><span>'+name+'</span><b>'+percent(v)+'</b></div><div><i style="width:'+Math.min(100,v*100).toFixed(1)+'%"></i></div></div>';
+  const share=(o,v)=>'<div class="rm-trade-share"><div><a '+link(o.properties.id)+'>'+o.properties.name+'</a><b>'+percent(v)+'</b></div><div><i style="width:'+Math.min(100,v*100).toFixed(1)+'%"></i></div></div>';
   return {name:a+' ↔ '+b,__rm_facts_html:'<div class="rm-trade">'+sum('out',a+' → '+b,x,Math.max(x,m))+sum('in',b+' → '+a,m,Math.max(x,m))
    +'<div class="rm-trade-head"><span>'+a+': '+(cs?'bilance 2025':'balance 2025')+'</span>'+balance(x,m,money)+'</div>'
-   +'<strong>'+(cs?'Podíl na celém obchodu země':'Share of all trade of the country')+'</strong>'+share(a,(x+m)/all(f.properties))+(back?share(b,(back[1]+back[2])/all(o.properties)):'')
+   +'<strong>'+(cs?'Podíl na celém obchodu země':'Share of all trade of the country')+'</strong>'+share(f,(x+m)/all(f.properties))+(back?share(o,(back[1]+back[2])/all(o.properties)):'')
    +'<small>'+a+': '+(cs?'partner č. ':'partner no. ')+(place+1)+'</small></div>'};
  }
  function chart(f){
@@ -3478,7 +3489,7 @@ window.rmEarthRoads=window.rmRegisterLayer({
   const bar=(kind,v,max,text)=>'<div class="rm-trade-bar '+kind+'"><i style="width:'+(v/max*100).toFixed(1)+'%"></i><span>'+text+'</span></div>';
   return '<div class="rm-trade">'+sum('out',cs?'Vývoz':'Exports',p.x,total)+sum('in',cs?'Dovoz':'Imports',p.m,total)
    +'<div class="rm-trade-head"><span>'+(cs?'Bilance 2025':'Balance 2025')+'</span>'+balance(p.x,p.m,money)+'</div>'
-   +list.map(([n,x,m])=>'<div class="rm-trade-row"><span>'+land(trade.features[n].properties.i)+'</span><div>'+bar('out',x,most,x?short(x):'0')+bar('in',m,most,m?short(m):'0')+'</div>'+balance(x,m,short)+'</div>').join('')
+   +list.map(([n,x,m])=>'<a class="rm-trade-row" '+link(p.id+'-'+trade.features[n].properties.id)+'><span>'+land(trade.features[n].properties.i)+'</span><div>'+bar('out',x,most,x?short(x):'0')+bar('in',m,most,m?short(m):'0')+'</div>'+balance(x,m,short)+'</a>').join('')
    +(p.mirror?'<small>'+(cs?'Podle záznamů obchodních partnerů':'From the records of trade partners')+'</small>':'')+'</div>';
  }
  window.rmEarthTrade=window.rmRegisterLayer({
@@ -3531,6 +3542,16 @@ window.rmEarthRoads=window.rmRegisterLayer({
   // selected country show their trade with it.
   pointSplit:(f,home)=>{const l=home&&partners(home).find(l=>l[0]===f.properties.n),x=l?l[1]:f.properties.x,m=l?l[2]:f.properties.m;return [m/(x+m||1),IN];},
   // The link itself can be selected too: ?trade=DEU-POL.
+  linkFeature:(f,to,onFlat)=>{
+   const o=trade.features.find(o=>o.properties.id===to),a=f.geometry.coordinates,b=o.geometry.coordinates,ring=[];
+   for(const e of [f,o]){
+    const [lon,lat]=e.geometry.coordinates,r=98*Math.sqrt((e.properties.x+e.properties.m)/czechTrade)/111.2,wide=Math.min(60,r/Math.max(.2,Math.cos(lat*R)));
+    ring.push([lon-wide,lat],[lon,Math.min(84,lat+r)],[lon+wide,lat],[lon,Math.max(-84,lat-r)]);
+   }
+   // Over the edge of the flat map the line takes its whole width.
+   if(!onFlat)ring.push(...curve([a,b]).flat());else if(Math.abs(a[0]-b[0])>180)for(let lon=-180;lon<=180;lon+=20)ring.push([lon,(a[1]+b[1])/2]);
+   return {type:'Feature',properties:{...f.properties},geometry:{type:'Polygon',coordinates:[[...ring,ring[0]]]}};
+  },
   linkIds:f=>partners(f).map(l=>trade.features[l[0]].properties.id),
   popup:(f,to)=>to?pairPanel(f,trade.features.find(o=>o.properties.id===to)):{__rm_facts_html:chart(f)}
  });

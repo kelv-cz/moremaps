@@ -3336,7 +3336,11 @@ body.rm-mobile-detail-sheet-open #map#map#map#map#map#map#map#map#map#map .rm-ea
 .rm-trade-head{display:flex;justify-content:space-between;align-items:center;margin:14px 0 6px;padding-bottom:10px;border-bottom:1px solid #d9dfdc;font-weight:700}
 .rm-trade-balance{padding:2px 7px;border-radius:9px;background:var(--c);color:var(--t);font-size:12px;white-space:nowrap}
 .rm-trade-head>.rm-trade-balance{font-size:15px;padding:3px 10px;border-radius:12px}
-.rm-trade-row{display:grid;grid-template-columns:minmax(0,28%) minmax(0,1fr) auto;gap:10px;align-items:center;padding:5px 0;
+.rm-trade a{color:inherit;text-decoration:none;
+ &:hover>span,&.rm-trade-row:focus-visible>span{text-decoration:underline}
+}
+.rm-trade-share a{text-decoration:underline}
+.rm-trade-row{cursor:pointer;display:grid;grid-template-columns:minmax(0,28%) minmax(0,1fr) auto;gap:10px;align-items:center;padding:5px 0;
  &>span{overflow-wrap:anywhere}
 }
 .rm-trade-bar{display:flex;align-items:center;gap:5px;padding-right:56px;height:14px;

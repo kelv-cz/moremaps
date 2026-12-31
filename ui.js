@@ -5728,6 +5728,8 @@ window.rmOpenAstroDetail=function(space,id,centerForNavigation){
           return;
         }
         var feature = featureForPopup(root, popup, type);
+        // A link between two points of a layer.
+        if(registered?.geometry==="point"&&geometryOf(feature)){window.rmFitEarthArrowPolygon(scene,feature);return;}
         if (!supportedFeature(feature, type)) return;
         if(registered?.geometry==="point"){window.rmFitEarthRegisteredPoint(scene,feature,registered.pointZoom);return;}
         var globeLayer = type === "eez" ? window.layer_eez_globe : window.layer_countries_globe;
