@@ -1,0 +1,49 @@
+name: Resources layer
+# Public source data for scripts/build-resources.py, kept on the branch resources-data.
+on:
+  workflow_dispatch:
+  push:
+    branches: [resources]
+    paths: ['.github/workflows/build-resources.yml']
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir raw; cat > /tmp/get.py <<'P'
+          import json,urllib.request,urllib.parse,sys
+          H={"User-Agent":"moremaps.org resources layer (one-time build)"}
+          get=lambda u:urllib.request.urlopen(urllib.request.Request(u,headers=H),timeout=180).read()
+          def save(name,u):
+              try: d=get(u); open("raw/"+name,"wb").write(d); print("OK",name,len(d),u,flush=True); return d
+              except Exception as e: print("FAIL",name,u,e,flush=True)
+          B="https://energy.usgs.gov/arcgis/rest/services/Hosted/"
+          def layer(name,service,n):
+              try:
+                  out=[];off=0
+                  while True:
+                      d=json.loads(get(f"{B}{service}/FeatureServer/{n}/query?where=1%3D1&outFields=*&outSR=4326&f=geojson&resultRecordCount=1000&resultOffset={off}"))
+                      out+=d["features"]
+                      if len(d["features"])<1000: break
+                      off+=1000
+                  json.dump({"type":"FeatureCollection","features":out},open(f"raw/{name}-{n}.geojson","w")); print("OK",name,n,len(out),flush=True)
+              except Exception as e: print("FAIL",name,n,e,flush=True)
+          layer("major","Major_mineral_deposits",0)
+          d=save("critical-info.json",B+"Global_distribution_of_selected_critical_minerals/FeatureServer?f=json")
+          for l in json.loads(d or b"{}").get("layers",[]): print(l["id"],l["name"]); layer("critical","Global_distribution_of_selected_critical_minerals",l["id"])
+          save("coal.geojson","https://publicgemdata.nyc3.cdn.digitaloceanspaces.com/GCMT/2025-09/gcmt_map_2025-09-22-sectionfix.geojson")
+          for q in ("Geologic Provinces of the World, 2000 World Petroleum Assessment, all defined provinces","coal-bearing areas world"):
+              save("sb-"+q[:12].replace(" ","_")+".json","https://www.sciencebase.gov/catalog/items?format=json&max=5&fields=title,webLinks,files&q="+urllib.parse.quote(q))
+          save("sb-prov.json","https://www.sciencebase.gov/catalog/item/60ad2fd7d34e4043c850edb3?format=json")
+          save("edx.json","https://edx.netl.doe.gov/api/3/action/package_show?id=global-oil-gas-features-database")
+          save("goget."+"https://publicgemdata.nyc3.cdn.digitaloceanspaces.com/goget/Oil%20          save("goget-config.js","https://raw.githubusercontent.com/GlobalEnergyMonitor/maps/main/trackers/goget/config.js")%20Gas%20Extraction-map-file-2025-02-26.csv".rsplit('.',1)[1],"https://publicgemdata.nyc3.cdn.digitaloceanspaces.com/goget/Oil%20          save("goget-config.js","https://raw.githubusercontent.com/GlobalEnergyMonitor/maps/main/trackers/goget/config.js")%20Gas%20Extraction-map-file-2025-02-26.csv")
+          P
+          python3 /tmp/get.py | tee raw/log.txt
+      - run: |
+          ls -la raw; find raw -size +90M -exec gzip {} \;
+          git config user.name 'github-actions[bot]'; git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git checkout -q --orphan resources-data; git rm -rfq --cached .; git add -f raw; git commit -qm 'Resources source data'; git push -qf origin resources-data
