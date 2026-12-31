@@ -2874,17 +2874,23 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  // Curves from the selected point, below the points. Parts behind the globe are left out.
  function drawLinks(links,project,home){
   ctx.lineCap='round';ctx.lineJoin='round';ctx.globalAlpha=config.linkScale?.5:.8;
-  const scale=config.linkScale?.(kmPixels,home)||1;
+  const scale=config.linkScale?.(kmPixels,home)||1,wide=v=>scale===1?v:Math.max(1.3,v*scale);
   for(const {color,width,paths,side} of links){
-   ctx.beginPath();ctx.strokeStyle=color;ctx.lineWidth=Math.max(1,width*scale);
-   // Straight links: two ends each, the two directions side by side.
+   const move=side?wide(side*2)/2:0;
+   ctx.beginPath();ctx.strokeStyle=color;ctx.lineWidth=wide(width);
+   // Straight links: two ends each. They start as a point in the centre of the
+   // selected circle and reach their width and place in the pair outside of it.
    if(side!==undefined){
+    const w=wide(width),c=home.geometry.coordinates,taper=3*pointRadius(byId.get(home.properties.id));
     for(const [a,b] of paths){
      const p=project(a[0],a[1]),q=project(b[0],b[1]);if(!p||!q)continue;
-     const l=Math.hypot(q.x-p.x,q.y-p.y)||1,x=-(q.y-p.y)/l*side*scale,y=(q.x-p.x)/l*side*scale;
-     ctx.moveTo(p.x+x,p.y+y);ctx.lineTo(q.x+x,q.y+y);
+     const l=Math.hypot(q.x-p.x,q.y-p.y);if(l<1)continue;
+     const ux=(q.x-p.x)/l,uy=(q.y-p.y)/l,t=Math.min(taper,l/2),at=(along,off)=>[p.x+ux*along-uy*off,p.y+uy*along+ux*off];
+     const start=a===c,end=b===c,low=move-w/2,high=move+w/2;
+     const shape=[...(start?[at(0,0),at(t,low)]:[at(0,low)]),...(end?[at(l-t,low),at(l,0),at(l-t,high)]:[at(l,low),at(l,high)]),start?at(t,high):at(0,high)];
+     shape.forEach((v,k)=>k?ctx.lineTo(v[0],v[1]):ctx.moveTo(v[0],v[1]));ctx.closePath();
     }
-    ctx.stroke();continue;
+    ctx.fillStyle=color;ctx.fill();continue;
    }
    for(const path of paths){let open=false;for(const c of path){const q=project(c[0],c[1]);if(!q){open=false;continue;}if(open)ctx.lineTo(q.x,q.y);else ctx.moveTo(q.x,q.y);open=true;}}
    ctx.stroke();
@@ -3437,10 +3443,10 @@ window.rmEarthRoads=window.rmRegisterLayer({
   // Zoomed in, the circles keep their size on the ground: the Czech one just fits into
   // Czechia (98 km from its centre to the border) and the others follow by their trade.
   pointKm:f=>98*Math.sqrt((f.properties.x+f.properties.m)/czechTrade),
-  // Lines grow together with the circles; the widest pair takes 60% of the selected one.
+  // Lines grow together with the circles; the widest pair never takes more than 70% of the selected one.
   linkScale:(km,f)=>{
    const size=v=>2.9+Math.sqrt(v/6.4e6)*26.7,v=f.properties.x+f.properties.m,radius=Math.max(size(v),98*km*Math.sqrt(v/czechTrade));
-   return Math.max(1,Math.min(Math.max(1,98*km/size(czechTrade)),1.2*radius/shown.pair));
+   return Math.min(Math.max(1,98*km/size(czechTrade)),1.4*radius/shown.pair);
   },
   kmPixels:(g,project)=>{
    if(!flat(g))return 256*2**zoom(g)/360/111.2;
