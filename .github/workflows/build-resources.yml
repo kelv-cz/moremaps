@@ -40,7 +40,8 @@ jobs:
               save("sb-"+q[:12].replace(" ","_")+".json","https://www.sciencebase.gov/catalog/items?format=json&max=5&fields=title,webLinks,files&q="+urllib.parse.quote(q))
           save("sb-prov.json","https://www.sciencebase.gov/catalog/item/60ad2fd7d34e4043c850edb3?format=json")
           save("edx.json","https://edx.netl.doe.gov/api/3/action/package_show?id=global-oil-gas-features-database")
-          save("goget."+"https://publicgemdata.nyc3.cdn.digitaloceanspaces.com/goget/Oil%20          save("goget-config.js","https://raw.githubusercontent.com/GlobalEnergyMonitor/maps/main/trackers/goget/config.js")%20Gas%20Extraction-map-file-2025-02-26.csv".rsplit('.',1)[1],"https://publicgemdata.nyc3.cdn.digitaloceanspaces.com/goget/Oil%20          save("goget-config.js","https://raw.githubusercontent.com/GlobalEnergyMonitor/maps/main/trackers/goget/config.js")%20Gas%20Extraction-map-file-2025-02-26.csv")
+          save("goget.csv","https://publicgemdata.nyc3.cdn.digitaloceanspaces.com/goget/Oil%20&%20Gas%20Extraction-map-file-2025-02-26.csv")
+          save("iron.geojson","https://publicgemdata.nyc3.cdn.digitaloceanspaces.com/giomt/2025-10/giomt_map_2025-10-17.geojson")
           P
           python3 /tmp/get.py | tee raw/log.txt
       - run: |
