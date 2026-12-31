@@ -115,3 +115,23 @@ Postupně nahradit fotografie u všech zemí botanickými detaily 3:2. Při výb
 - BO – Cantua buxifolia
 - BR – Paubrasilia echinata
 - AR – Erythrina crista-galli
+- CL – Araucaria araucana
+- PY – Handroanthus
+- UY – Erythrina crista-galli
+- BS – Guaiacum sanctum
+- CU – Roystonea regia
+- DO – Swietenia mahagoni
+- HT – Roystonea
+- JM – Hibiscus elatus
+- AG – Bucida buceras
+- KN – Delonix regia
+- DM – Sabinea carinalis
+- LC – Rosa
+- VC – Olea europaea
+- BB – Caesalpinia pulcherrima
+- GD – Bougainvillea
+- TT – Warszewiczia coccinea
+- NZ – Cyathea dealbata
+- PG – Dendrobium
+- FJ – Medinilla waterhousei
+- WS – Alpinia purpurata
