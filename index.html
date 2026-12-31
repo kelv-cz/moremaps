@@ -663,51 +663,59 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
  };
  const covers=new Map();
  const plantImage=/^\/data\/national-plants\/[a-f0-9]{24}\.webp$/;
+ // One file per botanical subject, shared by the map and the detail panel.
  const closeups=new Map(Object.entries({
-   ru:'Larix sibirica',fr:'Iris',es:'Quercus rotundifolia',it:'Arbutus unedo',
-   at:'Leontopodium nivale',be:'Papaver rhoeas',nl:'Bellis perennis',
-   dk:'Fagus sylvatica',hu:'Ulmus',gr:'Olea europaea',se:"Betula pendula 'Dalecarlica'",
-   fi:'Betula pendula',no:'Calluna vulgaris',is:'Dryas octopetala',
-   ua:'Salix',bg:'Rosa',ba:'Lilium bosniacum',mk:'Pinus peuce',
-   ad:'Narcissus poeticus',mt:'Tetraclinis articulata',sm:'Cyclamen',
-   ie:'Quercus petraea',pt:'Quercus suber',cy:'Quercus alnifolia',
-   lu:'Rosa',al:'Olea europaea',ch:'Leontopodium nivale',li:'Lilium',
-   me:'Dianthus caryophyllus',xk:'Paeonia peregrina',tr:'Tulipa',
-   mc:'Dianthus caryophyllus',va:'Orchidaceae',am:'Prunus armeniaca',
-   az:'Ophrys caucasica',ge:'Rosa laevigata',kz:'Lilium',ma:'Rosa',
-   dz:'Iris tectorum',tn:'Jasminum',ly:'Punica granatum',eg:'Nymphaea caerulea',
-   il:'Olea europaea',lb:'Cedrus libani',jo:'Iris nigricans',sy:'Jasminum',
-   ps:'Olea europaea',iq:'Rosa',ir:'Cupressus sempervirens',
-   kw:'Rhanterium epapposum',sa:'Phoenix dactylifera',bh:'Helianthus annuus',qa:'Ziziphus spina-christi',
-   ae:'Prosopis cineraria',om:'Adenium obesum',ye:'Dracaena cinnabari',tm:'Rosa',
-   uz:'Gossypium',kg:'Tulipa',tj:'Tulipa',
-   af:'Pinus eldarica',pk:'Cedrus deodara',in:'Ficus benghalensis',
-   np:'Rhododendron',bt:'Cupressus cashmeriana',bd:'Mangifera indica',
-   cn:'Ginkgo biloba',mn:'Scabiosa comosa',kp:'Pinus',
-   kr:'Pinus densiflora',jp:'Prunus serrulata',tw:'Prunus mume',mm:'Pterocarpus indicus',
-   th:'Cassia fistula',la:'Plumeria',kh:'Borassus flabellifer',vn:'Nelumbo nucifera',
-   my:'Intsia palembanica',sg:'Vanda Miss Joaquim',bn:'Dillenia suffruticosa',
-   ph:'Pterocarpus indicus',id:'Tectona',tl:'Hibiscus',
-   lk:'Mesua ferrea',mv:'Cocos nucifera',au:'Acacia pycnantha',
-   gl:'Chamaenerion latifolium',ca:'Acer',us:'Quercus',mx:'Taxodium mucronatum',
-   bz:'Swietenia macrophylla',gt:'Ceiba pentandra',hn:'Pinus oocarpa',
-   sv:'Tabebuia rosea',ni:'Calycophyllum candidissimum',cr:'Enterolobium cyclocarpum',
-   pa:'Sterculia apetala',co:'Ceroxylon quindiuense',ve:'Tabebuia chrysantha',
-   gy:'Victoria amazonica',sr:'Ixora coccinea',ec:'Cinchona pubescens',pe:'Cinchona officinalis',
-   bo:'Cantua buxifolia',br:'Paubrasilia echinata',ar:'Erythrina crista-galli',
-   cl:'Araucaria araucana',py:'Handroanthus',uy:'Erythrina crista-galli',bs:'Guaiacum sanctum',
-   cu:'Roystonea regia',do:'Swietenia mahagoni',ht:'Roystonea',
-   jm:'Hibiscus elatus',ag:'Bucida buceras',kn:'Delonix regia',
-   dm:'Sabinea carinalis',lc:'Rosa',vc:'Olea europaea',
-   bb:'Caesalpinia pulcherrima',gd:'Bougainvillea',tt:'Warszewiczia coccinea',nz:'Cyathea dealbata',
-   pg:'Dendrobium',fj:'Medinilla waterhousei',ws:'Alpinia purpurata',
-   ki:'Plumeria',mh:'Plumeria',pw:'Plumeria',tv:'Plumeria',
-   fm:'Hibiscus',sb:'Hibiscus',vu:'Hibiscus',nr:'Calophyllum',
-   to:'Garcinia sessilis',ck:'Gardenia taitensis',nu:'Fagraea berteroana',
-   mg:'Adansonia',km:'Cananga odorata',mu:'Trochetia boutoniana',sc:'Angraecum eburneum',
-   za:'Podocarpus latifolius',ls:'Aloe polyphylla',sz:'Dichrostachys cinerea',
-   bw:'Sclerocarya birrea',zw:'Gloriosa superba'
+   "Larix sibirica":'ru',"Iris":'fr',"Quercus rotundifolia":'es',
+   "Arbutus unedo":'it',"Leontopodium nivale":'at',"Papaver rhoeas":'be',
+   "Bellis perennis":'nl',"Fagus sylvatica":'dk',"Ulmus":'hu',
+   "Olea europaea":'gr',"Betula pendula 'Dalecarlica'":'se',"Betula pendula":'fi',
+   "Calluna vulgaris":'no',"Dryas octopetala":'is',"Salix":'ua',
+   "Rosa":'bg',"Lilium bosniacum":'ba',"Pinus peuce":'mk',
+   "Narcissus poeticus":'ad',"Tetraclinis articulata":'mt',"Cyclamen":'sm',
+   "Quercus petraea":'ie',"Quercus suber":'pt',"Quercus alnifolia":'cy',
+   "Lilium":'li',"Dianthus caryophyllus":'me',"Paeonia peregrina":'xk',
+   "Tulipa":'tr',"Orchidaceae":'va',"Prunus armeniaca":'am',
+   "Ophrys caucasica":'az',"Rosa laevigata":'ge',"Iris tectorum":'dz',
+   "Jasminum":'tn',"Punica granatum":'ly',"Nymphaea caerulea":'eg',
+   "Cedrus libani":'lb',"Iris nigricans":'jo',"Cupressus sempervirens":'ir',
+   "Rhanterium epapposum":'kw',"Phoenix dactylifera":'sa',"Helianthus annuus":'bh',
+   "Ziziphus spina-christi":'qa',"Prosopis cineraria":'ae',"Adenium obesum":'om',
+   "Dracaena cinnabari":'ye',"Gossypium":'uz',"Pinus eldarica":'af',
+   "Cedrus deodara":'pk',"Ficus benghalensis":'in',"Rhododendron":'np',
+   "Cupressus cashmeriana":'bt',"Mangifera indica":'bd',"Ginkgo biloba":'cn',
+   "Scabiosa comosa":'mn',"Pinus":'kp',"Pinus densiflora":'kr',
+   "Prunus serrulata":'jp',"Prunus mume":'tw',"Pterocarpus indicus":'mm',
+   "Cassia fistula":'th',"Plumeria":'la',"Borassus flabellifer":'kh',
+   "Nelumbo nucifera":'vn',"Intsia palembanica":'my',"Vanda Miss Joaquim":'sg',
+   "Dillenia suffruticosa":'bn',"Tectona":'id',"Hibiscus":'tl',
+   "Mesua ferrea":'lk',"Cocos nucifera":'mv',"Acacia pycnantha":'au',
+   "Chamaenerion latifolium":'gl',"Acer":'ca',"Taxodium mucronatum":'mx',
+   "Swietenia macrophylla":'bz',"Ceiba pentandra":'gt',"Pinus oocarpa":'hn',
+   "Tabebuia rosea":'sv',"Calycophyllum candidissimum":'ni',"Enterolobium cyclocarpum":'cr',
+   "Sterculia apetala":'pa',"Ceroxylon quindiuense":'co',"Tabebuia chrysantha":'ve',
+   "Victoria amazonica":'gy',"Ixora coccinea":'sr',"Cinchona pubescens":'ec',
+   "Cinchona officinalis":'pe',"Cantua buxifolia":'bo',"Paubrasilia echinata":'br',
+   "Erythrina crista-galli":'ar',"Araucaria araucana":'cl',"Handroanthus":'py',
+   "Guaiacum sanctum":'bs',"Roystonea regia":'cu',"Swietenia mahagoni":'do',
+   "Roystonea":'cu',"Hibiscus elatus":'jm',"Bucida buceras":'ag',
+   "Delonix regia":'kn',"Sabinea carinalis":'dm',"Caesalpinia pulcherrima":'bb',
+   "Bougainvillea":'gd',"Warszewiczia coccinea":'tt',"Cyathea dealbata":'nz',
+   "Dendrobium":'pg',"Medinilla waterhousei":'fj',"Alpinia purpurata":'ws',
+   "Calophyllum":'nr',"Garcinia sessilis":'to',"Gardenia taitensis":'ck',
+   "Fagraea berteroana":'nu',"Adansonia":'sn',"Cananga odorata":'km',
+   "Trochetia boutoniana":'mu',"Angraecum eburneum":'sc',"Podocarpus latifolius":'za',
+   "Aloe polyphylla":'ls',"Dichrostachys cinerea":'sz',"Sclerocarya birrea":'bw',
+   "Gloriosa superba":'zw',"Adansonia digitata":'sn',"Dalbergia melanoxylon":'tz',
+   "Arecaceae":'bj',"Sorghum bicolor":'bi',"Prunus africana":'cm',
+   "Gerbera":'cv',"Laurus nobilis":'dj',"Zantedeschia aethiopica":'et',
+   "Theobroma cacao":'gh',"Vernonia":'gw',"Capsicum":'lr',
+   "Malva sylvestris":'mr',"Welwitschia mirabilis":'na',"Costus spectabilis":'ne',
+   "Etlingera elatior":'st',"Hibiscus sabdariffa":'ss',"Coffea":'ug'
  }));
+ function plantPortrait(taxon){
+   const id=closeups.get(taxon);
+   return id?'/plant-'+id+'-261231.png':null;
+ }
  const plantPhotos=new Map();
  function loadArtwork(field,allowed){return async d=>{
    // Align the leaf and flowers with each country's outline in the shared atlas renderer.
@@ -720,9 +728,10 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
    const urls=[...new Set(d.features.map(f=>f.properties[field]))];
    const portraits=new Map();
    for(const {properties:p} of d.features){
-    if(p.taxon && closeups.get(p.id)===p.taxon)portraits.set(p,'/plant-'+p.id+'-261231.png');
+    const url=plantPortrait(p.taxon);
+    if(url)portraits.set(p,url);
    }
-   await Promise.all([...urls.filter(url=>url&&allowed.test(url)),...portraits.values()].map(async url=>{
+   await Promise.all([...new Set([...urls.filter(url=>url&&allowed.test(url)),...portraits.values()])].map(async url=>{
     const image=new Image();image.crossOrigin='anonymous';image.referrerPolicy='no-referrer';
     const timeout=setTimeout(()=>image.removeAttribute('src'),8000);
     try{image.src=url;await image.decode();covers.set(url,image);}
@@ -730,17 +739,30 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
     finally{clearTimeout(timeout);}
    }));
    prepareEarthAtlasPhotos(d.features,covers,plantPhotos,p=>p.credit?.tightLinden);
-   // Keep the full 3:2 photo for the panel and use a square crop like the atlas.
-   // Only replace an existing photo and its credit once the new one decoded.
+   // Share the original atlas illustrations too, keeping each country's own geometry.
+   const original=new Map(d.features.map(f=>[f.properties.id,f.properties]));
+   for(const {properties:p} of d.features){
+    const source=original.get(({Quercus:'de','Quercus robur':'de',Tilia:'cz','Tilia cordata':'cz'})[p.taxon]);
+    if(!source?.credit?.generated||!allowed.test(source.art)||source===p)continue;
+    const photo=plantPhotos.get(source.id);
+    if(photo){plantPhotos.set(p.id,photo);delete p.anchor;}
+    p.art=source.art;
+    p.credit=source.credit;
+   }
+   // Crop each decoded file once. Keep the existing atlas art on failure.
+   const crops=new Map();
    for(const [p,url] of portraits){
     const image=covers.get(url);
     if(!image)continue;
-    const photo=document.createElement('canvas'),size=Math.min(image.width,image.height);
-    photo.width=photo.height=size;
-    const ctx=photo.getContext('2d');
-    if(!ctx)continue;
-    ctx.drawImage(image,(image.width-size)/2,(image.height-size)/2,size,size,0,0,size,size);
-    plantPhotos.set(p.id,photo);
+    if(!crops.has(url)){
+     const photo=document.createElement('canvas'),size=Math.min(image.width,image.height);
+     photo.width=photo.height=size;
+     const ctx=photo.getContext('2d');
+     if(!ctx)continue;
+     ctx.drawImage(image,(image.width-size)/2,(image.height-size)/2,size,size,0,0,size,size);
+     crops.set(url,photo);
+    }
+    plantPhotos.set(p.id,crops.get(url));
     delete p.anchor;
     p.art=url;
     p.credit={generated:true};
@@ -757,7 +779,7 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
   popup:f=>{
    const p=f.properties,cs=/^cs/i.test(document.documentElement.lang),credit=p.credit;
    return window.rmEarthPhotoDetail({
-    name:p.plant,image:plantImage.test(p.art)||(closeups.has(p.id)&&p.art==='/plant-'+p.id+'-261231.png')?p.art:null,contain:!!credit?.tightLinden,
+    name:p.plant,image:plantImage.test(p.art)||(p.art&&p.art===plantPortrait(p.taxon))?p.art:null,contain:!!credit?.tightLinden,
     rows:[[cs?'Stát':'Country',countryName(f)],[cs?'Typ symbolu':'Type',kinds[p.kind]?.[cs?1:0]],
      [cs?'Botanický název':'Botanical name',p.taxon]],
     links:[[p.source,cs?'Zdroj údajů':'Data source']],
