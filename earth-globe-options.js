@@ -2954,28 +2954,29 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  // directions then goes on top, over the common edge, exactly as wide as the lines.
  // Close partners get no band, only an easier click between the circles.
  function drawBridges(links,visible,home,f){
-  const scale=config.linkScale(kmPixels,f),wide=v=>scale===1?v:Math.max(1.3,v*scale),R=pointRadius(home.z),pairs=new Map(),covers=[],picked=pickedLink(),{x:cx,y:cy}=home.q;
+  const scale=config.linkScale(kmPixels,f),wide=v=>scale===1?v:Math.max(1.3,v*scale),R=pointRadius(home.z),pairs=new Map(),bands=[],picked=pickedLink(),{x:cx,y:cy}=home.q;
   for(const l of links)pairs.set(l.to,{...pairs.get(l.to),[l.back?'back':'out']:l});
-  const near=visible.filter(v=>v!==home&&pairs.has(v.z.id)).map(v=>{const r=pointRadius(v.z),d=Math.hypot(v.q.x-cx,v.q.y-cy);return {id:v.z.id,q:v.q,r,d,gap:d-R-r};}).filter(n=>n.d>1&&n.d+n.r>R&&n.gap<.8*R).sort((a,b)=>(a.gap>0)-(b.gap>0)||a.r-b.r);
+  const near=visible.filter(v=>v!==home&&pairs.has(v.z.id)).map(v=>{const r=pointRadius(v.z),d=Math.hypot(v.q.x-cx,v.q.y-cy);return {id:v.z.id,q:v.q,r,d,gap:d-R-r};}).filter(n=>n.d>1&&n.d+n.r>R&&n.gap<.8*R).sort((a,b)=>(b.id===picked)-(a.id===picked)||(a.gap>0)-(b.gap>0)||a.r-b.r);
   for(const {id,q,r,gap} of near){
    const {back,out}=pairs.get(id),parts=[back,out].filter(Boolean).map(l=>({color:l.color,width:wide(l.width)})),total=parts.reduce((n,l)=>n+l.width,0);
-   const middle=Math.atan2(q.y-cy,q.x-cx),pad=Math.max(2,.14*Math.min(R,r)),outer=R+pad,inner=Math.max(1,R-pad),above=covers.slice(),turn=(side,size)=>middle+Math.asin(Math.max(-1,Math.min(1,side/size)));
+   const middle=Math.atan2(q.y-cy,q.x-cx),pad=Math.max(2,.14*Math.min(R,r)),outer=R+pad,inner=Math.max(1,R-pad),turn=(side,size)=>middle+Math.asin(Math.max(-1,Math.min(1,side/size)));
    linkHits.push({to:id,band:(px,py)=>{
     const dx=px-cx,dy=py-cy,far=Math.hypot(dx,dy)-R,along=dx*Math.cos(middle)+dy*Math.sin(middle),across=dy*Math.cos(middle)-dx*Math.sin(middle);
-    return along>0&&Math.abs(across)<=total/2+3&&far>=-pad-3&&far<=Math.max(pad,gap)+3&&!above.some(c=>Math.hypot(px-c.q.x,py-c.q.y)<c.r);
+    return along>0&&Math.abs(across)<=total/2+3&&far>=-pad-3&&far<=Math.max(pad,gap)+3;
    }});
    if(gap>0)continue;
-   ctx.save();
-   for(const c of covers){ctx.beginPath();ctx.rect(-1e5,-1e5,2e5,2e5);ctx.moveTo(c.q.x+c.r,c.q.y);ctx.arc(c.q.x,c.q.y,c.r,0,2*Math.PI);ctx.clip('evenodd');}
    const shape=(low,high)=>{ctx.beginPath();ctx.arc(cx,cy,outer,turn(low,outer),turn(high,outer));ctx.arc(cx,cy,inner,turn(high,inner),turn(low,inner),true);ctx.closePath();};
+   bands.unshift(()=>{
    const active=id===picked;
    if(active){shape(-total/2,total/2);ctx.strokeStyle='#ffff00';ctx.lineWidth=6;ctx.stroke();}
    let low=-total/2;
    for(const l of parts){
     shape(low,low+=l.width);ctx.fillStyle=l.color;ctx.globalAlpha=active?1:.7;ctx.fill();ctx.globalAlpha=1;
    }
-   ctx.restore();covers.push({q,r});
+   });
   }
+  // Always over all circles: the smallest on top, the selected one over them.
+  for(const draw of bands)draw();
  }
  function drawPoints(g,w,h,r){
   const occupied=[],visible=[],id=selected(),paired=pickedLink(),project=frameProjector(g,w,h);ctx.setTransform(r,0,0,r,0,0);
