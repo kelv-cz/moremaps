@@ -1,6 +1,6 @@
 # Landmarks — generated illustrations
 
-First 80 of 200 in layer order. Continue with Israel (il). The popup uses the same standalone 3:2 PNG as the map. Original Commons images remain as fallback.
+First 120 of 200 in layer order. Continue with Nepal (np). The popup uses the same standalone 3:2 PNG as the map. Original Commons images remain as fallback.
 
 Country | Landmark | Image
 --- | --- | ---
@@ -84,3 +84,43 @@ id Indonesia | Borobudur | landmark-id-261231.png
 ir Iran | Persepolis | landmark-ir-261231.png
 iq Iraq | Great Mosque of Samarra | landmark-iq-261231.png
 ie Ireland | Rock of Cashel | landmark-ie-261231.png
+il Israel | Western Wall | landmark-il-261231.png
+it Italy | Colosseum | landmark-it-261231.png
+ci Ivory Coast | Basilica of Our Lady of Peace, Yamoussoukro | landmark-ci-261231.png
+jm Jamaica | Devon House | landmark-jm-261231.png
+jp Japan | Himeji Castle | landmark-jp-261231.png
+jo Jordan | Al-Khazneh | landmark-jo-261231.png
+kz Kazakhstan | Baiterek (monument) | landmark-kz-261231.png
+ke Kenya | Kenyatta International Convention Centre | landmark-ke-261231.png
+ki Kiribati | Kiribati Parliament House | landmark-ki-261231.png
+kw Kuwait | Kuwait Towers | landmark-kw-261231.png
+kg Kyrgyzstan | Burana Tower | landmark-kg-261231.png
+la Laos | Pha That Luang | landmark-la-261231.png
+lv Latvia | Freedom Monument | landmark-lv-261231.png
+lb Lebanon | Temple of Bacchus | landmark-lb-261231.png
+ls Lesotho | Thaba Bosiu | landmark-ls-261231.png
+lr Liberia | Providence Island, Liberia | landmark-lr-261231.png
+ly Libya | Leptis Magna | landmark-ly-261231.png
+li Liechtenstein | Vaduz Castle | landmark-li-261231.png
+lt Lithuania | Trakai Island Castle | landmark-lt-261231.png
+lu Luxembourg | Vianden Castle | landmark-lu-261231.png
+mg Madagascar | Avenue of the Baobabs | landmark-mg-261231.png
+mw Malawi | Chongoni Rock Art Area | landmark-mw-261231.png
+my Malaysia | Petronas Towers | landmark-my-261231.png
+mv Maldives | Malé Friday Mosque | landmark-mv-261231.png
+ml Mali | Great Mosque of Djenné | landmark-ml-261231.png
+mt Malta | Saint John's Co-Cathedral | landmark-mt-261231.png
+mh Marshall Islands | Bikini Atoll | landmark-mh-261231.png
+mr Mauritania | Chinguetti Mosque | landmark-mr-261231.png
+mu Mauritius | Le Morne Brabant | landmark-mu-261231.png
+mx Mexico | El Castillo, Chichen Itza | landmark-mx-261231.png
+fm Micronesia | Nan Madol | landmark-fm-261231.png
+md Moldova | Orheiul Vechi | landmark-md-261231.png
+mc Monaco | Prince's Palace of Monaco | landmark-mc-261231.png
+mn Mongolia | Genghis Khan Equestrian Statue | landmark-mn-261231.png
+me Montenegro | Ostrog Monastery | landmark-me-261231.png
+ma Morocco | Hassan II Mosque | landmark-ma-261231.png
+mz Mozambique | Maputo Central Railway Station | landmark-mz-261231.png
+mm Myanmar | Shwedagon Pagoda | landmark-mm-261231.png
+na Namibia | Christ Church, Windhoek | landmark-na-261231.png
+nr Nauru | Buada Lagoon | landmark-nr-261231.png
