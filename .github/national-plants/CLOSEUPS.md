@@ -40,3 +40,18 @@ Postupně nahradit fotografie u všech zemí botanickými detaily 3:2. Při výb
 - ME – Dianthus caryophyllus
 - XK – Paeonia peregrina
 - TR – Tulipa
+- MC – Dianthus caryophyllus
+- VA – Orchidaceae
+- AM – Prunus armeniaca
+- AZ – Ophrys caucasica
+- GE – Rosa laevigata
+- KZ – Lilium
+- MA – Rosa
+- DZ – Iris tectorum
+- TN – Jasminum
+- LY – Punica granatum
+- EG – Nymphaea caerulea
+- IL – Olea europaea
+- LB – Cedrus libani
+- JO – Iris nigricans
+- SY – Jasminum
