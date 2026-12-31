@@ -1,0 +1,201 @@
+CNSHA Shanghai|Šanghaj|51506
+SGSIN Singapore|Singapur|41124
+CNNGB Ningbo-Zhoushan||39308
+CNSZX Shenzhen|Šen-čen|33380
+CNTAO Qingdao|Čching-tao|30870
+CNCAN Guangzhou|Kanton|26070
+KRPUS Busan|Pusan|24402
+CNTSN Tianjin|Tchien-ťin|23290
+AEJEA Jebel Ali (Dubai)|Džabal Alí (Dubaj)|15536
+MYPKG Port Klang||14645
+NLRTM Rotterdam||13820
+HKHKG Hong Kong|Hongkong|13668
+BEANR Antwerp|Antverpy|13532
+CNXMN Xiamen|Sia-men|12255
+MYTPP Tanjung Pelepas||12253
+USLAX Los Angeles||10297
+MAPTM Tanger-Med|Tanger-Med|10241
+USLGB Long Beach||9650
+THLCH Laem Chabang||9555
+TWKHH Kaohsiung|Kao-siung|9228
+VNSGN Ho Chi Minh City|Ho Či Minovo Město|9158
+USNYC New York||8698
+INMUN Mundra|Mundra|8217
+IDJKT Jakarta (Tanjung Priok)||7827
+DEHAM Hamburg|Hamburk|7800
+LKCMB Colombo|Kolombo|7780
+VNHPH Haiphong||7151
+INNSA Mumbai (Nhava Sheva)|Bombaj (Nhava Sheva)|7053
+CNDLC Dalian|Ta-lien|5400
+SAJED Jeddah|Džidda|5586
+USSAV Savannah||5546
+PHMNL Manila||5503
+BRSSZ Santos||5485
+ESVLC Valencia|Valencie|5476
+AEAUH Abu Dhabi|Abú Dhabí|5421
+PAONX Colón||5395
+GRPIR Piraeus (Athens)|Pireus (Athény)|4792
+ESALG Algeciras||4713
+JPTYO Tokyo|Tokio|4701
+DEBRV Bremerhaven||4445
+EGPSD Port Said|Port Saíd|4438
+IDSUB Surabaya||4300
+USHOU Houston||4140
+PABLB Balboa (Panama City)|Balboa (Panama)|4014
+ITGIT Gioia Tauro||3941
+OMSLL Salalah|Salála|3790
+JPYOK Yokohama|Jokohama|
+JPUKB Kobe|Kóbe|
+JPNGO Nagoya|Nagoja|
+FRLEH Le Havre||
+GBFXT Felixstowe||
+GBSOU Southampton||
+GBLIV Liverpool||
+IEDUB Dublin||
+USOAK Oakland (San Francisco)||
+USORF Norfolk||
+USCHS Charleston||
+USSEA Seattle||
+USMIA Miami||
+USMSY New Orleans||
+USBOS Boston||
+USBAL Baltimore||
+USANC Anchorage||
+USDUT Dutch Harbor||
+USHNL Honolulu||
+CAVAN Vancouver||
+CAPRR Prince Rupert||
+CAMTR Montreal|Montréal|
+CAHAL Halifax||
+CASJF Saint John||
+MXZLO Manzanillo||
+MXVER Veracruz||
+MXLZC Lázaro Cárdenas||
+JMKIN Kingston||
+DOCAU Caucedo (Santo Domingo)||
+PRSJU San Juan||
+CUHAV Havana|Havana|
+BSFPO Freeport||
+COCTG Cartagena||
+COBUN Buenaventura||
+VELAG La Guaira (Caracas)||
+TTPOS Port of Spain||
+ECGYE Guayaquil||
+PECLL Callao (Lima)||
+CLVAP Valparaíso||
+CLANF Antofagasta||
+CLPUQ Punta Arenas||
+ARBUE Buenos Aires||
+UYMVD Montevideo||
+BRRIO Rio de Janeiro||
+BRPNG Paranaguá||
+BRRIG Rio Grande||
+BRSSA Salvador||
+BRSUA Suape (Recife)||
+BRBEL Belém||
+BRFOR Fortaleza||
+GYGEO Georgetown||
+ISREY Reykjavík||
+NOBGO Bergen||
+NOOSL Oslo||
+NONVK Narvik||
+RUMMK Murmansk||
+RUARH Arkhangelsk|Archangelsk|
+RULED Saint Petersburg|Petrohrad|
+FIHEL Helsinki|Helsinky|
+SEGOT Gothenburg|Göteborg|
+SESTO Stockholm||
+DKAAR Aarhus||
+PLGDN Gdańsk||
+LTKLJ Klaipėda||
+LVRIX Riga||
+EETLL Tallinn||
+PTLIS Lisbon|Lisabon|
+PTSIE Sines||
+ESBIO Bilbao||
+ESBCN Barcelona||
+ESLPA Las Palmas||
+FRFOS Marseille-Fos||
+ITGOA Genoa|Janov|
+ITNAP Naples|Neapol|
+ITTRS Trieste|Terst|
+SIKOP Koper||
+HRRJK Rijeka||
+MTMAR Marsaxlokk||
+TRIST Istanbul||
+TRMER Mersin||
+TRIZM İzmir||
+ROCND Constanța|Konstanca|
+UAODS Odesa|Oděsa|
+RUNVS Novorossiysk|Novorossijsk|
+GEPTI Poti||
+LBBEY Beirut|Bejrút|
+ILHFA Haifa||
+EGALY Alexandria|Alexandrie|
+LYTIP Tripoli|Tripolis|
+TNRAD Radès (Tunis)||
+DZALG Algiers|Alžír|
+MACAS Casablanca||
+SNDKR Dakar||
+CIABJ Abidjan|Abidžan|
+GHTEM Tema (Accra)||
+TGLFW Lomé||
+NGAPP Lagos (Apapa)||
+CMKBI Kribi||
+GALBV Libreville||
+CGPNR Pointe-Noire||
+AOLAD Luanda||
+NAWVB Walvis Bay||
+ZACPT Cape Town|Kapské Město|
+ZADUR Durban||
+MZMPM Maputo||
+MZBEW Beira||
+MGTOA Toamasina||
+MUPLU Port Louis||
+TZDAR Dar es Salaam||
+KEMBA Mombasa||
+SOMGQ Mogadishu|Mogadišo|
+DJJIB Djibouti|Džibuti|
+SDPZU Port Sudan|Port Súdán|
+YEADE Aden||
+OMSOH Sohar|Suhár|
+KWSWK Shuwaikh (Kuwait)|Šuvajch (Kuvajt)|
+IQUQR Umm Qasr|Umm Kasr|
+IRBND Bandar Abbas|Bandar Abbás|
+QAHMD Hamad (Doha)|Hamad (Dauhá)|
+SADMN Dammam|Dammám|
+PKKHI Karachi|Karáčí|
+INCOK Kochi|Kočin|
+INMAA Chennai|Čennaí|
+INVTZ Visakhapatnam|Višákhapatnam|
+INCCU Kolkata|Kalkata|
+BDCGP Chattogram|Čittágong|
+MMRGN Yangon|Rangún|
+IDBLW Belawan (Medan)||
+IDMAK Makassar||
+BNMUA Muara||
+KHKOS Sihanoukville||
+VNDAD Da Nang||
+TWKEL Keelung|Ťi-lung|
+JPHKT Hakata (Fukuoka)|Hakata (Fukuoka)|
+JPTMK Tomakomai||
+RUVVO Vladivostok||
+RUPKC Petropavlovsk-Kamchatsky|Petropavlovsk-Kamčatskij|
+GUAPR Apra (Guam)||
+PGLAE Lae||
+PGPOM Port Moresby||
+SBHIR Honiara||
+NCNOU Nouméa||
+FJSUV Suva||
+WSAPW Apia||
+PFPPT Papeete||
+AUDRW Darwin||
+AUBNE Brisbane||
+AUSYD Sydney||
+AUMEL Melbourne||
+AUADL Adelaide||
+AUFRE Fremantle (Perth)||
+AUPHE Port Hedland||
+NZAKL Auckland||
+NZWLG Wellington||
+NZLYT Lyttelton (Christchurch)||
