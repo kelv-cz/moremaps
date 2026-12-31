@@ -4610,7 +4610,7 @@ window.rmEarthMarine=window.rmRegisterLayer({id:'63',key:'marine',selectionParam
 document.currentScript.addEventListener('load', function () {
   'use strict';
 
-  function registerGrid({ id, key, name, nameCs, priority, groupName, dataUrl, bands, columnHeight, note, noteCs, unit, legendTitle, legendTitleCs, credit, signed = false, blockMean = false }) {
+  function registerGrid({ id, key, name, nameCs, priority, groupName, dataUrl, bands, columnHeight, note, noteCs, unit, legendTitle, legendTitleCs, credit, signed = false, blockMean = false, fineUrl = '' }) {
     const missing = signed ? -32768 : 65535;
     const radians = Math.PI / 180;
     const translucentZoom = 13;
@@ -4718,10 +4718,71 @@ document.currentScript.addEventListener('load', function () {
       return image;
     }
 
+    // Smaller cells for the zoomed-in flat map (scripts/build_gdp_fine.py): files of
+    // 45 by 45 degrees, loaded when they come into view. The coarse grid shows until then.
+    const FINE = 24, SIDE = 45 * FINE, fineTiles = new Map();
+    let fineIndex = null, fineRevision = 0;
+    const mercator = latitude => -Math.asinh(Math.tan(latitude * radians)) / radians;
+
+    async function loadFine(name) {
+      fineTiles.set(name, null);
+      try {
+        const response = await fetch(fineUrl + name + '.gz?v=1');
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        const body = response.headers.get('Content-Encoding') === 'gzip' ? response.body : response.body.pipeThrough(new DecompressionStream('gzip'));
+        const codes = new Uint8Array(await new Response(body).arrayBuffer());
+        if (codes.length !== SIDE * SIDE) throw new Error('Incomplete fine grid');
+        const palette = new Uint32Array(256), color = new Uint8Array(4), packed = new Uint32Array(color.buffer);
+        for (let code = 1; code < 256; code++) {
+          const { hex } = bandOf(Math.max(bands[0].min, 0.5 * 2 ** ((code - 0.5) / 16)));
+          color.set([hex >>> 16, (hex >>> 8) & 255, hex & 255, 255]);
+          palette[code] = packed[0];
+        }
+        const image = document.createElement('canvas');
+        image.width = image.height = SIDE;
+        const ctx = image.getContext('2d'), rgba = ctx.createImageData(SIDE, SIDE), pixels = new Uint32Array(rgba.data.buffer);
+        for (let i = 0; i < codes.length; i++) pixels[i] = palette[codes[i]];
+        ctx.putImageData(rgba, 0, 0);
+        fineTiles.set(name, image);
+        fineRevision++;
+      } catch (reason) { console.warn(key, name, reason); }
+    }
+
+    // Whole device pixels, so that neighbouring rows leave no gaps.
+    function drawFine(target, w, h, r, centerX, centerZ, scale) {
+      const X = longitude => Math.round((w / 2 + (longitude - centerX) * scale) * r);
+      const Y = latitude => Math.round((h / 2 + (mercator(latitude) - centerZ) * scale) * r);
+      const right = Math.round(w * r), bottom = Math.round(h * r);
+      target.save();
+      target.setTransform(1, 0, 0, 1, 0, 0);
+      target.imageSmoothingEnabled = scale * r < FINE; // smaller than a pixel
+      for (const name of fineIndex) {
+        const [x, y] = name.split('-').map(Number), north = 90 - y * 45;
+        const left = X(x * 45 - 180), width = X(x * 45 - 135) - left;
+        const top = Y(Math.min(85, north)), end = Y(Math.max(-85, north - 45));
+        if (left >= right || left + width <= 0 || top >= bottom || end <= 0) continue;
+        const image = fineTiles.get(name);
+        if (image === undefined) loadFine(name);
+        if (!image) continue;
+        target.clearRect(left, top, width, end - top);
+        for (let row = y ? 0 : 5 * FINE, from = top; row < SIDE && from < bottom; row++) {
+          const to = Y(Math.max(-85, north - (row + 1) / FINE));
+          if (to > 0 && to > from) target.drawImage(image, 0, row, SIDE, 1, left, from, width, to - from);
+          from = to;
+        }
+      }
+      target.restore();
+    }
+
     function drawFlat() {
       const projection = scene._earthProjection;
       const view = projection?.view();
       if (!view?.w || !view.h) return;
+      const fine = !!fineUrl && view.p >= 17 && typeof DecompressionStream === 'function';
+      if (fine && !fineIndex) {
+        fineIndex = [];
+        fetch(fineUrl + 'index.json?v=1').then(response => response.json()).then(names => { fineIndex = names; fineRevision++; }).catch(reason => console.warn(key, reason));
+      }
       if (!canvas) {
         canvas = document.createElement('canvas');
         canvas.dataset.rmVectorLayer = key;
@@ -4733,7 +4794,7 @@ document.currentScript.addEventListener('load', function () {
       if (canvas.style.opacity !== opacity) canvas.style.opacity = opacity;
       const ratio = Math.min(window.devicePixelRatio || 1, 2);
       const width = Math.round(view.w * ratio), height = Math.round(view.h * ratio);
-      const signature = [width, height, view.x, view.z, view.p, projection.revision].join('|');
+      const signature = [width, height, view.x, view.z, view.p, projection.revision, fineRevision].join('|');
       if (signature === frame && !projection.pending(canvas.getContext('2d'))) return;
       frame = signature;
       if (canvas.width !== width || canvas.height !== height) {
@@ -4749,7 +4810,8 @@ document.currentScript.addEventListener('load', function () {
         target.imageSmoothingEnabled = false;
         target.drawImage(flatRaster(), -180, -180, 360, 360);
         target.restore();
-      }, [grid]); // Reuse only the identical source rectangle of this fixed raster.
+        if (fine) drawFine(target, w, h, r, centerX, centerZ, view.p);
+      }, [grid, fine, fineRevision]); // Reuse only the identical source rectangle of this fixed raster.
 
     }
 
@@ -5086,7 +5148,7 @@ document.currentScript.addEventListener('load', function () {
   // Cell values are in units of $50,000 per km².
   registerGrid({
     id: '92', key: 'gdp', name: 'GDP', nameCs: 'HDP', priority: 53,
-    groupName: 'rmGdp', dataUrl: '/data/gdp-2024-grid.json?v=20261229-1', blockMean: true,
+    groupName: 'rmGdp', fineUrl: '/data/gdp-fine/', dataUrl: '/data/gdp-2024-grid.json?v=20261229-1', blockMean: true,
     bands: [
       [1, 0xffefa0, '< 0.2'], [4, 0xffdc73, '0.2–1'], [20, 0xffbd45, '1–5'],
       [100, 0xfb8d2c, '5–20'], [400, 0xee5522, '20–50'], [1000, 0xd0201f, '50–100'],
