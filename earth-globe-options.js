@@ -3372,7 +3372,7 @@ window.rmEarthRoads=window.rmRegisterLayer({
   popup:f=>{
    const id=f.properties.id;
    if(!['AMS','FRA','CDG'].includes(id))return {};
-   const src='/images/airports/'+id+'.png';
+   const src='/airport-'+id+'.png';
    return {__rm_media_html:
     '<img class="rm-pop-photo" data-rm-kind="img" src="'+src+'" data-rm-full="'+src+'" alt="'+id+'" width="1536" height="1024" loading="lazy" style="aspect-ratio:3/2!important;object-fit:cover!important;width:100%;height:auto!important">'};
   },
