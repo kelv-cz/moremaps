@@ -1,0 +1,23 @@
+name: Build fine GDP grid
+# Kummu et al. total GDP (PPP) 2024, 30" -> 2.5' cells for the zoomed-in map. The result is committed to the branch it runs on.
+on:
+  workflow_dispatch:
+  push:
+    branches: [gdp-fine]
+    paths: ['.github/workflows/build-gdp-fine.yml', 'scripts/build_gdp_fine.py']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m pip install --disable-pip-version-check numpy rasterio
+      - run: python3 scripts/build_gdp_fine.py
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/gdp-fine
+          git diff --cached --quiet || git commit -m "GDP per km2 in fine cells"
+          git push origin "HEAD:$GITHUB_REF_NAME"
