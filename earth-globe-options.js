@@ -1990,6 +1990,18 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   const html=config.popupHtml?.(z.f)||window.rmUniversalPopupHtml({name:p.name,desc:(cs()&&p.descCs)||p.desc||'',__rm_facts_html:facts,...extra,type:TYPE,id:z.id,__rm_nav:NAV});
   const card=window.rmCreateDetailPopup(owner,html,close,config.popupClass);panel=card.root;owner._popupGlobeAnchor=null;panelId=key;
   owner._positionPopup?.(panel,owner._container.clientWidth/2,owner._container.clientHeight/2);window.rmUiOnPopupOpen?.(panel,null,owner);window.rmSyncWideDetailNow?.();window.rmSyncMobileDetailNow?.();window.rmSetSpaceFeatureTitle?.('earth',extra.name||p.name);
+  // Airport details use ?airport=CODE on /earth, outside the slug-based lightbox restorer.
+  if(KEY==='airports'&&!to&&new URLSearchParams(location.search).has('lb')){
+   const photo=panel.querySelector('img.rm-pop-photo');
+   const restore=()=>{
+    const q=new URLSearchParams(location.search);
+    if(panel!==card.root||owner?._popup!==panel||!photo.isConnected||!photo.naturalWidth)return;
+    if(q.get(PARAM)!==id||!q.has('lb')||selected()!==id||document.querySelector('.rm-lightbox'))return;
+    photo.click();
+   };
+   if(photo?.complete)restore();
+   else photo?.addEventListener('load',restore,{once:true});
+  }
  }
  function fitFeature(){return byId.get(selected())?.f||null;}
  function navigate(dir){const z=byId.get(selected());if(!z||!features.length)return;const to=pickedLink();if(to){const ids=config.linkIds(z.f);write(z.id+'-'+ids[window.rmObjectNavigation.index(ids.indexOf(to),ids.length,dir)]);frame='';showPanel();return;}const sorted=detail?[...squares.values()].find(q=>q.features.includes(z))?.features||features:config.sortNavigation?.(features)||features.slice().sort((a,b)=>a.f.properties.name.localeCompare(b.f.properties.name));const i=sorted.indexOf(z),next=sorted[window.rmObjectNavigation.index(i,sorted.length,dir)];write(next.id);frame='';showPanel();window.rmMapViewStateIsolation?.cancelPendingProjection('earth');if(isPoint)window.rmFitEarthRegisteredPoint?.(owner,next.f,config.pointZoom);else window.rmFitEarthArrowPolygon?.(owner,next.f);}
