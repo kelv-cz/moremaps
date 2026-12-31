@@ -199,3 +199,11 @@ AUPHE Port Hedland||
 NZAKL Auckland||
 NZWLG Wellington||
 NZLYT Lyttelton (Christchurch)||
+CNTAC Taicang (Suzhou)||9670
+CNQZH Qinzhou (Beibu Gulf)|Čchin-čou (Beibu Gulf)|9020
+VNCMT Cai Mep||7083
+CNRZH Rizhao||6710
+CNLYG Lianyungang||6691
+CNYIK Yingkou||5560
+CNYNT Yantai||5090
+CNDGG Dongguan||4018

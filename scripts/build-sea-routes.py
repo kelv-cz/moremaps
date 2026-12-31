@@ -15,7 +15,8 @@ from shapely.geometry import shape
 from searoute.data import marnet_dict, ports_dict
 
 LAND = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_50m_land.geojson"
-FIX = {"MAPTM": (-5.50, 35.885), "USBOS": (-71.03, 42.355), "IDMAK": (119.41, -5.125), "INMUN": (69.70, 22.74), "HKHKG": (114.12, 22.335)}
+FIX = {"MAPTM": (-5.50, 35.885), "USBOS": (-71.03, 42.355), "IDMAK": (119.41, -5.125), "INMUN": (69.70, 22.74), "HKHKG": (114.12, 22.335),
+       "CNTAC": (121.25, 31.6), "CNQZH": (108.6, 21.7), "CNRZH": (119.55, 35.37), "CNLYG": (119.45, 34.74), "CNYIK": (122.09, 40.29), "CNYNT": (121.39, 37.56), "CNDGG": (113.57, 22.9), "VNCMT": (107.03, 10.53)}
 # Every port gets routes to these ports of all regions and to its nearest neighbours.
 HUBS = "CNSHA SGSIN JPTYO AEJEA INNSA NLRTM GRPIR MAPTM USNYC USLAX USHOU PAONX BRSSZ ZADUR NGAPP AUSYD CLVAP USSEA".split()
 R = math.pi / 180
