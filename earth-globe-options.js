@@ -2935,34 +2935,31 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   for(const [link,lines,width] of top)stroke(link,lines,link.color,width);
   ctx.globalAlpha=1;
  }
- // Circles that overlap the selected one or lie close to it hide their lines or leave them
- // short under those of other countries: both directions then go on
- // top as a short band along the common edge, in the part that no smaller circle covers.
+ // Circles that overlap the selected one hide their lines: a short piece of both
+ // directions then goes on top, over the common edge, exactly as wide as the lines.
+ // Close partners get no band, only an easier click between the circles.
  function drawBridges(links,visible,home,f){
-  const scale=config.linkScale(kmPixels,f),R=pointRadius(home.z),pairs=new Map(),taken=[];
+  const scale=config.linkScale(kmPixels,f),wide=v=>scale===1?v:Math.max(1.3,v*scale),R=pointRadius(home.z),pairs=new Map(),covers=[],picked=pickedLink(),{x:cx,y:cy}=home.q;
   for(const l of links)pairs.set(l.to,{...pairs.get(l.to),[l.back?'back':'out']:l});
-  const chosen=pickedLink(),near=visible.filter(v=>v!==home&&pairs.has(v.z.id)).map(v=>({id:v.z.id,pair:pairs.get(v.z.id),r:pointRadius(v.z),x:v.q.x-home.q.x,y:v.q.y-home.q.y}));
-  for(const n of near){n.d=Math.hypot(n.x,n.y);n.gap=n.d-R-n.r;}
-  near.sort((a,b)=>(a.gap>3)-(b.gap>3)||(a.gap>3?a.gap-b.gap:a.r-b.r));
-  for(const {id,pair,r,x,y,d,gap} of near){
-   const apart=gap>3,reach=(d*d+R*R-(r+3)**2)/(2*d*R);if(apart?gap>.8*R:!(reach<1))continue;
-   const middle=Math.atan2(y,x),half=apart?Math.min(Math.asin(r/d),[pair.back,pair.out].reduce((n,l)=>n+(l?.width||0),0)*scale/R/2+.02):Math.acos(Math.max(0,reach));let from=-half,to=half;
-   for(const t of taken){
-    const c=Math.atan2(Math.sin(t.middle-middle),Math.cos(t.middle-middle)),a=c-t.half,b=c+t.half;
-    if(b<=from||a>=to)continue;
-    if(c>0)to=Math.min(to,a);else from=Math.max(from,b);
-   }
-   taken.push({middle,half});if((to-from)*R<4)continue;
-   const parts=[pair.back,pair.out].filter(Boolean),sum=parts.reduce((n,l)=>n+l.width,0),angle=Math.min(sum*scale/R,(to-from)*.86),pad=Math.max(2,.14*Math.min(R,r));
-   let at=middle+(from+to)/2-angle/2;
-   const active=id===chosen,centre=at+angle/2;
-   linkHits.push({to:id,band:(px,py)=>{const a=Math.atan2(py-home.q.y,px-home.q.x)-centre;const far=Math.hypot(px-home.q.x,py-home.q.y)-R;return far>=-pad-3&&far<=Math.max(pad,apart?gap:0)+3&&Math.abs(Math.atan2(Math.sin(a),Math.cos(a)))<=angle/2+3/R;}});
-   if(active){ctx.beginPath();ctx.arc(home.q.x,home.q.y,R+pad,at,at+angle);ctx.arc(home.q.x,home.q.y,Math.max(0,R-pad),at+angle,at,true);ctx.closePath();ctx.strokeStyle='#ffff00';ctx.lineWidth=6;ctx.stroke();}
+  const near=visible.filter(v=>v!==home&&pairs.has(v.z.id)).map(v=>{const r=pointRadius(v.z),d=Math.hypot(v.q.x-cx,v.q.y-cy);return {id:v.z.id,q:v.q,r,d,gap:d-R-r};}).filter(n=>n.d>1&&n.d+n.r>R&&n.gap<.8*R).sort((a,b)=>(a.gap>0)-(b.gap>0)||a.r-b.r);
+  for(const {id,q,r,gap} of near){
+   const {back,out}=pairs.get(id),parts=[back,out].filter(Boolean).map(l=>({color:l.color,width:wide(l.width)})),total=parts.reduce((n,l)=>n+l.width,0);
+   const middle=Math.atan2(q.y-cy,q.x-cx),pad=Math.max(2,.14*Math.min(R,r)),outer=R+pad,inner=Math.max(1,R-pad),above=covers.slice(),turn=(side,size)=>middle+Math.asin(Math.max(-1,Math.min(1,side/size)));
+   linkHits.push({to:id,band:(px,py)=>{
+    const dx=px-cx,dy=py-cy,far=Math.hypot(dx,dy)-R,along=dx*Math.cos(middle)+dy*Math.sin(middle),across=dy*Math.cos(middle)-dx*Math.sin(middle);
+    return along>0&&Math.abs(across)<=total/2+3&&far>=-pad-3&&far<=Math.max(pad,gap)+3&&!above.some(c=>Math.hypot(px-c.q.x,py-c.q.y)<c.r);
+   }});
+   if(gap>0)continue;
+   ctx.save();
+   for(const c of covers){ctx.beginPath();ctx.rect(-1e5,-1e5,2e5,2e5);ctx.moveTo(c.q.x+c.r,c.q.y);ctx.arc(c.q.x,c.q.y,c.r,0,2*Math.PI);ctx.clip('evenodd');}
+   const shape=(low,high)=>{ctx.beginPath();ctx.arc(cx,cy,outer,turn(low,outer),turn(high,outer));ctx.arc(cx,cy,inner,turn(high,inner),turn(low,inner),true);ctx.closePath();};
+   const active=id===picked;
+   if(active){shape(-total/2,total/2);ctx.strokeStyle='#ffff00';ctx.lineWidth=6;ctx.stroke();}
+   let low=-total/2;
    for(const l of parts){
-    const end=at+angle*l.width/sum;
-    ctx.beginPath();ctx.arc(home.q.x,home.q.y,R+pad,at,end);ctx.arc(home.q.x,home.q.y,Math.max(0,R-pad),end,at,true);ctx.closePath();
-    ctx.fillStyle=l.color;ctx.globalAlpha=active?1:.5;ctx.fill();ctx.globalAlpha=1;ctx.strokeStyle='#26343c';ctx.lineWidth=1;ctx.stroke();at=end;
+    shape(low,low+=l.width);ctx.fillStyle=l.color;ctx.globalAlpha=active?1:.5;ctx.fill();ctx.globalAlpha=1;ctx.strokeStyle='#26343c';ctx.lineWidth=1;ctx.stroke();
    }
+   ctx.restore();covers.push({q,r});
   }
  }
  function drawPoints(g,w,h,r){
