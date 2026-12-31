@@ -75,3 +75,23 @@ Postupně nahradit fotografie u všech zemí botanickými detaily 3:2. Při výb
 - NP – Rhododendron
 - BT – Cupressus cashmeriana
 - BD – Mangifera indica
+- CN – Ginkgo biloba
+- MN – Scabiosa comosa
+- KP – Pinus
+- KR – Pinus densiflora
+- JP – Prunus serrulata
+- TW – Prunus mume
+- MM – Pterocarpus indicus
+- TH – Cassia fistula
+- LA – Plumeria
+- KH – Borassus flabellifer
+- VN – Nelumbo nucifera
+- MY – Intsia palembanica
+- SG – Vanda Miss Joaquim
+- BN – Dillenia suffruticosa
+- PH – Pterocarpus indicus
+- ID – Tectona
+- TL – Hibiscus
+- LK – Mesua ferrea
+- MV – Cocos nucifera
+- AU – Acacia pycnantha
