@@ -545,7 +545,7 @@
       const list=document.createElement('div'),single=data.rows.every(row=>!row.colors||row.colors.length<2);
       list.className='rm-earth-thematic-rows'+(single?' is-single':'')+(single&&data.rows.length>7?' is-double':'');
       list.style.setProperty('--legend-rows',Math.ceil(data.rows.length/2));
-      list.style.setProperty('--legend-symbols',Math.min(3,Math.max(1,...data.rows.map(row=>row.colors?.length||1)))*14-2+'px');thematic.appendChild(list);
+      list.style.setProperty('--legend-symbols',Math.min(5,Math.max(1,...data.rows.map(row=>row.colors?.length||1)))*14-2+'px');thematic.appendChild(list);
       for(const rowData of data.rows){
         const row=document.createElement('div');row.className='rm-earth-extra-row';
         const symbols=document.createElement('span');symbols.className='rm-earth-thematic-symbols';
