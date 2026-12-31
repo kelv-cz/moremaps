@@ -24,39 +24,38 @@ def q(lat):
     s = math.sin(math.radians(lat))
     return (1 - E * E) * (s / (1 - E * E * s * s) + math.atanh(E * s) / E)
 area = np.array([A * A * math.radians(1 / N) * (q(90 - y / N) - q(90 - (y + 1) / N)) / 2 for y in range(180 * N)])
-fine = np.zeros((180 * N, 360 * N))
-with rasterio.open(path) as r:
-    assert r.descriptions[-1] == 'gdp_2024'
-    t = r.transform
-    # The source has the same cells, only its corner is off by a part of one: shift whole pixels.
-    print('Pixels', r.width, r.height, t.c, t.f, t.a, t.e, 'offset', (t.c + 180) * N, (90 - t.f) * N)
-    col = np.clip(np.arange(r.width) + round((t.c + 180) * N), 0, 360 * N - 1)
-    print('Pixels per column', np.unique(np.bincount(col)))
-    for y in range(0, r.height, 120):
-        n = min(120, r.height - y)
-        a = r.read(r.count, window=Window(0, y, r.width, n)).astype('f8')
-        a = np.where(np.isfinite(a) & (a >= 0), a, 0)
-        row = np.clip(y + np.arange(n) + round((90 - t.f) * N), 0, 180 * N - 1)
-        for k in np.unique(row):
-            fine[k] += np.bincount(col, a[row == k].sum(axis=0), 360 * N)
-print('World GDP', f'{fine.sum():.4g}')
-assert 1.85e14 < fine.sum() < 2.1e14
 pc = np.frombuffer(gzip.open('data/gdp-per-capita-2024.gz').read(), 'u1').reshape(2160, 4320)
 at = lambda la, lo: (int((90 - la) * 12), int((lo + 180) * 12))
-parts, _ = label(pc == 125, np.ones((3, 3))); tyumen = parts == parts[at(57.15, 65.53)]
+parts, _ = label(pc == 125, np.ones((3, 3))); tyumen = parts == parts[at(57.15, 65.53)]; del parts
 print('Tyumen cells', tyumen.sum()); assert tyumen.sum() == 3426 and pc[at(57.15, 65.53)] == 125
-fine *= np.where(tyumen, 2 ** (-26 / 16), 1).repeat(N // 12, 0).repeat(N // 12, 1)
-dens = fine / area[:, None]
-for name, la, lo in [('Praha', 50.08, 14.43), ('Brno', 49.2, 16.61), ('Paris', 48.86, 2.35), ('Male', 4.17, 73.51)]:
-    print(name, round(dens[int((90 - la) * N), int((lo + 180) * N)] / 1e6, 1))
-code = np.where(dens >= 25000, np.clip(1 + np.floor(16 * np.log2(np.maximum(dens, 25000) / 25000)), 1, 255), 0).astype('u1')
-print('Cells shown', int((code > 0).sum()), 'max', round(dens.max() / 1e6))
-S = int(SIZE * N); os.makedirs(OUT, exist_ok=True); names = []; total = 0
-for y in range(int(180 / SIZE)):
-    for x in range(int(360 / SIZE)):
-        part = code[y * S:(y + 1) * S, x * S:(x + 1) * S]
-        if not part.any(): continue
-        data = gzip.compress(part.tobytes(), 9, mtime=0); names.append(f'{x}-{y}'); total += len(data)
-        with open(f'{OUT}/{x}-{y}.gz', 'wb') as f: f.write(data)
+check = [('Praha', 50.08, 14.43), ('Brno', 49.2, 16.61), ('Paris', 48.86, 2.35), ('Male', 4.17, 73.51)]
+S, W = int(SIZE * N), 360 * N; os.makedirs(OUT, exist_ok=True); names = []; total = world = shown = peak = 0
+with rasterio.open(path) as r:
+    assert r.descriptions[-1] == 'gdp_2024'
+    t = r.transform; right, down = round((t.c + 180) * N), round((90 - t.f) * N)
+    # The source has the same cells, only its corner is off by a part of one: shift whole pixels.
+    print('Pixels', r.width, r.height, t, 'offset', (t.c + 180) * N, (90 - t.f) * N)
+    assert abs(t.a * N - 1) < 1e-4 and abs(right) <= 1
+    for y in range(int(180 / SIZE)):  # one row of files at a time, the whole world does not fit in memory
+        band = np.zeros((S, W), 'f4'); top, end = max(0, y * S - down), min(r.height, (y + 1) * S - down)
+        if end <= top: continue
+        a = r.read(r.count, window=Window(0, top, r.width, end - top)).astype('f4'); a[~(a >= 0) | ~np.isfinite(a)] = 0
+        first = top + down - y * S; left = max(0, right); width = min(W - left, r.width - max(0, -right))
+        band[first:first + end - top, left:left + width] = a[:, max(0, -right):max(0, -right) + width]; del a
+        world += float(band.sum(dtype='f8'))
+        rows = np.arange(y * S, (y + 1) * S); mask = tyumen[rows // (N // 12)].repeat(N // 12, 1); band[mask] *= 2 ** (-26 / 16)
+        band /= area[rows][:, None].astype('f4')
+        for name, la, lo in check:
+            k = int((90 - la) * N) - y * S
+            if 0 <= k < S: print(name, round(float(band[k, int((lo + 180) * N)]) / 1e6, 1))
+        code = np.where(band >= 25000, np.clip(1 + np.floor(16 * np.log2(np.maximum(band, 25000) / 25000)), 1, 255), 0).astype('u1')
+        shown += int((code > 0).sum()); peak = max(peak, float(band.max()))
+        for x in range(int(360 / SIZE)):
+            part = code[:, x * S:(x + 1) * S]
+            if not part.any(): continue
+            data = gzip.compress(part.tobytes(), 9, mtime=0); names.append(f'{x}-{y}'); total += len(data)
+            with open(f'{OUT}/{x}-{y}.gz', 'wb') as f: f.write(data)
+print('World GDP', f'{world:.4g}', 'Cells shown', shown, 'max', round(peak / 1e6))
+assert 1.85e14 < world < 2.1e14
 with open(f'{OUT}/index.json', 'w') as f: json.dump(names, f, separators=(',', ':'))
-print(len(names), 'files', total, 'bytes', names)
+print(len(names), 'files', total, 'bytes')
