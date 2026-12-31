@@ -5330,7 +5330,7 @@ document.currentScript.addEventListener('load', function () {
   credit:'National statistics, Wikipedia, World Bank, OWID, UN'
  });
 },{once:true});
-// GDP of countries (scripts/build_gdp_countries.py). Colour: per person, circle: the whole
+// GDP of countries in purchasing power parity and in current dollars (scripts/build_gdp_countries.py). Colour: per person, circle: the whole
 // country, its slices: where the GDP comes from. The colours are those of the GDP layer.
 document.currentScript.addEventListener('load',function(){
  'use strict';
@@ -5342,8 +5342,8 @@ document.currentScript.addEventListener('load',function(){
   return {name:text.replace(/^(\D*)([\d.]+)/,'$1$$$2')+'k',nameCs:text.replaceAll('.',',')+' tis. $',color:colors[i]};
  });
  const money=v=>{const big=v>=1e6,n=big?v/1e6:v/1e3,text=number(n,n<10?1:0);return cs()?text+(big?' bil. $':' mld. $'):'$'+text+(big?' trillion':' billion');};
- async function countries(){
-  const answer=await fetch('/data/gdp-countries.json?v=1');if(!answer.ok)throw Error('HTTP '+answer.status);
+ async function countries(file){
+  const answer=await fetch(file);if(!answer.ok)throw Error('HTTP '+answer.status);
   const gdp=await answer.json();
   if(!window.json_countries?.features?.length)await new Promise(resolve=>window.rmEnsureCountriesData(resolve));
   const rank=key=>new Map(Object.keys(gdp).sort((a,b)=>gdp[b][key]-gdp[a][key]).map((code,i)=>[code,i+1])),total=rank('g'),person=rank('c');
@@ -5357,7 +5357,7 @@ document.currentScript.addEventListener('load',function(){
    return {type:'Feature',geometry,properties:{id,name:p.name,d,bubble,total:total.get(code),person:person.get(code)}};
   })};
  }
- function panel(f){
+ function panel(f,nominal){
   const {d,total,person}=f.properties,c=cs(),row=(name,value)=>'<div class="pop-row"><span>'+name+': '+value+'</span></div>',place=n=>' <small>('+(c?n+'. na světě':'no. '+n+' in the world')+')</small>';
   if(!d)return {__rm_facts_html:row(c?'HDP':'GDP',c?'bez dat':'no data')};
   let html=row(c?'Celkem':'Total',money(d.g)+place(total))+row(c?'Na hlavu':'Per person',(c?number(d.c)+' $':'$'+number(d.c))+place(person));
@@ -5367,16 +5367,20 @@ document.currentScript.addEventListener('load',function(){
     +SECTORS.map(([en,cz,color,i])=>'<div class="rm-gdp-part"><div><span>'+(c?cz:en)+'</span><b>'+number(d.p[i],1)+(c?' %':'%')+'</b></div><i style="width:'+Math.min(100,d.p[i])+'%;background:'+color+'"></i></div>').join('')
     +'<small>'+(c?'Zbytek do 100 % jsou hlavně daně z výrobků. Do průmyslu patří i těžba a stavby.':'The rest up to 100% is mostly taxes on products. Industry includes mining and construction.')+'</small>';
   }
-  return {__rm_facts_html:'<div class="rm-gdp">'+html+'<small>'+(c?'Parita kupní síly, ':'Purchasing power parity, ')+d.y+' · '+(d.f?(c?'MMF':'IMF'):(c?'Světová banka':'World Bank'))+'</small></div>'};
+  return {__rm_facts_html:'<div class="rm-gdp">'+html+'<small>'+(nominal?(c?'Nominální, běžné americké dolary, ':'Nominal, current US dollars, '):(c?'Parita kupní síly, ':'Purchasing power parity, '))+d.y+' · '+(d.f?(c?'MMF':'IMF'):(c?'Světová banka':'World Bank'))+'</small></div>'};
  }
- window.rmRegisterLayer({
-  id:'107',key:'gdp-countries',type:'country',selectionParam:'gdpcountry',geometry:'polygon',name:'GDP by Country',nameCs:'HDP států',priority:53.3,
-  data:countries,minFeatures:195,background:false,outline:'#52616d',outlineWidth:.65,
+ // The same colours and circle sizes in both, so that they can be compared.
+ for(const {nominal,...entry} of [
+  {id:'107',key:'gdp-countries',selectionParam:'gdpcountry',name:'GDP by Country (PPP)',nameCs:'HDP států (PPP)',priority:53.3,data:()=>countries('/data/gdp-countries.json?v=1')},
+  {id:'108',key:'gdp-countries-nominal',selectionParam:'gdpnominal',name:'GDP by Country (Nominal)',nameCs:'HDP států (nominální)',priority:53.4,data:()=>countries('/data/gdp-countries-nominal.json?v=1'),nominal:true}
+ ])window.rmRegisterLayer({
+  ...entry,type:nominal?'country (nominal)':'country',geometry:'polygon',
+  minFeatures:195,background:false,outline:'#52616d',outlineWidth:.65,
   color:f=>f.properties.d?colors[cuts.findIndex(cut=>f.properties.d.c<cut)]:missing,palette:colors,
-  bubble:f=>f.properties.bubble,popup:panel,
-  legend:'note',legendTitle:'GDP per person (PPP)',legendTitleCs:'HDP na hlavu (PPP)',
+  bubble:f=>f.properties.bubble,popup:f=>panel(f,nominal),
+  legend:'note',legendTitle:'GDP per person ('+(nominal?'nominal':'PPP')+')',legendTitleCs:'HDP na hlavu ('+(nominal?'nominální':'PPP')+')',
   legendRows:[...rows,...SECTORS.map(([name,nameCs,color])=>({name,nameCs,color,symbol:'point'}))],
   legendNote:'Circle size: total GDP of the country.',legendNoteCs:'Velikost kola: celkové HDP státu.',
-  credit:'GDP 2025: <a href="https://data.worldbank.org/indicator/NY.GDP.MKTP.PP.CD">World Bank</a> (CC BY 4.0), <a href="https://www.imf.org/external/datamapper/PPPGDP@WEO">IMF</a>'
+  credit:'GDP 2025: <a href="https://data.worldbank.org/indicator/'+(nominal?'NY.GDP.MKTP.CD':'NY.GDP.MKTP.PP.CD')+'">World Bank</a> (CC BY 4.0), <a href="https://www.imf.org/external/datamapper/'+(nominal?'NGDPD':'PPPGDP')+'@WEO">IMF</a>'
  });
 },{once:true});
