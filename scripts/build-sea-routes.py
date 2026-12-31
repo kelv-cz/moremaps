@@ -63,8 +63,8 @@ for code in at:
     near, far = order[:4], [c for c in order if c in HUBS]
     pairs |= {tuple(sorted((code, c))) for c in near + far}
     # The map itself shows the routes of large ports and the nearest ones of the others.
-    shown |= {tuple(sorted((code, c))) for c in near[:3] + (far if size[code] >= 7000 or code in HUBS else far[:3])}
-big = [c for c in at if size[c] >= 7000]; shown |= {(a, b) for a in big for b in big if a < b}
+    shown |= {tuple(sorted((code, c))) for c in near[:1] + far[:2]}
+shown |= {tuple(sorted((a, b))) for a in at if size[a] >= 7000 for b in HUBS if a != b and size[b] >= 4000}
 
 def traffic(a, b): return math.sqrt(size[a] * size[b]) / math.sqrt(max(1500, length[a][at[b]])) / 60
 use = collections.Counter()

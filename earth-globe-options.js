@@ -3378,10 +3378,10 @@ window.rmEarthRoads=window.rmRegisterLayer({
  let country;const countryName=code=>{try{country||=new Intl.DisplayNames([czech()?'cs':'en'],{type:'region'});return country.of(code);}catch(e){return code;}};
  const length=points=>{let sum=0;for(let i=1;i<points.length;i++)sum+=angle(unit(points[i-1]),unit(points[i]))*6371;return Math.round(sum);};
  // Great circles through all points, cut where they cross the date line.
- function curve(points){
+ function curve(points,step=1.6){
   const paths=[[points[0]]];
   for(let i=1;i<points.length;i++){
-   const a=unit(points[i-1]),b=unit(points[i]),w=angle(a,b),n=Math.max(1,Math.ceil(w/R/1.6)),s=Math.sin(w);
+   const a=unit(points[i-1]),b=unit(points[i]),w=angle(a,b),n=Math.max(1,Math.ceil(w/R/step)),s=Math.sin(w);
    for(let k=1;k<=n;k++){
     const t=k/n,p=s<1e-6?1-t:Math.sin((1-t)*w)/s,q=s<1e-6?t:Math.sin(t*w)/s,x=p*a[0]+q*b[0],y=p*a[1]+q*b[1],z=p*a[2]+q*b[2];
     const c=k===n?points[i]:[Math.atan2(y,x)/R,Math.asin(Math.max(-1,Math.min(1,z)))/R],path=paths[paths.length-1],last=path[path.length-1];
@@ -3465,21 +3465,23 @@ window.rmEarthRoads=window.rmRegisterLayer({
  };
  const portLink=id=>{const url=new URL(location.href);url.searchParams.set('port',id);return 'data-select="'+id+'" href="'+(url.pathname+url.search).replace(/&/g,'&amp;')+'"';};
  const seaRoutes=f=>sea.get(f.properties.id)||[];
+ let seaView={};
  // A selected route stays on the map alone.
  const seaShown=f=>{
+  if(seaView.f===f&&seaView.search===location.search)return seaView;
   const key=new URLSearchParams(location.search).get('port')||'',to=key.split('-')[1],all=seaRoutes(f),one=to&&all.filter(r=>r.to.properties.id===to);
-  return {key:f.properties.id+'|'+key,routes:one?.length?one:all};
+  return seaView={f,search:location.search,key:f.properties.id+'|'+key,routes:one?.length?one:all};
  };
  window.rmEarthSeaRoutes=window.rmRegisterLayer({
   id:'105',key:'sea-routes',type:'port',selectionParam:'port',geometry:'point',name:'Ports & Sea Routes',nameCs:'Přístavy a námořní trasy',priority:36.65,
-  compact:['/data/sea-routes.json.gz?v=2'],minFeatures:190,background:false,radius:3,pointZoom:5,
+  compact:['/data/sea-routes.json.gz?v=3'],minFeatures:190,background:false,radius:3,pointZoom:5,
   color:()=>'#17456e',
   legend:'note',legendTitle:'Ports & Sea Routes',legendTitleCs:'Přístavy a námořní trasy',
   legendRows:[{color:LANES[2],name:'Main routes',nameCs:'Hlavní trasy',symbol:'line'},{color:LANES[1],name:'Secondary routes',nameCs:'Vedlejší trasy',symbol:'line'},{color:LANES[0],name:'Other routes',nameCs:'Ostatní trasy',symbol:'line'},{color:'#17456e',name:'Port',nameCs:'Přístav',symbol:'point'}],
   legendNote:'Shortest ways by sea. Their importance is estimated from the size of the ports.',legendNoteCs:'Nejkratší cesty po moři. Význam tras je odhad podle velikosti přístavů.',
   transformData:d=>{
    sea=new Map();sailed={id:'',groups:[]};
-   seaLanes=d.lanes.map((lines,k)=>({color:LANES[k],width:[.8,1.5,2.6][k],paths:lines.flatMap(l=>curve(unpack(l)))}));
+   seaLanes=d.lanes.map((lines,k)=>({color:LANES[k],width:[.8,1.5,2.6][k],paths:lines.flatMap(l=>curve(unpack(l),5))}));
    for(const f of d.features){
     const p=f.properties;f.geometry.coordinates=point(f);
     p.name=czech()&&p.cs||p.n;p.country=countryName(p.id.slice(0,2));
@@ -3488,7 +3490,9 @@ window.rmEarthRoads=window.rmRegisterLayer({
    for(const [a,b,km,way,straits] of d.routes)for(const [from,to] of [[a,b],[b,a]]){
     const id=d.features[from].properties.id;(sea.get(id)||sea.set(id,[]).get(id)).push({to:d.features[to],km,way,straits});
    }
-   for(const list of sea.values())list.sort((a,b)=>a.km-b.km);
+   // The world ports have a route to everyone; they show the large ports and the nearest ones.
+   const world=new Set([...sea].filter(([,list])=>list.length>60).map(([id])=>id));
+   for(const [id,list] of sea){list.sort((a,b)=>a.km-b.km);if(world.has(id))sea.set(id,list.filter((r,i)=>i<6||r.to.properties.t>=5000||world.has(r.to.properties.id)));}
    return d;
   },
   pointRadius:f=>2.6+Math.sqrt(f.properties.t||0)/45,
@@ -3499,7 +3503,7 @@ window.rmEarthRoads=window.rmRegisterLayer({
   backdrop:()=>seaLanes,
   pointLinks:f=>{
    const {key,routes}=seaShown(f);
-   if(sailed.id!==key){sailed.id=key;sailed.groups=routes.map(r=>({to:r.to.properties.id,color:'#cf2e3a',width:routes.length>1?1.6:2.6,paths:curve(unpack(r.way))}));}
+   if(sailed.id!==key){sailed.id=key;sailed.groups=routes.map(r=>({to:r.to.properties.id,color:'#cf2e3a',width:routes.length>1?1.6:2.6,paths:curve(unpack(r.way),5)}));}
    return sailed.groups;
   },
   linkIds:f=>seaRoutes(f).map(r=>r.to.properties.id),
