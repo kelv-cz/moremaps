@@ -2876,12 +2876,12 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   ctx.lineCap='round';ctx.lineJoin='round';ctx.globalAlpha=config.linkScale?.5:.8;
   const scale=config.linkScale?.(kmPixels,home)||1;
   for(const {color,width,paths,side} of links){
-   ctx.beginPath();ctx.strokeStyle=color;ctx.lineWidth=width*scale;
+   ctx.beginPath();ctx.strokeStyle=color;ctx.lineWidth=Math.max(1,width*scale);
    // Straight links: two ends each, the two directions side by side.
    if(side!==undefined){
     for(const [a,b] of paths){
      const p=project(a[0],a[1]),q=project(b[0],b[1]);if(!p||!q)continue;
-     const l=Math.hypot(q.x-p.x,q.y-p.y)||1,x=-(q.y-p.y)/l*(side*scale+.4),y=(q.x-p.x)/l*(side*scale+.4);
+     const l=Math.hypot(q.x-p.x,q.y-p.y)||1,x=-(q.y-p.y)/l*side*scale,y=(q.x-p.x)/l*side*scale;
      ctx.moveTo(p.x+x,p.y+y);ctx.lineTo(q.x+x,q.y+y);
     }
     ctx.stroke();continue;
@@ -3399,7 +3399,8 @@ window.rmEarthRoads=window.rmRegisterLayer({
   const edge=turn>0?180:-180,lat=a[1]+(b[1]-a[1])*(edge-a[0])/(b[0]+turn-a[0]);
   return [[a,[edge,lat]],[[-edge,lat],b]];
  }
- const line=(g,a,b,width,color,bow)=>flat(g)?{color,width,side:bow?width/2:0,paths:straight(a,b)}:{color,width,paths:curve([a,b],bow)};
+ // Both directions side by side, the pair centred on the way: each moves by half of the other.
+ const line=(g,a,b,width,color,bow,other)=>flat(g)?{color,width,side:other/2,paths:straight(a,b)}:{color,width,paths:curve([a,b],bow)};
  const spot=n=>trade.features[n].geometry.coordinates,partners=f=>trade.links[f.properties.n];
  // The panel: both totals and the balance, then the same for every main partner.
  const short=v=>{
@@ -3436,8 +3437,11 @@ window.rmEarthRoads=window.rmRegisterLayer({
   // Zoomed in, the circles keep their size on the ground: the Czech one just fits into
   // Czechia (98 km from its centre to the border) and the others follow by their trade.
   pointKm:f=>98*Math.sqrt((f.properties.x+f.properties.m)/czechTrade),
-  // Lines grow together with the circles; the widest pair fits the selected circle.
-  linkScale:(km,f)=>Math.max(1,Math.min(98*km/(2.9+Math.sqrt(czechTrade/6.4e6)*26.7),1.9*km*98*Math.sqrt((f.properties.x+f.properties.m)/czechTrade)/shown.pair)),
+  // Lines grow together with the circles; the widest pair takes 60% of the selected one.
+  linkScale:(km,f)=>{
+   const size=v=>2.9+Math.sqrt(v/6.4e6)*26.7,v=f.properties.x+f.properties.m,radius=Math.max(size(v),98*km*Math.sqrt(v/czechTrade));
+   return Math.max(1,Math.min(Math.max(1,98*km/size(czechTrade)),1.2*radius/shown.pair));
+  },
   kmPixels:(g,project)=>{
    if(!flat(g))return 256*2**zoom(g)/360/111.2;
    const a=project(15,49.4),b=project(15,50.4);return a&&b?Math.hypot(a.x-b.x,a.y-b.y)/111.2:0;
@@ -3454,7 +3458,7 @@ window.rmEarthRoads=window.rmRegisterLayer({
    if(shown.id!==key){
     const home=f.geometry.coordinates,list=partners(f),most=Math.max(...list.flatMap(l=>[l[1],l[2]]),1e-9),width=v=>1.1+v/most*14.6;
     shown.id=key;shown.pair=Math.max(...list.map(l=>width(l[1])+width(l[2])),1);
-    shown.groups=list.flatMap(([n,x,m])=>[x&&{v:x,to:trade.features[n].properties.id,...line(g,home,spot(n),width(x),OUT,.09)},m&&{v:m,to:trade.features[n].properties.id,back:true,...line(g,spot(n),home,width(m),IN,.09)}]).filter(Boolean).sort((a,b)=>b.v-a.v);
+    shown.groups=list.flatMap(([n,x,m])=>[x&&{v:x,to:trade.features[n].properties.id,...line(g,home,spot(n),width(x),OUT,.09,m&&width(m))},m&&{v:m,to:trade.features[n].properties.id,back:true,...line(g,spot(n),home,width(m),IN,.09,x&&width(x))}]).filter(Boolean).sort((a,b)=>b.v-a.v);
    }
    return shown.groups;
   },
