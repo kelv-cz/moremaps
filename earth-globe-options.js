@@ -2878,19 +2878,14 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   for(const {color,width,paths,side} of links){
    const move=side?wide(side*2)/2:0;
    ctx.beginPath();ctx.strokeStyle=color;ctx.lineWidth=wide(width);
-   // Straight links: two ends each. They start as a point in the centre of the
-   // selected circle and reach their width and place in the pair outside of it.
+   // Straight links from centre to centre, the two directions side by side.
    if(side!==undefined){
-    const w=wide(width),c=home.geometry.coordinates,taper=3*pointRadius(byId.get(home.properties.id));
     for(const [a,b] of paths){
      const p=project(a[0],a[1]),q=project(b[0],b[1]);if(!p||!q)continue;
-     const l=Math.hypot(q.x-p.x,q.y-p.y);if(l<1)continue;
-     const ux=(q.x-p.x)/l,uy=(q.y-p.y)/l,t=Math.min(taper,l/2),at=(along,off)=>[p.x+ux*along-uy*off,p.y+uy*along+ux*off];
-     const start=a===c,end=b===c,low=move-w/2,high=move+w/2;
-     const shape=[...(start?[at(0,0),at(t,low)]:[at(0,low)]),...(end?[at(l-t,low),at(l,0),at(l-t,high)]:[at(l,low),at(l,high)]),start?at(t,high):at(0,high)];
-     shape.forEach((v,k)=>k?ctx.lineTo(v[0],v[1]):ctx.moveTo(v[0],v[1]));ctx.closePath();
+     const l=Math.hypot(q.x-p.x,q.y-p.y)||1,x=-(q.y-p.y)/l*move,y=(q.x-p.x)/l*move;
+     ctx.moveTo(p.x+x,p.y+y);ctx.lineTo(q.x+x,q.y+y);
     }
-    ctx.fillStyle=color;ctx.fill();continue;
+    ctx.lineCap='butt';ctx.stroke();ctx.lineCap='round';continue;
    }
    for(const path of paths){let open=false;for(const c of path){const q=project(c[0],c[1]);if(!q){open=false;continue;}if(open)ctx.lineTo(q.x,q.y);else ctx.moveTo(q.x,q.y);open=true;}}
    ctx.stroke();
