@@ -3093,16 +3093,14 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  // All DOM creation precedes layout reads; all layout reads precede position writes.
  let globeLabelSource,globeLabels;
  // Circles over the areas: the size on the ground grows with the map once it is the larger one.
- let bubbleKm=0,bubbleGrow=1;
- const bubbleRadius=z=>{const b=config.bubble(z.f);return b?Math.max(b.radius,b.km*bubbleKm)*bubbleGrow:0;};
+ let bubbleKm=0;
+ const bubbleRadius=z=>{const b=config.bubble(z.f);return b?Math.max(b.radius,b.km*bubbleKm)*2:0;};
  const bubblePlace=z=>z.best&&labelAnchor(z)||(z.middle||={lon:(z.min+z.max)/2,lat:Math.atan(Math.sinh(-(z.top+z.bottom)/2*D))/D});
  const bubbleOrder=()=>features.bubbles||(features.bubbles=features.filter(z=>config.bubble(z.f)).sort((a,b)=>config.bubble(b.f).radius-config.bubble(a.f).radius));
  const bubbleLabels=()=>features.bubbleLabels||(features.bubbleLabels=[...bubbleOrder(),...features.filter(z=>!config.bubble(z.f))]);
  function drawBubbles(g,w,h,r){
   const project=frameProjector(g,w,h),id=selected();ctx.setTransform(r,0,0,r,0,0);
   if(g._flatCenter){const a=project(15,49.4),b=project(15,50.4);bubbleKm=a&&b?Math.hypot(a.x-b.x,a.y-b.y)/111.2:0;}else bubbleKm=256*2**window.rmEarthLineZoom(g)/360/111.2;
-  // Twice as large from zoom 4, growing on the way there.
-  bubbleGrow=1+Math.max(0,Math.min(1,(window.rmEarthLineZoom(g)-3.5)*2));
   // The small ones lie over the large ones.
   for(const z of bubbleOrder()){
    const place=bubblePlace(z),q=project(place.lon,place.lat),R=bubbleRadius(z);if(!q||q.x<-R||q.x>w+R||q.y<-R||q.y>h+R)continue;
