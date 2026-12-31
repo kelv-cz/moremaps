@@ -1,41 +1,38 @@
 name: Flights cache
-# One OpenSky request each 15 minutes, 384 of the 400 free credits a day. Do not run it more often.
+# GitHub starts scheduled runs late or not at all. One run therefore works for over 5 hours
+# and starts the next one itself; the schedule only restarts a broken chain.
+# To stop it, disable this workflow in the Actions tab and cancel its run.
 on:
   workflow_dispatch:
   schedule:
-    - cron: '7,22,37,52 * * * *'
+    - cron: '23 */3 * * *'
   push:
+    branches: [main]
     paths: ['.github/workflows/flights-cache.yml', 'scripts/build-flights.py']
 permissions:
-  contents: write
+  contents: read
+  actions: write
 concurrency:
   group: moremaps-flights-cache
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'push' }}
 jobs:
   publish:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 350
+    env:
+      OPENSKY_KEY: ${{ secrets.OPENSKY_KEY }}
+      SSH_PRIVATE_KEY: ${{ secrets.MOREMAPS }}
     steps:
       - uses: actions/checkout@v4
-      - shell: bash
-        run: |
-          set -euo pipefail
-          branch=moremaps-flights-cache out="$RUNNER_TEMP/flights"
-          old=$(git ls-remote origin "refs/heads/$branch" | cut -f1)
-          if [[ -n "$old" ]]; then
-            git fetch --no-tags --depth=1 origin "$branch"
-            git show FETCH_HEAD:README.md | grep -Fxq 'Generated Moremaps flights cache. Do not edit.'
-            age=$(( $(date +%s) - $(git log -1 --format=%ct FETCH_HEAD) ))
-            if (( age < 720 )); then echo "The file is only $age s old."; exit 0; fi
-          fi
-          mkdir -p "$out"
-          if ! python3 scripts/build-flights.py "$out/flights.json"; then
-            echo '::warning::OpenSky did not answer; the previous file stays.'; exit 0
-          fi
-          echo 'Generated Moremaps flights cache. Do not edit.' > "$out/README.md"
-          cd "$out"; git init -q
-          git config user.name 'Moremaps flights cache'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add README.md flights.json; git commit -qm 'Publish flights'
-          cd "$GITHUB_WORKSPACE"; git fetch --quiet "$out" HEAD
-          git push --quiet --force-with-lease="refs/heads/$branch:$old" origin "FETCH_HEAD:refs/heads/$branch"
+        with:
+          persist-credentials: false
+      - run: python3 -m pip install --disable-pip-version-check --break-system-packages paramiko==3.5.1
+      - name: First picture, checked on the site
+        run: python3 scripts/build-flights.py 0
+      - name: New picture each 100 seconds
+        run: python3 scripts/build-flights.py 325
+      - name: Start the next run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run flights-cache.yml -R "$GITHUB_REPOSITORY" --ref main
