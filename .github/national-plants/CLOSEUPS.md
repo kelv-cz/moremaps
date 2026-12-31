@@ -1,0 +1,32 @@
+# Plants – přehled ilustrací
+
+Postupně nahradit fotografie u všech zemí botanickými detaily 3:2. Při výběru další várky vynechat státy s lípou a dubem a všechny kódy v seznamu `closeups` v `index.html`. Přiřazení druhů je v `sites.json`.
+
+## Původní ilustrace v atlasu
+
+- Lípa – CZ, SK, SI
+- Dub letní – BY, HR, EE, DE, LV, LT, MD, PL, RO, RS, GB
+
+## Samostatné obrázky pro mapu a detail
+
+- RU – Larix sibirica
+- FR – Iris
+- ES – Quercus rotundifolia
+- IT – Arbutus unedo
+- AT – Leontopodium nivale
+- BE – Papaver rhoeas
+- NL – Bellis perennis
+- DK – Fagus sylvatica
+- HU – Ulmus
+- GR – Olea europaea
+- SE – Betula pendula 'Dalecarlica'
+- FI – Betula pendula
+- NO – Calluna vulgaris
+- IS – Dryas octopetala
+- UA – Salix
+- BG – Rosa
+- BA – Lilium bosniacum
+- MK – Pinus peuce
+- AD – Narcissus poeticus
+- MT – Tetraclinis articulata
+- SM – Cyclamen
