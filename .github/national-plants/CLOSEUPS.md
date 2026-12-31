@@ -135,3 +135,23 @@ Postupně nahradit fotografie u všech zemí botanickými detaily 3:2. Při výb
 - PG – Dendrobium
 - FJ – Medinilla waterhousei
 - WS – Alpinia purpurata
+- KI – Plumeria
+- MH – Plumeria
+- PW – Plumeria
+- TV – Plumeria
+- FM – Hibiscus
+- SB – Hibiscus
+- VU – Hibiscus
+- NR – Calophyllum
+- TO – Garcinia sessilis
+- CK – Gardenia taitensis
+- NU – Fagraea berteroana
+- MG – Adansonia
+- KM – Cananga odorata
+- MU – Trochetia boutoniana
+- SC – Angraecum eburneum
+- ZA – Podocarpus latifolius
+- LS – Aloe polyphylla
+- SZ – Dichrostachys cinerea
+- BW – Sclerocarya birrea
+- ZW – Gloriosa superba
