@@ -1,6 +1,6 @@
 # Landmarks — generated illustrations
 
-First 40 of 200 in layer order. Continue with Costa Rica (cr). The popup uses the same standalone 3:2 PNG as the map. Original Commons images remain as fallback.
+First 80 of 200 in layer order. Continue with Israel (il). The popup uses the same standalone 3:2 PNG as the map. Original Commons images remain as fallback.
 
 Country | Landmark | Image
 --- | --- | ---
@@ -44,3 +44,43 @@ co Colombia | Las Lajas Shrine | landmark-co-261231.png
 km Comoros | Old Friday Mosque, Moroni | landmark-km-261231.png
 cd DR Congo | Palais de la Nation (Kinshasa) | landmark-cd-261231.png
 cg Congo | Basilique Sainte-Anne-du-Congo | landmark-cg-261231.png
+cr Costa Rica | National Theatre of Costa Rica | landmark-cr-261231.png
+hr Croatia | Walls of Dubrovnik | landmark-hr-261231.png
+cu Cuba | El Capitolio | landmark-cu-261231.png
+cy Cyprus | Kourion | landmark-cy-261231.png
+cz Czechia | Prague Castle | landmark-cz-261231.png
+dk Denmark | The Little Mermaid (statue) | landmark-dk-261231.png
+dj Djibouti | Lake Assal (Djibouti) | landmark-dj-261231.png
+dm Dominica | Fort Shirley (Dominica) | landmark-dm-261231.png
+do Dominican Republic | Catedral Primada de América | landmark-do-261231.png
+ec Ecuador | Ciudad Mitad del Mundo | landmark-ec-261231.png
+eg Egypt | Great Sphinx of Giza | landmark-eg-261231.png
+sv El Salvador | Tazumal | landmark-sv-261231.png
+gq Equatorial Guinea | Cathedral of Santa Isabel | landmark-gq-261231.png
+er Eritrea | Fiat Tagliero Building | landmark-er-261231.png
+ee Estonia | Alexander Nevsky Cathedral, Tallinn | landmark-ee-261231.png
+sz Eswatini | Sibebe Rock | landmark-sz-261231.png
+et Ethiopia | Church of Saint George, Lalibela | landmark-et-261231.png
+fj Fiji | Sri Siva Subramaniya Temple | landmark-fj-261231.png
+fi Finland | Helsinki Cathedral | landmark-fi-261231.png
+fr France | Eiffel Tower | landmark-fr-261231.png
+ga Gabon | St. Michael's Church, Nkembo | landmark-ga-261231.png
+gm Gambia | Arch 22 | landmark-gm-261231.png
+ge Georgia | Gergeti Trinity Church | landmark-ge-261231.png
+de Germany | Brandenburg Gate | landmark-de-261231.png
+gh Ghana | Cape Coast Castle | landmark-gh-261231.png
+gr Greece | Parthenon | landmark-gr-261231.png
+gd Grenada | Fort George, Grenada | landmark-gd-261231.png
+gt Guatemala | Tikal Temple I | landmark-gt-261231.png
+gn Guinea | Grand Mosque of Conakry | landmark-gn-261231.png
+gw Guinea-Bissau | Fortaleza de São José da Amura | landmark-gw-261231.png
+gy Guyana | St. George's Cathedral, Georgetown | landmark-gy-261231.png
+ht Haiti | Citadelle Laferrière | landmark-ht-261231.png
+hn Honduras | Copán | landmark-hn-261231.png
+hu Hungary | Hungarian Parliament Building | landmark-hu-261231.png
+is Iceland | Hallgrímskirkja | landmark-is-261231.png
+in India | Taj Mahal | landmark-in-261231.png
+id Indonesia | Borobudur | landmark-id-261231.png
+ir Iran | Persepolis | landmark-ir-261231.png
+iq Iraq | Great Mosque of Samarra | landmark-iq-261231.png
+ie Ireland | Rock of Cashel | landmark-ie-261231.png
