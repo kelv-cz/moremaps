@@ -2873,7 +2873,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  }
  // Curves from the selected point, below the points. Parts behind the globe are left out.
  function drawLinks(links,project,home){
-  ctx.lineCap='round';ctx.lineJoin='round';ctx.globalAlpha=config.linkScale?1:.8;
+  ctx.lineCap='round';ctx.lineJoin='round';ctx.globalAlpha=config.linkScale?.5:.8;
   const scale=config.linkScale?.(kmPixels,home)||1;
   for(const {color,width,paths,side} of links){
    ctx.beginPath();ctx.strokeStyle=color;ctx.lineWidth=width*scale;
