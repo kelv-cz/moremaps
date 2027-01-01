@@ -5352,7 +5352,7 @@ document.currentScript.addEventListener('load', function () {
     name: 'GDP per Capita', nameCs: 'HDP na hlavu', priority: 53.1,
     groupName: 'rmGdpPerCapita', fine: gdpLevels, dataUrl: '/data/gdp-2024-grid.json?v=20261231-1', blockMean: true,
     bands: [1, 20, 100, 500, 2000].map(min => ({ min, hex: 0 })),
-    tint: { url: '/data/gdp-per-capita-2024.gz?v=2', rates: '/earth-gdp-nominal-rates.js?v=1', rows: [
+    tint: { url: '/data/gdp-per-capita-2024.gz?v=2', rates: '/earth-gdp-nominal-rates.js?v=2', rows: [
       { min: 0, label: '< $2,500', labelCs: 'do 2,5 tis. $', colors: [0xf7ccd3, 0xe995a4, 0xd2546c, 0xa1263f, 0x5e0c1e] },
       { min: 2500, label: '$2,500–6,000', labelCs: '2,5–6 tis. $', colors: [0xf9d3bb, 0xf3ab80, 0xe5733f, 0xb84a17, 0x6e2405] },
       { min: 6000, label: '$6,000–15,000', labelCs: '6–15 tis. $', colors: [0xf8e6a0, 0xf0d357, 0xdab31a, 0xa27c06, 0x5c4300] },
@@ -5364,7 +5364,7 @@ document.currentScript.addEventListener('load', function () {
     columnHeight: value => 0.085 * Math.pow(value / 31000, 0.42),
     legendTitle: 'GDP per capita (US dollars)', legendTitleCs: 'HDP na hlavu (americké dolary)',
     note: 'Darker: more GDP per km² (from 1, 5, 25 and 100 million $).', noteCs: 'Tmavší: víc HDP na km² (od 1, 5, 25 a 100 mil. $).',
-    credit: 'GDP PPP 2024: Kummu et al. (2025), CC BY 4.0; nominal by country: World Bank (CC BY 4.0), IMF'
+    credit: 'GDP PPP 2024: Kummu et al. (2025), CC BY 4.0; nominal by country: World Bank (CC BY 4.0), IMF; EU regions: Eurostat'
   });
 
   registerGrid({
