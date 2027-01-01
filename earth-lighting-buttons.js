@@ -770,6 +770,17 @@
     #map .rm-globe-slider[hidden]{display:none!important}
     #map .rm-globe-slider.rm-globe-slider input{width:65px!important;min-width:0;margin:0;accent-color:#527f50;touch-action:none}
     .rm-globe-slider output{min-width:28px;text-align:right;font:12px Arial,sans-serif;font-variant-numeric:tabular-nums}`;
+  // On computers the icons are as large as the buttons at the top of the map.
+  bearingStyle.textContent+=`
+    #map#map#map#map#map#map#map#map .rm-lighting-icon-group.rm-lighting-real-rows {
+      &>.rm-lighting-real-row:not(.rm-lighting-weather-block) {height:36px;padding:1px}
+      &>.rm-lighting-weather-block {width:70px;height:70px;padding:1px;grid-template-columns:repeat(2,34px);grid-template-rows:repeat(2,34px)}
+      & .rm-lighting-icon-item:not([hidden]) {flex:0 0 34px;width:34px;height:34px}
+      & .rm-lighting-icon-button:not(.rm-lighting-options-arrow) {flex-basis:34px;width:34px;height:34px;min-width:34px;min-height:34px;
+        &>svg {width:20px;height:20px}
+      }
+      & .rm-lighting-icon-item>.rm-lighting-options-arrow {top:8px;border-radius:4px!important}
+    }`;
   document.head.appendChild(bearingStyle);
   window.rmEarthMountains?.onChange(sync);
   readBearing();
