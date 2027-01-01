@@ -33,6 +33,8 @@ jobs:
     if: github.ref == 'refs/heads/main' && !(github.event_name == 'workflow_dispatch' && inputs.skip_check)
     uses: ./.github/workflows/check.yml
   deploy:
+    outputs:
+      check_photos: ${{ steps.publish.outputs.check_photos }}
     needs: check
     # Runs only after a passed check, or when a person skipped it by hand.
     if: >-
@@ -43,6 +45,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Compare and deploy tracked root web assets
+        id: publish
         shell: bash
         env:
           SSH_PRIVATE_KEY: ${{ secrets.MOREMAPS }}
@@ -87,14 +90,9 @@ jobs:
           transfer list.batch > remote-files
           sed -i -e '/^sftp>/d' -e 's|^/web/||' -e 's|^\./||' remote-files
           grep -Fqx -- index.html remote-files
-          # The live earth-globe-options.js is read-only for the deploy account.
-          # Publish the same Git source at a managed URL and leave the old URL intact.
-          sed -i 's/^earth-globe-options[.]js$/earth-globe-options-live.js/' web-files
           : > get.batch
           while IFS= read -r name; do
-            source_path="$name"
-            if [[ "$name" == earth-globe-options-live.js ]]; then source_path=earth-globe-options.js; fi
-            git show "FETCH_HEAD:$source_path" > "desired/$name"
+            git show "FETCH_HEAD:$name" > "desired/$name"
             if grep -Fqx -- "$name" remote-files; then
               printf 'get /web/%s before/%s\n' "$name" "$name" >> get.batch
             fi
@@ -110,9 +108,6 @@ jobs:
           if (!html.includes('</body>')) throw Error('Missing credits body');
           fs.writeFileSync(path,html.replace('</body>', '<script type="application/octet-stream" id="capital-gub">' + data + '</script>\n</body>'));
           NODE
-          sed -i 's/earth-globe-options[.]js?v=/earth-globe-options-live.js?v=/g' desired/index.html
-          grep -Fq 'earth-globe-options-live.js?v=' desired/index.html
-          node --check desired/earth-globe-options-live.js
           # Embed the actual deployed source commit time in the deployed HTML.
           stamp="$(TZ=Europe/Prague date -d "$(git show -s --format=%cI FETCH_HEAD)" +%M:%S)"
           sed -i "s/__RM_DEPLOY_TIME__/$stamp/g" desired/index.html
@@ -176,7 +171,7 @@ jobs:
             fi
           done < changed
           # Verify the lazy data dependency before switching the Earth renderer.
-          if grep -Fxq landforms-data.js changed || grep -Fxq earth-globe-options-live.js changed; then
+          if grep -Fxq landforms-data.js changed || grep -Fxq earth-globe-options.js changed; then
             if grep -Fxq landforms-data.js changed; then
               if [[ -f before/landforms-data.js ]]; then
                 printf 'ls -l /web/landforms-data.js\n' > old-mode.batch
@@ -210,24 +205,55 @@ jobs:
               echo "Published and HTTP verified: $name"
             fi
           done < changed
-          # Existing targets can be read-only; keep existing permissions intact.
+          # Stage public assets next to their targets. OpenSSH's POSIX rename
+          # publishes a complete file or leaves the existing path untouched.
+          publish_existing() {
+            local name="$1" from="$2" expected="$3" tmp
+            tmp="mm-stage-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$from-$name"
+            printf 'put %s/%s /web/%s\nchmod 644 /web/%s\nget /web/%s staged\nget /web/%s current\n' \
+              "$from" "$name" "$tmp" "$tmp" "$tmp" "$name" > stage.batch
+            transfer stage.batch || return 1
+            if ! cmp "$from/$name" staged || ! cmp "$expected/$name" current; then
+              echo "Staged or live content changed: $name"
+              printf 'rm /web/%s\n' "$tmp" > clean.batch
+              transfer clean.batch || true
+              return 1
+            fi
+            printf 'rename /web/%s /web/%s\n' "$tmp" "$name" > rename.batch
+            if ! transfer rename.batch; then
+              printf 'rm /web/%s\n' "$tmp" > clean.batch
+              transfer clean.batch || true
+              return 1
+            fi
+          }
+          verify_existing() {
+            local name="$1" from="$2"
+            printf 'get /web/%s verified/%s\n' "$name" "$name" > verify.batch
+            transfer verify.batch && cmp "$from/$name" "verified/$name" || return 1
+            if [[ "$name" == index.html || "$name" == earth-globe-options.js ]]; then
+              curl -fsS --retry 2 --max-time 25 "https://www.moremaps.org/$name?v=$GITHUB_RUN_ID-$from" -o public.asset &&
+                cmp "$from/$name" public.asset || return 1
+            fi
+          }
           : > failed_uploads
           while IFS= read -r name; do
             [[ "$name" != landforms-data.js && -f "before/$name" ]] || continue
-            if [[ "$name" == index.html && ! -s failed_uploads ]]; then
-              curl -fsS --max-time 25 "https://www.moremaps.org/earth-globe-options-live.js?v=$GITHUB_SHA" -o public.options
-              cmp desired/earth-globe-options-live.js public.options
-            fi
             if [[ "$name" == index.html && -s failed_uploads ]]; then
               echo "index.html stays as it was, because something before it failed."
               echo "$name" >> failed_uploads
               continue
             fi
-            printf 'put desired/%s /web/%s\nget /web/%s verified/%s\n' "$name" "$name" "$name" "$name" > one.batch
-            if transfer one.batch && cmp -s "desired/$name" "verified/$name"; then
+            if ! publish_existing "$name" desired before; then
+              echo "Publication refused: $name"
+              echo "$name" >> failed_uploads
+              continue
+            fi
+            if verify_existing "$name" desired; then
               echo "Verified: $name"
             else
-              echo "Upload or verification failed: $name"
+              echo "Verification failed, restoring: $name"
+              publish_existing "$name" before desired
+              verify_existing "$name" before
               echo "$name" >> failed_uploads
             fi
           done < changed
@@ -241,6 +267,9 @@ jobs:
             exit 1
           fi
           echo "All uploaded files verified byte for byte."
+          if grep -Fxq earth-globe-options.js changed || grep -Fxq index.html changed; then
+            echo "check_photos=true" >> "$GITHUB_OUTPUT"
+          fi
       - name: Retain exact pre-deployment snapshot
         if: always()
         uses: actions/upload-artifact@v4
@@ -249,3 +278,29 @@ jobs:
           path: ${{ runner.temp }}/moremaps-predeploy-backup
           if-no-files-found: ignore
           retention-days: 7
+
+  photo-check:
+    needs: deploy
+    if: needs.deploy.outputs.check_photos == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-1.56.1
+      - run: npm install --no-save --no-package-lock playwright@1.56.1
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: node tests/photo-detail.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: photo-detail
+          path: photo-report/
+          retention-days: 3
