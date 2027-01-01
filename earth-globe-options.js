@@ -5041,7 +5041,7 @@ document.currentScript.addEventListener('load', function () {
     // Each level has square files of some degrees, loaded when they come into view; the
     // larger cells show until then. scale: pixels per degree from which the level is used.
     const levels = fine.map(level => ({ ...level, side: Math.round(level.degrees * level.cells), tiles: new Map(), index: null }));
-    let fineRevision = 0;
+    let fineRevision = 0, dotScale = 0, lastScale = 0;
     const mercator = latitude => -Math.asinh(Math.tan(latitude * radians)) / radians;
 
     // The finest level comes straight from the source: one GeoTIFF of the whole world with 3"
@@ -5240,6 +5240,11 @@ document.currentScript.addEventListener('load', function () {
       }
       const ctx = canvas.getContext('2d');
       ctx.clearRect(0, 0, width, height);
+      // A moving map reuses its last picture. With dots it has to be one of this zoom, not an
+      // older one from the way here; only while the zoom changes the last one stays.
+      if (!dots) dotScale = 0;
+      else if (!dotScale || lastScale === view.p) dotScale = view.p;
+      lastScale = view.p;
       projection.paint(ctx, (target, w, h, r, centerX, centerZ) => {
         target.save();
         if (dots) target.globalAlpha = 0.3;
@@ -5249,7 +5254,7 @@ document.currentScript.addEventListener('load', function () {
         target.drawImage(flatRaster(), -180, -180, 360, 360);
         for (const level of shown) drawFine(level, target, w, h, r, centerX, centerZ, view.p);
         target.restore();
-      }, [grid, shown.length, fineRevision]); // Reuse only the identical source rectangle of this fixed raster.
+      }, [grid, shown.length, fineRevision, dotScale]); // Reuse only the identical source rectangle of this fixed raster.
 
     }
 
