@@ -4242,7 +4242,11 @@ window.rmEarthBiomes=window.rmRegisterLayer({
      'Tropical & Subtropical Grasslands, Savannas & Shrublands':['savannas.jpg','Savany'],
      'Temperate Grasslands, Savannas & Shrublands':['steppes-prairies.jpg','Stepi a prérie'],
      'Flooded Grasslands & Savannas':['flooded-grasslands.jpg','Zaplavované traviny'],
-     'Montane Grasslands & Shrublands':['montane-grasslands.jpg','Horské traviny']
+     'Montane Grasslands & Shrublands':['montane-grasslands.jpg','Horské traviny'],
+     'Tundra':['tundra.jpg','Tundra'],
+     'Mediterranean Forests, Woodlands & Scrub':['mediterranean.jpg','Středomořská vegetace'],
+     'Deserts & Xeric Shrublands':['deserts.jpg','Pouště a suché křoviny'],
+     'Mangroves':['mangroves.jpg','Mangrovy']
    }[p.biome];
    if(!photo)return {};
    const file=photo[0],alt=document.documentElement.lang.startsWith('cs')?'Ilustrace biomu (AI) – '+photo[1]:'Biome illustration (AI) – '+p.biome;
