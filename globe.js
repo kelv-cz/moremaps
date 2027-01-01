@@ -204,10 +204,24 @@
     return points;
   }
 
+  // A leaning camera sees a wedge of land up to the horizon.
+  function leaningTiles(layer, zoom) {
+    var n = Math.pow(2, zoom), hits = window.rmEarthMountains.hits(layer), found = new Map();
+    for (var i = 0; i < hits.length; i += 2) {
+      var lat = Math.max(-85.05, Math.min(85.05, hits[i+1] * 180 - 90)) * Math.PI / 180;
+      var x = Math.min(n - 1, Math.floor(hits[i] * n));
+      var y = Math.max(0, Math.min(n - 1, Math.floor((1 - Math.asinh(Math.tan(lat)) / Math.PI) / 2 * n)));
+      found.set(y * n + x, { z: zoom, x: x, y: y });
+    }
+    var tiles = found.size > (zoom === 5 ? 1024 : 120) ? [] : Array.from(found.values());
+    return { tiles: tiles, center: tiles[0] || { x: 0, y: 0 } };
+  }
+
   function visibleTerrainTiles(layer, zoom) {
     var camera = layer._camera, d = Number(camera && camera.position.z) || 3.1;
     if (!camera || !layer._group || !isFinite(d)) return { tiles: [], center: { x: 0, y: 0 } };
     var aspect = Math.max(.5, Number(camera.aspect) || 1), tanV = Math.tan((Number(camera.fov) || 38) * Math.PI / 360);
+    if (layer._baseGlobeMaterial && window.rmEarthMountains?.leaning(layer)) return leaningTiles(layer, zoom);
     var points = terrainRays(d, aspect, tanV, layer._baseKey === "osm" && d > 1.875);
     if (!points.length) return { tiles: [], center: { x: 0, y: 0 } };
     var n = Math.pow(2, zoom), q = layer._group.quaternion && layer._group.quaternion.clone().conjugate();
@@ -409,7 +423,7 @@
     var useLocalTiles = base==="osm"?basicZoom<=5:layer._zoom > 1.475;
     var maxTileZoom = useLocalTiles ? Math.min(5, profile.max) : profile.max;
     var zoom = base==="osm"?Math.max(5,Math.min(profile.max,basicZoom)):Math.max(4, Math.min(maxTileZoom, Math.round(Math.log2(2 * Math.PI * focal * cosLat / (256 * distance)))));
-    var tileViewKey=[base,zoom,basicZoom,layer._rotX,layer._rotY,camera.position.z,camera.fov,camera.aspect,layer._container.clientWidth,layer._container.clientHeight,base==="weather"?rmWeatherMapTime():""].join("|");
+    var tileViewKey=[window.rmEarthMountains?.leaning(layer)?layer.__rmRig?.userData.key:'',base,zoom,basicZoom,layer._rotX,layer._rotY,camera.position.z,camera.fov,camera.aspect,layer._container.clientWidth,layer._container.clientHeight,base==="weather"?rmWeatherMapTime():""].join("|");
     if(detailedTiles.layer===layer&&detailedTiles.stamp&&layer.__rmTerrainViewKey===tileViewKey)return;
     var view = visibleTerrainTiles(layer, zoom);
     while (!view.tiles.length && zoom > (base==="osm"?5:4)) view = visibleTerrainTiles(layer, --zoom);

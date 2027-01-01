@@ -1469,7 +1469,6 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  }
  const getFillOpacity=()=>fillOpacity;
  function syncControls(row){
-  config.syncControls?.(row,scene());
   if(config.poster?.syncControl){
    const posterRow=row||document.querySelector('.rm-earth-layer-choices .'+config.rowClass)||document.querySelector('.'+config.rowClass);
    config.poster.syncControl(posterRow,active());
@@ -2189,7 +2188,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   const matrix=group.matrixWorld,point=new T.Vector3(),beyond=config.pointLinks?8:1.15;
   // Tectonic point features have fixed coordinates. Both drawing and
   // picking project a scratch copy so camera motion never changes the source.
-  const fixedPoints=KEY==='volcanoes'||KEY==='earthquakes';
+  const fixedPoints=KEY==='volcanoes'||KEY==='earthquakes',raise=window.rmEarthMountains?.height.get()?window.rmEarthMountains.lift:null;
   return (lon,lat,feature)=>{
    let v;
    if(fixedPoints&&feature&&g._labelVector){
@@ -2203,6 +2202,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
     v=g._labelVector?.(lon,lat)||point.set(-Math.cos(a)*Math.cos(b),Math.sin(b),Math.sin(a)*Math.cos(b));
    }
    if(v.dot(eye)<=1.00001)return null;
+   if(raise)v.multiplyScalar(raise(lon,lat));
    v.applyMatrix4(matrix);if(clip&&v.z<=.025)return null;
    v.project(camera);
    if(!Number.isFinite(v.x)||!Number.isFinite(v.y)||(clip&&(Math.abs(v.x)>beyond||Math.abs(v.y)>beyond)))return null;
@@ -2453,22 +2453,17 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    geo.setAttribute('normal',grid.attributes.normal);
    geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(grid.attributes.position.array.length),3));
   }else{
-   const n=surface.mountains?surface.mountains.segments:32;
-   geo=new THREE.PlaneGeometry(1,1,n,n);
+   geo=new THREE.PlaneGeometry(1,1,32,32);
    if(config.artwork)surface.artGrid=geo;
   }
   const mat=new THREE.MeshBasicMaterial({map:texture,transparent:true,alphaTest:.01,depthTest:false,depthWrite:false});
   const tile=new THREE.Mesh(geo,mat);
-  if(surface.mountains){tile.userData.place=surface.mountains.raise(mat);texture.offset.set(1.5/512,1.5/512);texture.repeat.set(509/512,509/512);}
   tile.name=config.artwork?'rmMusicTile':'rmRiverTile';tile.renderOrder=3.55;tile.frustumCulled=false;tile.raycast=function(){};
   return tile;
  }
  function fillRiverTile(tile,layers,col,row,nx,ny,width,basinAlpha){
   const west=360*col/nx-180,east=360*(col+1)/nx-180;
   const south=180*row/ny-90,north=180*(row+1)/ny-90;
-  // Mountain tiles overlap a little, so that no cracks show between them.
-  const wide=tile.userData.place?509/508:1,over=(wide-1)/2;
-  tile.userData.place?.set((col-over)/nx,1-(row-over)/ny,wide/nx,-wide/ny);
   const sx=508*nx/360,sy=508*ny/180;
   const map=tile.material.map,x=map.image.getContext('2d');
   x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,512,512);tile.userData.missing=null;
@@ -2490,11 +2485,11 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   const stride=tile.geometry.parameters.widthSegments+1;
   const cosLon=new Float64Array(stride),sinLon=new Float64Array(stride);
   for(let j=0;j<stride;j++){
-   const a=(west+(east-west)*(uv.getX(j)*wide-over))*D;
+   const a=(west+(east-west)*uv.getX(j))*D;
    cosLon[j]=Math.cos(a);sinLon[j]=Math.sin(a);
   }
   for(let row=0;row<position.count;row+=stride){
-   const b=clamp(south+(north-south)*(uv.getY(row)*wide-over),-90,90)*D,r=Math.cos(b),y=Math.sin(b)-center.y;
+   const b=(south+(north-south)*uv.getY(row))*D,r=Math.cos(b),y=Math.sin(b)-center.y;
    for(let j=0;j<stride;j++)position.setXYZ(row+j,cosLon[j]*r-center.x,y,-sinLon[j]*r-center.z);
   }
   position.needsUpdate=true;
@@ -2503,15 +2498,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   const camera=g._camera,d=camera.position.z,t=Math.tan(camera.fov*D/2);
   const {x:lat,y:yaw}=surface.group.rotation;
   const basinAlpha=surface.layers.has('rivers-basin-underlay')?basinFillOpacity(g._zoom):1;
-  // Mountains need finer tiles of their own; plain layers keep the coarse ones.
-  const mountains=surface.layers.has('physical-relief')&&window.rmEarthMountains?.ready(g)||null;
-  if(mountains!==(surface.mountains||null)){
-   for(const obj of surface.tiles){surface.group.remove(obj);obj.material.map.dispose();obj.material.map.image.width=1;obj.material.dispose();obj.geometry.dispose();}
-   surface.tiles.length=0;surface.state=null;surface.grid=null;surface.mountains=mountains;
-   surface.front?.parent?.remove(surface.front);surface.front=mountains?mountains.front():null;
-   if(surface.front)surface.group.add(surface.front);
-  }
-  const lean=surface.mountains?g.__rmRig?.userData.key:'';
+  const lean=window.rmEarthMountains?.leaning(g)?g.__rmRig?.userData.key||'':'';
   const state=[lat,yaw,d,t,camera.aspect,surface.canvas.height,basinAlpha,lean].join('|');
   if(surface.state===state)return;
   const lon=((-yaw/D+90)%360+360)%360-180;
@@ -2530,8 +2517,8 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   let ny=Math.max(4,level(3*180/((north-south)*1.03)));
   // A leaning camera sees a wedge of land up to the horizon: take the tiles that it meets.
   let met=null;
-  if(lean&&!lean.startsWith('0|0|')){
-   const hits=surface.mountains.hits(g);
+  if(lean){
+   const hits=window.rmEarthMountains.hits(g);
    for(;;){
     met=new Set();
     for(let i=0;i<hits.length;i+=2)met.add(Math.min(nx-1,Math.floor(hits[i]*nx))+'/'+Math.min(ny-1,Math.floor(hits[i+1]*ny)));
@@ -2591,7 +2578,6 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
      group.remove(obj);obj.material.map.dispose();obj.material.map.image.width=1;
      obj.material.dispose();obj.geometry.dispose();
     }
-    if(surface.front)group.remove(surface.front);
     riverSurfaces.delete(group);
    };
    riverSurfaces.set(group,surface);
@@ -2913,11 +2899,13 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   const group=g._group,camera=g._camera;
   group.updateWorldMatrix(true,false);
   const eye=group.worldToLocal(camera.getWorldPosition(new THREE.Vector3()));
-  const v=new THREE.Vector3();
+  const v=new THREE.Vector3(),raise=window.rmEarthMountains?.height.get()?window.rmEarthMountains.lift:null;
   return c=>{
    const a=(c[0]+180)*D,b=(90-c[1])*D,r=Math.sin(b);
    v.set(-Math.cos(a)*r,Math.cos(b),Math.sin(a)*r);
-   if(v.dot(eye)<=1.00001||v.applyMatrix4(group.matrixWorld).z<=.025)return null;
+   if(v.dot(eye)<=1.00001)return null;
+   if(raise)v.multiplyScalar(raise(c[0],c[1]));
+   if(v.applyMatrix4(group.matrixWorld).z<=.025)return null;
    v.project(camera);
    if(!(Math.abs(v.x)<=1.15&&Math.abs(v.y)<=1.15))return null;
    return {x:(1+v.x)*w/2,y:(1-v.y)*h/2};
@@ -4019,160 +4007,7 @@ window.rmEarthPhysiography=window.rmRegisterLayer({
  // Heights of the ground, under the ice as well (scripts/build-physical.py). One
  // overview file, then squares with more and more detail, like Geology.
  const czech=()=>/^cs/i.test(document.documentElement.lang),version='?v=20261230-1',folder='/data/physical/';
- // 3D mountains on the globe. Heights come from scripts/build_physical_heights.py; the
- // slider multiplies them, 1x is the true scale. Sea stays at the surface.
- const mountains=window.rmEarthMountains=(function(){
-  const RADIUS=6371,STEP=.01,shared=window.rmEarthReliefUniforms=window.rmEarthReliefUniforms||{heightMap:{value:null},heightScale:{value:0}};
-  const small=()=>Math.min(screen.width,screen.height)<700;
-  let times=10,loading=null,texture=null,shown=false,view=null;
-  const texel={value:null};
-  async function load(){
-   const width=small()?2048:4096,height=width/2,count=width*height;
-   const r=await fetch('/data/physical-heights-'+width+'.bin.gz?v=1');
-   if(!r.ok||!r.body)throw Error('Missing heights');
-   const bytes=new Uint8Array(await new Response(r.headers.get('Content-Encoding')==='gzip'?r.body:r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
-   if(bytes.length!==2*count)throw Error('Incomplete heights');
-   const half=new Uint16Array(1024);for(let i=0;i<1024;i++)half[i]=THREE.DataUtils.toHalfFloat(i*STEP);
-   const out=new Uint16Array(count),last=new Int16Array(width);
-   for(let y=0,k=0;y<height;y++){
-    let sum=0;
-    for(let x=0;x<width;x++,k++){sum+=(bytes[k]|bytes[count+k]<<8)<<16>>16;out[k]=half[last[x]+=sum];}
-   }
-   const t=new THREE.DataTexture(out,width,height,THREE.RedFormat,THREE.HalfFloatType);
-   t.magFilter=t.minFilter=THREE.LinearFilter;t.wrapS=THREE.RepeatWrapping;t.generateMipmaps=false;t.needsUpdate=true;
-   texel.value=new THREE.Vector2(1/width,1/height);texture=shared.heightMap.value=t;
-  }
-  function redraw(g){if(g){g._dirty=true;g.__rmGlobeTilesDirty=true;}}
-  let steps=null;
-  const kit={
-   // Places (0-1 from the west, 0-1 from the south) under a net of points on the screen.
-   hits(g){
-    const out=[],cam=g._camera,inv=new THREE.Matrix4().copy(g._group.matrixWorld).invert(),o=new THREE.Vector3().setFromMatrixPosition(cam.matrixWorld).applyMatrix4(inv),v=new THREE.Vector3(),n=44;
-    const radii=[1,1+shared.heightScale.value*6.4],oo=o.lengthSq();
-    for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){
-     v.set(2.04*i/n-1.02,2.04*j/n-1.02,.5).unproject(cam).applyMatrix4(inv).sub(o).normalize();
-     const b=o.dot(v);
-     for(const r of radii){
-      const q=b*b-oo+r*r;if(q<0)continue;
-      const s=-b-Math.sqrt(q);if(s<0)continue;
-      const x=o.x+s*v.x,y=o.y+s*v.y,z=o.z+s*v.z;
-      out.push(((Math.atan2(z,-x)/(2*Math.PI))%1+1)%1,Math.asin(Math.max(-1,Math.min(1,y/r)))/Math.PI+.5);
-     }
-    }
-    return out;
-   },
-   get segments(){return small()?64:96;},
-   raise(mat){
-    const place={value:new THREE.Vector4()};
-    mat.depthTest=mat.depthWrite=true;
-    mat.onBeforeCompile=s=>{
-     Object.assign(s.uniforms,{heightMap:shared.heightMap,heightScale:shared.heightScale,heightTexel:texel,heightPlace:place});
-     s.vertexShader='uniform sampler2D heightMap;uniform float heightScale;uniform vec4 heightPlace;varying vec2 heightUv;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
-      heightUv=heightPlace.xy+uv*heightPlace.zw;
-      float lon=heightUv.x*6.28318531,lat=(.5-heightUv.y)*3.14159265;
-      transformed+=vec3(-cos(lon)*cos(lat),sin(lat),sin(lon)*cos(lat))*heightScale*texture2D(heightMap,heightUv).r;`);
-     // Light from the north-west, as on printed maps.
-     s.fragmentShader='uniform sampler2D heightMap;uniform float heightScale;uniform vec2 heightTexel;varying vec2 heightUv;\n'+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
-      vec2 ex=vec2(heightTexel.x,0.),ey=vec2(0.,heightTexel.y);
-      float east=texture2D(heightMap,heightUv+ex).r-texture2D(heightMap,heightUv-ex).r;
-      float north=texture2D(heightMap,heightUv-ey).r-texture2D(heightMap,heightUv+ey).r;
-      vec2 slope=vec2(east/max(.05,sin(heightUv.y*3.14159265)),north)*heightScale/(12.5663706*heightTexel.x);
-      float light=dot(normalize(vec3(-slope,1.)),vec3(-.5,.5,.7071))/.7071;
-      diffuseColor.rgb*=clamp(light,.3,1.45);`);
-    };
-    return place.value;
-   },
-   // Tiles are tested for depth only against one another.
-   front(){
-    const o=new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(new Float32Array(9),3)),new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false,depthTest:false,transparent:true}));
-    o.name='rmMountainDepth';o.renderOrder=3.545;o.frustumCulled=false;o.raycast=function(){};
-    o.onBeforeRender=r=>{r.state.buffers.depth.setMask(true);r.clearDepth();};
-    return o;
-   }
-  };
-  function ready(g){
-   if(!g._renderer?.capabilities.isWebGL2||typeof DecompressionStream!=='function')return null;
-   if(!shown)sync(null,g); // the globe has just come back from 2D
-   if(!texture){loading=loading||load().then(()=>{apply(shown);redraw(g);}).catch(e=>{console.warn(e);setTimeout(()=>{loading=null;},30000);});return null;}
-   return kit;
-  }
-  // Height of a place as a factor of the globe's radius, for the names of countries.
-  function lift(lon,lat){
-   if(!shared.heightScale.value||!texture)return 1;
-   const {data,width,height}=texture.image,code=data[Math.min(height-1,Math.max(0,Math.floor((90-lat)/180*height)))*width+Math.floor(((lon+180)/360%1+1)%1*width)%width];
-   if(!steps){steps=new Map();for(let i=0;i<1024;i++)steps.set(THREE.DataUtils.toHalfFloat(i*STEP),i*STEP);}
-   return 1+shared.heightScale.value*(steps.get(code)||0);
-  }
-  // Camera: right button (or Ctrl) drag and two fingers lean it and turn it around.
-  const MAX=60,RAD=Math.PI/180,lean={tilt:0,heading:0};
-  function setLean(tilt,heading){
-   lean.tilt=Math.max(0,Math.min(MAX*RAD,tilt));lean.heading=Math.atan2(Math.sin(heading),Math.cos(heading));
-   if(view){view.__rmTilt=lean;redraw(view);}
-   showLean();
-  }
-  function showLean(){document.querySelectorAll('.rm-mountain-control [data-lean]').forEach(i=>{const v=Math.round(lean.tilt/RAD);if(Number(i.value)!==v)i.value=v;i.nextElementSibling.textContent=v+'°';});}
-  let held=null;
-  window.addEventListener('pointerdown',e=>{
-   if(!view||e.pointerType==='touch'||!(e.button===2||e.button===0&&e.ctrlKey)||!view._container.contains(e.target)||e.target.closest('button,a,input,select,textarea,.mm-control,.rm-popup-docked'))return;
-   e.stopImmediatePropagation();e.preventDefault();
-   held={id:e.pointerId,x:e.clientX,y:e.clientY,tilt:lean.tilt,heading:lean.heading,moved:false};
-  },true);
-  window.addEventListener('pointermove',e=>{
-   if(!held||held.id!==e.pointerId)return;
-   e.stopImmediatePropagation();
-   const dx=e.clientX-held.x,dy=e.clientY-held.y;if(!held.moved&&Math.hypot(dx,dy)<4)return;
-   held.moved=true;setLean(held.tilt-dy*.3*RAD,held.heading-dx*.3*RAD);
-  },true);
-  let swallow=0;
-  for(const type of ['pointerup','pointercancel'])window.addEventListener(type,e=>{if(held&&held.id===e.pointerId){if(held.moved)swallow=performance.now();held=null;e.stopImmediatePropagation();}},true);
-  window.addEventListener('click',e=>{if(performance.now()-swallow<60){e.stopImmediatePropagation();e.preventDefault();}},true);
-  window.addEventListener('contextmenu',e=>{if(view&&view._container.contains(e.target))e.preventDefault();});
-  function touch(g,[a,b]){
-   if(g!==view)return false;
-   const y=(a.y+b.y)/2,x=(a.x+b.x)/2,d=Math.hypot(a.x-b.x,a.y-b.y);
-   const f=g.__rmTwoFingers||(g.__rmTwoFingers={a:{...a},b:{...b},x,y,d,tilt:lean.tilt,heading:lean.heading,mode:''});
-   if(!f.mode){
-    const da=a.y-f.a.y,db=b.y-f.b.y;
-    if(Math.abs(d/f.d-1)>.1)f.mode='zoom';
-    else if(da*db>0&&Math.min(Math.abs(da),Math.abs(db))>8){f.mode='lean';f.x=x;f.y=y;}
-    else return true;
-   }
-   if(f.mode!=='lean')return false;
-   setLean(f.tilt-(y-f.y)*.35*RAD,f.heading-(x-f.x)*.35*RAD);return true;
-  }
-  function apply(on){shown=on;shared.heightScale.value=on&&texture?times/RADIUS:0;}
-  const cs=()=>/^cs/i.test(document.documentElement.lang);
-  function sync(row,g){
-   const on=!!g&&!g._flatCenter&&!!g._camera&&!!window.rmEarthPhysical?.active();view=on?g:null;
-   if(!on)for(const s of [window.layer_countries_globe,window.layer_eez_globe,window.layer_earth_globe])if(s?.__rmTilt){s.__rmTilt=null;redraw(s);}
-   if(on&&g.__rmTilt!==lean){g.__rmTilt=lean;redraw(g);}
-   if(on!==shown){apply(on);redraw(g);}
-   row=row||document.querySelector('.rm-earth-layer-choices .'+(window.RMLayers?.get?.('physical-relief')?.rowClass||'rm-none'))||document.querySelector('label:has(>input[data-id="90"])');
-   if(!row)return;
-   let box=row.parentNode?.classList.contains('rm-layer-subcontrol-row')?row.parentNode:null;
-   if(!box){
-    if(!on||!row.parentNode)return;
-    box=document.createElement('div');box.className='rm-layer-subcontrol-row';box.style.cssText='display:flex;flex-wrap:wrap;width:max-content;max-width:100%';
-    row.before(box);
-    const control=document.createElement('div');control.className='rm-layer-subtoggle rm-mountain-control';
-    const icon=d=>'<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="'+d+'"/></svg>';
-    control.innerHTML=icon('M1 13 6 4l3 5 2-3 4 7z')+'<input type="range" min="0" max="30" step="1"><output></output>'+icon('M2 13h12M2 13 12 4M7 13a5 5 0 0 0-1.3-3.3')+'<input type="range" min="0" max="'+MAX+'" step="1" data-lean><output></output>';
-    const input=control.querySelector('input'),output=input.nextElementSibling,tilt=control.querySelector('[data-lean]');input.value=times;tilt.value=0;
-    tilt.title=cs()?'Naklonění kamery (také tažení pravým tlačítkem nebo dvěma prsty)':'Tilt (or drag with the right button or two fingers)';tilt.setAttribute('aria-label',tilt.title);
-    tilt.addEventListener('input',()=>setLean(Number(tilt.value)*RAD,Number(tilt.value)?lean.heading:0));
-    input.title=cs()?'Převýšení hor (1× = skutečnost)':'Height of mountains (1× = true scale)';input.setAttribute('aria-label',input.title);
-    input.addEventListener('input',()=>{times=Number(input.value);output.textContent=times+'×';apply(shown);redraw(view);});
-    for(const type of ['pointerdown','mousedown','touchstart','click','dblclick','wheel'])control.addEventListener(type,e=>e.stopPropagation(),{passive:true});
-    output.textContent=times+'×';box.append(row,control);showLean();
-   }
-   const control=box.querySelector('.rm-mountain-control');if(control&&control.hidden===on)control.hidden=!on;
-  }
-  const style=document.createElement('style');style.textContent='.rm-mountain-control{display:inline-grid!important;grid-template-columns:14px 50px 27px;align-items:center;background:#fff;color:#222;border-radius:9px;box-shadow:0 1px 4px rgba(0,0,0,.25)}.rm-mountain-control[hidden]{display:none!important}.rm-mountain-control{gap:3px 4px;padding:5px 7px!important}.rm-mountain-control input{width:50px;min-width:0;margin:0;accent-color:#3aa58f;cursor:pointer}.rm-mountain-control output{text-align:right;font-variant-numeric:tabular-nums}';
-  document.head.appendChild(style);
-  return {ready,sync,lift,touch};
- })();
  window.rmEarthPhysical=window.rmRegisterLayer({
-  syncControls:(row,g)=>mountains.sync(row,g),
   id:'90',key:'physical-relief',type:'physical',selectionParam:'elevation',geometry:'polygon',name:'Physical',nameCs:'Fyzická mapa',priority:33.95,
   compact:['/data/physical-world.json.gz'+version],minFeatures:1000,
   detail:{index:folder+'index.json.gz'+version,url:(level,x,y)=>folder+level+'/'+x+'-'+y+'.json.gz'+version,

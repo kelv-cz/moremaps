@@ -340,7 +340,9 @@ function globe(g,source,z){
  const D=Math.PI/180,lon=((-g._rotY/D-90+180)%360+360)%360-180,lat=Math.max(-90,Math.min(90,g._rotX/D));
  const lens=rmEarthGlobeDetailLens(g,g._zoom),d=lens.distance,aspect=g._container.clientWidth/Math.max(1,g._container.clientHeight);
  const a=Math.atan(Math.tan(lens.fov*D/2)*Math.hypot(1,aspect)),horizon=Math.acos(1/d);
- const r=Math.min(horizon,d*Math.sin(a)>=1?horizon:Math.asin(d*Math.sin(a))-a)*1.12;
+ let r=Math.min(horizon,d*Math.sin(a)>=1?horizon:Math.asin(d*Math.sin(a))-a)*1.12;
+ // A leaning camera sees further ahead.
+ if(window.rmEarthMountains?.leaning(g))r=Math.min(Math.max(r,.02)*3,1.2);
  const dy=r/D,dx=Math.abs(lat)+dy>=90?180:Math.asin(Math.min(1,Math.sin(r)/Math.max(.0001,Math.cos(lat*D))))/D;
  return view(g,source,z,[lon-dx,Math.max(-90,lat-dy),lon+dx,Math.min(90,lat+dy)],{vertices:85000,tiles:120,cells:300});
 }
@@ -3639,7 +3641,7 @@ function rmInit_countries_globe() {
           var pick=this.__rmSpherePick||(this.__rmSpherePick={inverse:new THREE.Matrix4(),ray:new THREE.Ray(),sphere:new THREE.Sphere(new THREE.Vector3(),1),point:new THREE.Vector3()});
           pick.inverse.copy(this._group.matrixWorld).invert();
           pick.ray.copy(this._raycaster.ray).applyMatrix4(pick.inverse);
-          var point=pick.ray.intersectSphere(pick.sphere,pick.point);
+          var point=(!rear&&window.rmEarthMountains?.pick(pick.ray.origin,pick.ray.direction))||pick.ray.intersectSphere(pick.sphere,pick.point);
           if(!point)return null;
           if (rear) {
             // Reflect the near intersection across the midpoint of the chord.
@@ -5779,6 +5781,7 @@ function rmInit_countries_globe() {
             this.__rmGlobeTilesDirty = false;
           } catch (_eIdleRenderGate) {}
         }
+        window.rmEarthMountains?.check();
         rmEarthGlobeApplyLens(this);
         var lod=(!this._iconMode&&!this._capitalsVisible&&!this._emptyBaseVisible)?window.rmCountryDetailLOD?.globe(this,this._sourceData,cameraToUrlZoom(this._zoom)):null;
         // Other layers get detailed borders without becoming a country map.
@@ -5834,7 +5837,7 @@ function rmInit_countries_globe() {
         // A fully transparent sphere still costs a full pass over the globe.
         var clear=this._group.children.filter(function(o){return o.visible&&o.material&&o.material.transparent&&o.material.opacity===0&&!o.material.isShaderMaterial;});
         clear.forEach(function(o){o.visible=false;});
-        try{this._renderer.render(this._scene, this._camera);}finally{clear.forEach(function(o){o.visible=true;});}
+        try{if(!window.rmEarthMountains?.render(this))this._renderer.render(this._scene, this._camera);}finally{clear.forEach(function(o){o.visible=true;});}
         window.rmEarthGraticule?.afterGlobeRender(this);
         // A lighting/texture-only frame must not reproject every DOM marker.
         var labelState=[this._rotX,this._rotY,this._camera.position.z,this._camera.fov,this._camera.aspect,

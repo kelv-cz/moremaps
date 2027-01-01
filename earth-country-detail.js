@@ -47,16 +47,12 @@ window.rmUpdateEarthCountryDetail=function(g,z){
 /* Screen-space vector borders for the non-blank Earth globe. Each segment is
    expanded in clip space, so its CSS width does not depend on zoom or latitude. */
 (function(){
- // Lines follow the mountains of the Physical layer (rmEarthMountains).
- var relief=window.rmEarthReliefUniforms=window.rmEarthReliefUniforms||{heightMap:{value:null},heightScale:{value:0}};
  var vertex=[
- 'uniform sampler2D heightMap;uniform float heightScale;',
- 'vec3 raised(vec3 p){if(heightScale<=0.)return p;vec3 q=normalize(p);return p*(1.+heightScale*texture2D(heightMap,vec2(fract(atan(q.z,-q.x)/6.28318531),.5-asin(clamp(q.y,-1.,1.))/3.14159265)).r);}',
  'attribute vec3 endpointA; attribute vec3 endpointB; attribute vec3 edgeColor; attribute float inward;',
  'uniform vec2 viewport; uniform float radius; uniform float centerOnly;',
  'varying vec2 edgePoint; varying float edgeLength; varying float edgeSide; varying vec3 vColor;',
  'void main(){',
- ' vec3 a=(modelViewMatrix*vec4(raised(endpointA),1.)).xyz,b=(modelViewMatrix*vec4(raised(endpointB),1.)).xyz;',
+ ' vec3 a=(modelViewMatrix*vec4(endpointA,1.)).xyz,b=(modelViewMatrix*vec4(endpointB,1.)).xyz;',
  ' vec3 c=(modelViewMatrix*vec4(0.,0.,0.,1.)).xyz;',
  ' float fa=dot(a-c,-a),fb=dot(b-c,-b);',
  ' if(fa<=0.&&fb<=0.){gl_Position=vec4(2.,2.,2.,1.);edgePoint=vec2(0.);edgeLength=0.;edgeSide=1.;vColor=edgeColor;return;}',
@@ -71,9 +67,7 @@ window.rmUpdateEarthCountryDetail=function(g,z){
  ' edgeSide=dot((ci.xy/ci.w-cm.xy/cm.w)*viewport,n)>=0.?1.:-1.;',
  ' float pad=radius+1.;float along=mix(-pad,len+pad,position.x);float across=position.y*pad;',
  ' vec2 p=pa+t*along+n*across;',
- // Among the mountains a line hides behind them; it is tested a little in front of its place.
- ' float deep=0.;if(heightScale>0.){vec4 q=projectionMatrix*vec4(mix(a,b,clamp(along/max(len,.0001),0.,1.))*.993,1.);deep=q.z/q.w;}',
- ' gl_Position=vec4(p*2./viewport,deep,1.);edgePoint=vec2(along,across);edgeLength=len;vColor=edgeColor;',
+ ' gl_Position=vec4(p*2./viewport,0.,1.);edgePoint=vec2(along,across);edgeLength=len;vColor=edgeColor;',
  '}'].join('\n');
  var fragment=[
  'uniform float radius;uniform float centerOnly;uniform float opacity;uniform vec3 centerColor;uniform float coveragePass;',
@@ -186,9 +180,8 @@ window.rmUpdateEarthCountryDetail=function(g,z){
   var obj=new THREE.Mesh(geo,material);obj.renderOrder=order;obj.frustumCulled=false;obj.raycast=function(){};return obj;
  }
  function mesh(geo,radius,center,opacity,order,color){
-  var m=new THREE.ShaderMaterial({vertexShader:vertex,fragmentShader:fragment,uniforms:{heightMap:relief.heightMap,heightScale:relief.heightScale,viewport:{value:new THREE.Vector2(1,1)},radius:{value:radius},centerOnly:{value:center?1:0},opacity:{value:opacity},centerColor:{value:new THREE.Color(color||'#808080')},coveragePass:{value:0}},transparent:true,depthTest:false,depthWrite:false,side:THREE.DoubleSide});
-  var obj=new THREE.Mesh(geo,m);obj.frustumCulled=false;obj.renderOrder=order;obj.raycast=function(){};
-  obj.onBeforeRender=function(){m.depthTest=obj.renderOrder>4&&relief.heightScale.value>0;};return obj;
+  var m=new THREE.ShaderMaterial({vertexShader:vertex,fragmentShader:fragment,uniforms:{viewport:{value:new THREE.Vector2(1,1)},radius:{value:radius},centerOnly:{value:center?1:0},opacity:{value:opacity},centerColor:{value:new THREE.Color(color||'#808080')},coveragePass:{value:0}},transparent:true,depthTest:false,depthWrite:false,side:THREE.DoubleSide});
+  var obj=new THREE.Mesh(geo,m);obj.frustumCulled=false;obj.renderOrder=order;obj.raycast=function(){};return obj;
  }
  function release(group){if(!group)return;var seen=new Set();group.children.forEach(function(o){if(!o.__rmBorrowedGeometry&&!seen.has(o.geometry)){seen.add(o.geometry);o.geometry.dispose();}o.material.dispose();});if(group.parent)group.parent.remove(group);}
  // Each palette color has its own stencil ID, so no stroke may bleed
