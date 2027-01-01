@@ -531,10 +531,6 @@
   function makeEarthInfo(root){
     const wrapper=document.createElement('div');wrapper.className='rm-earth-map-info';
     const panel=document.createElement('section');panel.className='rm-earth-map-info-panel';panel.id='rm-earth-map-info-panel';panel.hidden=true;
-    const facts=document.createElement('section');facts.className='rm-earth-info-dimensions';
-    const title=document.createElement('h3');title.textContent=bodies.earth.title;facts.appendChild(title);
-    const r=bodies.earth.radius,labels=czech?['r · Poloměr','⌀ · Průměr','C · Obvod']:['r · Radius','⌀ · Diameter','C · Equator'];
-    labels.forEach((name,i)=>{const row=document.createElement('div'),k=document.createElement('span'),v=document.createElement('b');row.className='rm-earth-info-fact';k.textContent=name;v.textContent=Math.round([r,2*r,2*Math.PI*r][i]).toLocaleString(czech?'cs-CZ':'en-US')+' km';row.append(k,v);facts.appendChild(row);});
     const thematic=document.createElement('section');thematic.className='rm-earth-thematic-legend';thematic.hidden=true;
     let thematicKey='';
     function updateThematic(data){
@@ -562,12 +558,12 @@
       const note=czech?data.noteCs:data.note;
       if(note){const el=document.createElement('div');el.className='rm-earth-geology-note';el.textContent=note;thematic.appendChild(el);}
     }
-    panel.append(thematic,facts);
+    panel.append(thematic);
     const header=document.createElement('div'), label=document.createElement('span'), close=document.createElement('button');
     header.className='rm-mini-panel-header';label.className='rm-mini-panel-title';label.textContent=czech?'Legenda':'Legend';
     close.type='button';close.className='rm-menu-minimize rm-earth-legend-close';close.textContent='×';close.title=czech?'Skrýt legendu':'Hide legend';close.setAttribute('aria-label',close.title);
     header.append(label,close);panel.prepend(header);panel.classList.add('rm-mini-panel');
-    const button=document.createElement('button');button.type='button';button.className='rm-earth-map-info-toggle';button.title=czech?'Legenda a rozměry Země':'Map legend and Earth dimensions';button.setAttribute('aria-label',button.title);button.setAttribute('aria-controls',panel.id);button.setAttribute('aria-expanded','false');
+    const button=document.createElement('button');button.type='button';button.className='rm-earth-map-info-toggle';button.title=czech?'Legenda mapy':'Map legend';button.setAttribute('aria-label',button.title);button.setAttribute('aria-controls',panel.id);button.setAttribute('aria-expanded','false');
     button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="4" height="4" rx=".5"/><rect x="3" y="10" width="4" height="4" rx=".5"/><rect x="3" y="16" width="4" height="4" rx=".5"/><path d="M11 6h10M11 12h10M11 18h10"/></svg>';
     function show(open){infoOpen=!!open;panel.hidden=!infoOpen;button.hidden=infoOpen;button.setAttribute('aria-expanded',String(infoOpen));button.classList.toggle('is-active',infoOpen);}
     button.addEventListener('click',e=>{e.stopPropagation();show(true);close.focus({preventScroll:true});});
@@ -575,21 +571,20 @@
     wrapper.addEventListener('keydown',e=>{if(e.key==='Escape'&&infoOpen){e.stopPropagation();show(false);button.focus();}});
     ['pointerdown','pointerup','mousedown','mouseup','touchstart','touchend','dblclick','wheel','click'].forEach(type=>wrapper.addEventListener(type,e=>e.stopPropagation(),{passive:true}));
     wrapper.append(panel,button);root.appendChild(wrapper);show(infoOpen);
-    return {wrapper,panel,thematic,updateThematic,facts,show,setTitle(value){if(label.textContent!==value)label.textContent=value;}};
+    return {wrapper,panel,thematic,updateThematic,show,setTitle(value){if(label.textContent!==value)label.textContent=value;}};
   }
   infoCompact.addEventListener('change',()=>{infoOpen=!infoCompact.matches;earthInfo?.show(infoOpen);});
   document.addEventListener('pointerdown',event=>{if(infoCompact.matches&&infoOpen&&earthInfo&&!earthInfo.wrapper.contains(event.target))earthInfo.show(false);},true);
   function syncEarthInfo(kind,on){
     const theme=kind==='earth'?window.RMLayers?.activeEntry()?.api?.legend?.():null;
-    const dimensions=kind==='earth'&&on&&!!currentGlobe(),wanted=theme||dimensions,root=window.map?.getContainer?.();
-    if(!wanted||!root){if(earthInfo){earthInfo.wrapper.remove();earthInfo=null;}infoOpen=!infoCompact.matches;return;}
+    const root=window.map?.getContainer?.();
+    if(!theme||!root){if(earthInfo){earthInfo.wrapper.remove();earthInfo=null;}infoOpen=!infoCompact.matches;return;}
     if(!earthInfo||earthInfo.wrapper.parentNode!==root){earthInfo?.wrapper.remove();earthInfo=makeEarthInfo(root);}
-    earthInfo.thematic.hidden=!theme;earthInfo.updateThematic(theme);
-    const compactLegend=theme?'thematic':'dimensions';
+    earthInfo.thematic.hidden=false;earthInfo.updateThematic(theme);
+    const compactLegend='thematic';
     if(earthInfo.panel.dataset.compactLegend!==compactLegend)earthInfo.panel.dataset.compactLegend=compactLegend;
 
-    if(earthInfo.facts.hidden===dimensions)earthInfo.facts.hidden=!dimensions;
-    const section=[earthInfo.thematic,earthInfo.facts].find(el=>!el.hidden);
+    const section=earthInfo.thematic;
     const heading=section?.querySelector('h3');if(heading){earthInfo.setTitle(heading.textContent);for(const el of earthInfo.panel.querySelectorAll('section>h3'))el.classList.toggle('rm-mini-panel-replaced-title',el===heading);}
   }
 
@@ -742,15 +737,10 @@
 @media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){#map>.rm-earth-map-info .rm-earth-map-info-toggle{width:30px;height:32px;min-width:30px;min-height:32px;border-color:rgba(54,65,51,.34);border-radius:10px;background:#f5f2e9;color:#333;box-shadow:0 2px 8px rgba(0,0,0,.28)}#map>.rm-earth-map-info .rm-earth-map-info-toggle svg{width:19px;height:19px}}
 #map>.rm-earth-map-info .rm-earth-map-info-panel{pointer-events:auto;box-sizing:border-box;width:min(290px,calc(100vw - 24px));max-height:calc(100dvh - 180px);overflow:auto;overscroll-behavior:contain;background:#f8f6f0;border:1px solid #0004;border-radius:7px;box-shadow:0 3px 14px #0004;padding:12px}
 /* Planet dimensions share the existing compact Moon/Mars footprint. */
-#map>.rm-earth-map-info .rm-earth-map-info-panel[data-compact-legend='dimensions']{width:min(178px,calc(100vw - 24px));padding:10px 12px;font:11px/1.45 Arial,sans-serif}
-#map>.rm-earth-map-info .rm-earth-map-info-panel[data-compact-legend='dimensions'] .rm-earth-info-fact{margin:3px 0 0;gap:7px;align-items:baseline;white-space:nowrap}
-#map>.rm-earth-map-info .rm-earth-map-info-panel[data-compact-legend='dimensions'] .rm-earth-info-fact b{font-weight:600}
-#map#map#map#map#map :is(.rm-earth-graticule-facts,.rm-earth-map-info-panel[data-compact-legend='dimensions'])>.rm-mini-panel-header{margin-bottom:0;text-transform:uppercase;letter-spacing:.5px}
-@media(max-width:599px){#map>.rm-earth-map-info .rm-earth-map-info-panel[data-compact-legend='dimensions']{width:min(158px,calc(100vw - 24px));padding:7px 8px;font-size:10px}}
+#map#map#map#map#map .rm-earth-graticule-facts>.rm-mini-panel-header{margin-bottom:0;text-transform:uppercase;letter-spacing:.5px}
 #map>.rm-earth-map-info [hidden]{display:none!important}
 #map>.rm-earth-map-info h3{margin:0 0 9px;font:700 12px/1.3 Arial,sans-serif;letter-spacing:.5px;text-transform:uppercase}
 #map>.rm-earth-map-info h4{margin:8px 0 4px;font:700 11px/1.3 Arial,sans-serif}
-#map>.rm-earth-map-info .rm-earth-thematic-legend:not([hidden])~.rm-earth-info-dimensions{border-top:1px solid #0002;margin-top:12px;padding-top:12px}
 #map>.rm-earth-map-info .rm-earth-extra-row{display:grid;grid-template-columns:28px 1fr;gap:8px;align-items:center;margin:5px 0;font-size:11px}
 #map>.rm-earth-map-info .rm-earth-extra-symbol{display:block;width:26px;height:13px;box-sizing:border-box}
  #map>.rm-earth-map-info .rm-earth-map-info-panel[data-compact-legend='thematic']{width:max-content;max-width:calc(100vw - 24px);padding:10px}
