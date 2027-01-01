@@ -5283,8 +5283,8 @@ document.currentScript.addEventListener('load', function () {
       { min: 0, label: '< $2,500', labelCs: 'do 2,5 tis. $', colors: [0xf7ccd3, 0xe995a4, 0xd2546c, 0xa1263f, 0x5e0c1e] },
       { min: 2500, label: '$2,500–6,000', labelCs: '2,5–6 tis. $', colors: [0xf9d3bb, 0xf3ab80, 0xe5733f, 0xb84a17, 0x6e2405] },
       { min: 6000, label: '$6,000–15,000', labelCs: '6–15 tis. $', colors: [0xf8e6a0, 0xf0d357, 0xdab31a, 0xa27c06, 0x5c4300] },
-      { min: 15000, label: '$15,000–35,000', labelCs: '15–35 tis. $', colors: [0xc9e7bd, 0x9ad08b, 0x57b151, 0x2a7f35, 0x0b4518] },
-      { min: 35000, label: '$35,000–60,000', labelCs: '35–60 tis. $', colors: [0xc0dbf1, 0x8bbde3, 0x4190cd, 0x1c5fa3, 0x08305f] },
+      { min: 15000, label: '$15,000–30,000', labelCs: '15–30 tis. $', colors: [0xc9e7bd, 0x9ad08b, 0x57b151, 0x2a7f35, 0x0b4518] },
+      { min: 30000, label: '$30,000–60,000', labelCs: '30–60 tis. $', colors: [0xc0dbf1, 0x8bbde3, 0x4190cd, 0x1c5fa3, 0x08305f] },
       { min: 60000, label: '≥ $60,000', labelCs: 'nad 60 tis. $', colors: [0xdccaef, 0xbf9ddf, 0x9562c6, 0x6b339c, 0x3a0c60] }
     ] : [
       { min: 0, label: '< $10,000', labelCs: 'do 10 tis. $', colors: [0xf9d3bb, 0xf3ab80, 0xe5733f, 0xb84a17, 0x6e2405] },
