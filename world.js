@@ -1935,9 +1935,26 @@ function rmEarthGlobeSavedZoom(d){
   if(d>=5.025&&rmEarthSatelliteZoomActive())return rmEarthSatelliteZoom(d);
   return Math.round(Math.max(1,Math.min(19,d>=1.7?(5.2-d)/.35:10+(1.7-d)/.15))*10)/10;
 }
+// Lean and heading of the camera in radians (rmEarthMountains). From far away the globe is seen from above.
+function rmEarthGlobeTilt(layer,distance){
+  var want=layer.__rmTilt;if(!want)return {tilt:0,heading:0};
+  return {tilt:want.tilt*Math.max(0,Math.min(1,(4.5-distance)/2.1)),heading:want.heading};
+}
 function rmEarthGlobeApplyLens(layer){
-  var camera=layer._camera,lens=rmEarthGlobeDetailLens(layer,layer._zoom),near=lens.distance<1.175?.01:.1;
+  var camera=layer._camera,lens=rmEarthGlobeDetailLens(layer,layer._zoom),view=rmEarthGlobeTilt(layer,lens.distance),near=lens.distance<1.175||view.tilt?.01:.1;
   camera.position.z=lens.distance;
+  // The camera keeps its own place above the globe; the frame around it leans and turns
+  // it about the point of the surface in the middle of the map.
+  var rig=layer.__rmRig;
+  if(!rig&&(view.tilt||view.heading)&&layer._scene){rig=layer.__rmRig=new THREE.Group();rig.matrixAutoUpdate=false;layer._scene.add(rig);rig.add(camera);}
+  if(rig){
+    var roll=camera.rotation.z,key=[view.tilt,view.heading,roll].join('|');
+    if(rig.userData.key!==key){
+      rig.userData.key=key;layer.__rmLabelFrameState=null;
+      rig.matrix.makeTranslation(0,0,1).multiply(new THREE.Matrix4().makeRotationZ(view.heading+roll)).multiply(new THREE.Matrix4().makeRotationX(view.tilt)).multiply(new THREE.Matrix4().makeRotationZ(-roll)).multiply(new THREE.Matrix4().makeTranslation(0,0,-1));
+    }
+    rig.updateMatrixWorld(true);
+  }
   if(camera.fov!==lens.fov||camera.near!==near){camera.fov=lens.fov;camera.near=near;camera.updateProjectionMatrix();}
 }
 function rmEarthGlobeDragRate(layer){
@@ -1959,6 +1976,8 @@ function rmEarthGlobePinch(layer,start,ratio){
 // two angles follow exactly from that place and the sight line through the pointer.
 // Beside the globe, or when the smaller globe no longer reaches it, the centre stays.
 function rmEarthGlobeZoomAt(layer,state,clientX,clientY){
+  // A leaning camera zooms to the middle of the map.
+  if(layer.__rmTilt&&(layer.__rmTilt.tilt||layer.__rmTilt.heading)){layer._zoom=state;return;}
   var camera=layer._camera,rect=layer._renderer.domElement.getBoundingClientRect(),roll=camera.rotation.z;
   var sx=(clientX-rect.left)/Math.max(1,rect.width)*2-1,sy=1-(clientY-rect.top)/Math.max(1,rect.height)*2;
   function hit(zoom,pitch){
@@ -3197,6 +3216,7 @@ function rmInit_countries_globe() {
                 self._pinchDistance = distance;
                 self._pinchZoom = self._zoom;
               }
+              if(window.rmEarthMountains?.touch(self,pair)){self._dragMoved=true;ev.preventDefault();return;}
               rmEarthGlobeZoomAt(self, Math.max(
                 GLOBE_CAMERA_NEAR,
                 Math.min(rmEarthSatelliteFar(), rmEarthManualZoomState(rmEarthGlobePinch(self,self._pinchZoom,distance/self._pinchDistance))),
@@ -3214,8 +3234,16 @@ function rmInit_countries_globe() {
           }
           var dragRate=rmEarthGlobeDragRate(self);
           var lonRate=(self._zoom<1.7)?dragRate/Math.max(.087,Math.abs(Math.cos(self._drag.rx))):dragRate;
-          self._rotY = self._drag.ry + (ev.clientX - self._drag.x) * lonRate;
-          self._rotX = Math.max(-1.35, Math.min(1.35, self._drag.rx + (ev.clientY - self._drag.y) * dragRate));
+          var dragX=ev.clientX-self._drag.x,dragY=ev.clientY-self._drag.y,lean=rmEarthGlobeTilt(self,self._camera.position.z);
+          if(lean.tilt||lean.heading){
+            var up=-dragY/Math.max(.4,Math.cos(lean.tilt)),hc=Math.cos(lean.heading),hs=Math.sin(lean.heading),side=dragX;
+            dragX=side*hc-up*hs;dragY=-(side*hs+up*hc);
+            // The place stays under the hand.
+            dragRate=2*Math.tan(self._camera.fov*Math.PI/360)*(self._camera.position.z-1)/Math.max(1,self._container.clientHeight);
+            lonRate=dragRate/Math.max(.2,Math.cos(self._drag.rx));
+          }
+          self._rotY = self._drag.ry + dragX * lonRate;
+          self._rotX = Math.max(-1.35, Math.min(1.35, self._drag.rx + dragY * dragRate));
           self.__rmGlobeTilesDirty=true;
           self._syncUrl(false);
         };
@@ -3225,6 +3253,7 @@ function rmInit_countries_globe() {
             if (self._touchPointers.size < 2) {
               self._pinchDistance = 0;
               self._pinchZoom = self._zoom;
+              self.__rmTwoFingers=null;
             }
             if (self._touchPointers.size === 1) {
               var remaining = Array.from(self._touchPointers.values())[0];
@@ -5089,6 +5118,10 @@ function rmInit_countries_globe() {
         // Perspective visibility: a surface point is visible only when the
         // camera lies above its tangent plane, not merely in its hemisphere.
         var d=Number(this._camera && this._camera.position.z)||3.1;
+        if(v && this.__rmRig){
+          var m=this._camera.matrixWorld.elements;
+          return m[12]*v.x+m[13]*v.y+m[14]*v.z > v.length()+1e-6;
+        }
         return !!(v && d*v.z > v.lengthSq()+1e-6);
       },
       _equivalentFlatZoom: function (height) {
@@ -5510,7 +5543,7 @@ function rmInit_countries_globe() {
             }
             var original=item._rmUnitVector||(item._rmUnitVector=this._labelVector(item.lon,item.lat));
             var v=this._rmLabelScratch||(this._rmLabelScratch=new THREE.Vector3());
-            v.copy(original).applyMatrix4(this._group.matrixWorld);
+            v.copy(original).multiplyScalar(window.rmEarthMountains?.lift(item.lon,item.lat)||1).applyMatrix4(this._group.matrixWorld);
             if (!this._isGlobeLabelFront(v)) {
               this._hideGlobeMarker(item);
               continue;

@@ -2459,14 +2459,16 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   }
   const mat=new THREE.MeshBasicMaterial({map:texture,transparent:true,alphaTest:.01,depthTest:false,depthWrite:false});
   const tile=new THREE.Mesh(geo,mat);
-  if(surface.mountains)tile.userData.place=surface.mountains.raise(mat);
+  if(surface.mountains){tile.userData.place=surface.mountains.raise(mat);texture.offset.set(1.5/512,1.5/512);texture.repeat.set(509/512,509/512);}
   tile.name=config.artwork?'rmMusicTile':'rmRiverTile';tile.renderOrder=3.55;tile.frustumCulled=false;tile.raycast=function(){};
   return tile;
  }
  function fillRiverTile(tile,layers,col,row,nx,ny,width,basinAlpha){
   const west=360*col/nx-180,east=360*(col+1)/nx-180;
   const south=180*row/ny-90,north=180*(row+1)/ny-90;
-  tile.userData.place?.set(col/nx,1-row/ny,1/nx,-1/ny);
+  // Mountain tiles overlap a little, so that no cracks show between them.
+  const wide=tile.userData.place?509/508:1,over=(wide-1)/2;
+  tile.userData.place?.set((col-over)/nx,1-(row-over)/ny,wide/nx,-wide/ny);
   const sx=508*nx/360,sy=508*ny/180;
   const map=tile.material.map,x=map.image.getContext('2d');
   x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,512,512);tile.userData.missing=null;
@@ -2488,11 +2490,11 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   const stride=tile.geometry.parameters.widthSegments+1;
   const cosLon=new Float64Array(stride),sinLon=new Float64Array(stride);
   for(let j=0;j<stride;j++){
-   const a=(west+(east-west)*uv.getX(j))*D;
+   const a=(west+(east-west)*(uv.getX(j)*wide-over))*D;
    cosLon[j]=Math.cos(a);sinLon[j]=Math.sin(a);
   }
   for(let row=0;row<position.count;row+=stride){
-   const b=(south+(north-south)*uv.getY(row))*D,r=Math.cos(b),y=Math.sin(b)-center.y;
+   const b=clamp(south+(north-south)*(uv.getY(row)*wide-over),-90,90)*D,r=Math.cos(b),y=Math.sin(b)-center.y;
    for(let j=0;j<stride;j++)position.setXYZ(row+j,cosLon[j]*r-center.x,y,-sinLon[j]*r-center.z);
   }
   position.needsUpdate=true;
@@ -2509,7 +2511,8 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    surface.front?.parent?.remove(surface.front);surface.front=mountains?mountains.front():null;
    if(surface.front)surface.group.add(surface.front);
   }
-  const state=[lat,yaw,d,t,camera.aspect,surface.canvas.height,basinAlpha].join('|');
+  const lean=surface.mountains?g.__rmRig?.userData.key:'';
+  const state=[lat,yaw,d,t,camera.aspect,surface.canvas.height,basinAlpha,lean].join('|');
   if(surface.state===state)return;
   const lon=((-yaw/D+90)%360+360)%360-180;
   // Same ray/sphere cap as country detail. Bound the vertical component
@@ -2523,16 +2526,28 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   // A span of at most seven columns and three rows intersects at most 8x4.
   // Quantize down so small changes of latitude don't invalidate every tile.
   const level=n=>Math.floor(2**(Math.floor(8*Math.log2(n))/8));
-  const nx=Math.max(8,level(7*360/(2*dx*1.03)));
-  const ny=Math.max(4,level(3*180/((north-south)*1.03)));
+  let nx=Math.max(8,level(7*360/(2*dx*1.03)));
+  let ny=Math.max(4,level(3*180/((north-south)*1.03)));
+  // A leaning camera sees a wedge of land up to the horizon: take the tiles that it meets.
+  let met=null;
+  if(lean&&!lean.startsWith('0|0|')){
+   const hits=surface.mountains.hits(g);
+   for(;;){
+    met=new Set();
+    for(let i=0;i<hits.length;i+=2)met.add(Math.min(nx-1,Math.floor(hits[i]*nx))+'/'+Math.min(ny-1,Math.floor(hits[i+1]*ny)));
+    if(met.size<=44||nx<=8&&ny<=4)break;
+    nx=Math.max(8,level(nx*.9));ny=Math.max(4,level(ny*.9));
+   }
+  }
   const x0=Math.floor((lon+180-dx)*nx/360),x1=Math.min(x0+7,Math.floor((lon+180+dx)*nx/360));
   const y0=Math.max(0,Math.floor((south+90)*ny/180)),y1=Math.min(y0+3,ny-1,Math.floor((north+90)*ny/180));
   const pixelScale=Math.min(nx/360,ny/180)*508*(d-1)*2*t/(surface.canvas.clientHeight*D);
   const width=Math.max(.65,Math.min(1.5,Math.round(.65*pixelScale*4)/4));
-  const grid=[nx,ny,x0,x1,y0,y1,width,basinAlpha].join('/');
+  const grid=met?[nx,ny,width,...[...met].sort()].join('|'):[nx,ny,x0,x1,y0,y1,width,basinAlpha].join('/');
   if(surface.state!=null&&grid===surface.grid){surface.state=state;return;}
   const wanted=new Map();
-  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
+  if(met)for(const key of met){const [x,y]=key.split('/').map(Number);wanted.set([nx,ny,x,y,width,basinAlpha].join('/'),[x,y]);}
+  else for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
    const col=(x+nx)%nx;
    wanted.set([nx,ny,col,y,width,basinAlpha].join('/'),[col,y]);
   }
@@ -4028,7 +4043,24 @@ window.rmEarthPhysiography=window.rmRegisterLayer({
    texel.value=new THREE.Vector2(1/width,1/height);texture=shared.heightMap.value=t;
   }
   function redraw(g){if(g){g._dirty=true;g.__rmGlobeTilesDirty=true;}}
+  let steps=null;
   const kit={
+   // Places (0-1 from the west, 0-1 from the south) under a net of points on the screen.
+   hits(g){
+    const out=[],cam=g._camera,inv=new THREE.Matrix4().copy(g._group.matrixWorld).invert(),o=new THREE.Vector3().setFromMatrixPosition(cam.matrixWorld).applyMatrix4(inv),v=new THREE.Vector3(),n=44;
+    const radii=[1,1+shared.heightScale.value*6.4],oo=o.lengthSq();
+    for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){
+     v.set(2.04*i/n-1.02,2.04*j/n-1.02,.5).unproject(cam).applyMatrix4(inv).sub(o).normalize();
+     const b=o.dot(v);
+     for(const r of radii){
+      const q=b*b-oo+r*r;if(q<0)continue;
+      const s=-b-Math.sqrt(q);if(s<0)continue;
+      const x=o.x+s*v.x,y=o.y+s*v.y,z=o.z+s*v.z;
+      out.push(((Math.atan2(z,-x)/(2*Math.PI))%1+1)%1,Math.asin(Math.max(-1,Math.min(1,y/r)))/Math.PI+.5);
+     }
+    }
+    return out;
+   },
    get segments(){return small()?64:96;},
    raise(mat){
     const place={value:new THREE.Vector4()};
@@ -4064,10 +4096,56 @@ window.rmEarthPhysiography=window.rmRegisterLayer({
    if(!texture){loading=loading||load().then(()=>{apply(shown);redraw(g);}).catch(e=>{console.warn(e);setTimeout(()=>{loading=null;},30000);});return null;}
    return kit;
   }
+  // Height of a place as a factor of the globe's radius, for the names of countries.
+  function lift(lon,lat){
+   if(!shared.heightScale.value||!texture)return 1;
+   const {data,width,height}=texture.image,code=data[Math.min(height-1,Math.max(0,Math.floor((90-lat)/180*height)))*width+Math.floor(((lon+180)/360%1+1)%1*width)%width];
+   if(!steps){steps=new Map();for(let i=0;i<1024;i++)steps.set(THREE.DataUtils.toHalfFloat(i*STEP),i*STEP);}
+   return 1+shared.heightScale.value*(steps.get(code)||0);
+  }
+  // Camera: right button (or Ctrl) drag and two fingers lean it and turn it around.
+  const MAX=60,RAD=Math.PI/180,lean={tilt:0,heading:0};
+  function setLean(tilt,heading){
+   lean.tilt=Math.max(0,Math.min(MAX*RAD,tilt));lean.heading=Math.atan2(Math.sin(heading),Math.cos(heading));
+   if(view){view.__rmTilt=lean;redraw(view);}
+   showLean();
+  }
+  function showLean(){document.querySelectorAll('.rm-mountain-control [data-lean]').forEach(i=>{const v=Math.round(lean.tilt/RAD);if(Number(i.value)!==v)i.value=v;i.nextElementSibling.textContent=v+'°';});}
+  let held=null;
+  window.addEventListener('pointerdown',e=>{
+   if(!view||e.pointerType==='touch'||!(e.button===2||e.button===0&&e.ctrlKey)||!view._container.contains(e.target)||e.target.closest('button,a,input,select,textarea,.mm-control,.rm-popup-docked'))return;
+   e.stopImmediatePropagation();e.preventDefault();
+   held={id:e.pointerId,x:e.clientX,y:e.clientY,tilt:lean.tilt,heading:lean.heading,moved:false};
+  },true);
+  window.addEventListener('pointermove',e=>{
+   if(!held||held.id!==e.pointerId)return;
+   e.stopImmediatePropagation();
+   const dx=e.clientX-held.x,dy=e.clientY-held.y;if(!held.moved&&Math.hypot(dx,dy)<4)return;
+   held.moved=true;setLean(held.tilt-dy*.3*RAD,held.heading-dx*.3*RAD);
+  },true);
+  let swallow=0;
+  for(const type of ['pointerup','pointercancel'])window.addEventListener(type,e=>{if(held&&held.id===e.pointerId){if(held.moved)swallow=performance.now();held=null;e.stopImmediatePropagation();}},true);
+  window.addEventListener('click',e=>{if(performance.now()-swallow<60){e.stopImmediatePropagation();e.preventDefault();}},true);
+  window.addEventListener('contextmenu',e=>{if(view&&view._container.contains(e.target))e.preventDefault();});
+  function touch(g,[a,b]){
+   if(g!==view)return false;
+   const y=(a.y+b.y)/2,x=(a.x+b.x)/2,d=Math.hypot(a.x-b.x,a.y-b.y);
+   const f=g.__rmTwoFingers||(g.__rmTwoFingers={a:{...a},b:{...b},x,y,d,tilt:lean.tilt,heading:lean.heading,mode:''});
+   if(!f.mode){
+    const da=a.y-f.a.y,db=b.y-f.b.y;
+    if(Math.abs(d/f.d-1)>.1)f.mode='zoom';
+    else if(da*db>0&&Math.min(Math.abs(da),Math.abs(db))>8){f.mode='lean';f.x=x;f.y=y;}
+    else return true;
+   }
+   if(f.mode!=='lean')return false;
+   setLean(f.tilt-(y-f.y)*.35*RAD,f.heading-(x-f.x)*.35*RAD);return true;
+  }
   function apply(on){shown=on;shared.heightScale.value=on&&texture?times/RADIUS:0;}
   const cs=()=>/^cs/i.test(document.documentElement.lang);
   function sync(row,g){
    const on=!!g&&!g._flatCenter&&!!g._camera&&!!window.rmEarthPhysical?.active();view=on?g:null;
+   if(!on)for(const s of [window.layer_countries_globe,window.layer_eez_globe,window.layer_earth_globe])if(s?.__rmTilt){s.__rmTilt=null;redraw(s);}
+   if(on&&g.__rmTilt!==lean){g.__rmTilt=lean;redraw(g);}
    if(on!==shown){apply(on);redraw(g);}
    row=row||document.querySelector('.rm-earth-layer-choices .'+(window.RMLayers?.get?.('physical-relief')?.rowClass||'rm-none'))||document.querySelector('label:has(>input[data-id="90"])');
    if(!row)return;
@@ -4077,18 +4155,21 @@ window.rmEarthPhysiography=window.rmRegisterLayer({
     box=document.createElement('div');box.className='rm-layer-subcontrol-row';box.style.cssText='display:flex;flex-wrap:wrap;width:max-content;max-width:100%';
     row.before(box);
     const control=document.createElement('div');control.className='rm-layer-subtoggle rm-mountain-control';
-    control.innerHTML='<input type="range" min="0" max="30" step="1"><output></output>';
-    const input=control.firstChild;input.value=times;
-    control.title=cs()?'Převýšení hor (1× = skutečnost)':'Height of mountains (1× = true scale)';input.setAttribute('aria-label',control.title);
-    input.addEventListener('input',()=>{times=Number(input.value);control.lastChild.textContent=times+'×';apply(shown);redraw(view);});
+    const icon=d=>'<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="'+d+'"/></svg>';
+    control.innerHTML=icon('M1 13 6 4l3 5 2-3 4 7z')+'<input type="range" min="0" max="30" step="1"><output></output>'+icon('M2 13h12M2 13 12 4M7 13a5 5 0 0 0-1.3-3.3')+'<input type="range" min="0" max="'+MAX+'" step="1" data-lean><output></output>';
+    const input=control.querySelector('input'),output=input.nextElementSibling,tilt=control.querySelector('[data-lean]');input.value=times;tilt.value=0;
+    tilt.title=cs()?'Naklonění kamery (také tažení pravým tlačítkem nebo dvěma prsty)':'Tilt (or drag with the right button or two fingers)';tilt.setAttribute('aria-label',tilt.title);
+    tilt.addEventListener('input',()=>setLean(Number(tilt.value)*RAD,Number(tilt.value)?lean.heading:0));
+    input.title=cs()?'Převýšení hor (1× = skutečnost)':'Height of mountains (1× = true scale)';input.setAttribute('aria-label',input.title);
+    input.addEventListener('input',()=>{times=Number(input.value);output.textContent=times+'×';apply(shown);redraw(view);});
     for(const type of ['pointerdown','mousedown','touchstart','click','dblclick','wheel'])control.addEventListener(type,e=>e.stopPropagation(),{passive:true});
-    control.lastChild.textContent=times+'×';box.append(row,control);
+    output.textContent=times+'×';box.append(row,control);showLean();
    }
    const control=box.querySelector('.rm-mountain-control');if(control&&control.hidden===on)control.hidden=!on;
   }
-  const style=document.createElement('style');style.textContent='.rm-mountain-control{display:inline-flex!important;align-items:center;gap:6px;background:#fff;color:#222;border-radius:9px;box-shadow:0 1px 4px rgba(0,0,0,.25)}.rm-mountain-control[hidden]{display:none!important}.rm-mountain-control{gap:4px;padding:5px 8px!important}.rm-mountain-control input{width:58px;min-width:0;margin:0;accent-color:#3aa58f;cursor:pointer}.rm-mountain-control output{min-width:29px;text-align:right;font-variant-numeric:tabular-nums}';
+  const style=document.createElement('style');style.textContent='.rm-mountain-control{display:inline-grid!important;grid-template-columns:14px 50px 27px;align-items:center;background:#fff;color:#222;border-radius:9px;box-shadow:0 1px 4px rgba(0,0,0,.25)}.rm-mountain-control[hidden]{display:none!important}.rm-mountain-control{gap:3px 4px;padding:5px 7px!important}.rm-mountain-control input{width:50px;min-width:0;margin:0;accent-color:#3aa58f;cursor:pointer}.rm-mountain-control output{text-align:right;font-variant-numeric:tabular-nums}';
   document.head.appendChild(style);
-  return {ready,sync};
+  return {ready,sync,lift,touch};
  })();
  window.rmEarthPhysical=window.rmRegisterLayer({
   syncControls:(row,g)=>mountains.sync(row,g),

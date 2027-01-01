@@ -71,7 +71,9 @@ window.rmUpdateEarthCountryDetail=function(g,z){
  ' edgeSide=dot((ci.xy/ci.w-cm.xy/cm.w)*viewport,n)>=0.?1.:-1.;',
  ' float pad=radius+1.;float along=mix(-pad,len+pad,position.x);float across=position.y*pad;',
  ' vec2 p=pa+t*along+n*across;',
- ' gl_Position=vec4(p*2./viewport,0.,1.);edgePoint=vec2(along,across);edgeLength=len;vColor=edgeColor;',
+ // Among the mountains a line hides behind them; it is tested a little in front of its place.
+ ' float deep=0.;if(heightScale>0.){vec4 q=projectionMatrix*vec4(mix(a,b,clamp(along/max(len,.0001),0.,1.))*.993,1.);deep=q.z/q.w;}',
+ ' gl_Position=vec4(p*2./viewport,deep,1.);edgePoint=vec2(along,across);edgeLength=len;vColor=edgeColor;',
  '}'].join('\n');
  var fragment=[
  'uniform float radius;uniform float centerOnly;uniform float opacity;uniform vec3 centerColor;uniform float coveragePass;',
@@ -185,7 +187,8 @@ window.rmUpdateEarthCountryDetail=function(g,z){
  }
  function mesh(geo,radius,center,opacity,order,color){
   var m=new THREE.ShaderMaterial({vertexShader:vertex,fragmentShader:fragment,uniforms:{heightMap:relief.heightMap,heightScale:relief.heightScale,viewport:{value:new THREE.Vector2(1,1)},radius:{value:radius},centerOnly:{value:center?1:0},opacity:{value:opacity},centerColor:{value:new THREE.Color(color||'#808080')},coveragePass:{value:0}},transparent:true,depthTest:false,depthWrite:false,side:THREE.DoubleSide});
-  var obj=new THREE.Mesh(geo,m);obj.frustumCulled=false;obj.renderOrder=order;obj.raycast=function(){};return obj;
+  var obj=new THREE.Mesh(geo,m);obj.frustumCulled=false;obj.renderOrder=order;obj.raycast=function(){};
+  obj.onBeforeRender=function(){m.depthTest=obj.renderOrder>4&&relief.heightScale.value>0;};return obj;
  }
  function release(group){if(!group)return;var seen=new Set();group.children.forEach(function(o){if(!o.__rmBorrowedGeometry&&!seen.has(o.geometry)){seen.add(o.geometry);o.geometry.dispose();}o.material.dispose();});if(group.parent)group.parent.remove(group);}
  // Each palette color has its own stencil ID, so no stroke may bleed
