@@ -7374,9 +7374,9 @@ window.addEventListener('click', function (event) {
  var earthMenus=[
   ['economy','Economy','Ekonomika',['111','108','103','3']],
   ['symbols','Symbols','Symboly',['5','6','74','76','77','75']],
-  ['water','Water','Voda',['63','69','67','71']],
-  ['climate','Biomes & Climate','Biomy a podnebí',['84','96','89','86','87','88']],
-  ['nature','Land','Povrch',['90','82','83','95','72','97','100']],
+  ['water','Water','Voda',['63','69','67','71','86']],
+  ['climate','Bio','Bio',['84','96','89','100','87','88']],
+  ['nature','Land','Povrch',['90','82','83','95','72','97']],
   ['population','Population','Obyvatelstvo',['80','81','109','4']],
   ['transport','Transport','Doprava',['85','98','105','99']],
   ['more','More','Další',['112','61','73','78','110']]
