@@ -1,4 +1,4 @@
-"""Build data/airports.json.gz: airports of the world and the flights between them.
+"""Build data/airports: airports of the world and the flights between them.
 
   python scripts/build-airports.py
 
@@ -11,6 +11,7 @@ around it. Flights of those countries also go around Russia and Belarus.
 import collections, csv, gzip, heapq, io, json, math, os, re, urllib.request
 import numpy as np, shapely
 from shapely.geometry import shape
+from split_airports import split
 
 get = lambda u: urllib.request.urlopen(u, timeout=120).read().decode("utf-8")
 AIRPORTS = "https://raw.githubusercontent.com/davidmegginson/ourairports-data/main/airports.csv"
@@ -98,9 +99,8 @@ def main():
         if r["elevation_ft"]: p["h"] = round(int(r["elevation_ft"]) * .3048)
         if r["wikipedia_link"].startswith("http"): p["w"] = r["wikipedia_link"].replace("http://", "https://")
         features.append({"type": "Feature", "properties": p, "geometry": {"type": "Point", "coordinates": [round(float(r["longitude_deg"]) * 1e4), round(float(r["latitude_deg"]) * 1e4)]}})
-    out = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "airports.json.gz")
-    with open(out, "wb") as f: f.write(gzip.compress(json.dumps({"type": "FeatureCollection", "scale": 10000, "features": features, "routes": routes}, ensure_ascii=False, separators=(",", ":")).encode(), 9, mtime=0))
-    print("airports", len(features), "routes", before, "->", len(routes), "around", turned, "lost", lost, os.path.getsize(out) // 1024, "kB"); print([(r["iata_code"], degree[r["iata_code"]]) for r in use[-12:]])
+    split(features, routes, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "airports"))
+    print("airports", len(features), "routes", before, "->", len(routes), "around", turned, "lost", lost); print([(r["iata_code"], degree[r["iata_code"]]) for r in use[-12:]])
     # Independent check of the finished paths.
     hit = 0; ua = ukraine.buffer(-.05); shapely.prepare(ua)
     for r in routes:

@@ -32,8 +32,19 @@ jobs:
         with:
           persist-credentials: false
           ref: main
+      # A push uploads only the files it changed. The nightly run compares everything.
+      - name: List the files of this push
+        if: github.event_name == 'push'
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if git fetch -q --depth=1 origin "$BEFORE"; then
+            git diff -z --name-only --diff-filter=d "$BEFORE" HEAD -- data/ > "$RUNNER_TEMP/only-files"
+            tr '\0' '\n' < "$RUNNER_TEMP/only-files" | head -50
+          fi
       - name: Refresh Solar System spacecraft positions
         id: ephemeris
+        if: github.event_name != 'push'
         continue-on-error: true
         run: |
           python3 - <<'PY'
@@ -154,6 +165,11 @@ jobs:
                   tracked = subprocess.check_output(
                       ["git", "ls-files", "-z", "--", "data/"]
                   ).split(b"\0")
+                  only = Path(os.environ["RUNNER_TEMP"]) / "only-files"
+                  if only.exists():
+                      wanted = set(only.read_bytes().split(b"\0"))
+                      tracked = [name for name in tracked if name in wanted]
+                      print("Files of this push:", sum(map(bool, tracked)), flush=True)
                   checked_dirs = {root: True}
                   changed = uploaded = unchanged = 0
 
