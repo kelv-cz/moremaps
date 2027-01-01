@@ -16,9 +16,8 @@ jobs:
       - run: |
           curl -fsSL --retry 4 'https://zenodo.org/records/24525752/files/DOSE_V2.18.csv?download=1' -o dose.csv
           curl -fsSL --retry 4 'https://zenodo.org/records/24525752/files/spatial_data.zip?download=1' -o spatial.zip
+          curl -fsSL --retry 4 'https://geodata.ucdavis.edu/gadm/gadm3.6/gadm36_levels_gpkg.zip' -o gadm.zip; ls -l gadm.zip
           pip install -q geopandas pyogrio rasterio
           python3 scripts/rasterize_dose.py
-          curl -sSL --retry 3 -H 'Accept: application/vnd.sdmx.data+csv' 'https://sdmx.oecd.org/public/rest/data/OECD.CFE.EDS,DSD_REG_ECO@DF_GDP,/all?startPeriod=2021&dimensionAtObservation=AllDimensions' -o oecd.csv; ls -l oecd.csv; head -3 oecd.csv
-          gzip -9 oecd.csv; [ $(stat -c %s oecd.csv.gz) -lt 40000000 ] && mv oecd.csv.gz dose/
           git config user.name github-actions; git config user.email actions@github.com
           git add --sparse dose; git commit -qm "Reported regional GDP of the world"; git push
