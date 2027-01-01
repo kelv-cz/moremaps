@@ -5092,7 +5092,7 @@ document.currentScript.addEventListener('load', function () {
     function drawPeople(level, name, people, target, X, Y, right, bottom, scale, r) {
       const { side, cells, degrees } = level, [x, y] = name.split('-').map(Number);
       const west = level.west + x * degrees, north = level.north - y * degrees;
-      const size = Math.min(7, 2.3 * Math.sqrt(scale / 29000)) * r, halo = size >= 3 * r ? r : 0, dots = [], full = [];
+      const size = (scale < 29000 ? Math.max(1, 2.3 * scale / 29000) : Math.min(7, 2.3 * Math.sqrt(scale / 29000))) * r, halo = size >= 3 * r ? r : 0, dots = [], full = [];
       for (let row = 0; row < side; row++) {
         const top = Y(north - row / cells), height = Y(north - (row + 1) / cells) - top;
         if (top >= bottom || top + height <= 0) continue;
@@ -5110,7 +5110,7 @@ document.currentScript.addEventListener('load', function () {
           };
           const count = Math.floor(amount + random());
           // More dots than room for them: the cell is full until the map is closer.
-          if (count * size * size > width * height) { full.push(left, top, width, height); continue; }
+          if (count * size * size > 1.5 * width * height) { full.push(left, top, width, height); continue; }
           for (let i = 0; i < count; i++) dots.push(left + random() * width, top + random() * height);
         }
       }
@@ -5121,7 +5121,24 @@ document.currentScript.addEventListener('load', function () {
       }
       target.fillStyle = '#10283c';
       for (let i = 0; i < full.length; i += 4) target.fillRect(full[i], full[i + 1], full[i + 2], full[i + 3]);
-      for (let i = 0; i < dots.length; i += 2) target.fillRect(dots[i] - size / 2, dots[i + 1] - size / 2, size, size);
+      if (halo) {
+        for (let i = 0; i < dots.length; i += 2) target.fillRect(dots[i] - size / 2, dots[i + 1] - size / 2, size, size);
+        return;
+      }
+      // A city has more than a million small dots: set their pixels directly.
+      const x1 = Math.max(0, X(west)), y1 = Math.max(0, Y(north)), w = Math.min(right, X(west + degrees)) - x1, h = Math.min(bottom, Y(north - degrees)) - y1;
+      if (w < 1 || h < 1) return;
+      const sheet = document.createElement('canvas'), thick = Math.max(1, Math.round(size));
+      sheet.width = w;
+      sheet.height = h;
+      const ctx = sheet.getContext('2d'), rgba = ctx.createImageData(w, h), pixels = new Uint32Array(rgba.data.buffer);
+      const ink = new Uint32Array(new Uint8Array([16, 40, 60, 255]).buffer)[0];
+      for (let i = 0; i < dots.length; i += 2) {
+        const left = Math.floor(dots[i] - x1), top = Math.floor(dots[i + 1] - y1);
+        for (let b = Math.max(0, top); b < top + thick && b < h; b++) for (let a = Math.max(0, left); a < left + thick && a < w; a++) pixels[b * w + a] = ink;
+      }
+      ctx.putImageData(rgba, 0, 0);
+      target.drawImage(sheet, x1, y1);
     }
 
     async function loadFine(level, name) {
@@ -5583,10 +5600,10 @@ document.currentScript.addEventListener('load', function () {
       { url: '/data/pop-fine/', version: 1, degrees: 45, cells: 24, scale: 17 },
       { url: '/data/pop-detail/', version: 1, degrees: 15, cells: 60, scale: 91 },
       { url: '/data/pop-km/', version: 1, degrees: 7.5, cells: 120, scale: 182 },
-      // From zoom 12.2, people as dots from zoom 15.3.
+      // From zoom 12.2, people as dots from zoom 14.
       { degrees: 512 / 1200, cells: 1200, scale: 3400, west: -180.00041593133, north: 89.09208317757679, source: {
         url: 'https://jrc-ghsl.s3.amazonaws.com/ghs-pop/r2023a/4326/3asec/2025/GHS_POP_E2025_GLOBE_R2023A_4326_3ss_V1_0.tif',
-        across: 844, down: 418, offsets: 2576, lengths: 2824912, dots: 28800 } }
+        across: 844, down: 418, offsets: 2576, lengths: 2824912, dots: 11600 } }
     ],
     bands: [
       { min: 1, hex: 0x805995 }, { min: 5, hex: 0x75a7e8 },
