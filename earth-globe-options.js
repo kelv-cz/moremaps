@@ -3908,6 +3908,36 @@ window.rmEarthRivers=window.rmRegisterLayer({id:'69',key:'rivers',compact:['/dat
  });
 })();
 // Physiography — a single preprocessed polygon mosaic, just like Oceans & Seas.
+(function(){
+ // Natural colours by landform; three shades keep neighbours apart.
+ const groups={
+  M:['Mountains','Pohoří',['#b08a68','#a07a59','#be9b7a']],
+  H:['Hills & uplands','Pahorkatiny a vrchoviny',['#c6b98b','#b8aa7a','#d3c89f']],
+  P:['Plateaus','Náhorní plošiny',['#dab57c','#cda569','#e4c593']],
+  L:['Plains & lowlands','Roviny a nížiny',['#a9cb8c','#98be7a','#bad79f']],
+  B:['River basins & valleys','Říční pánve a údolí',['#7fb98c','#6eab7d','#93c79f']],
+  S:['Dry plains & steppes','Suché roviny a stepi',['#d3d591','#c6c980','#dfe1a7']],
+  D:['Deserts','Pouště',['#f0dca6','#e7ce90','#f6e8be']],
+  T:['Tundra','Tundra',['#b7c9b8','#a8bdab','#c6d5c7']],
+  I:['Ice','Led',['#e9f3f8','#d9e9f1','#f5fafc']],
+  K:['Lakes','Jezera',['#7cc3e6','#7cc3e6','#7cc3e6']]
+ };
+ // Made by scripts/build_physiography_colors.py: region numbers by landform and shade (d = division).
+ const regions={
+   M:['d12 d29 2 5 6 14 16 24 27 28 34 46 53 54 67 70 72 73 75 80 95 99 105 110 113 114 116 129 130 147 150 155 182 185 189 192 196 204 210 211 212 214 220 222 227 239 241 258 263 264 265 266 275 280 281 284 293 296 312 314 316 318 323 334 340 342 343 349 352 355 366 368 369 376 386 387 389 391 392 394 395 396 410 411 412 414 420 423 431 436 440 441 442 443 444 449 461 462 470 472 486','17 19 25 32 38 42 58 68 74 79 106 123 131 186 191 207 231 233 306 307 330 336 339 357 362 374 383 385 388 399 402 405 407 426 433 438 460 469','d7 d14 d28 d30 d32 49 81 96 136 152 167 183 221 236 292 317 346 347 359 409 466 478'],
+   H:['d9 d11 d22 d37 4 23 35 40 41 48 52 56 62 63 69 84 87 112 115 132 134 139 143 151 153 159 175 181 190 195 202 205 206 213 215 224 225 235 238 255 267 273 277 287 289 297 298 305 308 315 319 327 328 358 370 375 377 381 382 384 390 401 406 408 413 428 435 437 447','7 47 55 59 91 144 146 148 174 184 257 272 332 337 341 348 356 380 458 464 473','d45 217 403 456'],
+   P:['d16 d59 15 18 26 30 31 43 82 83 85 108 124 133 140 142 176 180 188 194 209 234 260 274 286 295 303 322 344 371 429 454 482 483 487','d48 3 9 13 51 61 97 109 120 127 154 216 226 259 278 345 398 430 479 481','d42 d52 39 200 324 404 485'],
+   L:['d5 d21 d49 d56 21 29 64 66 76 78 88 93 98 101 102 103 107 121 122 128 138 141 160 166 169 178 219 230 261 262 283 290 294 304 311 329 338 365 468 484','d13 36 45 50 90 100 104 118 161 229 268 285 335 373 400 467','d15 d34 326'],
+   B:['20 77 86 92 111 157 158 162 193 201 203 256 269 279 282 299 301 331 333 351 360 361 379 416 457 459 463 474 477','12 156 198 199 228 270 300 302 325 439','57'],
+   S:['d23 d38 11 165 177 179 187 218 232 276 288 291 313 350 372 378 393 397 455 465 476','119 223',''],
+   D:['d44 d47 10 71 94 117 126 145 163 309 310 321 363 367 415 421 424 427 434 450 451 452 453','d46 8 89 172 197 240 320 354 418 446 471 480','33 44 125 135 208 237 422 425 445'],
+   T:['22 37 149 419 475','',''],
+   I:['d17 d57 173','65 137 448','d3 271 364'],
+   K:['60 164 168 170 171 242 243 244 245 246 247 248 249 250 251 252 253 254 353 417 432','','']
+ };
+ const looks=new Map();
+ for(const [kind,shades] of Object.entries(regions))shades.forEach((ids,n)=>{if(ids)ids.split(' ').forEach(id=>looks.set(id[0]==='d'?id:'p'+id,[groups[kind],groups[kind][2][n]]));});
+ const look=f=>looks.get(f.properties.id);
 window.rmEarthPhysiography=window.rmRegisterLayer({
  id:'83',key:'physiography',selectionParam:'physio',geometry:'polygon',
  name:'Physiography',nameCs:'Fyzická geografie',priority:34.5,
@@ -3915,11 +3945,12 @@ window.rmEarthPhysiography=window.rmRegisterLayer({
  fallback:'https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/physiography.geojson?v=20261220-topology',
  minFeatures:518,selectionOuterOnly:true,flatRasterCache:true,background:false,globeMode:'texture',tiledGlobe:true,outline:'#716e66',outlineWidth:.65,
  credit:'Physiography: <a href="https://www.arcgis.com/home/item.html?id=882f24d8ea3244eaab0bc0050937374a">NLW v3 · Esri, Frye, Pippi &amp; Sayre (2025)</a>, simplified · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>',
- legend:false,
+ legend:'note',legendRows:Object.values(groups).map(([name,nameCs,colors])=>({name,nameCs,...(new Set(colors).size>1?{colors}:{color:colors[0]}),symbol:'area'})),
  fields:[{key:'level',name:'Level',nameCs:'Úroveň'}],
  labelFilter:f=>f.properties.level==='Province'&&f.properties.name!=='Island',
- color:f=>f.properties.shade
+ color:f=>look(f)?.[1]||f.properties.shade
 });
+})();
 // RESOLVE 2017 terrestrial ecoregions, prepared as a single Physiography-style mosaic.
 // Generalized elevation and bathymetry. Each connected area has its own detail.
 (function(){
