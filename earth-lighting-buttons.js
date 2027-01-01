@@ -46,7 +46,7 @@
     button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + icons[key] + '</svg>';
     button.addEventListener('click', function () {
       if(key==='bearing'){toggleBearing();return;}
-      if(sliderKeys.includes(key)){sliderApi(key)?.toggle();sync();return;}
+      if(sliderKeys.includes(key)){sliderApi(key)?.toggle();if(!sliderApi(key)?.get())sliderOpen[key]=false;sync();return;}
       if(key==='borders'){window.rmEarthBorders.toggle();sync();return;}
       var input = findInput(key);
       if (!button.disabled && (input || key === 'graticule' || key === 'wind' || key === 'satellite' || key === 'temperature')) {
@@ -598,9 +598,9 @@
         syncDayTime(button);
       }
       if(sliderKeys.includes(key)){
-        if(!available||!active)sliderOpen[key]=false;
+        if(!available)sliderOpen[key]=false; // zero on the slider does not put it away
         var api=sliderApi(key),tray=button.parentNode.querySelector('.rm-globe-slider'),shown=!!sliderOpen[key];
-        var arrow=button.parentNode.querySelector('.rm-lighting-options-arrow');arrow.hidden=!active;arrow.setAttribute('aria-expanded',String(shown));tray.hidden=!shown;
+        var arrow=button.parentNode.querySelector('.rm-lighting-options-arrow');arrow.hidden=!active&&!shown;arrow.setAttribute('aria-expanded',String(shown));tray.hidden=!shown;
         if(!tray.hidden){var range=tray.querySelector('input'),value=api.get();range.max=String(api.max);if(Number(range.value)!==value)range.value=String(value);tray.querySelector('output').textContent=value+api.unit;range.setAttribute('aria-valuetext',value+api.unit);}
       }
       if(key==='rotation'){
