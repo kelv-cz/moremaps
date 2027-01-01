@@ -1,6 +1,6 @@
 # Landmarks — generated illustrations
 
-First 160 of 200 in layer order. Continue with South Africa (za). The popup uses the same standalone 3:2 PNG as the map. Original Commons images remain as fallback.
+Complete — 200 of 200 in layer order. The popup uses the same standalone 3:2 PNG as the map. Original Commons images remain as fallback.
 
 Country | Landmark | Image
 --- | --- | ---
@@ -164,3 +164,43 @@ sk Slovakia | Spiš Castle | landmark-sk-261231.png
 si Slovenia | Bled Castle | landmark-si-261231.png
 sb Solomon Islands | National Parliament of Solomon Islands | landmark-sb-261231.png
 so Somalia | Mosque of Islamic Solidarity | landmark-so-261231.png
+za South Africa | Castle of Good Hope | landmark-za-261231.png
+kr South Korea | Gyeongbokgung | landmark-kr-261231.png
+ss South Sudan | John Garang Mausoleum | landmark-ss-261231.png
+es Spain | Sagrada Família | landmark-es-261231.png
+lk Sri Lanka | Sigiriya | landmark-lk-261231.png
+sd Sudan | Meroë | landmark-sd-261231.png
+sr Suriname | Saint Peter and Paul Cathedral, Paramaribo | landmark-sr-261231.png
+se Sweden | Stockholm City Hall | landmark-se-261231.png
+ch Switzerland | Chillon Castle | landmark-ch-261231.png
+sy Syria | Krak des Chevaliers | landmark-sy-261231.png
+tj Tajikistan | Ismoil Somoni Monument | landmark-tj-261231.png
+tz Tanzania | House of Wonders | landmark-tz-261231.png
+th Thailand | Wat Arun | landmark-th-261231.png
+tl East Timor | Cristo Rei of Dili | landmark-tl-261231.png
+tg Togo | Independence Monument (Togo) | landmark-tg-261231.png
+to Tonga | Haʻamonga ʻa Maui | landmark-to-261231.png
+tt Trinidad and Tobago | Temple in the Sea | landmark-tt-261231.png
+tn Tunisia | Amphitheatre of El Jem | landmark-tn-261231.png
+tr Turkey | Hagia Sophia | landmark-tr-261231.png
+tm Turkmenistan | Darvaza gas crater | landmark-tm-261231.png
+tv Tuvalu | Funafuti Atoll | landmark-tv-261231.png
+ug Uganda | Kasubi Tombs | landmark-ug-261231.png
+ua Ukraine | Saint Sophia Cathedral, Kyiv | landmark-ua-261231.png
+ae United Arab Emirates | Burj Khalifa | landmark-ae-261231.png
+gb United Kingdom | Big Ben | landmark-gb-261231.png
+us United States | Statue of Liberty | landmark-us-261231.png
+uy Uruguay | Palacio Salvo | landmark-uy-261231.png
+uz Uzbekistan | Registan | landmark-uz-261231.png
+vu Vanuatu | Mount Yasur | landmark-vu-261231.png
+va Vatican City | St. Peter's Basilica | landmark-va-261231.png
+ve Venezuela | Angel Falls | landmark-ve-261231.png
+vn Vietnam | Hạ Long Bay | landmark-vn-261231.png
+ye Yemen | Dar al-Hajar | landmark-ye-261231.png
+zm Zambia | Victoria Falls | landmark-zm-261231.png
+zw Zimbabwe | Great Zimbabwe | landmark-zw-261231.png
+ck Cook Islands (New Zealand) | Te Rua Manga | landmark-ck-261231.png
+nu Niue (New Zealand) | Talava Arches | landmark-nu-261231.png
+xk Kosovo | Visoki Dečani | landmark-xk-261231.png
+tw Taiwan | Taipei 101 | landmark-tw-261231.png
+gl Greenland (Denmark) | Ilulissat Icefjord | landmark-gl-261231.png
