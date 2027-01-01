@@ -1,10 +1,10 @@
-name: Build population density grid
-# GPWv4 Population Count 2020 (30") -> 0.25 deg people per km2 of the WHOLE
-# cell, sea included. The result is committed to the branch it runs on.
+name: Build population density grids
+# GHS-POP R2023A 2025 (30") -> people per km2 of the WHOLE cell, sea included, in four cell
+# sizes. The result is committed to the branch it runs on.
 on:
   workflow_dispatch:
   push:
-    branches: [population-count-grid]
+    branches: [population-2025]
     paths: ['.github/workflows/build-population-grid.yml', 'scripts/build_population_grid.py']
 permissions:
   contents: write
@@ -19,6 +19,6 @@ jobs:
       - run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/population-density-2020-grid.json
-          git diff --cached --quiet || git commit -m "Population density: people per whole cell area, from GPW v4 population count"
+          git add data/population-density-2025-grid.json data/pop-fine data/pop-detail data/pop-km
+          git diff --cached --quiet || git commit -m "Population density 2025 in cells from 0.25 degrees to 1 km"
           git push origin "HEAD:$GITHUB_REF_NAME"
