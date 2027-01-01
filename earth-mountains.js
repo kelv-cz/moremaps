@@ -4,7 +4,7 @@
    Heights: scripts/build_physical_heights.py (ETOPO 2022, without ice), 1x is the true scale. */
 (function(){
  'use strict';
- const RADIUS=6371,STEP=.01,D=Math.PI/180,TOP=6.4,GRID=96,MAX_TILES=44,MAX_TILT=60,EXTRA=1.3;
+ const RADIUS=6371,STEP=.01,D=Math.PI/180,TOP=6.4,GRID=96,MAX_TILES=44,MAX_TILT=60,MAX_FLAT=50,EXTRA=1.3;
  // These layers stand on the globe as columns or plates of their own, or are flat posters.
  const OWN_RELIEF=['fertility','population-density','gdp-per-capita','annual-precipitation','january-temperature','july-temperature','country-typography'];
  const small=()=>Math.min(screen.width,screen.height)<700;
@@ -15,10 +15,13 @@
   const m=window.map;if(!m||!window.rmEarthGlobeOptions?.isGlobe())return null;
   return [window.layer_countries_globe,window.layer_eez_globe].find(g=>g&&m.hasLayer(g)&&g._container&&g._camera&&g._group)||null;
  }
+ // The flat map. Its projection leans and lifts everything drawn on it (earth-projection.js).
+ function flat(){const m=window.map,g=window.layer_earth_2d;return m&&g&&!window.rmEarthGlobeOptions?.isGlobe()&&m.hasLayer(g)&&g._container&&g._earthProjection&&![g._openFreeMapEl,g._openInfraMapEl].some(e=>e&&e.style.display!=='none')?g:null;}
+ const place=()=>scene()||flat();
  const entry=()=>window.RMLayers?.activeEntry()||null;
- const possible=()=>!OWN_RELIEF.includes(entry()?.key)&&typeof DecompressionStream==='function';
+ const possible=()=>(scene()?!OWN_RELIEF.includes(entry()?.key):entry()?.key!=='country-typography')&&typeof DecompressionStream==='function';
  // Until the button is used, only the Physical layer has mountains.
- const wanted=()=>!possible()?0:times??(entry()?.key==='physical-relief'?last:0);
+ const wanted=()=>!possible()?0:times??(scene()&&entry()?.key==='physical-relief'?last:0);
  const factor=()=>texture?wanted()/RADIUS:0;
  function redraw(g){if(g){g._dirty=true;g.__rmGlobeTilesDirty=true;g.__rmLabelFrameState=null;}}
 
@@ -139,14 +142,15 @@
   for(const [x,y] of met.values()){if(n===MAX_TILES)break;st.place.setXYZW(n++,x/(2*ny),1-y/ny,1/(2*ny),-1/ny);}
   st.geo.instanceCount=n;st.place.needsUpdate=true;
  }
+ function need(){
+  if(!texture)loading=loading||load().then(()=>{check();redraw(place());}).catch(e=>{console.warn(e);setTimeout(()=>{loading=null;},30000);});
+  return texture;
+ }
  // Draws the globe with mountains. False leaves the ordinary drawing to the caller.
  function render(g){
   const want=wanted();
   if(!want||g!==scene()||!g._renderer.capabilities.isWebGL2){drop(g);return false;}
-  if(!texture){
-   loading=loading||load().then(()=>redraw(scene())).catch(e=>{console.warn(e);setTimeout(()=>{loading=null;},30000);});
-   return false;
-  }
+  if(!need())return false;
   const r=g._renderer,c=g._camera,height=Math.max(1,g._container.clientHeight);
   // Closer than a few metres per pixel the grid of numbers on the graphics card is too coarse.
   if(2*Math.tan(c.fov*D/2)*(c.position.z-1)/height<6e-7){drop(g);return false;}
@@ -181,21 +185,25 @@
  // ---- Camera: right button (or Ctrl) drag and two fingers lean it and turn it around.
  function setView(tilt,heading){
   view.tilt=Math.max(0,Math.min(MAX_TILT*D,tilt));view.heading=Math.atan2(Math.sin(heading),Math.cos(heading));
-  const g=scene();if(g){g.__rmTilt=view;redraw(g);}
-  changed();
+  check();redraw(place());changed();
  }
- function setHeight(value){times=value==null?null:Math.max(0,Math.min(30,Number(value)||0));if(times)last=times;redraw(scene());changed();}
+ function setHeight(value){times=value==null?null:Math.max(0,Math.min(30,Number(value)||0));if(times)last=times;check();redraw(place());changed();}
  const listeners=[];
  function changed(){for(const f of listeners)f();}
  // A poster is flat; the camera looks straight at it.
- const canTilt=()=>!!scene()&&entry()?.key!=='country-typography';
+ const canTilt=()=>!!place()&&entry()?.key!=='country-typography';
  function check(){
   const g=scene(),on=canTilt();
   for(const s of [window.layer_countries_globe,window.layer_eez_globe])if(s){const next=s===g&&on?view:null;if((s.__rmTilt||null)!==next){s.__rmTilt=next;redraw(s);}}
+  const f=flat();
+  if(f){
+   const many=wanted(),ready=many&&f._renderer.capabilities.isWebGL2?need():null,tilt=on?Math.min(view.tilt,MAX_FLAT*D):0;
+   f._earthProjection.setRelief(tilt,on?view.heading:0,ready?{times:many,texture:ready,height}:null);
+  }
  }
  let held=null,swallow=0;
  window.addEventListener('pointerdown',e=>{
-  const g=canTilt()&&scene();
+  const g=canTilt()&&place();
   if(!g||e.pointerType==='touch'||!(e.button===2||e.button===0&&e.ctrlKey)||!g._container.contains(e.target)||e.target.closest('button,a,input,select,textarea,.mm-control,.rm-popup-docked'))return;
   e.stopImmediatePropagation();e.preventDefault();
   held={id:e.pointerId,x:e.clientX,y:e.clientY,tilt:view.tilt,heading:view.heading,moved:false};
@@ -208,9 +216,9 @@
  },true);
  for(const type of ['pointerup','pointercancel'])window.addEventListener(type,e=>{if(held&&held.id===e.pointerId){if(held.moved)swallow=performance.now();held=null;e.stopImmediatePropagation();}},true);
  window.addEventListener('click',e=>{if(swallow&&performance.now()-swallow<60){e.stopImmediatePropagation();e.preventDefault();}},true);
- window.addEventListener('contextmenu',e=>{const g=canTilt()&&scene();if(g&&g._container.contains(e.target))e.preventDefault();});
+ window.addEventListener('contextmenu',e=>{const g=canTilt()&&place();if(g&&g._container.contains(e.target))e.preventDefault();});
  function touch(g,[a,b]){
-  if(g!==scene()||!canTilt())return false;
+  if(g!==place()||!canTilt())return false;
   const y=(a.y+b.y)/2,x=(a.x+b.x)/2,d=Math.max(1,Math.hypot(a.x-b.x,a.y-b.y));
   const f=g.__rmTwoFingers||(g.__rmTwoFingers={a:{...a},b:{...b},x,y,d,tilt:view.tilt,heading:view.heading,mode:''});
   if(!f.mode){
@@ -226,7 +234,7 @@
  window.rmEarthMountains={
   render,hits,lift,pick,touch,leaning,check,
   onChange:f=>listeners.push(f),
-  height:{available:()=>!!scene()&&possible()&&scene()._renderer.capabilities.isWebGL2,get:wanted,set:setHeight,toggle(){setHeight(wanted()?0:last||10);},max:30,unit:'×'},
-  tilt:{available:canTilt,get:()=>Math.round(view.tilt/D),set:v=>setView(Number(v)*D,Number(v)?view.heading:0),toggle(){if(view.tilt||view.heading)setView(0,0);else setView(45*D,0);},max:MAX_TILT,unit:'°'}
+  height:{available:()=>!!place()&&possible()&&place()._renderer.capabilities.isWebGL2,get:wanted,set:setHeight,toggle(){setHeight(wanted()?0:last||10);},max:30,unit:'×'},
+  tilt:{available:canTilt,get:()=>Math.round(Math.min(view.tilt/D,scene()?MAX_TILT:MAX_FLAT)),set:v=>setView(Number(v)*D,Number(v)?view.heading:0),toggle(){if(view.tilt||view.heading)setView(0,0);else setView(45*D,0);},get max(){return scene()?MAX_TILT:MAX_FLAT;},unit:'°'}
  };
 })();

@@ -367,6 +367,7 @@
         if(self._points.size===2 && self._pinch){
           var ps=Array.from(self._points.values()),r=el.getBoundingClientRect(),d=Math.hypot(ps[0].x-ps[1].x,ps[0].y-ps[1].y);
           var mx=(ps[0].x+ps[1].x)/2,my=(ps[0].y+ps[1].y)/2;
+          if(key==='earth'&&window.rmEarthMountains?.touch(self,ps)){self._pinch={distance:d,x:mx,y:my,zoom:self._flatZoom};self._dragMoved=true;return;}
           var pinchZoom=self._pinch.zoom+Math.log2(Math.max(1,d)/Math.max(1,self._pinch.distance));
           if(key==='universe'){if(!self.__rmUniversePanLayoutLock)self.__rmUniversePanLayoutZoom=self._flatZoom;self.__rmUniversePanLayoutLock=true;}
           self._zoomAt(pinchZoom,self._pinch.x-r.left,self._pinch.y-r.top);
@@ -380,7 +381,7 @@
       };
       this._onUp=function(e){
         if(!self._points.has(e.pointerId))return;
-        self._points.delete(e.pointerId);self._pinch=null;
+        self._points.delete(e.pointerId);self._pinch=null;self.__rmTwoFingers=null;
         if(self._points.size){self._dragMoved=true;return;}
         if(key==='universe'&&self.__rmUniversePanLayoutLock){self.__rmUniversePanLayoutLock=false;if(self.__rmUniversePanLayoutZoom===self._flatZoom)self.__rmUniversePanLayoutKeepOnce=true;else self.__rmUniverseLabelLayoutViewKey=null;self.__rmUniversePanLayoutZoom=null;}
         self._syncUrl();

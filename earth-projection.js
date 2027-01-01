@@ -91,10 +91,35 @@ function create(scene){
   // callbacks still refer to the lost context, so never resize/reuse it.
   const canvas=scene._renderer?.domElement;
   let revision=0,angle=0,cos=1,sin=0;
-  function setBearing(degrees){
-    if(angle===degrees)return;
-    angle=degrees;cos=Math.cos(angle*D);sin=Math.sin(angle*D);
+  // The map can lean back and turn, and wear real heights (rmEarthMountains). The leaning
+  // camera looks at the middle of the map from FOCUS screen heights away.
+  const FOCUS=.5/Math.tan(19*D),TOP=6.4;
+  let bearing=0,turnBy=0,lean=0,leanCos=1,leanSin=0,times=0,heights=null;
+  function turned(){
+    angle=bearing+turnBy;cos=Math.cos(angle*D);sin=Math.sin(angle*D);
     cached=null;revision++;movedAt=performance.now();scene._dirty=true;
+  }
+  function setBearing(degrees){
+    if(bearing===degrees)return;
+    bearing=degrees;turned();
+  }
+  // tilt and heading in radians; lift: {times, texture, height(lon,lat) in km} or null.
+  function setRelief(tilt,heading,lift){
+    const turn=-heading/D,amount=lift?lift.times:0;
+    if(tilt===lean&&turn===turnBy&&amount===times&&(lift?.texture||null)===(heights?.texture||null))return;
+    lean=tilt;leanCos=Math.cos(tilt);leanSin=Math.sin(tilt);turnBy=turn;times=amount;heights=lift;
+    turned();
+  }
+  // Pixels per kilometre of height.
+  const rise=p=>times*p/111.32;
+  // Point of the turned plane (pixels right and down of the middle) with a height to the screen and back.
+  function tilted(a,b,h,v){
+    const f=v.h*FOCUS,depth=Math.max(f*.02,f-b*leanSin-h*leanCos);
+    return {x:a*f/depth,y:(b*leanCos-h*leanSin)*f/depth};
+  }
+  function level(x,y,h,v){
+    const f=v.h*FOCUS,b=(y*(f-h*leanCos)+f*h*leanSin)/Math.max(f*.02,f*leanCos+y*leanSin);
+    return {a:x*(f-b*leanSin-h*leanCos)/f,b};
   }
   function invalidate(){
     revision++;
@@ -134,25 +159,50 @@ function create(scene){
     if(cached&&cached.x===x&&cached.z===z&&cached.zoom===zoom&&cached.w===w&&cached.h===h)return cached;
     const p=scene._ppu(),t=weight(zoom),c=forward(x,z,t);
     // Cover the corners of the turned viewport without changing the map scale.
-    const sw=Math.abs(cos)*w+Math.abs(sin)*h,sh=Math.abs(sin)*w+Math.abs(cos)*h;
-    const source=t?bounds(c,t,sw,sh,p):angle?{x,z,width:sw/p,height:sh/p,w:sw,h:sh}:null;
-    const ratio=source?Math.min(devicePixelRatio||1,2,4096/Math.max(source.w,source.h),Math.sqrt(6000000/(source.w*source.h))):1;
+    let sw=Math.abs(cos)*w+Math.abs(sin)*h,sh=Math.abs(sin)*w+Math.abs(cos)*h,mid=c;
+    if(lean||times){
+      // The leaning camera sees a wedge: take the box around its corners, with room for mountains.
+      let l=Infinity,r=-Infinity,u=Infinity,d=-Infinity;const room=rise(p)*TOP;
+      for(const X of [-w/2,w/2])for(const Y of [-h/2,h/2])for(const H of [0,room]){
+        const q=level(X,Y,H,{h}),A=cos*q.a+sin*q.b,B=cos*q.b-sin*q.a;
+        l=Math.min(l,A);r=Math.max(r,A);u=Math.min(u,B);d=Math.max(d,B);
+      }
+      mid={x:c.x+(l+r)/2/p,z:c.z+(u+d)/2/p};sw=r-l;sh=d-u;
+    }
+    const source=t?bounds(mid,t,sw,sh,p):angle||lean||times?{x:mid.x,z:mid.z,width:sw/p,height:sh/p,w:sw,h:sh}:null;
+    const ratio=source?Math.min(devicePixelRatio||1,2,4096/Math.max(source.w,source.h),Math.sqrt((lean?8000000:6000000)/(source.w*source.h))):1;
     if(cached&&(cached.x!==x||cached.z!==z||cached.zoom!==zoom))movedAt=performance.now();
     return cached={x,z,w,h,p,t,c,zoom,source,ratio};
   }
   function screen(x,z,v=view()){
     const q=forward(x,z,v.t);
     const a=(q.x-v.c.x)*v.p,b=(q.z-v.c.z)*v.p;
-    return {x:v.w/2+cos*a-sin*b,y:v.h/2+sin*a+cos*b};
+    if(!lean&&!times)return {x:v.w/2+cos*a-sin*b,y:v.h/2+sin*a+cos*b};
+    const s=tilted(cos*a-sin*b,sin*a+cos*b,groundAt(x,z,v),v);
+    return {x:v.w/2+s.x,y:v.h/2+s.y};
   }
+  function groundAt(x,z,v){return times&&heights?rise(v.p)*heights.height(x,Math.atan(Math.sinh(-z*D))/D):0;}
+  function plane(a,b,v){return inverse(v.c.x+(cos*a+sin*b)/v.p,v.c.z+(cos*b-sin*a)/v.p,v.t);}
   function pick(x,y,v=view()){
     const a=x-v.w/2,b=y-v.h/2;
-    return inverse(v.c.x+(cos*a+sin*b)/v.p,v.c.z+(cos*b-sin*a)/v.p,v.t);
+    if(!lean&&!times)return plane(a,b,v);
+    const at=h=>{const q=level(a,b,h,v);return plane(q.a,q.b,v);};
+    if(!times||!heights)return at(0);
+    // First land that the line of sight meets on its way down.
+    let high=rise(v.p)*TOP;
+    for(let i=29;i>=0;i--){
+      let low=rise(v.p)*TOP*i/30,q=at(low);
+      if(i&&(!q||groundAt(q.x,q.z,v)<low)){high=low;continue;}
+      for(let j=0;j<8;j++){const m=(low+high)/2,s=at(m);if(s&&groundAt(s.x,s.z,v)>=m){low=m;q=s;}else high=m;}
+      return q;
+    }
   }
   function center(x,z,dx,dy,zoom){
     const t=weight(zoom);
     if(t&&Math.abs(x)>180)x=((x+180)%360+360)%360-180;
     const q=forward(x,z,t),p=256*2**zoom/360;
+    // The offset is given on the screen; a leaning map needs it on the map.
+    if(lean){const s=level(dx,dy,0,view());dx=s.a;dy=s.b;}
     return inverse(q.x-(cos*dx+sin*dy)/p,q.z-(cos*dy-sin*dx)/p,t,true);
   }
   function pan(dx,dy){
@@ -172,14 +222,26 @@ function create(scene){
     let pass=secondary?overlayPass:mainPass;
     if(!pass){
       const material=new THREE.ShaderMaterial({
-        uniforms:{src:{value:null},rect:{value:new THREE.Vector4()},origin:{value:new THREE.Vector2()},scale:{value:new THREE.Vector2()},turn:{value:new THREE.Vector2()},blend:{value:0},fade:{value:0},ocean:{value:ocean}},
-        depthTest:false,depthWrite:false,
+        uniforms:{src:{value:null},rect:{value:new THREE.Vector4()},origin:{value:new THREE.Vector2()},scale:{value:new THREE.Vector2()},turn:{value:new THREE.Vector2()},blend:{value:0},fade:{value:0},ocean:{value:ocean},
+          heightMap:{value:null},rise:{value:0},slope:{value:0},texel:{value:new THREE.Vector2(1,1)},lean:{value:new THREE.Vector4()}},
+        blending:THREE.NoBlending,
         vertexShader:shader+`
-          uniform vec4 rect;uniform vec2 origin,scale,turn;uniform float blend;varying vec2 tex,place;
+          uniform vec4 rect,lean;uniform vec2 origin,scale,turn;uniform float blend,rise;uniform sampler2D heightMap;varying vec2 tex,place;
           void main(){tex=uv;vec2 m=rect.xy+(uv-.5)*rect.zw;place=m;
-          gl_Position=vec4((mat2(turn.x,turn.y,-turn.y,turn.x)*(earthPlane(m,blend)-origin))*scale,0.,1.);}`,
-        fragmentShader:`uniform sampler2D src;uniform float fade;uniform vec3 ocean;varying vec2 tex,place;
+          vec2 q=mat2(turn.x,turn.y,-turn.y,turn.x)*(earthPlane(m,blend)-origin);
+          float up=rise>0.?rise*texture2D(heightMap,vec2(m.x/360.+.5,atan(exp(radians(m.y)))*.63661977)).r:0.;
+          // lean: cosine, sine, distance of the camera in degrees of the map
+          float depth=lean.z-q.y*lean.y-up*lean.x;
+          gl_Position=vec4(vec2(q.x,q.y*lean.x-up*lean.y)*scale*lean.z,depth-lean.z*.04,depth);}`,
+        fragmentShader:`uniform sampler2D src,heightMap;uniform float fade,slope;uniform vec2 texel;uniform vec3 ocean;varying vec2 tex,place;
           void main(){vec4 c=texture2D(src,tex);
+          if(slope>0.){
+            // Light from the north-west, as on the globe.
+            vec2 at=vec2(place.x/360.+.5,atan(exp(radians(place.y)))*.63661977),ex=vec2(texel.x,0.),ey=vec2(0.,texel.y);
+            float east=texture2D(heightMap,at+ex).r-texture2D(heightMap,at-ex).r,north=texture2D(heightMap,at-ey).r-texture2D(heightMap,at+ey).r;
+            vec2 s=vec2(east/max(.05,sin(at.y*3.14159265)),north)*slope/(12.5663706*texel.x);
+            c.rgb*=clamp(dot(normalize(vec3(-s,1.)),vec3(-.5,.5,.7071))/.7071,.35,1.4);
+          }
           if(fade>0.){
             float sea=smoothstep(0.,.03,c.b-c.g)*smoothstep(-.03,0.,c.g-c.r);
             float edge=180.-max(abs(place.x),abs(place.y));
@@ -187,12 +249,15 @@ function create(scene){
           }
           gl_FragColor=c;}`
       });
-      pass=new THREE.Mesh(new THREE.PlaneGeometry(1,1,240,240),material);pass.frustumCulled=false;
+      pass=new THREE.Mesh(new THREE.PlaneGeometry(1,1,320,320),material);pass.frustumCulled=false;
       if(secondary)overlayPass=pass;else mainPass=pass;
     }
     const u=pass.material.uniforms;
     u.turn.value.set(cos,sin);u.src.value=map;u.rect.value.set(s.x,s.z,s.width,-s.height);u.origin.value.set(v.c.x,v.c.z);
     u.scale.value.set(2*v.p/v.w,-2*v.p/v.h);u.blend.value=v.t;u.fade.value=fade;
+    const up=times&&heights?.texture;
+    u.lean.value.set(leanCos,leanSin,v.h*FOCUS/v.p,0);u.rise.value=up?rise(v.p)/v.p:0;u.slope.value=up?times/6371:0;
+    u.heightMap.value=up||null;if(up)u.texel.value.set(1/up.image.width,1/up.image.height);
     renderer.render(pass,scene._camera);
   }
   // Data layers that fill areas are canvases above this map. Night, clouds, rain and
@@ -357,7 +422,9 @@ function create(scene){
     rasters.forEach(drop);rasters.clear();
     overlay?.dispose();overlay?.forceContextLoss();
   }
-  return {get revision(){return revision;},setBearing,normalize,fit,view,screen,pick,center,pan,zoomAt,render,paint,padded:(rect,ratio,out)=>padded(rect,view(),ratio,out),pending,moving,dispose};
+  return {get revision(){return revision;},get leaning(){return lean;},
+    // The same lean and turn for canvases that draw the plain flat view.
+    css:()=>lean||angle?'perspective('+scene._container.clientHeight*FOCUS+'px) rotateX('+lean/D+'deg) rotateZ('+angle+'deg)':'',setBearing,setRelief,normalize,fit,view,screen,pick,center,pan,zoomAt,render,paint,padded:(rect,ratio,out)=>padded(rect,view(),ratio,out),pending,moving,dispose};
 }
 // Labels are HTML, which the browser lays out one by one. While the camera
 // moves, each label is therefore drawn from its own small picture on one

@@ -42,7 +42,7 @@
   var tail=window.rmTailScripts=[
     'earth-globe-options.js?v=20261230-trade-30-river400-airports100-airphotos3-ai3-airroot1-airlb1-photos13-gdpwarm1-photos23-sea3-gdp10-capita4-states3-lang1-gdp2x-animals2-resources1-fotomaps2-nogdp2-nominal8-nocaption1-airsplit1-wonders1-waterfix2-geo5-soil3-soils30-soildesc1-over1-physio1-bio10-menu1-bio14-hills1-30x-lean1-eco3-hills2-trop3',
     'earth-flights.js?v=20270101-1',
-    'earth-clouds.js?v=20261230-temp-opacity-1',
+    'earth-clouds.js?v=20261230-temp-opacity-1-flat3d1',
     'earth-precipitation.js?v=20261229-fast-start-1',
     'earth-atmosphere.js?v=20261018-native-host-1',
     'earth-rotation.js?v=20261229-tectonic-details-2',
@@ -50,7 +50,7 @@
     'earth-day-night.js?v=20261229-fast-start-1',
     'moon-mars-lighting.js?v=20261229-globe-layers-1',
     'earth-graticule.js?v=20270101-phone-1-nodims1',
-    'earth-mountains.js?v=20270101-1',
+    'earth-mountains.js?v=20270101-1-flat3d1',
     'earth-lighting-buttons.js?v=20270101-phone-1-hills2-arrows1-stay1',
     'mobile-map-menu-controls.js?v=20261229-photo-globe-1',
     'mars-html-detail.js?v=20261105-mars-html-details-1',
@@ -108,7 +108,7 @@
     var globe=ids.includes('1')||ids.includes('8');
     var urls=['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js','data/countries.js?v=20261208-countries-en-1'];
     if(ids.includes('3'))urls.push('data/zones.js?v=20261130-eez-wiki-link-1');
-    if(!globe)urls=urls.concat(['space3d-measure.js?v=20261018-native-host-1','universe3d.js?v=20261228-label-pan-1-over1','universe2d.js?v=20261229-ocean-surround-1-over1','native-tiles.js?v=20261230-terrain-2','earth-flat2d.js?v=20270101-photo-borders-1-over1']);
+    if(!globe)urls=urls.concat(['space3d-measure.js?v=20261018-native-host-1','universe3d.js?v=20261228-label-pan-1-over1','universe2d.js?v=20261229-ocean-surround-1-over1-flat3d1','native-tiles.js?v=20261230-terrain-2','earth-flat2d.js?v=20270101-photo-borders-1-over1-flat3d1']);
     window.rmPreloadPlanetScripts(urls);
     // Start the first local Earth tiles in parallel with the renderer, not
     // after its script chain executes. Only use a known OSM camera/provider.
@@ -167,7 +167,7 @@
   if(Object.prototype.hasOwnProperty.call(space,key)){
     var is3d=String(q.get('v')||'').split('-').includes('2');
     if(is3d&&key==='laniakea')space[key]=space[key].filter(function(url){return !url.includes('laniakea2d-snapshot');}).concat('data/laniakea3d-cf4-basin.js?v=20261116-cf4-neighbor-basins-3');
-    window.rmPreloadPlanetScripts(['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js','space3d-measure.js?v=20261018-native-host-1','universe3d.js?v=20261228-label-pan-1-over1','universe2d.js?v=20261229-ocean-surround-1-over1'].concat(space[key]));
+    window.rmPreloadPlanetScripts(['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js','space3d-measure.js?v=20261018-native-host-1','universe3d.js?v=20261228-label-pan-1-over1','universe2d.js?v=20261229-ocean-surround-1-over1-flat3d1'].concat(space[key]));
     var backgrounds={solar:'/images/solar_background.jpg',stars:'/images/nearest-stars_backround.jpg',milkyway:'/milkyway-preview.webp?v=1',universe:'/images/universe.svg?v=20261015-laniakea-size-1'};
     if((!is3d||key==='milkyway')&&backgrounds[key]){var image=document.createElement('link');image.rel='preload';image.as='image';image.href=backgrounds[key];image.crossOrigin='anonymous';document.head.appendChild(image);}
     return;
@@ -179,7 +179,7 @@
     'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',
     'space3d-measure.js?v=20261018-native-host-1',
     'universe3d.js?v=20261228-label-pan-1-over1',
-    'universe2d.js?v=20261229-ocean-surround-1-over1',
+    'universe2d.js?v=20261229-ocean-surround-1-over1-flat3d1',
     'native-tiles.js?v=20261230-terrain-2',
     'planet-flat2d.js?v=20261210-space-arrow-center-1-nav-core',
     key+'-flat2d.js?v=20261129-earth-horizontal-wrap-1',
@@ -470,7 +470,7 @@ if(typeof json_coats==='undefined'){var json_coats={type:'FeatureCollection',nam
 <script defer src="globe.js?v=20261230-terrain-2-hills2"></script>
 <script defer src="measure.js?v=20261118-visible-universe-domain-1"></script>
 <script defer src="independent-space-views.js?v=20261212-shared-layer-state-1-state-core"></script>
-<script defer src="earth-projection.js?v=20261229-ocean-surround-1-over1"></script>
+<script defer src="earth-projection.js?v=20261229-ocean-surround-1-over1-flat3d1"></script>
 <script defer src="lazy.js?v=20270101-photo-borders-1"></script>
 <script defer src="routes.js?v=20270101-menu-9-menu1"></script>
 
