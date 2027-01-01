@@ -5096,6 +5096,7 @@ document.currentScript.addEventListener('load', function () {
       for (let row = 0; row < side; row++) {
         const top = Y(north - row / cells), height = Y(north - (row + 1) / cells) - top;
         if (top >= bottom || top + height <= 0) continue;
+        const latitude = (north - (row + 0.5) / cells) * radians, area = 111.32 * 111.13 * Math.cos(latitude) / (cells * cells);
         for (let column = 0; column < side; column++) {
           const amount = people[row * side + column];
           if (!amount) continue;
@@ -5109,9 +5110,9 @@ document.currentScript.addEventListener('load', function () {
             return ((t ^ t >>> 14) >>> 0) / 4294967296;
           };
           const count = Math.floor(amount + random());
-          // A crowded cell has smaller dots. Without room even for single pixels it is full
-          // until the map is closer.
-          if (count > 0.8 * width * height) { full.push(left, top, width, height); continue; }
+          // A crowded cell has smaller dots. Without room even for single pixels it stays a
+          // square in the colour of its density until the map is closer.
+          if (count > 0.6 * width * height) { full.push(left, top, width, height, bandOf(amount / area).hex); continue; }
           const own = Math.max(1, Math.min(size, Math.sqrt(1.2 * width * height / Math.max(1, count)))), list = own >= 3 * r ? large : dots;
           for (let i = 0; i < count; i++) list.push(left + random() * width, top + random() * height, own);
         }
@@ -5120,8 +5121,13 @@ document.currentScript.addEventListener('load', function () {
       const squares = edge => { for (let i = 0; i < large.length; i += 3) { const s = large[i + 2] + 2 * edge; target.fillRect(large[i] - s / 2, large[i + 1] - s / 2, s, s); } };
       target.fillStyle = '#fff';
       squares(r);
+      target.globalAlpha = 0.5;
+      for (let i = 0; i < full.length; i += 5) {
+        target.fillStyle = '#' + full[i + 4].toString(16).padStart(6, '0');
+        target.fillRect(full[i], full[i + 1], full[i + 2], full[i + 3]);
+      }
+      target.globalAlpha = 1;
       target.fillStyle = '#10283c';
-      for (let i = 0; i < full.length; i += 4) target.fillRect(full[i], full[i + 1], full[i + 2], full[i + 3]);
       squares(0);
       if (!dots.length) return;
       // A city has more than a million small dots: set their pixels directly.
