@@ -40,18 +40,18 @@
   // does not need them to appear, so there they load once it is on the screen
   // (or at the first touch or key). Every other address gets them in order at once.
   var tail=window.rmTailScripts=[
-    'earth-globe-options.js?v=20261230-trade-30-river400-airports100-airphotos3-ai3-airroot1-airlb1-photos13-gdpwarm1-photos23-sea3-gdp10-capita4-states3-lang1-gdp2x-animals2-resources1-fotomaps2-nogdp2-nominal8-nocaption1-airsplit1-wonders1-waterfix2-geo5-soil3-soils30-soildesc1-over1-physio1-bio10-menu1-bio14-hills1-30x-lean1-eco3-hills2-trop3-clim27',
+    'earth-globe-options.js?v=20261230-trade-30-river400-airports100-airphotos3-ai3-airroot1-airlb1-photos13-gdpwarm1-photos23-sea3-gdp10-capita4-states3-lang1-gdp2x-animals2-resources1-fotomaps2-nogdp2-nominal8-nocaption1-airsplit1-wonders1-waterfix2-geo5-soil3-soils30-soildesc1-over1-physio1-bio10-menu1-bio14-hills1-30x-lean1-eco3-hills2-trop3-clim27-pane1',
     'earth-flights.js?v=20270101-1',
-    'earth-clouds.js?v=20261230-temp-opacity-1-flat3d1',
+    'earth-clouds.js?v=20261230-temp-opacity-1-flat3d1-pane1',
     'earth-precipitation.js?v=20261229-fast-start-1',
     'earth-atmosphere.js?v=20261018-native-host-1',
     'earth-rotation.js?v=20261229-tectonic-details-2',
     'earth-night-detail.js?v=20261018-native-host-1',
     'earth-day-night.js?v=20261229-fast-start-1',
-    'moon-mars-lighting.js?v=20261229-globe-layers-1',
-    'earth-graticule.js?v=20270101-phone-1-nodims1-above1-left1-foot1',
+    'moon-mars-lighting.js?v=20261229-globe-layers-1-pane1',
+    'earth-graticule.js?v=20270101-phone-1-nodims1-above1-left1-foot1-pane1',
     'earth-mountains.js?v=20270101-1-flat3d1-tilt90',
-    'earth-lighting-buttons.js?v=20270101-phone-1-hills2-arrows1-stay1-legend1-big1-col1-above1-left1-foot1',
+    'earth-lighting-buttons.js?v=20270101-phone-1-hills2-arrows1-stay1-legend1-big1-col1-above1-left1-foot1-pane1',
     'mobile-map-menu-controls.js?v=20261229-photo-globe-1',
     'mars-html-detail.js?v=20261105-mars-html-details-1',
     'keyboard.js?v=20261230-cross-1'
@@ -157,7 +157,7 @@
     return;
   }
   var space={
-    solar:['solar3d.js?v=20261228-space-fast-1','solar-flat2d.js?v=20261212-solar-spacecraft-1-tooltip-core-nav-core-selection-core','data/solar-js.js?v=20261018-native-host-1'],
+    solar:['solar3d.js?v=20261228-space-fast-1-pane1','solar-flat2d.js?v=20261212-solar-spacecraft-1-tooltip-core-nav-core-selection-core','data/solar-js.js?v=20261018-native-host-1'],
     stars:['stars3d.js?v=20261229-touch-1','stars-flat2d.js?v=20261210-wide-active-1','data/stars.js?v=20261129-space-wiki-3'],
     milkyway:['milkyway3d.js?v=20261229-fast-space-1','milkyway2d.js?v=20261229-fast-space-1','data/milkyway.js?v=20261129-space-wiki-3'],
     'local-group':['localgroup3d.js?v=20261229-touch-1','localgroup2d.js?v=20261212-shared-layer-state-1','data/localgroup.js?v=20261129-space-wiki-3'],
@@ -279,7 +279,7 @@
 })();
 </script>
 <style id="rm-earth-lighting-startup-hide">#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-countries-overlay-control .rm-earth-lighting-controls,#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-planet-lighting-control .rm-earth-lighting-controls,#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-integrated-earth-layers .rm-earth-lighting-controls,#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-planet-lighting-control .rm-planet-options .rm-planet-lighting-controls{display:none!important}</style>
-<link rel="stylesheet" href="css.css?v=20270101-phone-1" />
+<link rel="stylesheet" href="css.css?v=20270101-phone-1-pane1" />
 <link rel="stylesheet" href="astro-labels.css?v=20261229-css-clean-2">
 <link rel="stylesheet" href="search.css?v=20261229-css-clean-2" />
 <style id="mm-controls">
@@ -340,6 +340,41 @@
   & .rm-popup-docked :is(.rm-countries-globe-popup-close,.mm-popup-close-button):hover{background-color:#ffe6df!important}
   & .rm-mobile-earth-drawer{background:#edf4f8!important;border-color:var(--ui-edge)!important;box-shadow:var(--ui-lift)!important}
   & .rm-lighting-icon-button{color:var(--ui-ink)!important;&:not(.rm-lighting-options-arrow){border-radius:9px!important}}
+  /* Settings beside the map icons: one look, one place (rmPlaceIconPanel). */
+  & .rm-icon-panel{
+   position:absolute!important;inset:auto!important;left:var(--panel-x,0)!important;top:var(--panel-y,0)!important;margin:0!important;transform:none!important;
+   width:200px!important;min-width:0!important;max-width:calc(100vw - 76px)!important;height:auto!important;max-height:calc(100dvh - 84px)!important;overflow:hidden auto!important;scrollbar-width:thin;
+   &.rm-lighting-icon-rotation-tray{width:160px!important}
+   &.rm-lighting-icon-rotation-tray input[type=range]{width:auto!important;flex:1 1 0!important}
+   & .rm-lighting-day-time-date{line-height:16px!important}
+  }
+  & :is(.rm-weather-timeline,.rm-satellite-filters,.rm-night-playback-panel,.rm-lighting-icon-rotation-tray){
+   box-sizing:border-box!important;padding:9px 12px 12px!important;border:1px solid var(--ui-edge)!important;border-radius:14px!important;
+   background:#fafcfe!important;color:var(--ui-ink)!important;box-shadow:0 2px 6px #102f481f,0 10px 30px #102f4830!important;
+   font:12px/1.35 var(--ui-font)!important;accent-color:#0c9a8d!important;
+   &.rm-lighting-icon-rotation-tray{flex-wrap:wrap!important;gap:4px 8px!important}
+   &>.rm-mini-panel-header{position:relative!important;inset:auto!important;flex:0 0 100%!important;margin:0 0 4px!important}
+   & :is(input,output,select,time,span,label,.rm-rotation-slider-value,.rm-planet-multiplier){font-family:inherit!important;accent-color:#0c9a8d!important}
+   & input[type=range]{height:18px!important;cursor:pointer}
+   & :is(select,button:not(.rm-menu-minimize)){
+    min-height:28px!important;border:0!important;border-radius:9px!important;background-color:#e2edf3!important;color:var(--ui-ink)!important;
+    font:600 12px/1.2 var(--ui-font)!important;cursor:pointer;
+   }
+   & select{padding:0 6px!important}
+   & button[aria-pressed=true]{background-color:var(--ui-accent)!important;color:#073a39!important}
+   &:is(.rm-lunar-satellite-list,.rm-solar-satellite-list)>button{background-color:transparent!important;font-weight:400!important}
+   @media (hover:hover){& button:not(.rm-menu-minimize,:disabled):hover{background-color:#dcf6ef!important}}
+  }
+  & .rm-mini-panel>.rm-mini-panel-header{
+   font:650 13px/1.25 var(--ui-font)!important;letter-spacing:-.01em!important;text-transform:none!important;color:var(--ui-ink)!important;
+   &>.rm-menu-minimize{right:-4px!important;border-radius:8px!important;font:17px/1 var(--ui-font)!important;color:#5d707e!important;-webkit-text-fill-color:currentColor!important}
+   &>.rm-menu-minimize:hover{background:#e4edf2!important;color:var(--ui-ink)!important}
+  }
+  & .rm-lighting-icon-group .rm-lighting-options-arrow{
+   top:50%!important;transform:none!important;translate:0 -50%!important;width:18px!important;min-width:18px!important;height:min(26px,var(--cell,26px))!important;min-height:0!important;
+   border:1px solid var(--ui-edge)!important;border-radius:8px!important;background:var(--ui-face)!important;color:var(--ui-ink)!important;box-shadow:var(--ui-lift)!important;
+   &[aria-expanded=true]{background:var(--ui-accent)!important;color:#073a39!important}
+  }
   & .rm-earth-basemap-thumb{border-radius:10px!important;overflow:hidden!important;box-shadow:var(--ui-lift)!important}
   & .rm-earth-basemap-thumb-label{background:var(--ui-face)!important;color:var(--ui-ink)!important;font-family:var(--ui-font)!important}
   & :is(.rm-earth-basemap-thumb.is-active .rm-earth-basemap-thumb-label,.rm-lighting-icon-button[aria-pressed=true]){

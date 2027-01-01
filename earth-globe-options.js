@@ -274,15 +274,15 @@
   if(!active()||!filtersOpen||document.body.classList.contains('rm-ui-hidden')){if(filters)filters.hidden=true;return;}
   if(!filters){
    filters=document.createElement('div');filters.className='rm-satellite-filters';filters.setAttribute('role','group');filters.setAttribute('aria-label','Satellite types');
-   filters.style.cssText='position:absolute;width:156px;box-sizing:border-box;padding:5px 7px;background:#f5f2e9;color:#292e28;border:1px solid #99978c;border-radius:6px;box-shadow:0 2px 6px #0004;z-index:1002;font:11px/1.3 Arial,sans-serif;pointer-events:auto;';
+   filters.style.cssText='position:absolute;z-index:1002;pointer-events:auto;';
    
    modeSelect=document.createElement('select');modeSelect.setAttribute('aria-label','Satellite colour by');modeSelect.style.cssText='width:100%;margin:4px 0;font:inherit;';[['type',satTr('By type','Podle typu')],['country',satTr('By country','Podle země')]].forEach(([v,t])=>{var o=document.createElement('option');o.value=v;o.textContent=t;modeSelect.appendChild(o);});modeSelect.onchange=()=>setCountryMode(modeSelect.value==='country');filters.appendChild(modeSelect);
-   countryNote=document.createElement('div');countryNote.style.cssText='font-size:10px;white-space:normal;margin:3px 0;';filters.appendChild(countryNote);
+   countryNote=document.createElement('div');countryNote.style.cssText='white-space:normal;margin:3px 0;';filters.appendChild(countryNote);
    function makeRows(labels,palette,target,isCountry){labels.forEach((label,k)=>{
     var row=document.createElement('label');row.style.cssText='display:flex;align-items:center;gap:5px;min-height:23px;cursor:pointer;white-space:nowrap;';
     var cb=document.createElement('input');cb.type='checkbox';cb.style.cssText='margin:0;accent-color:#527f50;width:14px;height:14px;flex:none;';cb.setAttribute('aria-label',label);cb.dataset.satelliteType=String(k);
     var dot=document.createElement('i');dot.style.cssText='width:8px;height:8px;border-radius:50%;flex:none;background:'+palette[k];
-    var text=document.createElement('span');text.textContent=label;var count=document.createElement('span');count.style.cssText='margin-left:auto;font-size:10px;color:#686e65;font-variant-numeric:tabular-nums;';
+    var text=document.createElement('span');text.textContent=label;var count=document.createElement('span');count.style.cssText='margin-left:auto;color:#5d707e;font-variant-numeric:tabular-nums;';
     cb.addEventListener('change',()=>{var current=isCountry?countryMask:mask;(isCountry?setCountryMask:setMask)(cb.checked?current|(1<<k):current&~(1<<k));});row.append(cb,dot,text,count);filters.appendChild(row);target.push({cb:cb,count:count,row:row});
    });}
    makeRows(satelliteCzech?['Starlink','Navigační','Geostacionární','Vesmírné stanice','Ostatní']:['Starlink','Navigation','Geostationary','Space Stations','Other'],lightColors,filterRows,false);makeRows(countryLabels,countryLight,countryRows,true);
@@ -295,11 +295,9 @@
   }
   modeSelect.value=countryMode?'country':'type';if(countryMode)loadCountries();countryNote.hidden=!countryMode||!!countryData;countryNote.textContent=countryData?'':countryLoading?satTr('Loading country data…','Načítání států…'):satTr('Country data unavailable · retrying','Údaje o státech nedostupné · opakuji');countryNote.style.display=countryNote.hidden?'none':'';
   filterRows.forEach((r,k)=>{r.row.hidden=countryMode;r.row.style.display=countryMode?'none':'flex';r.cb.checked=!!(mask&(1<<k));r.count.textContent=stats.count?categoryCounts[k].toLocaleString('en-US'):'';});countryRows.forEach((r,k)=>{r.row.hidden=!countryMode;r.row.style.display=countryMode?'flex':'none';r.cb.checked=!!(countryMask&(1<<k));r.count.textContent=stats.count?countryCounts[k].toLocaleString('en-US'):'';});
-  var anchor=root.querySelector('.rm-lighting-icon-satellite')?.parentNode.querySelector('.rm-lighting-options-arrow');if(!anchor?.getClientRects().length)anchor=root.querySelector('.rm-lighting-mobile-toggle');
+  var anchor=root.querySelector('.rm-lighting-icon-satellite')?.parentNode.querySelector('.rm-lighting-options-arrow');
   if(!anchor?.getClientRects().length){filters.hidden=true;return;}filters.hidden=false;
-  var r=anchor.getBoundingClientRect(),base=root.getBoundingClientRect(),right=r.right+7+156>base.right;
-  filters.style.left=Math.max(4,(right?r.left-163:r.right+7)-base.left)+'px';
-  filters.style.top=Math.max(4,Math.min(r.bottom-base.top-filters.offsetHeight,base.height-filters.offsetHeight-5))+'px';
+  window.rmPlaceIconPanel?.(filters,anchor);
  }
  var credit='Satellite orbits: <a href="https://celestrak.org/" target="_blank" rel="noopener">CelesTrak</a> · SGP4 · Models: <a href="https://planet4589.org/space/gcat/" target="_blank" rel="noopener">GCAT · Jonathan C. McDowell</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>)';
  function earth(){return /^\/(?:cz\/)?(?:earth|countries|eez|flags|coats)(?:\/|$)/.test(location.pathname)||location.pathname==='/'||location.pathname==='/cz/';}
@@ -538,7 +536,7 @@
    var hint=hiddenStations[hi],pos=hint.point,ax=pos.x,ay=pos.y;
    if(hi&&Math.hypot(ax-hiddenStations[0].point.x,ay-hiddenStations[0].point.y)<52){ax=Math.max(14,Math.min(w-14,ax-pos.dy*30));ay=Math.max(14,Math.min(h-14,ay+pos.dx*30));}
    ctx.save();ctx.translate(ax,ay);ctx.rotate(stationArrowAngle(pos,ax,ay));ctx.beginPath();ctx.moveTo(-5,-5);ctx.lineTo(3,0);ctx.lineTo(-5,5);ctx.strokeStyle='#132530';ctx.lineWidth=4;ctx.lineCap='round';ctx.lineJoin='round';ctx.stroke();ctx.strokeStyle=hint.index===selected?'#ffff00':'#e6edf2';ctx.lineWidth=1.8;ctx.stroke();ctx.restore();
-   ctx.save();ctx.font='10px Arial';ctx.textAlign='center';ctx.textBaseline='middle';var name=stationName(hint.index),half=ctx.measureText(name).width/2+3,lx=Math.max(half,Math.min(w-half,ax)),ly=Math.max(7,Math.min(h-7,ay+(ay>h-28?-13:13)));ctx.lineWidth=3;ctx.strokeStyle='#132530';ctx.strokeText(name,lx,ly);ctx.fillStyle=hint.index===selected?'#ffff00':'#e6edf2';ctx.fillText(name,lx,ly);ctx.restore();
+   ctx.save();ctx.font='12px Arial';ctx.textAlign='center';ctx.textBaseline='middle';var name=stationName(hint.index),half=ctx.measureText(name).width/2+3,lx=Math.max(half,Math.min(w-half,ax)),ly=Math.max(7,Math.min(h-7,ay+(ay>h-28?-13:13)));ctx.lineWidth=3;ctx.strokeStyle='#132530';ctx.strokeText(name,lx,ly);ctx.fillStyle=hint.index===selected?'#ffff00':'#e6edf2';ctx.fillText(name,lx,ly);ctx.restore();
   }
   var item=picked.find(q=>q[0]===selected);if(item){var radius=stationName(selected)?17:6;ctx.strokeStyle='#ffdc00';ctx.lineWidth=2;ctx.beginPath();ctx.arc(item[1],item[2],radius,0,2*Math.PI);ctx.stroke();ctx.save();ctx.font='bold 12px Arial';ctx.textAlign='center';ctx.textBaseline='middle';var label=stationName(selected)||names[selected]?.[0]||'',width=ctx.measureText(label).width+8,height=18,x=item[1]-width/2,y=item[2]-radius-5-height;ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,y,width,height,2);else ctx.rect(x,y,width,height);ctx.fillStyle='#ffff00';ctx.fill();ctx.strokeStyle='#111';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#111';ctx.fillText(label,item[1],y+height/2);ctx.restore();}drawn=picked.length;detailUpdate();
  }

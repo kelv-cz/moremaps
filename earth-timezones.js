@@ -219,14 +219,14 @@
    if(placed.length>=Math.min(46,Math.max(8,Math.floor(w*h/15000))))break;
    if(seen.has(z.id))continue;
    const m=offsets.get(z.id),label=offsetText(m),local=timeText(m),sel=z.id===selected,small=p.span<75&&!sel;
-   ctx.font='600 11px Arial,Helvetica,sans-serif';const width=Math.max(54,ctx.measureText(label).width+14),height=small?19:33;
+   ctx.font='600 12px Arial,Helvetica,sans-serif';const width=Math.max(54,ctx.measureText(label).width+14),height=small?19:33;
    const x=p.x-width/2,y=p.y-height/2;
    if(placed.some(b=>x<b.x+b.w+5&&x+width+5>b.x&&y<b.y+b.h+4&&y+height+4>b.y))continue;
    seen.add(z.id);placed.push({x,y,w:width,h:height});ctx.save();
    ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,y,width,height,4);else ctx.rect(x,y,width,height);
    ctx.fillStyle=sel?'#fff000':'rgba(255,255,255,.92)';ctx.fill();ctx.strokeStyle=sel?'#655b23':'rgba(49,72,72,.25)';ctx.lineWidth=sel?1.5:.65;ctx.stroke();
    ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#24342f';ctx.fillText(label,p.x,small?p.y:y+10);
-   if(!small){ctx.font='11px Arial,Helvetica,sans-serif';ctx.fillStyle='#4b5957';ctx.fillText(local,p.x,y+24);}
+   if(!small){ctx.font='12px Arial,Helvetica,sans-serif';ctx.fillStyle='#4b5957';ctx.fillText(local,p.x,y+24);}
    ctx.restore();
   }
  }
@@ -333,13 +333,13 @@
 #map>.rm-timezones-card{position:absolute;right:10px;bottom:67px;z-index:840;box-sizing:border-box;width:235px;max-width:calc(100vw - 20px);padding:10px 12px;border:1px solid rgba(58,70,62,.24);border-radius:8px;background:rgba(255,255,253,.97);box-shadow:0 2px 9px rgba(18,30,35,.18);color:#24342f;font:12px/1.35 Arial,Helvetica,sans-serif;pointer-events:auto}
 #map>.rm-timezones-card .rm-tz-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
 #map>.rm-timezones-card .rm-tz-head strong{font-size:13px;font-weight:600}
-#map>.rm-timezones-card .rm-tz-utc{font-size:11px;font-variant-numeric:tabular-nums;color:#586762}
+#map>.rm-timezones-card .rm-tz-utc{font-size:12px;font-variant-numeric:tabular-nums;color:#586762}
 #map>.rm-timezones-card .rm-tz-palette{display:flex;overflow:hidden;border-radius:4px;height:12px;border:1px solid #adbcb5}
 #map>.rm-timezones-card .rm-tz-palette span{flex:1}
-#map>.rm-timezones-card .rm-tz-range{font-size:10px;color:#586762;margin-top:4px}
-#map>.rm-timezones-card p{margin:5px 0 0;font-size:11px}
-#map>.rm-timezones-card .rm-tz-note{color:#65736e;font-size:10px}
-#map>.rm-timezones-card .rm-tz-credit{display:inline-block;margin-top:7px;color:#38645f;font-size:10px;text-decoration:none}
+#map>.rm-timezones-card .rm-tz-range{font-size:12px;color:#586762;margin-top:4px}
+#map>.rm-timezones-card p{margin:5px 0 0;font-size:12px}
+#map>.rm-timezones-card .rm-tz-note{color:#65736e;font-size:12px}
+#map>.rm-timezones-card .rm-tz-credit{display:inline-block;margin-top:7px;color:#38645f;font-size:12px;text-decoration:none}
 #map>.rm-timezones-card .rm-tz-selected{display:flex;align-items:center;gap:6px;min-height:26px;font-variant-numeric:tabular-nums}
 #map>.rm-timezones-card .rm-tz-selected strong{font-size:19px;font-weight:600;margin-left:auto}
 #map>.rm-timezones-card .rm-tz-dot{width:12px;height:12px;border-radius:3px;border:1px solid #83928b;flex:none}
@@ -347,7 +347,7 @@
 #map>.rm-timezones-card .rm-tz-close:hover{background:#e7eae4}
 #map>.rm-timezones-card .rm-tz-name{margin-top:5px;overflow-wrap:anywhere;color:#53625b}
 body.rm-ui-hidden #map>.rm-timezones-card,#map:has(>.rm-popup-docked)>.rm-timezones-card,#map.rm-mobile-detail-sheet-open>.rm-timezones-card{display:none!important}
-@media(max-width:790px){#map>.rm-timezones-card{bottom:54px;right:8px;width:190px;padding:8px 9px;font-size:11px}}
+@media(max-width:790px){#map>.rm-timezones-card{bottom:54px;right:8px;width:190px;padding:8px 9px;font-size:12px}}
 `;document.head.appendChild(style);
  window.rmEarthTimeZones={active,available:earth,stats:()=>({ready:!!data,features:data?.features.length||0,polygons:polygons.length,zones:zones.size,source,offsets:colors.size,selected,projection:owner?(globe(owner)?'3d':'2d'):null,error:loadError}),offset:(id)=>readOffset(id,new Date()),pick:(lat,lng)=>pick(lng,lat)?.id||null,sync};
  window.map?.on('layeradd layerremove baselayerchange rmroute',sync);

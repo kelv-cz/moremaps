@@ -36,7 +36,7 @@
  #map .rm-solar-spacecraft-controls>.rm-solar-satellite-arrow svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2}
  #map .rm-solar-spacecraft-controls>.rm-solar-satellite-arrow[aria-expanded="true"]{background:#a8e69a;color:#17612a}
  #map .rm-solar-spacecraft-controls>.rm-solar-satellite-arrow[hidden],#map .rm-solar-satellite-list[hidden]{display:none!important}
- #map .rm-solar-satellite-list{position:absolute;bottom:0;left:calc(100% + 30px);width:190px;max-width:calc(100vw - 90px);max-height:min(340px,50vh);overflow-y:auto;padding:5px 7px;background:#f5f2e9;color:#292e28;border:1px solid #99978c;border-radius:6px;z-index:1002;font:11px/1.3 Arial,sans-serif;pointer-events:auto;box-sizing:border-box;box-shadow:0 2px 6px #0004}
+ #map .rm-solar-satellite-list{position:absolute;bottom:0;left:calc(100% + 30px);width:190px;max-width:calc(100vw - 90px);max-height:min(340px,50vh);overflow-y:auto;padding:5px 7px;background:#f5f2e9;color:#292e28;border:1px solid #99978c;border-radius:6px;z-index:1002;font:12px/1.3 Arial,sans-serif;pointer-events:auto;box-sizing:border-box;box-shadow:0 2px 6px #0004}
  #map .rm-solar-satellite-list>button{display:block;width:100%;height:auto;min-height:24px;text-align:left;border:0;background:transparent;padding:5px;color:inherit;cursor:pointer;font:inherit;white-space:normal}
  #map .rm-solar-satellite-list>button:hover{background:#e8e5dc}
  .rm-solar-satellite-count{padding:5px;border-bottom:1px solid #ccc9bd;font-weight:bold}

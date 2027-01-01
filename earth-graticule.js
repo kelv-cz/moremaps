@@ -447,7 +447,7 @@
     // Label each visible special parallel once; dynamically pick a front-facing
     // anchor rather than fixing all captions to one longitude.
     const occupied=[];
-    ctx.font='600 11px system-ui,sans-serif';
+    ctx.font='600 12px system-ui,sans-serif';
     function label(value,p,color) {
       if(!p||!Number.isFinite(p.x)||!Number.isFinite(p.y))return false;
       const ww=ctx.measureText(value).width+14, hh=18;
@@ -477,7 +477,7 @@
     // latitude along the prime meridian (or one visible reference meridian
     // when Greenwich is on the far side). Never move longitude to the poles.
     ctx.save();
-    ctx.font='500 10px system-ui,sans-serif';
+    ctx.font='500 12px system-ui,sans-serif';
     ctx.textAlign='center';ctx.textBaseline='middle';
     ctx.lineJoin='round';
     function degreeLabel(value,point,dx=0,dy=0) {
@@ -598,10 +598,10 @@
       earthFacts.className='rm-earth-graticule-facts';
       earthFacts.dataset.body=kind;
       earthFacts.setAttribute('aria-label',body.title);
-      earthFacts.style.cssText='position:absolute;right:12px;bottom:68px;z-index:6;pointer-events:auto;box-sizing:border-box;width:190px;padding:10px 12px;color:#24322d;background:#f8f6f0;border:1px solid #0004;border-radius:7px;font:11px/1.45 Arial,sans-serif;box-shadow:0 3px 14px #0004';
+      earthFacts.style.cssText='position:absolute;right:12px;bottom:68px;z-index:6;pointer-events:auto;box-sizing:border-box;width:190px;padding:10px 12px;color:#24322d;background:#f8f6f0;border:1px solid #0004;border-radius:7px;font:12px/1.45 Arial,sans-serif;box-shadow:0 3px 14px #0004';
       const title=document.createElement('div');
       title.textContent=body.title;
-      title.style.cssText='font-size:10px;font-weight:650;letter-spacing:1.2px;color:#24322d;margin-bottom:6px';
+      title.style.cssText='font-size:12px;font-weight:650;letter-spacing:1.2px;color:#24322d;margin-bottom:6px';
       earthFacts.appendChild(title);
       const format=n=>Math.round(n).toLocaleString(czech?'cs-CZ':'en-US')+' km';
       const names=czech?['r · Poloměr','⌀ · Průměr','C · Obvod']:['r · Radius','⌀ · Diameter','C · Equator'];
@@ -692,7 +692,7 @@
     function marker(lon,lat,color,label){
       const p=project(lon,lat);if(!p||p.x<0||p.x>w||p.y<0||p.y>h)return;
       ctx.save();ctx.translate(p.x,p.y);ctx.strokeStyle=halo;ctx.lineWidth=4;ctx.beginPath();ctx.arc(0,0,7,0,Math.PI*2);ctx.stroke();ctx.strokeStyle=color;ctx.lineWidth=2;ctx.stroke();ctx.fillStyle=color;ctx.beginPath();ctx.arc(0,0,2.4,0,Math.PI*2);ctx.fill();
-      ctx.font='600 11px system-ui,sans-serif';ctx.textBaseline='middle';ctx.textAlign=p.x>w-95?'right':'left';const x=p.x>w-95?-12:12;ctx.lineJoin='round';ctx.strokeStyle=halo;ctx.lineWidth=3;ctx.strokeText(label,x,-12);ctx.fillText(label,x,-12);ctx.restore();
+      ctx.font='600 12px system-ui,sans-serif';ctx.textBaseline='middle';ctx.textAlign=p.x>w-95?'right':'left';const x=p.x>w-95?-12:12;ctx.lineJoin='round';ctx.strokeStyle=halo;ctx.lineWidth=3;ctx.strokeText(label,x,-12);ctx.fillText(label,x,-12);ctx.restore();
     }
     parallel(data.declination,gold,false);
     if(Math.abs(data.declination)>.05){
@@ -740,8 +740,8 @@
 #map#map#map#map#map .rm-earth-graticule-facts>.rm-mini-panel-header{margin-bottom:0;text-transform:uppercase;letter-spacing:.5px}
 #map>.rm-earth-map-info [hidden]{display:none!important}
 #map>.rm-earth-map-info h3{margin:0 0 9px;font:700 12px/1.3 Arial,sans-serif;letter-spacing:.5px;text-transform:uppercase}
-#map>.rm-earth-map-info h4{margin:8px 0 4px;font:700 11px/1.3 Arial,sans-serif}
-#map>.rm-earth-map-info .rm-earth-extra-row{display:grid;grid-template-columns:28px 1fr;gap:8px;align-items:center;margin:5px 0;font-size:11px}
+#map>.rm-earth-map-info h4{margin:8px 0 4px;font:700 12px/1.3 Arial,sans-serif}
+#map>.rm-earth-map-info .rm-earth-extra-row{display:grid;grid-template-columns:28px 1fr;gap:8px;align-items:center;margin:5px 0;font-size:12px}
 #map>.rm-earth-map-info .rm-earth-extra-symbol{display:block;width:26px;height:13px;box-sizing:border-box}
  #map>.rm-earth-map-info .rm-earth-map-info-panel[data-compact-legend='thematic']{width:max-content;max-width:calc(100vw - 24px);padding:10px}
 #map>.rm-earth-map-info .rm-earth-thematic-legend:not(:first-child){margin-bottom:8px}
@@ -757,7 +757,7 @@
 #map>.rm-earth-map-info .rm-earth-extra-line{height:0;border-top:3px solid;margin:6px 0}
 #map>.rm-earth-map-info .rm-earth-extra-selection{width:17px;height:17px;border:4px solid;border-radius:50%;box-shadow:0 0 0 1px #65634d,inset 0 0 0 1px #65634d;margin-left:4px}
 /* A note wraps to the width of the rows instead of widening the panel. */
-#map>.rm-earth-map-info .rm-earth-geology-note{width:0;min-width:max(100%,165px);font-size:10px;margin-top:8px;color:#5c6861}
+#map>.rm-earth-map-info .rm-earth-geology-note{width:0;min-width:max(100%,165px);font-size:12px;margin-top:8px;color:#5c6861}
 #map>.rm-earth-map-info .rm-earth-info-fact{display:flex;justify-content:space-between;gap:8px;margin:4px 0;font-variant-numeric:tabular-nums}
 body.rm-ui-hidden #map>.rm-earth-map-info,#map:has(>.rm-popup-docked)>.rm-earth-map-info,#map.rm-mobile-detail-sheet-open>.rm-earth-map-info{display:none!important}
 @media (min-width:791px) and (min-height:521px),(min-width:1101px){body.earth #map>.rm-earth-map-info{right:auto;left:var(--legend-side,186px);bottom:25px;align-items:flex-start}body.earth.rm-ui-right #map>.rm-earth-map-info{left:auto;right:var(--legend-side,186px);align-items:flex-end}body.earth #map>.rm-earth-map-info .rm-earth-map-info-panel{margin-right:0;max-height:max(90px,calc(100dvh - 85px))}}
