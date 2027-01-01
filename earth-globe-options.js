@@ -1313,8 +1313,8 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  }
  const style=document.createElement('style');style.textContent=String.raw`
 .rm-timezones-country-labels>.rm-countries-globe-label-layer,.rm-timezones-country-labels>.rm-stars3d-markers{z-index:4!important}.rm-timezones-country-labels .rm-timezones-country-label{pointer-events:none!important;cursor:inherit!important}
-:has(>canvas:is([data-rm-vector-layer="fertility"],[data-rm-vector-layer="population-density"],[data-rm-vector-layer="gdp-per-capita"],[data-rm-vector-layer="gdp-per-capita-nominal"],[data-rm-vector-layer="annual-precipitation"],[data-rm-vector-layer="january-temperature"],[data-rm-vector-layer="july-temperature"]))>:is(.rm-countries-globe-label-layer,.rm-stars3d-markers){z-index:4!important;pointer-events:none!important}
-:has(>canvas:is([data-rm-vector-layer="fertility"],[data-rm-vector-layer="population-density"],[data-rm-vector-layer="gdp-per-capita"],[data-rm-vector-layer="gdp-per-capita-nominal"],[data-rm-vector-layer="annual-precipitation"],[data-rm-vector-layer="january-temperature"],[data-rm-vector-layer="july-temperature"])) .rm-timezones-country-label{pointer-events:none!important;cursor:inherit!important}
+:has(>canvas:is([data-rm-vector-layer="fertility"],[data-rm-vector-layer="population-density"],[data-rm-vector-layer="gdp-per-capita"],[data-rm-vector-layer="annual-precipitation"],[data-rm-vector-layer="january-temperature"],[data-rm-vector-layer="july-temperature"]))>:is(.rm-countries-globe-label-layer,.rm-stars3d-markers){z-index:4!important;pointer-events:none!important}
+:has(>canvas:is([data-rm-vector-layer="fertility"],[data-rm-vector-layer="population-density"],[data-rm-vector-layer="gdp-per-capita"],[data-rm-vector-layer="annual-precipitation"],[data-rm-vector-layer="january-temperature"],[data-rm-vector-layer="july-temperature"])) .rm-timezones-country-label{pointer-events:none!important;cursor:inherit!important}
 `;document.head.appendChild(style);
  window.rmEarthTimeZones={get borders(){return globe(owner)?'above':null;},active,available:earth,legend:()=>({title:'Time Zones',titleCs:'Časová pásma',rows:[{colors:LAND_COLORS,name:'Land time zones',nameCs:'Časová pásma na pevnině',symbol:'area'},{colors:OCEAN_COLORS,name:'Ocean time zones',nameCs:'Časová pásma na oceánu',symbol:'area'},{color:'#ffff00',name:'Selected zone',nameCs:'Vybrané pásmo',symbol:'outline'}],note:'',noteCs:''}),mapClick,hit:(g,e)=>{if(!data||g!==owner)return false;const ll=point(e);return !!(ll&&pick(ll.lng,ll.lat));},close:closeDetail,navigate:navigateDetail,focus:focusDetail,fitFeature:()=>selectedFitFeature(scene()),fitFeatureForOffset,detailFacts,palette:(m)=>({land:atlasColor(m,LAND_COLORS),ocean:atlasColor(m,OCEAN_COLORS)}),stats:()=>({countryOutlines:globe(owner)?!!owner.__rmBorders?.line:!!(window.rmEarthBorders.on()&&owner?._drawCountryOutlines&&window.json_countries?.features?.length),vector:!!vectorState,vectorMeshes:vectorState?.group.children.length||0,vectorSelection:!!vectorState?.selection,labels:labelLayout.map(({offset,text,x,y,kind})=>({offset,text,x,y,kind})),ready:!!data,features:data?.features.length||0,polygons:polygons.length,zones:zones.size,source,offsets:colors.size,landReady:!!land,landError,landVertices:land?.count||0,landOpacity:LAND_OPACITY,oceanOpacity:OCEAN_OPACITY,boundaries:sharedCount,hiddenInternalEdges:hiddenCount,selected,projection:owner?(globe(owner)?'3d':'2d'):null,error:loadError}),offset:(id)=>readOffset(id,new Date()),pick:(lat,lng)=>pick(lng,lat)?.id||null,sync};
  window.rmRegisterLayer({id:ID,key:'timezones',selectionParam:'tz',adapter:window.rmEarthTimeZones});
@@ -5334,13 +5334,13 @@ document.currentScript.addEventListener('load', function () {
   ];
   // Cell values are in units of $50,000 per km².
   // Hue: GDP per person of the region. Shade: GDP per km².
-  // The source has PPP only; the nominal layer converts it by the rate of the country.
-  for (const nominal of [false, true]) registerGrid({
-    id: nominal ? '111' : '106', key: nominal ? 'gdp-per-capita-nominal' : 'gdp-per-capita',
-    name: nominal ? 'GDP per Capita (Nominal)' : 'GDP per Capita (PPP)', nameCs: nominal ? 'HDP na hlavu (nominální)' : 'HDP na hlavu (PPP)', priority: nominal ? 53.1 : 53.2,
-    groupName: nominal ? 'rmGdpPerCapitaNominal' : 'rmGdpPerCapita', fine: gdpLevels, dataUrl: '/data/gdp-2024-grid.json?v=20261231-1', blockMean: true,
+  // Nominal dollars: the source has PPP only and is converted by the rate of the country.
+  registerGrid({
+    id: '111', key: 'gdp-per-capita',
+    name: 'GDP per Capita', nameCs: 'HDP na hlavu', priority: 53.1,
+    groupName: 'rmGdpPerCapita', fine: gdpLevels, dataUrl: '/data/gdp-2024-grid.json?v=20261231-1', blockMean: true,
     bands: [1, 20, 100, 500, 2000].map(min => ({ min, hex: 0 })),
-    tint: { url: '/data/gdp-per-capita-2024.gz?v=2', rates: nominal && '/earth-gdp-nominal-rates.js?v=1', rows: nominal ? [
+    tint: { url: '/data/gdp-per-capita-2024.gz?v=2', rates: '/earth-gdp-nominal-rates.js?v=1', rows: [
       { min: 0, label: '< $2,500', labelCs: 'do 2,5 tis. $', colors: [0xf7ccd3, 0xe995a4, 0xd2546c, 0xa1263f, 0x5e0c1e] },
       { min: 2500, label: '$2,500–6,000', labelCs: '2,5–6 tis. $', colors: [0xf9d3bb, 0xf3ab80, 0xe5733f, 0xb84a17, 0x6e2405] },
       { min: 6000, label: '$6,000–15,000', labelCs: '6–15 tis. $', colors: [0xf8e6a0, 0xf0d357, 0xdab31a, 0xa27c06, 0x5c4300] },
@@ -5348,17 +5348,11 @@ document.currentScript.addEventListener('load', function () {
       // Values come in steps of 4%; the step 29,300–30,600 (middle 29,987) counts as 30,000.
       { min: 29900, label: '$30,000–60,000', labelCs: '30–60 tis. $', colors: [0xc0dbf1, 0x8bbde3, 0x4190cd, 0x1c5fa3, 0x08305f] },
       { min: 60000, label: '≥ $60,000', labelCs: 'nad 60 tis. $', colors: [0xdccaef, 0xbf9ddf, 0x9562c6, 0x6b339c, 0x3a0c60] }
-    ] : [
-      { min: 0, label: '< $10,000', labelCs: 'do 10 tis. $', colors: [0xf9d3bb, 0xf3ab80, 0xe5733f, 0xb84a17, 0x6e2405] },
-      { min: 10000, label: '$10,000–25,000', labelCs: '10–25 tis. $', colors: [0xf8e6a0, 0xf0d357, 0xdab31a, 0xa27c06, 0x5c4300] },
-      { min: 25000, label: '$25,000–50,000', labelCs: '25–50 tis. $', colors: [0xc9e7bd, 0x9ad08b, 0x57b151, 0x2a7f35, 0x0b4518] },
-      { min: 50000, label: '$50,000–75,000', labelCs: '50–75 tis. $', colors: [0xc0dbf1, 0x8bbde3, 0x4190cd, 0x1c5fa3, 0x08305f] },
-      { min: 75000, label: '≥ $75,000', labelCs: 'nad 75 tis. $', colors: [0xdccaef, 0xbf9ddf, 0x9562c6, 0x6b339c, 0x3a0c60] }
     ] },
     columnHeight: value => 0.085 * Math.pow(value / 31000, 0.42),
-    legendTitle: nominal ? 'GDP per capita (nominal)' : 'GDP per capita (PPP)', legendTitleCs: nominal ? 'HDP na hlavu (nominální)' : 'HDP na hlavu (PPP)',
+    legendTitle: 'GDP per capita (US dollars)', legendTitleCs: 'HDP na hlavu (americké dolary)',
     note: 'Darker: more GDP per km² (from 1, 5, 25 and 100 million $).', noteCs: 'Tmavší: víc HDP na km² (od 1, 5, 25 a 100 mil. $).',
-    credit: 'GDP PPP 2024: Kummu et al. (2025), CC BY 4.0' + (nominal ? '; nominal by country: World Bank (CC BY 4.0), IMF' : '')
+    credit: 'GDP PPP 2024: Kummu et al. (2025), CC BY 4.0; nominal by country: World Bank (CC BY 4.0), IMF'
   });
 
   registerGrid({
@@ -5474,12 +5468,12 @@ document.currentScript.addEventListener('load',function(){
   return {__rm_facts_html:'<div class="rm-gdp">'+html+'<small>'+(c?'Nominální, běžné americké dolary, ':'Nominal, current US dollars, ')+d.y+' · '+(d.f?(c?'MMF':'IMF'):(c?'Světová banka':'World Bank'))+'</small></div>'};
  }
  window.rmRegisterLayer({
-  id:'108',key:'gdp-countries-nominal',selectionParam:'gdpnominal',name:'GDP by Country (Nominal)',nameCs:'HDP států (nominální)',priority:53.4,data:()=>countries('/data/gdp-countries-nominal.json?v=1'),
-  type:'country (nominal)',geometry:'polygon',
+  id:'108',key:'gdp-countries-nominal',selectionParam:'gdpnominal',name:'GDP',nameCs:'HDP',priority:53.4,data:()=>countries('/data/gdp-countries-nominal.json?v=1'),
+  type:'country',geometry:'polygon',
   minFeatures:195,background:false,outline:'#52616d',outlineWidth:.65,
   color:f=>f.properties.d?colors[cuts.findIndex(cut=>f.properties.d.c<cut)]:missing,palette:colors,
   bubble:f=>f.properties.bubble,popup:panel,
-  legend:'note',legendTitle:'GDP per person (nominal)',legendTitleCs:'HDP na hlavu (nominální)',
+  legend:'note',legendTitle:'GDP per capita (US dollars)',legendTitleCs:'HDP na hlavu (americké dolary)',
   legendRows:[...rows,...SECTORS.map(([name,nameCs,color])=>({name,nameCs,color,symbol:'point'}))],
   legendNote:'Circle size: total GDP of the country.',legendNoteCs:'Velikost kola: celkové HDP státu.',
   credit:'GDP 2025: <a href="https://data.worldbank.org/indicator/NY.GDP.MKTP.CD">World Bank</a> (CC BY 4.0), <a href="https://www.imf.org/external/datamapper/NGDPD@WEO">IMF</a>'
