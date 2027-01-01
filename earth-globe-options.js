@@ -4120,6 +4120,12 @@ window.rmEarthPhysiography=window.rmRegisterLayer({
   coversBasemap:true,legend:'note',legendRows:groups.map(([name,nameCs,colors])=>({name,nameCs,colors,symbol:'area'})),
   color:f=>zone(f)[2],labelFilter:()=>false,
   featureName:f=>zone(f)[czech()?4:3]+' ('+zone(f)[0]+')',
+  popup:f=>{
+   const z=zone(f);
+   if(!['Af','Am','Aw'].includes(z[0]))return {};
+   const file=z[0].toLowerCase()+'.jpg';
+   return {__rm_photo_detail:true,__rm_media_html:'<img class="rm-pop-photo" data-rm-kind="img" src="/images/climate/thumbs/'+file+'" data-rm-full="/images/climate/'+file+'" alt="'+z[czech()?4:3]+' (AI)" style="aspect-ratio:3/2!important;width:100%;height:auto!important">'};
+  },
   featureDetails:f=>{const z=zone(f);return {group:groups[z[1]][czech()?1:0],cities:z[czech()?8:7],desc:z[5],descCs:z[6],wiki:'https://en.wikipedia.org/wiki/'+wiki[z[9]]};},
   fields:[{key:'group',name:'Climate group',nameCs:'Skupina podnebí'},{key:'cities',name:'For example',nameCs:'Například'}]
  });
