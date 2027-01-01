@@ -1,0 +1,23 @@
+name: Fetch Eurostat regional GDP
+# Input of scripts/build_gdp_nominal_rates.py. The files are committed to the branch it runs on.
+on:
+  push:
+    branches: [gdp-eu]
+    paths: ['.github/workflows/fetch-eurostat-gdp.yml']
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts
+      - run: |
+          mkdir -p eurostat
+          curl -fsSL --retry 4 'https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/nama_10r_3gdp?format=JSON&lang=EN&unit=EUR_HAB&sinceTimePeriod=2022' -o eurostat/gdp.json
+          curl -fsSL --retry 4 'https://gisco-services.ec.europa.eu/distribution/v2/nuts/geojson/NUTS_RG_03M_2024_4326_LEVL_3.geojson' -o eurostat/nuts3.geojson
+          ls -l eurostat; head -c 400 eurostat/gdp.json
+          git config user.name github-actions; git config user.email actions@github.com
+          git add --sparse eurostat; git commit -qm "Eurostat regional GDP"; git push
