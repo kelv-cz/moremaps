@@ -4231,6 +4231,23 @@ window.rmEarthBiomes=window.rmRegisterLayer({
   {name:'Deserts & dry scrub',nameCs:'Pouště a suché křoviny',color:'#f3d09a',symbol:'area'},
   {name:'Mangroves',nameCs:'Mangrovy',color:'#2e8584',symbol:'area'}
  ],
+ popup:({properties:p})=>{
+   const photo={
+     'Tropical & Subtropical Moist Broadleaf Forests':['tropical-moist-forests.jpg','Vlhké tropické lesy'],
+     'Tropical & Subtropical Dry Broadleaf Forests':['tropical-dry-forests.jpg','Suché tropické lesy'],
+     'Tropical & Subtropical Coniferous Forests':['tropical-conifers.jpg','Tropické jehličnaté lesy'],
+     'Temperate Broadleaf & Mixed Forests':['mixed-forests.jpg','Smíšené lesy'],
+     'Temperate Conifer Forests':['temperate-conifers.jpg','Mírné jehličnaté lesy'],
+     'Boreal Forests/Taiga':['taiga.jpg','Tajga'],
+     'Tropical & Subtropical Grasslands, Savannas & Shrublands':['savannas.jpg','Savany'],
+     'Temperate Grasslands, Savannas & Shrublands':['steppes-prairies.jpg','Stepi a prérie'],
+     'Flooded Grasslands & Savannas':['flooded-grasslands.jpg','Zaplavované traviny'],
+     'Montane Grasslands & Shrublands':['montane-grasslands.jpg','Horské traviny']
+   }[p.biome];
+   if(!photo)return {};
+   const file=photo[0],alt=document.documentElement.lang.startsWith('cs')?'Ilustrace biomu (AI) – '+photo[1]:'Biome illustration (AI) – '+p.biome;
+   return {__rm_photo_detail:true,__rm_media_html:'<img class="rm-pop-photo" data-rm-kind="img" src="/images/biomes/thumbs/'+file+'" data-rm-full="/images/biomes/'+file+'" alt="'+alt+'" style="aspect-ratio:3/2!important;width:100%;height:auto!important">'};
+ },
  fields:[{key:'biome',name:'Biome',nameCs:'Biom'},{key:'realm',name:'Realm',nameCs:'Biogeografická oblast'}],
  color:f=>f.properties.shade
 });
