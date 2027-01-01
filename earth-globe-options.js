@@ -1469,6 +1469,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  }
  const getFillOpacity=()=>fillOpacity;
  function syncControls(row){
+  config.syncControls?.(row,scene());
   if(config.poster?.syncControl){
    const posterRow=row||document.querySelector('.rm-earth-layer-choices .'+config.rowClass)||document.querySelector('.'+config.rowClass);
    config.poster.syncControl(posterRow,active());
@@ -2452,17 +2453,20 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    geo.setAttribute('normal',grid.attributes.normal);
    geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(grid.attributes.position.array.length),3));
   }else{
-   geo=new THREE.PlaneGeometry(1,1,32,32);
+   const n=surface.mountains?surface.mountains.segments:32;
+   geo=new THREE.PlaneGeometry(1,1,n,n);
    if(config.artwork)surface.artGrid=geo;
   }
   const mat=new THREE.MeshBasicMaterial({map:texture,transparent:true,alphaTest:.01,depthTest:false,depthWrite:false});
   const tile=new THREE.Mesh(geo,mat);
+  if(surface.mountains)tile.userData.place=surface.mountains.raise(mat);
   tile.name=config.artwork?'rmMusicTile':'rmRiverTile';tile.renderOrder=3.55;tile.frustumCulled=false;tile.raycast=function(){};
   return tile;
  }
  function fillRiverTile(tile,layers,col,row,nx,ny,width,basinAlpha){
   const west=360*col/nx-180,east=360*(col+1)/nx-180;
   const south=180*row/ny-90,north=180*(row+1)/ny-90;
+  tile.userData.place?.set(col/nx,1-row/ny,1/nx,-1/ny);
   const sx=508*nx/360,sy=508*ny/180;
   const map=tile.material.map,x=map.image.getContext('2d');
   x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,512,512);tile.userData.missing=null;
@@ -2497,6 +2501,14 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   const camera=g._camera,d=camera.position.z,t=Math.tan(camera.fov*D/2);
   const {x:lat,y:yaw}=surface.group.rotation;
   const basinAlpha=surface.layers.has('rivers-basin-underlay')?basinFillOpacity(g._zoom):1;
+  // Mountains need finer tiles of their own; plain layers keep the coarse ones.
+  const mountains=surface.layers.has('physical-relief')&&window.rmEarthMountains?.ready(g)||null;
+  if(mountains!==(surface.mountains||null)){
+   for(const obj of surface.tiles){surface.group.remove(obj);obj.material.map.dispose();obj.material.map.image.width=1;obj.material.dispose();obj.geometry.dispose();}
+   surface.tiles.length=0;surface.state=null;surface.grid=null;surface.mountains=mountains;
+   surface.front?.parent?.remove(surface.front);surface.front=mountains?mountains.front():null;
+   if(surface.front)surface.group.add(surface.front);
+  }
   const state=[lat,yaw,d,t,camera.aspect,surface.canvas.height,basinAlpha].join('|');
   if(surface.state===state)return;
   const lon=((-yaw/D+90)%360+360)%360-180;
@@ -2564,6 +2576,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
      group.remove(obj);obj.material.map.dispose();obj.material.map.image.width=1;
      obj.material.dispose();obj.geometry.dispose();
     }
+    if(surface.front)group.remove(surface.front);
     riverSurfaces.delete(group);
    };
    riverSurfaces.set(group,surface);
@@ -3991,7 +4004,94 @@ window.rmEarthPhysiography=window.rmRegisterLayer({
  // Heights of the ground, under the ice as well (scripts/build-physical.py). One
  // overview file, then squares with more and more detail, like Geology.
  const czech=()=>/^cs/i.test(document.documentElement.lang),version='?v=20261230-1',folder='/data/physical/';
+ // 3D mountains on the globe. Heights come from scripts/build_physical_heights.py; the
+ // slider multiplies them, 1x is the true scale. Sea stays at the surface.
+ const mountains=window.rmEarthMountains=(function(){
+  const RADIUS=6371,STEP=.01,shared=window.rmEarthReliefUniforms=window.rmEarthReliefUniforms||{heightMap:{value:null},heightScale:{value:0}};
+  const small=()=>Math.min(screen.width,screen.height)<700;
+  let times=5,loading=null,texture=null,shown=false,view=null;
+  const texel={value:null};
+  async function load(){
+   const width=small()?2048:4096,height=width/2,count=width*height;
+   const r=await fetch('/data/physical-heights-'+width+'.bin.gz?v=1');
+   if(!r.ok||!r.body)throw Error('Missing heights');
+   const bytes=new Uint8Array(await new Response(r.headers.get('Content-Encoding')==='gzip'?r.body:r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+   if(bytes.length!==2*count)throw Error('Incomplete heights');
+   const half=new Uint16Array(1024);for(let i=0;i<1024;i++)half[i]=THREE.DataUtils.toHalfFloat(i*STEP);
+   const out=new Uint16Array(count),last=new Int16Array(width);
+   for(let y=0,k=0;y<height;y++){
+    let sum=0;
+    for(let x=0;x<width;x++,k++){sum+=(bytes[k]|bytes[count+k]<<8)<<16>>16;out[k]=half[last[x]+=sum];}
+   }
+   const t=new THREE.DataTexture(out,width,height,THREE.RedFormat,THREE.HalfFloatType);
+   t.magFilter=t.minFilter=THREE.LinearFilter;t.wrapS=THREE.RepeatWrapping;t.generateMipmaps=false;t.needsUpdate=true;
+   texel.value=new THREE.Vector2(1/width,1/height);texture=shared.heightMap.value=t;
+  }
+  function redraw(g){if(g){g._dirty=true;g.__rmGlobeTilesDirty=true;}}
+  const kit={
+   get segments(){return small()?64:96;},
+   raise(mat){
+    const place={value:new THREE.Vector4()};
+    mat.depthTest=mat.depthWrite=true;
+    mat.onBeforeCompile=s=>{
+     Object.assign(s.uniforms,{heightMap:shared.heightMap,heightScale:shared.heightScale,heightTexel:texel,heightPlace:place});
+     s.vertexShader='uniform sampler2D heightMap;uniform float heightScale;uniform vec4 heightPlace;varying vec2 heightUv;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+      heightUv=heightPlace.xy+uv*heightPlace.zw;
+      float lon=heightUv.x*6.28318531,lat=(.5-heightUv.y)*3.14159265;
+      transformed+=vec3(-cos(lon)*cos(lat),sin(lat),sin(lon)*cos(lat))*heightScale*texture2D(heightMap,heightUv).r;`);
+     // Light from the north-west, as on printed maps.
+     s.fragmentShader='uniform sampler2D heightMap;uniform float heightScale;uniform vec2 heightTexel;varying vec2 heightUv;\n'+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+      vec2 ex=vec2(heightTexel.x,0.),ey=vec2(0.,heightTexel.y);
+      float east=texture2D(heightMap,heightUv+ex).r-texture2D(heightMap,heightUv-ex).r;
+      float north=texture2D(heightMap,heightUv-ey).r-texture2D(heightMap,heightUv+ey).r;
+      vec2 slope=vec2(east/max(.05,sin(heightUv.y*3.14159265)),north)*heightScale/(12.5663706*heightTexel.x);
+      float light=dot(normalize(vec3(-slope,1.)),vec3(-.5,.5,.7071))/.7071;
+      diffuseColor.rgb*=clamp(light,.3,1.45);`);
+    };
+    return place.value;
+   },
+   // Tiles are tested for depth only against one another.
+   front(){
+    const o=new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(new Float32Array(9),3)),new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false,depthTest:false,transparent:true}));
+    o.name='rmMountainDepth';o.renderOrder=3.545;o.frustumCulled=false;o.raycast=function(){};
+    o.onBeforeRender=r=>{r.state.buffers.depth.setMask(true);r.clearDepth();};
+    return o;
+   }
+  };
+  function ready(g){
+   if(!g._renderer?.capabilities.isWebGL2||typeof DecompressionStream!=='function')return null;
+   if(!shown)sync(null,g); // the globe has just come back from 2D
+   if(!texture){loading=loading||load().then(()=>{apply(shown);redraw(g);}).catch(e=>{console.warn(e);setTimeout(()=>{loading=null;},30000);});return null;}
+   return kit;
+  }
+  function apply(on){shown=on;shared.heightScale.value=on&&texture?times/RADIUS:0;}
+  const cs=()=>/^cs/i.test(document.documentElement.lang);
+  function sync(row,g){
+   const on=!!g&&!g._flatCenter&&!!g._camera&&!!window.rmEarthPhysical?.active();view=on?g:null;
+   if(on!==shown){apply(on);redraw(g);}
+   row=row||document.querySelector('.rm-earth-layer-choices .'+(window.RMLayers?.get?.('physical-relief')?.rowClass||'rm-none'))||document.querySelector('label:has(>input[data-id="90"])');
+   if(!row)return;
+   let box=row.parentNode?.classList.contains('rm-layer-subcontrol-row')?row.parentNode:null;
+   if(!box){
+    if(!on||!row.parentNode)return;
+    box=document.createElement('div');box.className='rm-layer-subcontrol-row';box.style.cssText='display:flex;flex-wrap:wrap;width:max-content;max-width:100%';
+    row.before(box);
+    const control=document.createElement('div');control.className='rm-layer-subtoggle rm-mountain-control';
+    control.innerHTML='<input type="range" min="0" max="10" step="0.5"><output></output>';
+    const input=control.firstChild;input.value=times;
+    control.title=cs()?'Převýšení hor (1× = skutečnost)':'Height of mountains (1× = true scale)';input.setAttribute('aria-label',control.title);
+    input.addEventListener('input',()=>{times=Number(input.value);control.lastChild.textContent=times+'×';apply(shown);redraw(view);});
+    for(const type of ['pointerdown','mousedown','touchstart','click','dblclick','wheel'])control.addEventListener(type,e=>e.stopPropagation(),{passive:true});
+    control.lastChild.textContent=times+'×';box.append(row,control);
+   }
+   const control=box.querySelector('.rm-mountain-control');if(control&&control.hidden===on)control.hidden=!on;
+  }
+  const style=document.createElement('style');style.textContent='.rm-mountain-control{display:inline-flex!important;align-items:center;gap:6px;background:#fff;color:#222;border-radius:9px;box-shadow:0 1px 4px rgba(0,0,0,.25)}.rm-mountain-control[hidden]{display:none!important}.rm-mountain-control{gap:4px;padding:5px 8px!important}.rm-mountain-control input{width:58px;min-width:0;margin:0;accent-color:#3aa58f;cursor:pointer}.rm-mountain-control output{min-width:29px;text-align:right;font-variant-numeric:tabular-nums}';
+  document.head.appendChild(style);
+  return {ready,sync};
+ })();
  window.rmEarthPhysical=window.rmRegisterLayer({
+  syncControls:(row,g)=>mountains.sync(row,g),
   id:'90',key:'physical-relief',type:'physical',selectionParam:'elevation',geometry:'polygon',name:'Physical',nameCs:'Fyzická mapa',priority:33.95,
   compact:['/data/physical-world.json.gz'+version],minFeatures:1000,
   detail:{index:folder+'index.json.gz'+version,url:(level,x,y)=>folder+level+'/'+x+'-'+y+'.json.gz'+version,
