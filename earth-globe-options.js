@@ -1667,6 +1667,31 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   const body=res.headers.get('Content-Encoding')==='gzip'?res.body:res.body.pipeThrough(new DecompressionStream('gzip'));
   return new Response(body).json();
  }
+ // Points shown only from some zoom on come in squares of config.pointTiles.size degrees.
+ // Just the squares in view are loaded, and those a selected point leads to.
+ const tileStates=new Map();
+ function pointTile(key){
+  if(!data?.tiles?.includes(key))return null;
+  let state=tileStates.get(key);
+  if(!state){
+   tileStates.set(key,state={ready:false});
+   readPacked(config.pointTiles.url(key)).then(d=>{
+    for(const f of config.transformData(expandData(d)).features)if(!byId.has(String(f.properties.id)))appendVector(f,features.length,features,byId,null);
+    state.ready=true;frame='';
+   }).catch(e=>{console.warn(config.name,e);setTimeout(()=>{tileStates.delete(key);frame='';},15000);});
+  }
+  return state;
+ }
+ const pointTileKey=(lon,lat)=>{const size=config.pointTiles.size,n=360/size;return Math.floor((((lon+180)%360+360)%360)/size)%n+'-'+Math.min(180/size-1,Math.floor((90-lat)/size));};
+ function requestPointTiles(g,w,h){
+  if(window.rmEarthLineZoom(g)<config.pointTiles.from)return;
+  const box=g._container.getBoundingClientRect(),keys=new Set();
+  for(let y=0;y<=6;y++)for(let x=0;x<=8;x++){
+   const p=window.rmEarthThematicPoint(g,{clientX:box.left+w*x/8,clientY:box.top+h*y/6},true);
+   if(p)keys.add(pointTileKey(p.lng,p.lat));
+  }
+  for(const key of keys)pointTile(key);
+ }
  function squareRetry(run){setTimeout(()=>{if(visualActive())run();},15000);}
  async function loadSquareIndex(){
   try{
@@ -1980,7 +2005,10 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  }
  function close(){write('');hidePanel();frame='';if(owner){owner.__rmGlobeTilesDirty=true;owner._dirty=true;}}
  function showPanel(){
-  const id=selected(),z=byId.get(id);if(!owner||!id){hidePanel();return;}if(!z){const at=detail&&/^([1-9])-(\d+)-(\d+)-\d+$/.exec(id);if(at&&square(+at[1],+at[2],+at[3]).state==='loading')return;close();return;}
+  const id=selected(),z=byId.get(id);if(!owner||!id){hidePanel();return;}
+  // Details of the selected point may still be on their way; the next frame asks again.
+  if(config.selectLoad&&panelId!==id&&config.selectLoad(id,z?.f))return;
+  if(!z){if(config.pointTiles){const at=config.placeOf(id),tile=at&&pointTile(pointTileKey(...at));if(tile&&!tile.ready)return;}const at=detail&&/^([1-9])-(\d+)-(\d+)-\d+$/.exec(id);if(at&&square(+at[1],+at[2],+at[3]).state==='loading')return;close();return;}
   if(panel&&(!panel.isConnected||owner._popup!==panel)){close();return;}
   const to=pickedLink(),key=z.id+(to&&'-'+to);if(panel&&panelId===key)return;
   hidePanel();window.rmEarthSatellites?.close();if(owner._popup)owner._closePopup?.();
@@ -2050,7 +2078,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    }
   }
   const html=config.popupHtml?.(z.f)||window.rmUniversalPopupHtml({name:p.name,desc:(cs()&&p.descCs)||p.desc||'',__rm_facts_html:facts,...extra,type:TYPE,id:z.id,__rm_nav:NAV});
-  const card=window.rmCreateDetailPopup(owner,html,close,config.popupClass);panel=card.root;owner._popupGlobeAnchor=null;panelId=key;
+  const card=window.rmCreateDetailPopup(owner,html,close,config.popupClass);panel=card.root;owner._popupGlobeAnchor=null;panelId=key;if(config.selectLoad)frame='';
   // Linden and oak originally came from individual WebPs outside the JPG collection.
   if(KEY==='national-plants'&&/^\/data\/national-plants\/[a-f0-9]{24}\.webp$/.test(p.art)){
    const img=panel.querySelector('img.rm-pop-photo'),original=p.art;
@@ -3068,6 +3096,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  function drawPoints(g,w,h,r){
   const occupied=[],visible=[],id=selected(),paired=pickedLink(),project=frameProjector(g,w,h);ctx.setTransform(r,0,0,r,0,0);
   if(config.pointKm)kmPixels=config.kmPixels(g,project);
+  if(config.pointTiles){requestPointTiles(g,w,h);for(const at of config.linkPlaces(id))pointTile(pointTileKey(...at));}
   const from=byId.get(id),links=from?config.pointLinks?.(from.f,g):config.backdrop?.(g);if(links)drawLinks(links,project,from?.f);
   for(const z of features){if(!pointShown(z,g,from))continue;const q=project(z.lon,z.lat,z),m=config.pointKm?pointRadius(z):0;if(!q||q.x<-m||q.x>w+m||q.y<-m||q.y>h+m)continue;visible.push({z,q});}
   visible.sort((a,b)=>Number(a.z.id===id)-Number(b.z.id===id)||(config.pointRadius?pointRadius(b.z)-pointRadius(a.z):0));
@@ -3484,11 +3513,12 @@ window.rmEarthRoads=window.rmRegisterLayer({
   labels:false,
   fields:[{key:'kind',name:'Road class',nameCs:'Kategorie'},{key:'km',name:'Mapped length (approx. km)',nameCs:'Délka úseku (přibl. km)'}]
  });
- // Airports; a selected one shows its flights (scripts/build-airports.py). A flight is the
+ // Airports; a selected one shows its flights (scripts/build-airports.py), live aircraft
+// come from earth-flights.js. A flight is the
 // shortest way between two airports; the file holds turning points only where it
 // goes around closed airspace.
 (function(){
- const R=Math.PI/180,file='/data/airports.json.gz?v=20261230-2',czech=()=>/^cs/i.test(document.documentElement.lang);
+ const R=Math.PI/180,folder='/data/airports/',version='.json.gz?v=1',czech=()=>/^cs/i.test(document.documentElement.lang);
  const unit=c=>{const a=c[0]*R,b=c[1]*R;return [Math.cos(b)*Math.cos(a),Math.cos(b)*Math.sin(a),Math.sin(b)];};
  const angle=(a,b)=>Math.acos(Math.max(-1,Math.min(1,a[0]*b[0]+a[1]*b[1]+a[2]*b[2])));
  let country;const countryName=code=>{try{country||=new Intl.DisplayNames([czech()?'cs':'en'],{type:'region'});return country.of(code);}catch(e){return code;}};
@@ -3512,39 +3542,63 @@ window.rmEarthRoads=window.rmRegisterLayer({
  }
  const zoom=g=>window.rmEarthLineZoom(g),credit='<a href="https://ourairports.com/data/">OurAirports</a>',flights='Flights: <a href="https://openflights.org/data">OpenFlights</a> 2014, adapted (<a href="https://opendatacommons.org/licenses/odbl/">ODbL</a>)';
  const point=f=>typeof f.geometry.coordinates[0]==='number'?f.geometry.coordinates:f.geometry.coordinates[0];
- const track=(d,r)=>[point(d.features[r[0]]),...r.slice(3).map(c=>[c[0]/100,c[1]/100]),point(d.features[r[1]])];
- const city=p=>p.g||p.n;
- let links=new Map(),drawn={id:'',groups:[]};
+ const city=p=>p.g||p.n,unpacked=async(url)=>{
+  const r=await fetch(url);if(!r.ok)throw Error('HTTP '+r.status);
+  return new Response(r.headers.get('Content-Encoding')==='gzip'?r.body:r.body.pipeThrough(new DecompressionStream('gzip'))).json();
+ };
+ // Flights and descriptions, loaded with the first selected airport.
+ let net=null,netLoad=null,drawn={id:'',groups:[]};
+ const place=i=>[net.at[2*i]/1e4,net.at[2*i+1]/1e4];
+ function loadNet(){
+  return netLoad||=Promise.all([unpacked(folder+'links'+version),fetch('/data/airport-descriptions.json?v=1').then(r=>r.ok?r.json():{}).catch(()=>({}))])
+   .then(([d,texts])=>{net={...d,texts,index:new Map(d.ids.map((id,i)=>[id,i])),links:new Map()};})
+   .catch(e=>{console.warn('Airports',e);net={ids:[],cities:[],at:[],routes:[],texts:{},index:new Map(),links:new Map()};setTimeout(()=>{net=netLoad=null;drawn={id:'',groups:[]};},30000);});
+ }
+ // The most served flights first. The file goes from the smallest airport to the largest.
+ function linksOf(id){
+  if(!net)return [];
+  let list=net.links.get(id);
+  if(!list){
+   const i=net.index.get(id);list=[];
+   if(i!=null)for(const r of net.routes)if(r[0]===i||r[1]===i){
+    const points=[place(r[0]),...r.slice(3).map(c=>[c[0]/100,c[1]/100]),place(r[1])],to=r[0]===i?r[1]:r[0];
+    list.push({i:to,id:net.ids[to],city:net.cities[to],km:length(points),n:r[2],points});
+   }
+   net.links.set(id,list.sort((a,b)=>b.n-a.n||b.i-a.i));
+  }
+  return list;
+ }
  window.rmEarthAirports=window.rmRegisterLayer({
-  id:'99',key:'airports',type:'airport',selectionParam:'airport',geometry:'point',name:'Airports',nameCs:'Letiště',priority:36.6,
-  compact:[file],minFeatures:2000,background:false,radius:3,pointZoom:9,
+  id:'99',key:'airports',type:'airport',selectionParam:'airport',geometry:'point',name:'Airports & Flights',nameCs:'Letiště a lety',priority:36.6,
+  compact:[folder+'world'+version],minFeatures:700,background:false,radius:3,pointZoom:9,
+  pointTiles:{from:5,size:30,url:key=>folder+key+version},
   categoryField:'c',categories:[
    {value:2,color:'#e4452f',name:'100+ direct destinations',nameCs:'100+ přímých spojení'},
    {value:1,color:'#f29a1f',name:'30–99',nameCs:'30–99'},
    {value:0,color:'#2f7fc1',name:'Fewer than 30',nameCs:'Méně než 30'}
   ],
-  loadSupplement:()=>fetch('/data/airport-descriptions.json?v=1').then(r=>r.ok?r.json():null).catch(()=>null),
-  transformData:async(d,supplement)=>{
-   const descriptions=await supplement;
-   links=new Map();drawn={id:'',groups:[]};
-   for(const r of d.routes){
-    const km=length(track(d,r));
-    for(const [a,b] of [[r[0],r[1]],[r[1],r[0]]]){const p=d.features[a].properties;(links.get(p.id)||links.set(p.id,[]).get(p.id)).push({to:d.features[b].properties,km,n:r[2],track:()=>track(d,r)});}
-   }
+  transformData:d=>{
    for(const f of d.features){
-    const p=f.properties,to=(links.get(p.id)||[]).sort((a,b)=>b.n-a.n||b.to.d-a.to.d);
-    f.geometry.coordinates=point(f);
-    p.c=p.d>=100?2:p.d>=30?1:0;p.name=p.n+' ('+p.id+')';p.codes=p.id+' / '+p.o;p.country=countryName(p.i);
+    const p=f.properties;f.geometry.coordinates=point(f);
+    p.c=p.d>=100?2:p.d>=30?1:0;p.name=p.n+' ('+p.id+')';p.codes=p.id+' / '+p.o;
     if(p.h!=null)p.height=p.h+' m';if(p.w)p.wiki=p.w;
-    const entry=descriptions?.[p.id];
-    if(entry){p.desc=entry.desc;p.descCs=entry.descCs;}
-    if(to.length){
-     p.places=to.length;p.top=[...new Set(to.map(l=>city(l.to)))].slice(0,8).join(', ');
-     const far=to.reduce((a,b)=>b.km>a.km?b:a);p.far=city(far.to)+' ('+far.km.toLocaleString(czech()?'cs-CZ':'en-US')+' km)';
-    }
    }
    return d;
   },
+  // True while the details are not here yet.
+  selectLoad:(id,f)=>{
+   if(!net){loadNet();return true;}
+   const p=f?.properties;if(!p||p.country)return false;
+   p.country=countryName(p.i);
+   const to=linksOf(id),text=net.texts[id];if(text){p.desc=text.desc;p.descCs=text.descCs;}
+   if(to.length){
+    p.places=to.length;p.top=[...new Set(to.map(l=>l.city))].slice(0,8).join(', ');
+    const far=to.reduce((a,b)=>b.km>a.km?b:a);p.far=far.city+' ('+far.km.toLocaleString(czech()?'cs-CZ':'en-US')+' km)';
+   }
+   return false;
+  },
+  placeOf:id=>net?.index.has(id)?place(net.index.get(id)):null,
+  linkPlaces:id=>linksOf(id).map(l=>place(l.i)),
   popup:f=>{
    const id=f.properties.id;
    if(!['AMS','FRA','CDG','IST','ATL','PEK','ORD','DFW','DXB','MUC','DEN','LHR','IAH','LGW','JFK','BCN','PVG','FCO','MAD','EWR','STN','CAN','BRU'].includes(id))return {};
@@ -3556,12 +3610,13 @@ window.rmEarthRoads=window.rmRegisterLayer({
   pointLabel:f=>city(f.properties)+' '+f.properties.id,
   labelFilter:f=>f.properties.d>=20,
   pointLod:(f,g,chosen)=>{
-   if(chosen){if(drawn.near!==chosen.properties.id){drawn.near=chosen.properties.id;drawn.set=new Set((links.get(drawn.near)||[]).map(l=>l.to.id));}if(drawn.set.size)return drawn.set.has(f.properties.id);}
+   if(chosen){if(net&&drawn.near!==chosen.properties.id){drawn.near=chosen.properties.id;drawn.set=new Set(linksOf(drawn.near).map(l=>l.id));}if(drawn.set?.size&&drawn.near===chosen.properties.id)return drawn.set.has(f.properties.id);}
    const z=zoom(g),d=f.properties.d;return z>=6||(z>=5?d>=3:z>=4?d>=10:z>=3?d>=25:d>=60);
   },
   pointLinks:f=>{
    const id=f.properties.id;
-   if(drawn.id!==id){drawn.id=id;drawn.groups=[{color:'#3f6fb5',width:1.3,paths:(links.get(id)||[]).flatMap(l=>curve(l.track()))}];}
+   if(!net)return [];
+   if(drawn.id!==id){drawn.id=id;drawn.groups=[{color:'#3f6fb5',width:1.3,paths:linksOf(id).flatMap(l=>curve(l.points))}];}
    return drawn.groups;
   },
   credit:'Airports: '+credit+' · '+flights,

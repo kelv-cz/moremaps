@@ -8,13 +8,13 @@
 <script>
 // The Geology (46), Soil Types (48), Climate Zones (49), Land Cover (50) and Railways (39) backgrounds became map layers, Temp Map (42) the Temperature icon; old links open those.
 (function(){try{
-  var u=new URL(location.href),old={'39':'98','46':'95','48':'97','49':'96','50':'100','42':'57','101':'99'},ids=(u.searchParams.get('v')||'').split('-'),id=ids.find(function(i){return old[i];});
+  var u=new URL(location.href),old={'39':'98','46':'95','48':'97','49':'96','50':'100','42':'57','101':'99','104':'99'},ids=(u.searchParams.get('v')||'').split('-'),id=ids.find(function(i){return old[i];});
   if(id&&/^\/earth\b/.test(u.pathname)){u.searchParams.set('v',ids.filter(function(i){return !old[i]&&i!==old[id]&&i!=='33';}).concat(old[id],'33').join('-'));history.replaceState(history.state,'',u.pathname+u.search+u.hash);}
   ['rm_countries_bg_v1','rm_earth_base_v2'].forEach(function(k){if(/^(macrostrat|koppen|soilgrids|rail|weather|worldcover)$/.test(localStorage.getItem(k)||''))localStorage.setItem(k,'osm');});
 }catch(e){}})();
 </script>
 <style>.mm-control-scale::after{content:"__RM_DEPLOY_TIME__";position:absolute;left:100%;bottom:0;margin-left:6px;white-space:nowrap;font:9px/1.1 Arial,sans-serif;font-variant-numeric:tabular-nums;color:#333;background:rgba(255,255,255,.82);padding:2px 4px;pointer-events:none}</style>
-<link rel="preload" as="script" href="route-identity.js?v=20261231-resources-1">
+<link rel="preload" as="script" href="route-identity.js?v=20270101-airports-1">
 <link rel="preload" as="script" href="view-state-isolation.js?v=20261219-bearing-1">
 <link rel="preload" as="style" href="app-core.css?v=20261229-css-clean-2">
 <script>
@@ -40,8 +40,8 @@
   // does not need them to appear, so there they load once it is on the screen
   // (or at the first touch or key). Every other address gets them in order at once.
   var tail=window.rmTailScripts=[
-    'earth-globe-options.js?v=20261230-trade-30-river400-airports100-airphotos3-ai3-airroot1-airlb1-photos13-gdpwarm1-photos23-sea3-gdp10-capita4-states3-lang1-gdp2x-animals2-resources1-fotomaps2-nogdp2-nominal8-nocaption1-waterfix2-geo5-soil3-soils30-soildesc1',
-    'earth-flights.js?v=20261231-2',
+    'earth-globe-options.js?v=20261230-trade-30-river400-airports100-airphotos3-ai3-airroot1-airlb1-photos13-gdpwarm1-photos23-sea3-gdp10-capita4-states3-lang1-gdp2x-animals2-resources1-fotomaps2-nogdp2-nominal8-nocaption1-airsplit1-waterfix2-geo5-soil3-soils30-soildesc1',
+    'earth-flights.js?v=20270101-1',
     'earth-clouds.js?v=20261230-temp-opacity-1',
     'earth-precipitation.js?v=20261229-fast-start-1',
     'earth-atmosphere.js?v=20261018-native-host-1',
@@ -193,7 +193,7 @@
 <script>window.__rmComaDetailDeepLink=location.hash==='#coma-detail';</script>
 <script>window.__rmPerseusPiscesDetailDeepLink=location.hash==='#perseus-pisces-detail';</script>
 <script>window.__rmUniverseCatalogDeepLink=(location.hash.match(/^#universe-catalog-([a-z0-9-]+)$/)||[])[1]||'';</script>
-<script src="route-identity.js?v=20261231-resources-1"></script>
+<script src="route-identity.js?v=20270101-airports-1"></script>
 <script>
 (function(){
   var q=new URLSearchParams(location.search),parts=location.pathname.split('/').filter(Boolean),key=parts[0]||'earth';
@@ -471,7 +471,7 @@ if(typeof json_coats==='undefined'){var json_coats={type:'FeatureCollection',nam
 <script defer src="independent-space-views.js?v=20261212-shared-layer-state-1-state-core"></script>
 <script defer src="earth-projection.js?v=20261229-ocean-surround-1"></script>
 <script defer src="lazy.js?v=20270101-photo-borders-1"></script>
-<script defer src="routes.js?v=20270101-menu-4"></script>
+<script defer src="routes.js?v=20270101-menu-5"></script>
 
 <script defer src="titles.js?v=20261118-visible-universe-domain-1"></script>
 <script defer src="six-maps-state.js?v=20261229-touch-1"></script>

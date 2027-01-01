@@ -36,7 +36,7 @@ const check=(ok,text)=>{if(!ok)throw Error(text);};
   const box=()=>page.evaluate(()=>{const r=document.querySelector('.rm-earth-flights').getBoundingClientRect();return {x:r.left,y:r.top};});
   const at=async id=>{const s=await stats(),b=await box(),p=s.points.find(p=>p.id===id);check(p,'the known aircraft is not on the map');return [b.x+p.x,b.y+p.y];};
   try{
-   await page.goto(`${BASE}/earth?lat=50&lng=15&z=5&v=${globe?'1-':''}104-33`,{waitUntil:'domcontentloaded'});
+   await page.goto(`${BASE}/earth?lat=50&lng=15&z=5&v=${globe?'1-':''}99-33`,{waitUntil:'domcontentloaded'});
    await wait(()=>window.rmEarthFlights?.stats().drawn>5,'no aircraft drawn');await page.waitForTimeout(2500);await shot('planes');
    check(!(await stats()).points.some(p=>p.id==='49d002'),'an aircraft that has landed is still drawn');
    const spot=await at('49d001');
@@ -55,11 +55,11 @@ const check=(ok,text)=>{if(!ok)throw Error(text);};
    await page.waitForFunction(()=>{const f=new URLSearchParams(location.search).get('flight');return f&&f!=='49d001';},null,{timeout:10000}).catch(()=>{throw Error('the arrow does not change the aircraft');});
    await page.waitForTimeout(1500);check(await page.locator(popup).count()===1,'no detail after the arrow');await page.keyboard.press('Escape');await page.waitForSelector(popup,{state:'detached'});
    // The aircraft moves: 250 m/s for 5 s. The globe stays farther away at the same zoom.
-   await page.goto(`${BASE}/earth?lat=50&lng=15.05&z=9&v=${globe?'1-':''}104-33`,{waitUntil:'domcontentloaded'});await wait(()=>window.rmEarthFlights?.stats().points.some(p=>p.id==='49d001'),'aircraft missing at zoom 9');await page.waitForTimeout(5000);
+   await page.goto(`${BASE}/earth?lat=50&lng=15.05&z=9&v=${globe?'1-':''}99-33`,{waitUntil:'domcontentloaded'});await wait(()=>window.rmEarthFlights?.stats().points.some(p=>p.id==='49d001'),'aircraft missing at zoom 9');await page.waitForTimeout(5000);
    const a=await at('49d001');await page.waitForTimeout(5000);const b=await at('49d001');check(b[0]-a[0]>(globe?.05:1)&&Math.abs(b[1]-a[1])<2,'the aircraft does not fly east: '+a+' -> '+b);
-   await page.goto(`${BASE}/earth?lat=30&lng=15&z=2.7&v=${globe?'1-':''}104-33`,{waitUntil:'domcontentloaded'});await wait(()=>window.rmEarthFlights?.stats().drawn>1000,'few aircraft from afar');await page.waitForTimeout(2500);await shot('world');
+   await page.goto(`${BASE}/earth?lat=30&lng=15&z=2.7&v=${globe?'1-':''}99-33`,{waitUntil:'domcontentloaded'});await wait(()=>window.rmEarthFlights?.stats().drawn>1000,'few aircraft from afar');await page.waitForTimeout(2500);await shot('world');
    for(mode of ['old','none']){await page.reload({waitUntil:'domcontentloaded'});await wait(()=>window.rmEarthFlights?.stats().state==='unavailable','no note about missing data ('+mode+')');check((await stats()).drawn===0,'old positions shown as live');}
-   await page.evaluate(()=>{const q=new URLSearchParams(location.search);q.set('v',q.get('v').split('-').filter(i=>i!=='104').join('-'));history.replaceState(history.state,'','?'+q);window.dispatchEvent(new Event('rm-earth-globe-options'));});
+   await page.evaluate(()=>{const q=new URLSearchParams(location.search);q.set('v',q.get('v').split('-').filter(i=>i!=='99').join('-'));history.replaceState(history.state,'','?'+q);window.dispatchEvent(new Event('rm-earth-globe-options'));});
    await page.waitForSelector('.rm-earth-flights',{state:'detached',timeout:10000});
    check(!errors.length,'script errors: '+errors.join(' | '));console.log('ok   '+label);
   }catch(e){failed++;console.log('FAIL '+label+': '+e.message.split('\n')[0]+(errors.length?'\n  '+errors.join('\n  '):''));await shot('fail').catch(()=>{});}

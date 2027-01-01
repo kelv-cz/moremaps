@@ -1,21 +1,17 @@
-/* Earth flights (v=104). One shared file, new each 100 seconds (.github/workflows/flights-cache.yml);
+/* Live aircraft of the Airports & Flights layer (v=99). One shared file, new each 100 seconds (.github/workflows/flights-cache.yml);
    the browser never contacts OpenSky. In between, aircraft move on by estimate: the last speed and course. */
 (function(){
  'use strict';
  if(!window.rmRegisterLayer||!document.getElementById('map'))return;
  const FILE='/data/flights-live.json.gz',D=Math.PI/180,R=6371000,PARAM='flight',KEY='flights';
  const REFRESH=100000,RETRY=60000,STALE=1800000,EASE=4000;
- const bands=[
-  {color:'#c2571a',name:'Below 3,000 m',nameCs:'Pod 3 000 m'},
-  {color:'#1f8a5b',name:'3,000–9,000 m',nameCs:'3 000–9 000 m'},
-  {color:'#3556c8',name:'Above 9,000 m',nameCs:'Nad 9 000 m'},
-  {color:'#6f7a80',name:'Altitude unknown',nameCs:'Výška neznámá'}
- ];
+ const COLOR='#37434b';
  const cs=()=>/^cs(?:-|$)/i.test(document.documentElement.lang),tr=(en,cz)=>cs()?cz:en;
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
  const number=n=>Math.round(n).toLocaleString(cs()?'cs-CZ':'en-US');
  const merc=lat=>Math.asinh(Math.tan(lat*D))/D;
  const active=()=>window.RMLayers.isActive(KEY);
+ const airports=window.rmEarthAirports,airport=()=>!!window.RMMapState.params().get('airport');
  const selected=()=>active()?(window.RMMapState.params().get(PARAM)||''):'';
  const write=id=>window.rmEarthWriteThematicSelection(PARAM,id,active());
  let planes=[],byId=new Map(),updated=0,skew=0,state='loading',loading=null,next=0,generation=0;
@@ -37,7 +33,6 @@
    if(!Number.isFinite(r[3])||!Number.isFinite(r[4])||Math.abs(r[4])>89)continue;
    const p={id:r[0],name:r[1]||r[0].toUpperCase(),call:r[1],country:d.countries[r[2]]||'',lon0:r[3],lat0:r[4],alt:r[5],speed:r[6],track:r[7],climb:r[8],at:(d.time-(r[9]||0))*1000,
     sin:Math.sin(r[4]*D),cos:Math.cos(r[4]*D),ex:0,ey:0,since:t,lon:0,lat:0,course:r[7],gone:false};
-   p.band=p.alt==null?3:p.alt<3000?0:p.alt<9000?1:2;
    // Glide from the drawn place to the corrected one instead of jumping.
    const o=old.get(p.id);
    if(o&&!o.gone){place(o,t);place(p,t);const ex=((o.lon-p.lon+540)%360)-180,ey=o.lat-p.lat;if(Math.abs(ex)<1&&Math.abs(ey)<1){p.ex=ex;p.ey=ey;}}
@@ -60,7 +55,8 @@
  }
  const fresh=()=>updated>0&&now()-updated<STALE;
  function load(){
-  if(loading||Date.now()<next)return;
+  // The airports come first.
+  if(loading||Date.now()<next||!airports.stats().ready&&!airports.stats().error)return;
   loading=(async()=>{
    try{
     const r=await fetch(FILE+'?t='+Math.floor(Date.now()/50000),{cache:'no-cache'});if(!r.ok)throw Error('HTTP '+r.status);
@@ -99,23 +95,24 @@
  }
  function draw(g,w,h,ratio){
   ctx.setTransform(ratio,0,0,ratio,0,0);ctx.clearRect(0,0,w,h);shown=[];
-  if(!fresh())return;
+  // A selected airport stands alone with its routes.
+  if(!fresh()||airport())return;
   const project=projector(g,w,h),zoom=window.rmEarthLineZoom(g),icons=zoom>=5,id=selected(),size=Math.round(Math.min(22,10+(zoom-5)*2.4));
   for(const p of planes){
    if(p.gone)continue;
    const q=project(p.lon,p.lat);if(!q||!(q.x>-12&&q.x<w+12&&q.y>-12&&q.y<h+12))continue;
    shown.push({p,x:q.x,y:q.y});
   }
-  if(!icons)bands.forEach((band,k)=>{
-   const r=Math.max(1.3,Math.min(2.6,.9+zoom*.32));ctx.beginPath();
-   for(const s of shown)if(s.p.band===k){ctx.moveTo(s.x+r,s.y);ctx.arc(s.x,s.y,r,0,2*Math.PI);}
-   ctx.fillStyle=band.color;ctx.fill();
-  });
+  if(!icons){
+   const r=Math.max(1,Math.min(2.2,.6+zoom*.3));ctx.beginPath();
+   for(const s of shown){ctx.moveTo(s.x+r,s.y);ctx.arc(s.x,s.y,r,0,2*Math.PI);}
+   ctx.fillStyle=COLOR;ctx.fill();
+  }
   const angled=s=>{
    // Direction on the screen, so that it is right on both maps and after turning them.
    const p=s.p,step=.02;let angle=0;
    if(p.course!=null){const q=project(p.lon+step*Math.sin(p.course*D)/Math.max(.02,Math.cos(p.lat*D)),p.lat+step*Math.cos(p.course*D));if(q)angle=Math.atan2(q.x-s.x,s.y-q.y);}
-   const chosen=p.id===id,image=sprite(bands[p.band].color,chosen?Math.max(20,size+4):size,ratio),side=image.width/ratio;
+   const chosen=p.id===id,image=sprite(COLOR,chosen?Math.max(20,size+4):size,ratio),side=image.width/ratio;
    ctx.save();ctx.translate(s.x,s.y);ctx.rotate(angle);ctx.drawImage(image,-side/2,-side/2,side,side);ctx.restore();
   };
   if(icons)shown.forEach(angled);
@@ -162,7 +159,7 @@
  const feature=p=>p?{type:'Feature',properties:{id:p.id,name:p.name},geometry:{type:'Point',coordinates:[p.lon,p.lat]}}:null;
  function pick(g,e){
   if(g!==owner)return null;
-  const box=g._container.getBoundingClientRect(),x=e.clientX-box.left,y=e.clientY-box.top;let best=null,distance=144;
+  const box=g._container.getBoundingClientRect(),x=e.clientX-box.left,y=e.clientY-box.top;let best=null,distance=airports.hit(g,e)?36:144;
   for(const s of shown){const d=(s.x-x)**2+(s.y-y)**2;if(d<distance){distance=d;best=s.p;}}
   return best;
  }
@@ -181,7 +178,7 @@
  function detach(){hidePanel();owner?._container?.classList.remove('rm-flights-on');canvas?.remove();canvas=ctx=owner=null;shown=[];frame='';}
  function attach(g){
   if(owner===g&&canvas?.parentNode===g._container)return;detach();owner=g;g._container.classList.add('rm-flights-on');
-  canvas=document.createElement('canvas');canvas.className='rm-earth-flights';canvas.setAttribute('aria-hidden','true');canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none';g._container.appendChild(canvas);ctx=canvas.getContext('2d');
+  canvas=document.createElement('canvas');canvas.className='rm-earth-flights';canvas.setAttribute('aria-hidden','true');canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none';g._container.insertBefore(canvas,g._container.querySelector('canvas[data-rm-vector-layer="airports"]'));ctx=canvas.getContext('2d');
  }
  function stop(){if(raf)cancelAnimationFrame(raf);raf=0;detach();if(credited){window.map?.attributionControl?.removeAttribution(CREDIT);credited=false;}}
  function tick(){
@@ -195,22 +192,31 @@
   // From afar an aircraft needs many seconds to cross one pixel.
   const clock=performance.now(),pause=window.rmEarthLineZoom(g)>=7?100:1000;
   if(!moved||clock-moved>=pause){moved=clock;const t=now();for(const p of planes)place(p,t);showPanel();}
-  const key=[w,h,ratio,moved,generation,state,selected()].concat(g._flatCenter?[g._earthProjection.revision,g._flatCenter.x,g._flatCenter.z,g._ppu()]:[...g._group.matrixWorld.elements,...g._camera.matrixWorld.elements,...g._camera.projectionMatrix.elements]).join('|');
+  const key=[w,h,ratio,moved,generation,state,selected(),airport()].concat(g._flatCenter?[g._earthProjection.revision,g._flatCenter.x,g._flatCenter.z,g._ppu()]:[...g._group.matrixWorld.elements,...g._camera.matrixWorld.elements,...g._camera.projectionMatrix.elements]).join('|');
   if(key!==frame){frame=key;draw(g,w,h,ratio);}
  }
  function sync(){if(active()&&!document.hidden){if(!raf)raf=requestAnimationFrame(tick);}else if(raf||owner)stop();}
- function legend(){
-  const time=updated?new Date(updated).toLocaleTimeString(cs()?'cs-CZ':'en-GB',{hour:'2-digit',minute:'2-digit'}):'';
-  return {title:'Flights',titleCs:'Lety',rows:bands.map(b=>({color:b.color,name:b.name,nameCs:b.nameCs,symbol:'point'})),
-   note:state==='live'?number(planes.length)+' aircraft. Data from '+time+', movement since then is an estimate. Few receivers over oceans.':state==='loading'?'Loading positions…':'Current positions are not available now.',
-   noteCs:state==='live'?number(planes.length)+' letadel. Data z '+time+', pohyb od té doby je odhad. Nad oceány je málo přijímačů.':state==='loading'?'Načítám aktuální polohy…':'Aktuální polohy teď nejsou k dispozici.'};
- }
+ // One more row in the legend of the airports.
+ const legend=airports.legend;
+ airports.legend=()=>{
+  const list=legend(),time=fresh()?new Date(updated).toLocaleTimeString(cs()?'cs-CZ':'en-GB',{hour:'2-digit',minute:'2-digit'}):'';
+  return list&&{...list,rows:[...list.rows,{color:COLOR,symbol:'point',name:time?'Aircraft, '+time:state==='loading'?'Aircraft…':'Aircraft: no data now',nameCs:time?'Letadla, '+time:state==='loading'?'Letadla…':'Letadla: teď bez dat'}]};
+ };
  // Country names stay, but a click on an aircraft under a name must reach the aircraft.
  const style=document.createElement('style');style.textContent='.rm-flights-on .rm-country-label-clickable{pointer-events:none!important}';document.head.appendChild(style);
- window.rmEarthFlights=window.rmRegisterLayer({id:'104',key:KEY,type:'flight',selectionParam:PARAM,geometry:'point',adapter:{
-  borders:'below',active,legend,sync,mapClick,hit:(g,e)=>!!pick(g,e),close,navigate,fitFeature:()=>feature(byId.get(selected())),
+ window.rmEarthFlights=window.rmRegisterLayer({id:'99',detailOf:'airports',key:KEY,type:'flight',selectionParam:PARAM,geometry:'point',adapter:{
+  borders:'below',active,legend:()=>null,sync,mapClick,hit:(g,e)=>!!pick(g,e),close,navigate,fitFeature:()=>feature(byId.get(selected())),
   stats:()=>({ready:fresh(),state,count:planes.length,drawn:shown.length,updated,selected:selected(),points:shown.slice(0,50).map(s=>({id:s.p.id,x:s.x,y:s.y}))})
  }});
+ const flights=window.rmEarthFlights,click=window.rmEarthThematicPopupClick,hit=window.rmEarthThematicPopupHit;
+ window.rmEarthThematicPopupClick=(g,e)=>{
+  if(active()&&!window.rmMeasureTopIsOn?.()&&!window.rmCoordsTopIsOn?.()){
+   if(flights.hit(g,e)){airports.close();return flights.mapClick(g,e);}
+   if(selected())close();
+  }
+  return click(g,e);
+ };
+ window.rmEarthThematicPopupHit=(g,e)=>active()&&flights.hit(g,e)||hit(g,e);
  window.map?.on('layeradd layerremove baselayerchange rmroute',sync);
  ['rmroute','popstate','rm-earth-globe-options','pageshow','focus'].forEach(type=>window.addEventListener(type,sync));
  document.addEventListener('change',()=>queueMicrotask(sync));document.addEventListener('visibilitychange',sync);
