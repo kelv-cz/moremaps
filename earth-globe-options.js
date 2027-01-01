@@ -5461,7 +5461,7 @@ document.currentScript.addEventListener('load', function () {
   // Nominal dollars: the source has PPP only and is converted by the rate of the country.
   registerGrid({
     id: '111', key: 'gdp-per-capita',
-    name: 'GDP per Capita', nameCs: 'HDP na hlavu', priority: 53.1,
+    name: 'GDP', nameCs: 'HDP', priority: 53.1,
     groupName: 'rmGdpPerCapita', fine: gdpLevels, dataUrl: '/data/gdp-2024-grid.json?v=20261231-1', blockMean: true,
     bands: [1, 20, 100, 500, 2000].map(min => ({ min, hex: 0 })),
     tint: { url: '/data/gdp-per-capita-2024.gz?v=2', rates: '/earth-gdp-nominal-rates.js?v=4', rows: [
@@ -5553,7 +5553,7 @@ document.currentScript.addEventListener('load', function () {
  });
 },{once:true});
 // GDP of countries in current dollars (scripts/build_gdp_countries.py). Colour: per person, circle: the whole
-// country, its slices: where the GDP comes from. The colours are those of GDP per Capita.
+// country, its slices: where the GDP comes from. The colours are those of the GDP layer.
 document.currentScript.addEventListener('load',function(){
  'use strict';
  const cs=()=>/^cs/i.test(document.documentElement.lang),number=(v,digits=0)=>v.toLocaleString(cs()?'cs-CZ':'en-US',{maximumFractionDigits:digits});
@@ -5594,7 +5594,7 @@ document.currentScript.addEventListener('load',function(){
   return {__rm_facts_html:'<div class="rm-gdp">'+html+'<small>'+(c?'Nominální, běžné americké dolary, ':'Nominal, current US dollars, ')+d.y+' · '+(d.b?(c?'odhad Bank of Korea':'Bank of Korea estimate'):d.f?(c?'MMF':'IMF'):(c?'Světová banka':'World Bank'))+'</small></div>'};
  }
  window.rmRegisterLayer({
-  id:'108',key:'gdp-countries-nominal',selectionParam:'gdpnominal',name:'GDP',nameCs:'HDP',priority:53.4,data:()=>countries('/data/gdp-countries-nominal.json?v=1'),
+  id:'108',key:'gdp-countries-nominal',selectionParam:'gdpnominal',name:'GDP by Country',nameCs:'HDP podle zemí',priority:53.4,data:()=>countries('/data/gdp-countries-nominal.json?v=1'),
   type:'country',geometry:'polygon',
   minFeatures:195,background:false,outline:'#52616d',outlineWidth:.65,
   color:f=>f.properties.d?colors[cuts.findIndex(cut=>f.properties.d.c<cut)]:missing,palette:colors,
