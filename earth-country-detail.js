@@ -228,7 +228,7 @@ window.rmUpdateEarthCountryDetail=function(g,z){
   return levels[tolerance]||(levels[tolerance]=features.map(function(f){
    var g=f.geometry||{};if(g.type!=='Polygon'&&g.type!=='MultiPolygon')return f;
    function poly(p){return p.map(function(ring){return thinRing(ring,tolerance);});}
-   return Object.assign({},f,{geometry:{type:g.type,coordinates:g.type==='Polygon'?poly(g.coordinates):g.coordinates.map(poly)}});
+   return Object.assign({},f,{__rmOSMCuts:null,geometry:{type:g.type,coordinates:g.type==='Polygon'?poly(g.coordinates):g.coordinates.map(poly)}});
   }));
  }
  // The coarsest level that stays within the given device pixels at the globe center.

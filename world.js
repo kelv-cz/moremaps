@@ -288,7 +288,50 @@ function eeView(scene,source,z,bounds,budget,forceRegional=false){
  }).finally(()=>{if(state.controller===ctrl){state.controller=null;wake(scene);}});
  return source;
 }
+// Middle level: the same OSM shapes simplified to about a kilometre, one small file for the
+// world (scripts/build_country_borders_mid.py). It stands in until the full cells are
+// loaded, and wherever the view is too wide for them.
+let middleData=null,middleRequest=null,middleRetry=0;
+const middleViews=new WeakMap();
+function middleLoad(scene){
+ waiting.add(scene);
+ if(middleRequest||Date.now()<middleRetry)return;
+ middleRequest=fetch('/data/countries-mid.json.gz?v=1').then(async r=>{
+  if(!r.ok||!r.body)throw Error('Middle borders HTTP '+r.status);
+  const d=await new Response(r.headers.get('Content-Encoding')==='gzip'?r.body:r.body.pipeThrough(new DecompressionStream('gzip'))).json(),s=d.scale,all=new Map();
+  for(const [key,polys] of Object.entries(d.countries))all.set(key,polys.map(poly=>{
+   const rings=poly.map(flat=>{const ring=[];let x=0,y=0;for(let i=0;i<flat.length;i+=2)ring.push([(x+=flat[i])/s,(y+=flat[i+1])/s]);ring.push(ring[0]);return ring;});
+   let west=180,east=-180,south=90,north=-90;
+   for(const [x,y] of rings[0]){west=Math.min(west,x);east=Math.max(east,x);south=Math.min(south,y);north=Math.max(north,y);}
+   // Edges on the date line and at the pole are not borders.
+   const cuts=[];rings.forEach((ring,r)=>{for(let i=0;i<ring.length-1;i++){const a=ring[i],b=ring[i+1];if(Math.abs(a[0])===180&&a[0]===b[0]||a[1]<-89.9&&b[1]<-89.9)cuts.push([r,i]);}});
+   return {rings,cuts,box:[west,south,east,north]};
+  }));
+  middleData=all;
+ }).catch(e=>{middleRetry=Date.now()+30000;console.warn('Middle borders unavailable',e);}).finally(()=>{middleRequest=null;waiting.forEach(wake);waiting.clear();});
+}
+function middle(scene,source,bounds){
+ if(typeof DecompressionStream!=='function')return source;
+ if(!middleData){middleLoad(scene);return source;}
+ const old=middleViews.get(scene),width=bounds[2]-bounds[0];
+ if(old&&old.source===source&&old.features===source.features&&width>old.width/4&&
+    bounds[0]>=old.box[0]&&bounds[1]>=old.box[1]&&bounds[2]<=old.box[2]&&bounds[3]<=old.box[3])return old.view;
+ const dx=width*.4,dy=(bounds[3]-bounds[1])*.4,box=[bounds[0]-dx,bounds[1]-dy,bounds[2]+dx,bounds[3]+dy],windows=longitudeWindows(box),features=[],map=new Map();
+ for(const f of source.features){
+  const parts=middleData.get(id(f));if(!parts){features.push(f);map.set(f,f);continue;}
+  const seen=parts.filter(p=>windows.some(b=>intersects(p.box,b)));if(!seen.length)continue;
+  const cuts=[];let rings=0;for(const p of seen){for(const c of p.cuts)cuts.push([rings+c[0],c[1]]);rings+=p.rings.length;}
+  const d={...f,geometry:{type:'MultiPolygon',coordinates:seen.map(p=>p.rings)},__rmOSMCuts:cuts};
+  features.push(d);map.set(f,d);originals.set(d,f);
+ }
+ const data={...source,features,__rmMiddle:true};lookups.set(data,{map,empty:new WeakMap()});
+ middleViews.set(scene,{source,features:source.features,box,width,view:data});return data;
+}
 function view(scene,source,z,bounds,budget){
+ const data=fineView(scene,source,z,bounds,budget);
+ return data===source&&source&&source===window.json_countries&&source.features?.length&&z>=(scene._flatCenter?5:9)?middle(scene,source,bounds):data;
+}
+function fineView(scene,source,z,bounds,budget){
  if(source&&source===window.json_eez)return eeView(scene,source,z,bounds,budget);
  if(!source?.features?.length||!(z>=MIN)){cancel(scene);return source;}
  if(!catalog){loadIndex(scene);return source;}
