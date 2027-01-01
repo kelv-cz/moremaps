@@ -4076,6 +4076,12 @@ window.rmEarthPhysiography=window.rmRegisterLayer({
   coversBasemap:true,legend:'note',legendRows:groups.map(([name,nameCs,colors])=>({name,nameCs,colors,symbol:'area'})),
   color:f=>soil(f)[3],labelFilter:()=>false,
   featureName:f=>soil(f)[czech()?1:0],
+  popup:f=>{
+   const s=soil(f);
+   if(s[2]!==0)return {};
+   const file=s[0].toLowerCase()+'.jpg',caption=czech()?'Ilustrační půdní profil vytvořený AI':'Illustrative soil profile · AI-generated';
+   return {__rm_photo_detail:true,__rm_media_html:'<img class="rm-pop-photo" data-rm-kind="img" src="/images/soils/thumbs/'+file+'" data-rm-full="/images/soils/'+file+'" alt="'+s[czech()?1:0]+'" style="aspect-ratio:3/2!important;width:100%;height:auto!important"><small style="display:block;padding:6px 12px;text-align:center">'+caption+'</small>'};
+  },
   featureDetails:f=>{const s=soil(f),cs=czech()?1:0;return {group:groups[s[2]][cs],places:s[6+cs],desc:s[4],descCs:s[5],wiki:'https://en.wikipedia.org/wiki/'+(s[0]==='Solonetz'?s[0]:s[0].slice(0,-1))};},
   fields:[{key:'group',name:'Soil group',nameCs:'Skupina půd'},{key:'places',name:'Largest areas',nameCs:'Největší plochy'}]
  });
