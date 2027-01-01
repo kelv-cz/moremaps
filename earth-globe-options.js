@@ -3620,7 +3620,7 @@ window.rmEarthRoads=window.rmRegisterLayer({
   linkPlaces:id=>linksOf(id).map(l=>place(l.i)),
   popup:f=>{
    const id=f.properties.id;
-   const jpg=["PRG","AMS","CDG","FRA","MUC","BCN","FCO","MAD","BRU","DUS","DUB","BER","VIE","PMI","ARN","ORY","CPH","AGP","MXP","LIS"].includes(id);
+   const jpg=["PRG","AMS","CDG","FRA","MUC","BCN","FCO","MAD","BRU","DUS","DUB","BER","VIE","PMI","ARN","ORY","CPH","AGP","MXP","LIS","LAX","MAN","YYZ","CLT","MIA","DTW","HKG","LAS","ZRH","MSP","ICN","DME","IAD","SIN","PHL","BKK","DOH","KUL","JED","CTU"].includes(id);
    if(!jpg&&!['IST','ATL','PEK','ORD','DFW','DXB','DEN','LHR','IAH','LGW','JFK','PVG','EWR','STN','CAN'].includes(id))return {};
    const src=jpg?'/images/airports/'+id+'.jpg':'/airport-'+id+'.png';
    const thumb=jpg?'/images/airports/thumbs/'+id+'.jpg':src;
