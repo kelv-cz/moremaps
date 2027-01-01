@@ -1313,8 +1313,8 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  }
  const style=document.createElement('style');style.textContent=String.raw`
 .rm-timezones-country-labels>.rm-countries-globe-label-layer,.rm-timezones-country-labels>.rm-stars3d-markers{z-index:4!important}.rm-timezones-country-labels .rm-timezones-country-label{pointer-events:none!important;cursor:inherit!important}
-:has(>canvas:is([data-rm-vector-layer="fertility"],[data-rm-vector-layer="population-density"],[data-rm-vector-layer="gdp-per-capita"],[data-rm-vector-layer="annual-precipitation"],[data-rm-vector-layer="january-temperature"],[data-rm-vector-layer="july-temperature"]))>:is(.rm-countries-globe-label-layer,.rm-stars3d-markers){z-index:4!important;pointer-events:none!important}
-:has(>canvas:is([data-rm-vector-layer="fertility"],[data-rm-vector-layer="population-density"],[data-rm-vector-layer="gdp-per-capita"],[data-rm-vector-layer="annual-precipitation"],[data-rm-vector-layer="january-temperature"],[data-rm-vector-layer="july-temperature"])) .rm-timezones-country-label{pointer-events:none!important;cursor:inherit!important}
+:has(>canvas:is([data-rm-vector-layer="fertility"],[data-rm-vector-layer="population-density"],[data-rm-vector-layer="gdp-per-capita"],[data-rm-vector-layer="gdp-per-capita-nominal"],[data-rm-vector-layer="annual-precipitation"],[data-rm-vector-layer="january-temperature"],[data-rm-vector-layer="july-temperature"]))>:is(.rm-countries-globe-label-layer,.rm-stars3d-markers){z-index:4!important;pointer-events:none!important}
+:has(>canvas:is([data-rm-vector-layer="fertility"],[data-rm-vector-layer="population-density"],[data-rm-vector-layer="gdp-per-capita"],[data-rm-vector-layer="gdp-per-capita-nominal"],[data-rm-vector-layer="annual-precipitation"],[data-rm-vector-layer="january-temperature"],[data-rm-vector-layer="july-temperature"])) .rm-timezones-country-label{pointer-events:none!important;cursor:inherit!important}
 `;document.head.appendChild(style);
  window.rmEarthTimeZones={get borders(){return globe(owner)?'above':null;},active,available:earth,legend:()=>({title:'Time Zones',titleCs:'Časová pásma',rows:[{colors:LAND_COLORS,name:'Land time zones',nameCs:'Časová pásma na pevnině',symbol:'area'},{colors:OCEAN_COLORS,name:'Ocean time zones',nameCs:'Časová pásma na oceánu',symbol:'area'},{color:'#ffff00',name:'Selected zone',nameCs:'Vybrané pásmo',symbol:'outline'}],note:'',noteCs:''}),mapClick,hit:(g,e)=>{if(!data||g!==owner)return false;const ll=point(e);return !!(ll&&pick(ll.lng,ll.lat));},close:closeDetail,navigate:navigateDetail,focus:focusDetail,fitFeature:()=>selectedFitFeature(scene()),fitFeatureForOffset,detailFacts,palette:(m)=>({land:atlasColor(m,LAND_COLORS),ocean:atlasColor(m,OCEAN_COLORS)}),stats:()=>({countryOutlines:globe(owner)?!!owner.__rmBorders?.line:!!(window.rmEarthBorders.on()&&owner?._drawCountryOutlines&&window.json_countries?.features?.length),vector:!!vectorState,vectorMeshes:vectorState?.group.children.length||0,vectorSelection:!!vectorState?.selection,labels:labelLayout.map(({offset,text,x,y,kind})=>({offset,text,x,y,kind})),ready:!!data,features:data?.features.length||0,polygons:polygons.length,zones:zones.size,source,offsets:colors.size,landReady:!!land,landError,landVertices:land?.count||0,landOpacity:LAND_OPACITY,oceanOpacity:OCEAN_OPACITY,boundaries:sharedCount,hiddenInternalEdges:hiddenCount,selected,projection:owner?(globe(owner)?'3d':'2d'):null,error:loadError}),offset:(id)=>readOffset(id,new Date()),pick:(lat,lng)=>pick(lng,lat)?.id||null,sync};
  window.rmRegisterLayer({id:ID,key:'timezones',selectionParam:'tz',adapter:window.rmEarthTimeZones});
@@ -4692,7 +4692,8 @@ document.currentScript.addEventListener('load', function () {
 
     // A second value can choose the hue, while the bands only choose its shade (GDP per
     // person, scripts/build_gdp_capita.py): one byte for every 5' cell, on a log scale.
-    let hues = null;
+    // tint.rates can convert both by country (scripts/build_gdp_nominal_rates.py).
+    let hues = null, rates = null;
     async function unzip(url) {
       const response = await fetch(url);
       if (!response.ok) throw new Error('HTTP ' + response.status);
@@ -4703,6 +4704,12 @@ document.currentScript.addEventListener('load', function () {
       if (!tint || hues) return;
       const codes = await unzip(tint.url);
       if (codes.length !== 4320 * 2160) throw new Error('Incomplete hue grid');
+      if (tint.rates) {
+        const text = await (await fetch(tint.rates)).text();
+        rates = await unzip('data:application/gzip;base64,' + text.match(/="([^"]+)"/)[1]);
+        if (rates.length !== codes.length) throw new Error('Incomplete rate grid');
+        for (let i = 0; i < codes.length; i++) codes[i] = Math.max(1, Math.min(255, codes[i] + rates[i] - 128));
+      }
       const table = new Uint8Array(256);
       for (let code = 0; code < 256; code++) {
         const value = 250 * 2 ** ((code - 0.5) / 16);
@@ -4739,6 +4746,11 @@ document.currentScript.addEventListener('load', function () {
       }).then(async data => {
         const cells = readGrid(data);
         await loadHues();
+        if (rates) cells.cells.forEach((value, i) => {
+          if (value === missing) return;
+          const rate = rates[(Math.floor(i / 1440) * 3 + 1) * 4320 + i % 1440 * 3 + 1];
+          cells.cells[i] = rate ? Math.min(65534, Math.round(value * 2 ** ((rate - 128) / 16))) : missing;
+        });
         grid = cells;
       }).catch(reason => {
         error = String(reason.message || reason);
@@ -4838,7 +4850,11 @@ document.currentScript.addEventListener('load', function () {
         else {
           const packedHues = packHues(), [column, row] = name.split('-').map(part => part * level.degrees * 12), size = cells / 12;
           for (let y = 0, i = 0; y < side; y++) for (let x = 0; x < side; x++, i++)
-            if (codes[i]) pixels[i] = packedHues[hues[(row + Math.floor(y / size)) * 4320 + column + Math.floor(x / size)]][shades[codes[i]]];
+            if (codes[i]) {
+              const cell = (row + Math.floor(y / size)) * 4320 + column + Math.floor(x / size);
+              if (rates && !rates[cell]) continue;
+              pixels[i] = packedHues[hues[cell]][shades[rates ? Math.max(1, Math.min(255, codes[i] + rates[cell] - 128)) : codes[i]]];
+            }
         }
         ctx.putImageData(rgba, 0, 0);
         tiles.set(name, image);
@@ -5257,11 +5273,13 @@ document.currentScript.addEventListener('load', function () {
   ];
   // Cell values are in units of $50,000 per km².
   // Hue: GDP per person of the region. Shade: GDP per km².
-  registerGrid({
-    id: '106', key: 'gdp-per-capita', name: 'GDP per Capita', nameCs: 'HDP na hlavu', priority: 53.2,
-    groupName: 'rmGdpPerCapita', fine: gdpLevels, dataUrl: '/data/gdp-2024-grid.json?v=20261231-1', blockMean: true,
+  // The source has PPP only; the nominal layer converts it by the rate of the country.
+  for (const nominal of [false, true]) registerGrid({
+    id: nominal ? '111' : '106', key: nominal ? 'gdp-per-capita-nominal' : 'gdp-per-capita',
+    name: nominal ? 'GDP per Capita (Nominal)' : 'GDP per Capita (PPP)', nameCs: nominal ? 'HDP na hlavu (nominální)' : 'HDP na hlavu (PPP)', priority: nominal ? 53.1 : 53.2,
+    groupName: nominal ? 'rmGdpPerCapitaNominal' : 'rmGdpPerCapita', fine: gdpLevels, dataUrl: '/data/gdp-2024-grid.json?v=20261231-1', blockMean: true,
     bands: [1, 20, 100, 500, 2000].map(min => ({ min, hex: 0 })),
-    tint: { url: '/data/gdp-per-capita-2024.gz?v=2', rows: [
+    tint: { url: '/data/gdp-per-capita-2024.gz?v=2', rates: nominal && '/earth-gdp-nominal-rates.js?v=1', rows: [
       { min: 0, label: '< $10,000', labelCs: 'do 10 tis. $', colors: [0xf9d3bb, 0xf3ab80, 0xe5733f, 0xb84a17, 0x6e2405] },
       { min: 10000, label: '$10,000–25,000', labelCs: '10–25 tis. $', colors: [0xf8e6a0, 0xf0d357, 0xdab31a, 0xa27c06, 0x5c4300] },
       { min: 25000, label: '$25,000–50,000', labelCs: '25–50 tis. $', colors: [0xc9e7bd, 0x9ad08b, 0x57b151, 0x2a7f35, 0x0b4518] },
@@ -5269,9 +5287,9 @@ document.currentScript.addEventListener('load', function () {
       { min: 75000, label: '≥ $75,000', labelCs: 'nad 75 tis. $', colors: [0xdccaef, 0xbf9ddf, 0x9562c6, 0x6b339c, 0x3a0c60] }
     ] },
     columnHeight: value => 0.085 * Math.pow(value / 31000, 0.42),
-    legendTitle: 'GDP per capita (PPP)', legendTitleCs: 'HDP na hlavu (PPP)',
+    legendTitle: nominal ? 'GDP per capita (nominal)' : 'GDP per capita (PPP)', legendTitleCs: nominal ? 'HDP na hlavu (nominální)' : 'HDP na hlavu (PPP)',
     note: 'Darker: more GDP per km² (from 1, 5, 25 and 100 million $).', noteCs: 'Tmavší: víc HDP na km² (od 1, 5, 25 a 100 mil. $).',
-    credit: 'GDP PPP 2024: Kummu et al. (2025), CC BY 4.0'
+    credit: 'GDP PPP 2024: Kummu et al. (2025), CC BY 4.0' + (nominal ? '; nominal by country: World Bank (CC BY 4.0), IMF' : '')
   });
 
   registerGrid({
