@@ -335,6 +335,7 @@
  define({id:'99',key:'airports',type:'airport',geometry:'point',selectionParam:'airport',name:'Airports & Flights',nameCs:'Letiště a lety',priority:36.6});
  define({id:'99',detailOf:'airports',key:'flights',type:'flight',geometry:'point',selectionParam:'flight'});
  define({id:'105',key:'sea-routes',type:'port',geometry:'point',selectionParam:'port',name:'Ports & Sea Routes',nameCs:'Přístavy a námořní trasy',priority:36.65});
+ define({id:'112',key:'wonders',type:'wonder',geometry:'point',selectionParam:'wonder',name:'Wonders of the World',nameCs:'Divy světa',priority:45.5});
  define({id:'110',key:'resources',type:'resource',selectionParam:'resource',name:'Resources',nameCs:'Suroviny',priority:53.2});
  define({id:'103',key:'trade',geometry:'point',selectionParam:'trade',name:'Trade',nameCs:'Obchod',priority:53.5});
  define({id:'73',key:'music',selectionParam:'music',name:'Music',nameCs:'Hudba',priority:45});

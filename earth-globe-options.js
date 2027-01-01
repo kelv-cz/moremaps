@@ -5626,3 +5626,85 @@ document.currentScript.addEventListener('load',function(){
   credit:'Resources: <a href="https://edx.netl.doe.gov/dataset/global-oil-gas-features-database">NETL GOGI</a> with <a href="https://www.prio.org/data/11">PETRODATA</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY</a>), <a href="https://mrdata.usgs.gov/major-deposits/">USGS</a>, <a href="https://climatetrace.org/">Climate TRACE</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), adapted'
  });
 })();
+// Wonders of the World: the three global lists, seven places each. No file of its own.
+(function(){
+ const LISTS=[['Ancient world','Starověký svět','#b5652b'],['New 7 Wonders (2007)','Nových 7 divů (2007)','#7a52c7'],['7 Wonders of Nature (2011)','7 přírodních divů (2011)','#2f9e5b']];
+ // List, id, name, Czech name, longitude, latitude, country, Czech country, date, Czech date, description, Czech description, Wikipedia.
+ const WONDERS=[
+  [0,'giza','Great Pyramid of Giza','Velká pyramida v Gíze',31.1342,29.9792,'Egypt','Egypt','c. 2600 BC, still standing','kolem 2600 př. n. l., stojí dodnes',
+   'The tomb of Pharaoh Khufu is the oldest of the ancient wonders and the only one still standing. About 2.3 million blocks went into it. At nearly 147 metres it was the tallest building on Earth for more than 3,800 years. Today it measures 138.5 metres.',
+   'Hrobka faraona Chufua je nejstarší ze starověkých divů a jediná stojí dodnes. Tvoří ji asi 2,3 milionu kvádrů. S výškou téměř 147 metrů byla přes 3 800 let nejvyšší stavbou světa. Dnes měří 138,5 metru, protože přišla o vrchol a hladké obložení.','Great_Pyramid_of_Giza'],
+  [0,'babylon','Hanging Gardens of Babylon','Visuté zahrady Semiramidiny',44.421,32.5422,'Iraq','Irák','c. 600 BC by legend, site unproven','podle legendy kolem 600 př. n. l., místo není doložené',
+   'Legend says Nebuchadnezzar II built green terraces for his wife, who missed the hills of her homeland. No Babylonian text mentions them and archaeologists never found them. They may have stood in Nineveh, or may have existed only in the stories of Greek authors.',
+   'Nebukadnesar II. prý nechal postavit zelené terasy pro manželku, které se stýskalo po rodných horách. Žádný babylonský text je ale nezmiňuje a archeologové je nenašli. Možná stály v Ninive, možná existovaly jen ve vyprávění řeckých autorů.','Hanging_Gardens_of_Babylon'],
+  [0,'artemis','Temple of Artemis at Ephesus','Artemidin chrám v Efesu',27.3639,37.9497,'Turkey','Turecko','c. 550 BC, rebuilt after 356 BC, in ruins','kolem 550 př. n. l., obnoven po roce 356 př. n. l., v troskách',
+   'This marble temple was about twice as long as the Parthenon and had over a hundred columns. In 356 BC a man named Herostratus burned it down to become famous. The Ephesians built it again, even larger. One column pieced together from fragments marks the site.',
+   'Mramorový chrám byl asi dvakrát delší než Parthenon a měl přes sto sloupů. V roce 356 př. n. l. ho zapálil Hérostratos, aby se proslavil. Efesané ho postavili znovu a ještě větší. Dnes místo připomíná jediný sloup, složený z nalezených úlomků.','Temple_of_Artemis'],
+  [0,'zeus','Statue of Zeus at Olympia','Feidiův Zeus v Olympii',21.63,37.6379,'Greece','Řecko','c. 435 BC, lost by the 6th century','kolem 435 př. n. l., zanikl do 6. století',
+   'The sculptor Phidias made a seated Zeus some 12 metres tall, with ivory skin and robes of gold over a wooden frame. Visitors said the god would lift off the roof if he stood up. The statue vanished in late antiquity, but the workshop of Phidias was found nearby.',
+   'Sochař Feidiás vytvořil sedícího Dia vysokého asi 12 metrů, s kůží ze slonoviny a zlatým rouchem na dřevěné kostře. Kdyby prý bůh vstal, nadzvedl by střechu. Socha zmizela na konci starověku, Feidiovu dílnu ale archeologové nedaleko našli.','Statue_of_Zeus_at_Olympia'],
+  [0,'mausoleum','Mausoleum at Halicarnassus','Mauzoleum v Halikarnassu',27.4241,37.0379,'Turkey','Turecko','c. 350 BC, in ruins','kolem 350 př. n. l., v troskách',
+   'The tomb of Mausolus, ruler of Caria, gave its name to every later mausoleum. It rose about 45 metres and was covered with statues by leading Greek sculptors. Earthquakes brought it down in the Middle Ages, and knights used the stones for Bodrum Castle.',
+   'Hrobka Mausóla, vládce Kárie, dala jméno všem pozdějším mauzoleím. Byla vysoká asi 45 metrů a zdobily ji sochy předních řeckých sochařů. Ve středověku ji zničila zemětřesení a rytíři pak z jejích kamenů stavěli hrad v dnešním Bodrumu.','Mausoleum_at_Halicarnassus'],
+  [0,'colossus','Colossus of Rhodes','Rhodský kolos',28.2278,36.4511,'Greece','Řecko','280 BC, fell in 226 BC','280 př. n. l., zřítil se roku 226 př. n. l.',
+   'The people of Rhodes raised a bronze statue of the sun god Helios after surviving a siege. It was about 33 metres tall. An earthquake broke it at the knees after only some 54 years. It did not straddle the harbour, as later pictures show, and its exact site is unknown.',
+   'Obyvatelé Rhodu postavili bronzovou sochu boha slunce Hélia poté, co přečkali obléhání. Měřila asi 33 metrů a po pouhých 54 letech ji zemětřesení zlomilo v kolenou. Nad vjezdem do přístavu rozkročená nestála a její přesné místo neznáme.','Colossus_of_Rhodes'],
+  [0,'pharos','Lighthouse of Alexandria','Maják na ostrově Faru',29.8856,31.2139,'Egypt','Egypt','c. 280 BC, in ruins by the 14th century','kolem 280 př. n. l., ve 14. století už v troskách',
+   'The lighthouse on the island of Pharos stood over 100 metres tall and guided ships into Alexandria for well over a thousand years. Earthquakes slowly destroyed it. A fortress of 1477 stands on its site, and divers have found huge blocks on the seabed beside it.',
+   'Maják na ostrově Faros měřil přes 100 metrů a déle než tisíc let naváděl lodě do Alexandrie. Postupně ho zničila zemětřesení. Na jeho místě stojí pevnost z roku 1477 a potápěči vedle ní na mořském dně našli obrovské kamenné bloky.','Lighthouse_of_Alexandria'],
+  [1,'great-wall','Great Wall of China','Velká čínská zeď',116.0165,40.3564,'China','Čína','7th century BC to 17th century','7. století př. n. l. až 17. století',
+   'Chinese states and dynasties built walls against northern raiders for some two thousand years. Most of what visitors see dates from the Ming dynasty. All the walls ever built add up to about 21,000 km. Contrary to the legend, they are not visible from the Moon.',
+   'Čínské státy a dynastie stavěly zdi proti nájezdům ze severu asi dva tisíce let. Většina toho, co dnes turisté vidí, pochází z doby dynastie Ming. Všechny zdi dohromady měřily asi 21 000 km. Navzdory legendě nejsou z Měsíce vidět.','Great_Wall_of_China'],
+  [1,'petra','Petra','Petra',35.4444,30.3285,'Jordan','Jordánsko','from about the 4th century BC','zhruba od 4. století př. n. l.',
+   'The Nabataeans carved their capital into pink sandstone cliffs and grew rich on the trade in incense and spices. Channels and cisterns brought water to the desert city. Its best-known front, the Treasury, appears at the end of a narrow gorge over a kilometre long.',
+   'Nabatejci vytesali své hlavní město do růžových pískovcových skal a zbohatli na obchodu s kadidlem a kořením. Vodu do pouštního města přiváděly kanály a nádrže. Nejznámější průčelí, Pokladnice, se objeví na konci úzké soutěsky dlouhé přes kilometr.','Petra'],
+  [1,'christ-redeemer','Christ the Redeemer','Kristus Spasitel',-43.2105,-22.9519,'Brazil','Brazílie','1922–1931','1922–1931',
+   'The statue above Rio de Janeiro is 30 metres tall without its pedestal, and its arms span 28 metres. It is made of reinforced concrete covered with thousands of small soapstone tiles. It stands on the 700-metre Corcovado peak and is hit by lightning every year.',
+   'Socha nad Rio de Janeirem měří bez podstavce 30 metrů a rozpětí paží má 28 metrů. Je ze železobetonu a pokrývají ji tisíce malých destiček z mastku. Stojí na sedmisetmetrové hoře Corcovado a každý rok do ní několikrát udeří blesk.','Christ_the_Redeemer_(statue)'],
+  [1,'machu-picchu','Machu Picchu','Machu Picchu',-72.545,-13.1631,'Peru','Peru','15th century','15. století',
+   'The Inca ruler Pachacuti probably had this mountain estate built around 1450. It lies 2,430 metres above sea level, and its stones fit together without mortar. It was abandoned about a century later. The Spanish never found it, and the world learned of it in 1911.',
+   'Horské sídlo nechal kolem roku 1450 postavit nejspíš incký vládce Pachacuti. Leží 2 430 metrů nad mořem a jeho kameny do sebe zapadají bez malty. Asi po sto letech bylo opuštěno. Španělé ho nikdy nenašli a svět se o něm dozvěděl v roce 1911.','Machu_Picchu'],
+  [1,'chichen-itza','Chichén Itzá','Chichén Itzá',-88.5678,20.6843,'Mexico','Mexiko','c. 600–1200','asi 600–1200',
+   'One of the largest Maya cities grew up around natural wells in the limestone. Its main pyramid, El Castillo, has 365 steps when the top platform is counted. Around the equinoxes, the evening shadow on its stairs looks like a snake sliding down to the ground.',
+   'Jedno z největších mayských měst vyrostlo kolem přírodních studní ve vápenci. Hlavní pyramida El Castillo má i s horní plošinou 365 schodů. Kolem rovnodennosti vytváří večerní stín na jejím schodišti dojem hada, který se plazí dolů k zemi.','Chichen_Itza'],
+  [1,'colosseum','Colosseum','Koloseum',12.4922,41.8902,'Italy','Itálie','c. 70–80 AD','asi 70–80 n. l.',
+   'The largest amphitheatre of the ancient world held at least 50,000 people, who came to watch gladiators and animal hunts. Crowds could leave quickly through 80 entrances. Earthquakes and stone robbers later took much of the outer wall, yet it still rises 48 metres.',
+   'Největší amfiteátr starověku pojal nejméně 50 000 lidí, kteří sledovali gladiátory a štvanice na zvířata. Díky 80 vchodům se rychle vyprázdnil. Zemětřesení a zloději kamene ho později připravili o velkou část vnější zdi, přesto dodnes měří 48 metrů.','Colosseum'],
+  [1,'taj-mahal','Taj Mahal','Tádž Mahal',78.0422,27.175,'India','Indie','1632–1653','1632–1653',
+   'The Mughal emperor Shah Jahan built this white marble tomb for his wife Mumtaz Mahal, who died in childbirth in 1631. Some 20,000 people worked on it. The minarets lean slightly outwards, so that they would fall away from the tomb. The emperor lies beside her.',
+   'Mughalský císař Šáhdžahán dal tuto hrobku z bílého mramoru postavit pro manželku Mumtáz Mahal, která zemřela roku 1631 při porodu. Pracovalo na ní asi 20 000 lidí. Minarety se mírně naklánějí ven, aby při pádu nezasáhly hrobku. Císař leží vedle ní.','Taj_Mahal'],
+  [2,'amazon','Amazon','Amazonie',-62.2,-3.5,'Brazil and 8 other countries and territories','Brazílie a dalších 8 zemí a území','','',
+   'The largest rainforest on Earth covers about 5.5 million square kilometres and is home to roughly a tenth of all known species. The river that drains it carries more water than any other, about a fifth of all the fresh water that rivers bring to the oceans.',
+   'Největší deštný prales světa pokrývá asi 5,5 milionu km² a žije v něm zhruba desetina všech známých druhů. Řeka, která ho odvodňuje, nese nejvíc vody na světě, asi pětinu veškeré sladké vody, kterou řeky přivádějí do oceánů.','Amazon_rainforest'],
+  [2,'ha-long','Hạ Long Bay','Zátoka Ha Long',107.1,20.9,'Vietnam','Vietnam','','',
+   'Nearly 2,000 limestone islands and pillars rise from the green water of this bay. Rain shaped the rock over millions of years, and the sea later flooded the valleys between the hills. The name means descending dragon, after the legend of how the islands were made.',
+   'Ze zelené vody zálivu vystupuje téměř 2 000 vápencových ostrovů a skalních věží. Déšť horninu tvaroval miliony let a údolí mezi kopci pak zaplavilo moře. Název znamená sestupující drak, podle legendy o tom, jak ostrovy vznikly.','Hạ_Long_Bay'],
+  [2,'iguazu','Iguazu Falls','Vodopády Iguaçu',-54.4367,-25.6953,'Argentina and Brazil','Argentina a Brazílie','','',
+   'The Iguazu River drops over an edge of old lava flows 2.7 km long and splits into about 275 separate falls. The tallest reach some 80 metres. About half of the water plunges into a narrow chasm called the Devil\'s Throat, on the border of Argentina and Brazil.',
+   'Řeka Iguaçu padá přes 2,7 km dlouhou hranu starých lávových proudů a dělí se asi na 275 vodopádů. Nejvyšší mají kolem 80 metrů. Zhruba polovina vody se řítí do úzké propasti zvané Ďáblův chřtán na hranici Argentiny a Brazílie.','Iguazu_Falls'],
+  [2,'jeju','Jeju Island','Ostrov Čedžu',126.5292,33.3617,'South Korea','Jižní Korea','','',
+   'This volcanic island is the largest in South Korea. In its middle rises Hallasan, at 1,947 metres the highest mountain of the country, with some 360 smaller cones around it. Lava also left behind long tunnels. Manjanggul, one of them, runs for over 7 km.',
+   'Sopečný ostrov je největší v Jižní Koreji. Uprostřed se zvedá Hallasan, s 1 947 metry nejvyšší hora země, a kolem něj asi 360 menších kuželů. Po lávě tu zůstaly i dlouhé tunely. Jeden z nich, Mandžanggul, měří přes 7 km.','Jeju_Island'],
+  [2,'komodo','Komodo','Komodo',119.45,-8.55,'Indonesia','Indonésie','','',
+   'The island is home to the Komodo dragon, the largest living lizard. It can grow to 3 metres, has a venomous bite and hunts deer and even buffalo. The species lives wild only on Komodo and a few islands nearby. Strong currents feed rich coral reefs offshore.',
+   'Na ostrově žije varan komodský, největší ještěr světa. Dorůstá až 3 metrů, má jedovaté kousnutí a loví jeleny i buvoly. Ve volné přírodě přežívá jen na Komodu a několika ostrovech v okolí. Silné mořské proudy tu živí bohaté korálové útesy.','Komodo_(island)'],
+  [2,'puerto-princesa','Puerto Princesa Underground River','Podzemní řeka Puerto Princesa',118.9266,10.1926,'Philippines','Filipíny','','',
+   'A river flows for about 8 km through a limestone cave on Palawan and runs straight into the sea. Tides reach far inside, so salt water mixes with fresh. Boats carry visitors through halls with huge stalactites, where swiftlets and great numbers of bats live.',
+   'Řeka na ostrově Palawan protéká asi 8 km vápencovou jeskyní a vlévá se přímo do moře. Příliv sahá daleko dovnitř, takže se v ní mísí slaná voda se sladkou. Lodičky vozí návštěvníky sály s obřími krápníky, kde žijí salangany a spousta netopýrů.','Puerto_Princesa_Subterranean_River_National_Park'],
+  [2,'table-mountain','Table Mountain','Stolová hora',18.4031,-33.9575,'South Africa','Jihoafrická republika','','',
+   'The flat top above Cape Town is about 3 km wide and reaches 1,086 metres. The hard sandstone is over 400 million years old. Moist sea wind often covers it with a cloud known as the tablecloth. More plant species grow here than in the whole of the United Kingdom.',
+   'Plochý vrchol nad Kapským Městem je široký asi 3 km a sahá do výšky 1 086 metrů. Tvrdý pískovec je starý přes 400 milionů let. Vlhký vítr od moře horu často zahalí mrakem, kterému se říká ubrus. Roste tu víc druhů rostlin než v celé Velké Británii.','Table_Mountain']
+ ];
+ window.rmEarthWonders=window.rmRegisterLayer({
+  id:'112',key:'wonders',type:'wonder',selectionParam:'wonder',geometry:'point',name:'Wonders of the World',nameCs:'Divy světa',priority:45.5,
+  data:()=>{
+   const cs=/^cs/i.test(document.documentElement.lang)?1:0;
+   return {type:'FeatureCollection',features:WONDERS.map(w=>({type:'Feature',geometry:{type:'Point',coordinates:[w[4],w[5]]},properties:{
+    id:w[1],name:w[2+cs],list:w[0],group:LISTS[w[0]][cs],country:w[6+cs],built:w[8+cs],desc:w[10],descCs:w[11],wiki:'https://en.wikipedia.org/wiki/'+encodeURI(w[12])}}))};
+  },
+  minFeatures:21,background:false,radius:6,pointZoom:7,
+  categoryField:'list',categories:LISTS.map(([name,nameCs,color],value)=>({value,name,nameCs,color})),
+  legend:'note',legendTitle:'Wonders of the World',legendTitleCs:'Divy světa',legendRows:LISTS.map(([name,nameCs,color])=>({name,nameCs,color,symbol:'point'})),
+  fields:[{key:'group',name:'List',nameCs:'Seznam'},{key:'country',name:'Country',nameCs:'Země'},{key:'built',name:'Built',nameCs:'Vznik'}]
+ });
+})();
