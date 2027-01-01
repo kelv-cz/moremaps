@@ -40,7 +40,7 @@
   // does not need them to appear, so there they load once it is on the screen
   // (or at the first touch or key). Every other address gets them in order at once.
   var tail=window.rmTailScripts=[
-    'earth-globe-options.js?v=20261230-trade-30-river400-airports100-airphotos3-ai3-airroot1-airlb1-photos13-gdpwarm1-photos23-sea3-gdp10-capita4-states3-lang1-gdp2x-animals2-resources1',
+    'earth-globe-options.js?v=20261230-trade-30-river400-airports100-airphotos3-ai3-airroot1-airlb1-photos13-gdpwarm1-photos23-sea3-gdp10-capita4-states3-lang1-gdp2x-animals2-resources1-fotomaps1',
     'earth-flights.js?v=20261231-2',
     'earth-clouds.js?v=20261230-temp-opacity-1',
     'earth-precipitation.js?v=20261229-fast-start-1',
@@ -645,7 +645,7 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
   }
   const small=await loadImage(animalSheet);
   await Promise.all([...groups].map(async ([key,rows])=>{
-   const url='/animal-'+key+'-261231.png',place=small?sheetKeys.indexOf(key):-1;
+   const url='/images/fotomaps/animal-'+key+'-261231.jpg',place=small?sheetKeys.indexOf(key):-1;
    const image=place<0?await loadImage(url):small;
    if(!image)return;
    const photo=document.createElement('canvas');photo.width=sheetWidth;photo.height=sheetHeight;
@@ -992,7 +992,7 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
    if(!ctx){fallback.push(f);continue;}
    ctx.drawImage(sheet,i%columns*cellWidth,Math.floor(i/columns)*cellHeight,cellWidth,cellHeight,0,0,cellWidth,cellHeight);
    landmarkPhotos.set(p.id,photo);
-   Object.assign(p,{art:'/landmark-'+p.id+'-261231.png',image:null,credit:null,focus:point.map(v=>v/100)});
+   Object.assign(p,{art:'/images/fotomaps/landmark-'+p.id+'-261231.jpg',image:null,credit:null,focus:point.map(v=>v/100)});
   }
   // Request the legacy atlases only if previews are missing.
   const urls=new Set(fallback.map(f=>f.properties.atlas).filter(url=>landmarkImage.test(url)));
@@ -1013,7 +1013,7 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
   popup:f=>{
    const p=f.properties,cs=/^cs/i.test(document.documentElement.lang);
    return window.rmEarthPhotoDetail({
-    name:p.landmark,image:landmarkImage.test(p.art)||p.art==='/landmark-'+p.id+'-261231.png'?p.art:null,
+    name:p.landmark,image:landmarkImage.test(p.art)||p.art==='/images/fotomaps/landmark-'+p.id+'-261231.jpg'?p.art:null,
     creditNote:p.focus?(cs?'Ilustrace vytvořená pomocí AI':'AI-generated illustration'):null,
     rows:[[cs?'Stát':'Country',countryName(f)]],
     credit:p.credit&&{...p.credit,cropped:true}
@@ -1088,7 +1088,7 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
  }));
  function plantPortrait(taxon){
    const id=closeups.get(taxon);
-   return id?'/plant-'+id+'-261231.png':null;
+   return id?'/images/fotomaps/plant-'+id+'-261231.jpg':null;
  }
  // The map draws from one small sheet (scripts/build-plant-sheet.py). The large
  // files load only in the detail panel, or here for a plant not in the sheet yet.

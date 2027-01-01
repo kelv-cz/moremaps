@@ -1996,8 +1996,8 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    e.preventDefault();e.stopPropagation();const [from,to]=a.dataset.select.split('-');if(to)selectLink(from,to);else selectPoint(from);
   });
   owner._positionPopup?.(panel,owner._container.clientWidth/2,owner._container.clientHeight/2);window.rmUiOnPopupOpen?.(panel,null,owner);window.rmSyncWideDetailNow?.();window.rmSyncMobileDetailNow?.();window.rmSetSpaceFeatureTitle?.('earth',extra.name||p.name);
-  // Airport details use ?airport=CODE on /earth, outside the slug-based lightbox restorer.
-  if(KEY==='airports'&&!to&&new URLSearchParams(location.search).has('lb')){
+  // Airports and photo maps use query parameters on /earth, outside the slug-based lightbox restorer.
+  if((KEY==='airports'||extra.__rm_photo_detail)&&!to&&new URLSearchParams(location.search).has('lb')){
    const photo=panel.querySelector('img.rm-pop-photo');
    const restore=()=>{
     const q=new URLSearchParams(location.search);
@@ -4619,15 +4619,16 @@ window.rmEarthMarine=window.rmRegisterLayer({id:'63',key:'marine',selectionParam
   const esc=artEscape,cs=/^cs/i.test(document.documentElement.lang);
   const link=(url,label)=>/^https?:\/\//i.test(String(url||''))
    ? '<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(label)+'</a>' : '';
-  const photo=image?'<img alt="'+esc(name)+'" src="'+esc(image)+'"'+(contain?' class="rm-photo-detail-contain"':'')+'>':'';
+  const src=image?'/images/fotomaps/'+image.split('/').pop().replace(/\.(webp|png)$/i,'.jpg'):'';
+  const photo=src?'<img class="rm-pop-photo" data-rm-kind="img" src="'+esc(src)+'" data-rm-full="'+esc(src)+'" alt="'+esc(name)+'" loading="lazy" style="aspect-ratio:3/2!important;object-fit:'+(contain?'contain':'cover')+'!important;width:100%;height:auto!important">':'';
   const facts=rows.filter(([,value])=>value!=null&&String(value).trim()).map(([label,value])=>
    '<div class="pop-row"><span>'+esc(label)+': '+esc(value)+'</span></div>').join('');
   const references=(links||[]).map(([url,label])=>link(url,label)).filter(Boolean).join(' · ');
   const attribution=creditNote?esc(creditNote):credit
    ? [link(credit.source,'Wikimedia Commons'),credit.author&&esc(credit.author),
       link(credit.licenseUrl,credit.license),credit.cropped&&(cs?'výřez':'cropped')].filter(Boolean).join(' · ') : '';
-  return {name,desc:'',__rm_photo_detail:true,__rm_facts_html:'<div class="rm-photo-detail">'
-   +photo+facts+(description?'<p>'+esc(description)+'</p>':'')
+  return {name,desc:'',__rm_photo_detail:true,__rm_media_html:photo,__rm_facts_html:'<div class="rm-photo-detail">'
+   +facts+(description?'<p>'+esc(description)+'</p>':'')
    +(references?'<p>'+references+'</p>':'')+(attribution?'<small>'+attribution+'</small>':'')+'</div>'};
  };
  window.rmEarthLeaders=window.rmRegisterLayer({

@@ -67,6 +67,8 @@ jobs:
           git ls-tree FETCH_HEAD | awk '
             $1 == "100644" || $1 == "100755" {
               name = $4
+              # Original photo maps are archived in Git. Production uses server-managed JPGs.
+              if (name ~ /^(plant|animal|landmark)-.*-261231[.]png$/) next
               if (NF == 4 && name ~ /^[A-Za-z0-9][A-Za-z0-9_.-]*$/ &&
                   (name ~ /\.(css|html|ico|js|png|svg|webp|xml)$/ || name == "robots.txt"))
                 print name
