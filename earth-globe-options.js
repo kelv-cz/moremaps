@@ -4009,7 +4009,7 @@ window.rmEarthPhysiography=window.rmRegisterLayer({
  const mountains=window.rmEarthMountains=(function(){
   const RADIUS=6371,STEP=.01,shared=window.rmEarthReliefUniforms=window.rmEarthReliefUniforms||{heightMap:{value:null},heightScale:{value:0}};
   const small=()=>Math.min(screen.width,screen.height)<700;
-  let times=5,loading=null,texture=null,shown=false,view=null;
+  let times=10,loading=null,texture=null,shown=false,view=null;
   const texel={value:null};
   async function load(){
    const width=small()?2048:4096,height=width/2,count=width*height;
@@ -4077,7 +4077,7 @@ window.rmEarthPhysiography=window.rmRegisterLayer({
     box=document.createElement('div');box.className='rm-layer-subcontrol-row';box.style.cssText='display:flex;flex-wrap:wrap;width:max-content;max-width:100%';
     row.before(box);
     const control=document.createElement('div');control.className='rm-layer-subtoggle rm-mountain-control';
-    control.innerHTML='<input type="range" min="0" max="10" step="0.5"><output></output>';
+    control.innerHTML='<input type="range" min="0" max="30" step="1"><output></output>';
     const input=control.firstChild;input.value=times;
     control.title=cs()?'Převýšení hor (1× = skutečnost)':'Height of mountains (1× = true scale)';input.setAttribute('aria-label',control.title);
     input.addEventListener('input',()=>{times=Number(input.value);control.lastChild.textContent=times+'×';apply(shown);redraw(view);});
