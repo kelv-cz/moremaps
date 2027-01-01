@@ -968,40 +968,47 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
   tw:[47,46],
   gl:[54,43]
  };
- async function loadLandmark(f){
-  const p=f.properties,point=landmarkFocus[p.id];
-  if(!Array.isArray(point))return;
-  const url='/landmark-'+p.id+'-261231.png',photo=new Image();
-  const timeout=setTimeout(()=>photo.removeAttribute('src'),8000);
-  try{
-   photo.src=url;
-   await photo.decode();
-   landmarkPhotos.set(p.id,photo);
-   Object.assign(p,{art:url,image:null,credit:null,focus:point.map(v=>v/100)});
-  }catch{ /* Fall back to the original atlas and attribution. */ }
+ // One preview per country, in the order used to build landmarks-sheet.webp.
+ // Preserve the full 3:2 frame for the focus-based crop in both 2D and 3D.
+ const sheetKeys='af al dz ad ao ag ar am au at az bs bh bd bb by be bz bj bt bo ba bw br bn bg bf bi kh cm ca cv cf td cl cn co km cd cg cr hr cu cy cz dk dj dm do ec eg sv gq er ee sz et fj fi fr ga gm ge de gh gr gd gt gn gw gy ht hn hu is in id ir iq ie il it ci jm jp jo kz ke ki kw kg la lv lb ls lr ly li lt lu mg mw my mv ml mt mh mr mu mx fm md mc mn me ma mz mm na nr np nl nz ni ne ng kp mk no om pk pw ps pa pg py pe ph pl pt qa ro ru rw kn lc vc ws sm st sa sn rs sc sl sg sk si sb so za kr ss es lk sd sr se ch sy tj tz th tl tg to tt tn tr tm tv ug ua ae gb us uy uz vu va ve vn ye zm zw ck nu xk tw gl'.split(' ');
+ const columns=16,cellWidth=240,cellHeight=160;
+ async function loadImage(url){
+  const image=new Image();image.crossOrigin='anonymous';image.referrerPolicy='no-referrer';
+  const timeout=setTimeout(()=>image.removeAttribute('src'),20000);
+  try{image.src=url;await image.decode();return image;}
+  catch{return null;}
   finally{clearTimeout(timeout);}
  }
- function loadArtwork(field,allowed){return async d=>{
-   const photos=Promise.all(d.features.map(loadLandmark));
-   const urls=[...new Set(d.features.map(f=>f.properties[field]))];
-   await Promise.all(urls.map(async url=>{
-    if(!url||!allowed.test(url))return;
-    const image=new Image();image.crossOrigin='anonymous';image.referrerPolicy='no-referrer';
-    const timeout=setTimeout(()=>image.removeAttribute('src'),8000);
-    try{image.src=url;await image.decode();covers.set(url,image);}
-    catch{ /* Keep the country selectable even when artwork is unavailable. */ }
-    finally{clearTimeout(timeout);}
-   }));
-   await photos;
-   prepareEarthAtlasPhotos(d.features.filter(f=>!f.properties.focus),covers,landmarkPhotos);
-   return d;
-  };}
+ async function loadArtwork(d){
+  const sheet=await loadImage('/landmarks-sheet.webp?v=1');
+  const ready=sheet&&sheet.width===columns*cellWidth&&sheet.height===Math.ceil(sheetKeys.length/columns)*cellHeight;
+  const fallback=[];
+  for(const f of d.features){
+   const p=f.properties,point=landmarkFocus[p.id],i=sheetKeys.indexOf(p.id);
+   if(!ready||i<0||!Array.isArray(point)){fallback.push(f);continue;}
+   const photo=document.createElement('canvas');
+   photo.width=cellWidth;photo.height=cellHeight;
+   const ctx=photo.getContext('2d');
+   if(!ctx){fallback.push(f);continue;}
+   ctx.drawImage(sheet,i%columns*cellWidth,Math.floor(i/columns)*cellHeight,cellWidth,cellHeight,0,0,cellWidth,cellHeight);
+   landmarkPhotos.set(p.id,photo);
+   Object.assign(p,{art:'/landmark-'+p.id+'-261231.png',image:null,credit:null,focus:point.map(v=>v/100)});
+  }
+  // Request the legacy atlases only if previews are missing.
+  const urls=new Set(fallback.map(f=>f.properties.atlas).filter(url=>landmarkImage.test(url)));
+  await Promise.all([...urls].map(async url=>{
+   const atlas=await loadImage(url);
+   if(atlas)covers.set(url,atlas);
+  }));
+  prepareEarthAtlasPhotos(fallback,covers,landmarkPhotos);
+  return d;
+ }
  window.rmEarthLandmarks=window.rmRegisterLayer({
   id:'76',key:'landmarks',selectionParam:'landmark',geometry:'polygon',
   name:'Landmarks',nameCs:'Památky',priority:48,
   data:'/data/landmarks/current.geojson',minFeatures:200,validateData:d=>!!d.date,
   background:false,globeMode:'texture',color:()=>'#a9b5b8',
-  artwork:f=>landmarkPhotos.get(f.properties.id)||covers.get(f.properties.atlas),transformData:loadArtwork('atlas',landmarkImage),
+  artwork:f=>landmarkPhotos.get(f.properties.id)||covers.get(f.properties.atlas),transformData:loadArtwork,
   outline:'rgba(38,42,49,.7)',outlineWidth:1,featureName:countryName,
   popup:f=>{
    const p=f.properties,cs=/^cs/i.test(document.documentElement.lang);

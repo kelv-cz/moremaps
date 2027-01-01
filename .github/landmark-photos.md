@@ -1,6 +1,8 @@
 # Landmarks — generated illustrations
 
-Complete — 200 of 200 in layer order. The popup uses the same standalone 3:2 PNG as the map. Original Commons images remain as fallback.
+Complete — 200 of 200 in layer order. The 2D and 3D maps use landmarks-sheet.webp. Only the detail panel loads the standalone 3:2 PNG. Original Commons atlases remain as fallback.
+
+When replacing artwork, rebuild the WebP at quality 72 with 16 columns of 240 × 160 previews in the Landmarks sheetKeys order in index.html. Keep the full frame and bump the sheet URL version.
 
 Country | Landmark | Image
 --- | --- | ---
