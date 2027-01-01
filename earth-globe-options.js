@@ -3942,6 +3942,18 @@ window.rmEarthPhysiography=window.rmRegisterLayer({
   coversBasemap:true,legend:'note',legendRows:periods.map(([name,nameCs,color])=>({name,nameCs,color,symbol:'area'})),
   color:f=>f.properties.c,labelFilter:()=>false,
   featureName:f=>{const p=f.properties;return p.n||first(p.l)||period(p)||(czech()?'Neurčená hornina':'Unclassified rock');},
+  popup:({properties:p})=>{
+   const scene={
+    Quaternary:['quaternary','Woolly mammoths on the steppe','Mamuti srstnatí ve stepi'],
+    Neogene:['neogene','Deinotherium in the Miocene','Deinotherium v miocénu'],
+    Paleogene:['paleogene','An early horse in an Eocene forest','Pravěký kůň v eocenním lese'],
+    Cretaceous:['cretaceous','Triceratops on a floodplain','Triceratops v říční nivě'],
+    Jurassic:['jurassic','Brachiosaurus among conifers','Brachiosaurus mezi jehličnany']
+   }[p.p];
+   if(!scene)return {};
+   const file=scene[0]+'.jpg',caption=czech()?scene[2]+' · Rekonstrukce pomocí AI':scene[1]+' · AI reconstruction';
+   return {__rm_photo_detail:true,__rm_media_html:'<img class="rm-pop-photo" data-rm-kind="img" src="/images/geology/thumbs/'+file+'" data-rm-full="/images/geology/'+file+'" alt="'+caption+'" style="aspect-ratio:3/2!important;width:100%;height:auto!important"><small style="display:block;padding:6px 12px;text-align:center">'+caption+'</small>'};
+  },
   featureDetails:f=>{const p=f.properties,out={period:period(p),rock:p.n||p.l?first(p.l):''};
    if(p.b!=null){out.years=p.t===p.b||!p.t&&p.t!==0?number(p.b):number(p.t)+'–'+number(p.b);}
    if(p.a&&p.a!==p.p)out.age=p.a;return out;},
