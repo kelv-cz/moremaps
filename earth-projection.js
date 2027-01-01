@@ -39,6 +39,35 @@ vec2 earthPlane(vec2 m,float t){
   vec2 w=vec2(.63661977237*m.x+degrees(2.*c*sin(l)*s),degrees(b+sin(b)*s))/1.63661977237;
   return mix(m,w,t);
 }`;
+// Heights of the 3D mountains in km: the whole world (equirectangular) and a finer block of web
+// mercator around the view. at: 0-1 from the west and the north pole, y: the same row in mercator.
+const relief=`
+uniform sampler2D heightMap,detailMap;uniform vec4 detailBox;uniform vec3 detailStep;uniform vec2 texel;
+float mercator(float v){return .5-log(tan(1.57079633-clamp(v,.014,.986)*1.57079633))*.15915494;}
+vec3 detailAt(vec2 at,float y){
+  if(detailBox.z<=0.)return vec3(0.);
+  vec2 d=vec2(fract(at.x-detailBox.x),y-detailBox.y)*detailBox.zw;
+  return vec3(d,smoothstep(0.,.05,min(min(d.x,1.-d.x),min(d.y,1.-d.y))));
+}
+float landHeight(vec2 at,float y){
+  float h=texture2D(heightMap,at).r;vec3 d=detailAt(at,y);
+  return d.z>0.?mix(h,texture2D(detailMap,d.xy).r,d.z):h;
+}
+// Light from the north-west, as on printed maps. k: exaggeration / radius of the Earth.
+float landLight(vec2 at,float y,float k){
+  float c=max(.05,sin(at.y*3.14159265));vec3 d=detailAt(at,y);vec2 s=vec2(0.);
+  if(d.z<1.){
+    vec2 a=vec2(texel.x,0.),b=vec2(0.,texel.y);
+    s=vec2((texture2D(heightMap,at+a).r-texture2D(heightMap,at-a).r)/c,texture2D(heightMap,at-b).r-texture2D(heightMap,at+b).r)/(12.5663706*texel.x);
+  }
+  if(d.z>0.){
+    vec2 a=vec2(detailStep.x,0.),b=vec2(0.,detailStep.y);
+    s=mix(s,vec2(texture2D(detailMap,d.xy+a).r-texture2D(detailMap,d.xy-a).r,texture2D(detailMap,d.xy-b).r-texture2D(detailMap,d.xy+b).r)/(detailStep.z*c),d.z);
+  }
+  // Steep slopes keep their shades instead of turning all black or white.
+  s*=k;s/=sqrt(1.+1.5*dot(s,s));
+  return clamp(dot(normalize(vec3(-s,1.)),vec3(-.5,.5,.7071))/.7071,.35,1.4);
+}`;
 // Conservative source bounds. Project monotone quadrant cells, including
 // cells intersecting the curved outline even when all screen corners miss.
 const grid=[];
@@ -93,7 +122,7 @@ function create(scene){
   let revision=0,angle=0,cos=1,sin=0;
   // The map can lean back and turn, and wear real heights (rmEarthMountains). The leaning
   // camera looks at the middle of the map from FOCUS screen heights away.
-  const FOCUS=.5/Math.tan(19*D),TOP=6.4;
+  const FOCUS=.5/Math.tan(19*D),TOP=6.4,GRID=Math.min(window.screen.width,window.screen.height)<700?320:512;
   let bearing=0,turnBy=0,lean=0,leanCos=1,leanSin=0,times=0,heights=null;
   function turned(){
     angle=bearing+turnBy;cos=Math.cos(angle*D);sin=Math.sin(angle*D);
@@ -106,18 +135,20 @@ function create(scene){
   // tilt and heading in radians; lift: {times, texture, height(lon,lat) in km} or null.
   function setRelief(tilt,heading,lift){
     const turn=-heading/D,amount=lift?lift.times:0;
-    if(tilt===lean&&turn===turnBy&&amount===times&&(lift?.texture||null)===(heights?.texture||null))return;
+    if(tilt===lean&&turn===turnBy&&amount===times&&(lift?.texture||null)===(heights?.texture||null)&&(lift?.detail||null)===(heights?.detail||null))return;
     lean=tilt;leanCos=Math.cos(tilt);leanSin=Math.sin(tilt);turnBy=turn;times=amount;heights=lift;
     turned();
   }
   // Pixels per kilometre of height.
-  const rise=p=>times*p/111.32;
+  const many=p=>heights?.ease?heights.ease(times,Math.log2(p*360/256)):times,rise=p=>many(p)*p/111.32;
   // The map ends in haze at FAR camera distances; further land would only blur the near one.
   const FAR=3;
   // The camera looks at the top of the land in the middle and keeps above the land under it.
   function rises(v){
-    if(!lean)return 0;
+    if(!lean&&!times)return 0;
     const f=v.h*FOCUS,under=(a,b)=>{const q=times&&heights?plane(a,b,v):null;return q?groundAt(q.x,q.z,v):0;},back=f*leanSin;
+    // From straight above the distance changes only close to the ground.
+    if(!lean)return under(0,0)*Math.max(0,Math.min(1,(v.zoom-8)/2));
     const land=Math.max(under(0,back),under(0,back*.8),under(-f*.15,back),under(f*.15,back));
     return Math.max(under(0,0)*leanSin,land+f*.05-f*leanCos);
   }
@@ -174,11 +205,11 @@ function create(scene){
     const p=scene._ppu(),t=weight(zoom),c=forward(x,z,t);
     // Cover the corners of the turned viewport without changing the map scale.
     let sw=Math.abs(cos)*w+Math.abs(sin)*h,sh=Math.abs(sin)*w+Math.abs(cos)*h,mid=c;
-    const up=rises({h,p,t,c});
+    const up=rises({h,p,t,c,zoom});
     if(lean||times){
       // The leaning camera sees a wedge: take the box around its corners, with room for mountains.
-      let l=Infinity,r=-Infinity,u=Infinity,d=-Infinity;const room=rise(p)*TOP;
-      for(const X of [-w/2,w/2])for(const Y of [-h/2,h/2])for(const H of [0,room]){
+      let l=Infinity,r=-Infinity,u=Infinity,d=-Infinity;const room=rise(p)*TOP,sea=seaFloor(x,z,1.2*Math.max(w,h)/p)*rise(p);
+      for(const X of [-w/2,w/2])for(const Y of [-h/2,h/2])for(const H of [sea,room]){
         const q=level(X,Y,H,{h,rise:up}),A=cos*q.a+sin*q.b,B=cos*q.b-sin*q.a;
         l=Math.min(l,A);r=Math.max(r,A);u=Math.min(u,B);d=Math.max(d,B);
       }
@@ -188,6 +219,12 @@ function create(scene){
     const ratio=source?Math.min(devicePixelRatio||1,2,4096/Math.max(source.w,source.h),Math.sqrt((lean?8000000:6000000)/(source.w*source.h))):1;
     if(cached&&(cached.x!==x||cached.z!==z||cached.zoom!==zoom))movedAt=performance.now();
     return cached={x,z,w,h,p,t,c,zoom,source,ratio,rise:up};
+  }
+  // Lowest land or sea floor around a place, in km.
+  function seaFloor(x,z,size){
+    let low=0;if(!times||!heights)return low;
+    for(let j=-5;j<=5;j++)for(let i=-5;i<=5;i++)low=Math.min(low,heights.height(x+i*size/5,Math.atan(Math.sinh(-clamp(z+j*size/5)*D))/D));
+    return low*1.1;
   }
   function screen(x,z,v=view()){
     const q=forward(x,z,v.t);
@@ -204,9 +241,9 @@ function create(scene){
     const at=h=>{const q=level(a,b,h,v);return q.beyond?null:plane(q.a,q.b,v);};
     if(!times||!heights)return at(0);
     // First land that the line of sight meets on its way down.
-    let high=rise(v.p)*TOP;
-    for(let i=29;i>=0;i--){
-      let low=rise(v.p)*TOP*i/30,q=at(low);
+    const deep=-11*rise(v.p),room=rise(v.p)*TOP-deep;let high=deep+room;
+    for(let i=59;i>=0;i--){
+      let low=deep+room*i/60,q=at(low);
       if(i&&(!q||groundAt(q.x,q.z,v)<low)){high=low;continue;}
       for(let j=0;j<8;j++){const m=(low+high)/2,s=at(m);if(s&&groundAt(s.x,s.z,v)>=m){low=m;q=s;}else high=m;}
       return q;
@@ -238,26 +275,20 @@ function create(scene){
     if(!pass){
       const material=new THREE.ShaderMaterial({
         uniforms:{src:{value:null},rect:{value:new THREE.Vector4()},origin:{value:new THREE.Vector2()},scale:{value:new THREE.Vector2()},turn:{value:new THREE.Vector2()},blend:{value:0},fade:{value:0},ocean:{value:ocean},
-          heightMap:{value:null},rise:{value:0},slope:{value:0},solid:{value:0},texel:{value:new THREE.Vector2(1,1)},lean:{value:new THREE.Vector4()}},
+          heightMap:{value:null},detailMap:{value:null},detailBox:{value:new THREE.Vector4()},detailStep:{value:new THREE.Vector3()},rise:{value:0},slope:{value:0},solid:{value:0},texel:{value:new THREE.Vector2(1,1)},lean:{value:new THREE.Vector4()}},
         blending:THREE.NoBlending,
-        vertexShader:shader+`
-          uniform vec4 rect,lean;uniform vec2 origin,scale,turn;uniform float blend,rise;uniform sampler2D heightMap;varying vec2 tex,place;varying float far;
+        vertexShader:shader+relief+`
+          uniform vec4 rect,lean;uniform vec2 origin,scale,turn;uniform float blend,rise;varying vec2 tex,place;varying float far;
           void main(){tex=uv;vec2 m=rect.xy+(uv-.5)*rect.zw;place=m;
           vec2 q=mat2(turn.x,turn.y,-turn.y,turn.x)*(earthPlane(m,blend)-origin);
-          float up=rise>0.?rise*texture2D(heightMap,vec2(m.x/360.+.5,atan(exp(radians(m.y)))*.63661977)).r:0.;
+          float up=rise>0.?rise*landHeight(vec2(m.x/360.+.5,atan(exp(radians(m.y)))*.63661977),.5+m.y/360.):0.;
           // lean: cosine, sine, distance of the camera in degrees of the map, how far it was raised
           up-=lean.w;
           float depth=lean.z-q.y*lean.y-up*lean.x;
           gl_Position=vec4(vec2(q.x,q.y*lean.x-up*lean.y)*scale*lean.z,depth-lean.z*.04,depth);far=lean.y>0.?depth/lean.z:0.;}`,
-        fragmentShader:`uniform sampler2D src,heightMap;uniform float fade,slope;uniform vec2 texel;uniform vec3 ocean;uniform float solid;varying vec2 tex,place;varying float far;
+        fragmentShader:relief+`uniform sampler2D src;uniform float fade,slope;uniform vec3 ocean;uniform float solid;varying vec2 tex,place;varying float far;
           void main(){if(far>3.)discard;vec4 c=texture2D(src,tex);
-          if(slope>0.){
-            // Light from the north-west, as on the globe.
-            vec2 at=vec2(place.x/360.+.5,atan(exp(radians(place.y)))*.63661977),ex=vec2(texel.x,0.),ey=vec2(0.,texel.y);
-            float east=texture2D(heightMap,at+ex).r-texture2D(heightMap,at-ex).r,north=texture2D(heightMap,at-ey).r-texture2D(heightMap,at+ey).r;
-            vec2 s=vec2(east/max(.05,sin(at.y*3.14159265)),north)*slope/(12.5663706*texel.x);
-            c.rgb*=clamp(dot(normalize(vec3(-s,1.)),vec3(-.5,.5,.7071))/.7071,.35,1.4);
-          }
+          if(slope>0.)c.rgb*=landLight(vec2(place.x/360.+.5,atan(exp(radians(place.y)))*.63661977),.5+place.y/360.,slope);
           if(fade>0.){
             float sea=smoothstep(0.,.03,c.b-c.g)*smoothstep(-.03,0.,c.g-c.r);
             float edge=180.-max(abs(place.x),abs(place.y));
@@ -267,14 +298,14 @@ function create(scene){
           c=mix(c,vec4(ocean,1.)*solid,smoothstep(2.1,2.95,far));
           gl_FragColor=c;}`
       });
-      pass=new THREE.Mesh(new THREE.PlaneGeometry(1,1,320,320),material);pass.frustumCulled=false;
+      pass=new THREE.Mesh(new THREE.PlaneGeometry(1,1,GRID,GRID),material);pass.frustumCulled=false;
       if(secondary)overlayPass=pass;else mainPass=pass;
     }
     const u=pass.material.uniforms;
     u.turn.value.set(cos,sin);u.src.value=map;u.rect.value.set(s.x,s.z,s.width,-s.height);u.origin.value.set(v.c.x,v.c.z);
     u.scale.value.set(2*v.p/v.w,-2*v.p/v.h);u.blend.value=v.t;u.fade.value=fade;
     const up=times&&heights?.texture;
-    u.lean.value.set(leanCos,leanSin,v.h*FOCUS/v.p,(v.rise||0)/v.p);u.solid.value=secondary||clear?0:1;u.rise.value=up?rise(v.p)/v.p:0;u.slope.value=up?times/6371:0;
+    u.lean.value.set(leanCos,leanSin,v.h*FOCUS/v.p,(v.rise||0)/v.p);u.solid.value=secondary||clear?0:1;u.rise.value=up?rise(v.p)/v.p:0;u.slope.value=up?many(v.p)/6371:0;if(up)heights.useDetail(u,heights.detail);
     u.heightMap.value=up||null;if(up)u.texel.value.set(1/up.image.width,1/up.image.height);
     renderer.render(pass,scene._camera);
   }
@@ -302,6 +333,7 @@ function create(scene){
   function renderMap(transparent=false){
     const v=view(),s=v.source,r=scene._renderer;
     if(mainLost||r.getContext().isContextLost())return;
+    if(times&&heights){const a=Math.abs(cos),b=Math.abs(sin);heights.follow(v.zoom,((v.x+180)%360+360)%360-180,.5+v.z/360,a*v.w+b*v.h*1.2,(b*v.w+a*v.h)*(lean?1.5:1));}
     const base=scene._earthBase;
     // Missing tiles and the surround share the ocean colour, so the map has no edge.
     if(base){ocean.set(window.rmEarthOceanColor(base,v.zoom));r.setClearColor(ocean,transparent?0:1);}
@@ -601,5 +633,5 @@ function labelPainter(layer){
   };
 }
 window.rmEarthLabelPainter=labelPainter;
-window.rmEarthProjection={create,forward,inverse,weight,shader};
+window.rmEarthProjection={create,forward,inverse,weight,shader,relief};
 })();
