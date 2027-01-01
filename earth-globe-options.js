@@ -3620,10 +3620,12 @@ window.rmEarthRoads=window.rmRegisterLayer({
   linkPlaces:id=>linksOf(id).map(l=>place(l.i)),
   popup:f=>{
    const id=f.properties.id;
-   if(!['AMS','FRA','CDG','IST','ATL','PEK','ORD','DFW','DXB','MUC','DEN','LHR','IAH','LGW','JFK','BCN','PVG','FCO','MAD','EWR','STN','CAN','BRU'].includes(id))return {};
-   const src='/airport-'+id+'.png';
+   const jpg=["PRG","AMS","CDG","FRA","MUC","BCN","FCO","MAD","BRU","DUS","DUB","BER","VIE","PMI","ARN","ORY","CPH","AGP","MXP","LIS"].includes(id);
+   if(!jpg&&!['IST','ATL','PEK','ORD','DFW','DXB','DEN','LHR','IAH','LGW','JFK','PVG','EWR','STN','CAN'].includes(id))return {};
+   const src=jpg?'/images/airports/'+id+'.jpg':'/airport-'+id+'.png';
+   const thumb=jpg?'/images/airports/thumbs/'+id+'.jpg':src;
    return {__rm_media_html:
-    '<img class="rm-pop-photo" data-rm-kind="img" src="'+src+'" data-rm-full="'+src+'" alt="'+id+'" width="1536" height="1024" loading="lazy" style="aspect-ratio:3/2!important;object-fit:cover!important;width:100%;height:auto!important">'};
+    '<img class="rm-pop-photo" data-rm-kind="img" src="'+thumb+'" data-rm-full="'+src+'" alt="'+id+'" width="1536" height="1024" loading="lazy" style="aspect-ratio:3/2!important;object-fit:cover!important;width:100%;height:auto!important">'};
   },
   pointRadius:f=>2.2+Math.sqrt(f.properties.d||0)*.4,
   pointLabel:f=>city(f.properties)+' '+f.properties.id,
