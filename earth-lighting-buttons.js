@@ -411,7 +411,7 @@
     group.classList.add('rm-lighting-real-rows');
     group.style.removeProperty('height');
     if(!desktopRows.length){
-      [['night'],['weather'],['graticule','satellite'],['borders'],['bearing','rotation'],['mountains'],['tilt']].forEach(function(keys){
+      [['night'],['weather'],['graticule'],['satellite'],['borders'],['bearing'],['rotation'],['mountains'],['tilt']].forEach(function(keys){
         if(keys[0]==='weather'){weatherBlock.classList.add('rm-lighting-real-row');group.insertBefore(weatherBlock,mobileToggle);desktopRows.push(weatherBlock);return;}
         var row=document.createElement('div');row.className='rm-lighting-real-row'+(keys[0]==='night'?' rm-lighting-night-row':'');group.insertBefore(row,mobileToggle);
         keys.forEach(function(key){var item=group.querySelector('.rm-lighting-icon-'+key).parentNode;row.appendChild(item);});
@@ -421,7 +421,7 @@
       if(compactPair){compactPair.remove();compactPair=null;}
     }
     var visibleRows=desktopRows.filter(function(row){
-      var count=row===weatherBlock?(weatherKeys.some(function(key){return !group.querySelector('.rm-lighting-icon-'+key).parentNode.hidden;})?2:0):Array.from(row.children).filter(function(item){return !item.hidden;}).length;
+      var count=row===weatherBlock?(weatherKeys.some(function(key){return !group.querySelector('.rm-lighting-icon-'+key).parentNode.hidden;})?1:0):Array.from(row.children).filter(function(item){return !item.hidden;}).length;
       row.hidden=!count;
       row.dataset.cells=String(count);
       return count>0;
@@ -473,6 +473,9 @@
     // A closed legend leaves its button there; the icons stand on that.
     var legendButton=right&&!(box&&box.height)?root.querySelector('.rm-earth-map-info-toggle')?.getBoundingClientRect():null;
     var floor=box&&box.height?box.top-8:legendButton&&legendButton.height?legendButton.top-6:innerHeight-54;
+    var rows=Array.from(group.querySelectorAll('.rm-lighting-icon-item')).filter(function(item){return !item.hidden;}).length;
+    var cell=Math.max(22,Math.min(34,Math.floor((floor-56)/Math.max(1,rows))-2))+'px';
+    if(group.style.getPropertyValue('--cell')!==cell)group.style.setProperty('--cell',cell);
     group.style.setProperty('top',Math.max(56,Math.round(right?floor-group.getBoundingClientRect().height:(innerHeight-group.getBoundingClientRect().height)/2))+'px','important');
     return true;
   }
@@ -489,7 +492,10 @@
     }
     if (group.parentNode !== root) root.appendChild(group);
     group.classList.remove('rm-lighting-icon-menu-row');
-    var mobileStyles = {display:'flex', 'flex-direction':'column', 'flex-wrap':'nowrap', 'align-items':mobileExpanded?'flex-start':'center', width:mobileExpanded&&((kind==='earth'&&!weatherBlock.hidden)||((kind==='moon'||kind==='mars')&&satelliteApi()?.available()))?'56px':'30px', 'min-width':'0', 'max-width':'none', gap:'0', padding:mobileExpanded?'1px':'0', top:'auto', bottom:'57px', left:'5px', right:'auto', 'z-index':'1000'};
+    // Every icon has a row of its own. Only a phone held sideways is too low for that.
+    var single=!compact||innerHeight>=560;
+    group.classList.toggle('rm-lighting-single',single);
+    var mobileStyles = {display:'flex', 'flex-direction':'column', 'flex-wrap':'nowrap', 'align-items':mobileExpanded?'flex-start':'center', width:mobileExpanded&&!single&&((kind==='earth'&&!weatherBlock.hidden)||((kind==='moon'||kind==='mars')&&satelliteApi()?.available()))?'56px':'30px', 'min-width':'0', 'max-width':'none', gap:'0', padding:mobileExpanded?'1px':'0', top:'auto', bottom:'57px', left:'5px', right:'auto', 'z-index':'1000'};
     Object.keys(mobileStyles).forEach(function (key) {
       if (compact) group.style.setProperty(key, mobileStyles[key], 'important');
       // Earth sets its own edges below. Clearing them first made this timer lay
@@ -773,14 +779,23 @@
   // On computers the icons are as large as the buttons at the top of the map.
   bearingStyle.textContent+=`
     #map#map#map#map#map#map#map#map .rm-lighting-icon-group.rm-lighting-real-rows {
-      &>.rm-lighting-real-row:not(.rm-lighting-weather-block) {height:36px;padding:1px}
-      &>.rm-lighting-weather-block {width:70px;height:70px;padding:1px;grid-template-columns:repeat(2,34px);grid-template-rows:repeat(2,34px)}
-      & .rm-lighting-icon-item:not([hidden]) {flex:0 0 34px;width:34px;height:34px}
-      & .rm-lighting-icon-button:not(.rm-lighting-options-arrow) {flex-basis:34px;width:34px;height:34px;min-width:34px;min-height:34px;
+      &>.rm-lighting-real-row:not(.rm-lighting-weather-block) {height:calc(var(--cell,34px) + 2px);padding:1px}
+      &>.rm-lighting-weather-block {width:36px;height:auto;padding:1px;grid-template-columns:34px;grid-template-rows:none;grid-auto-rows:var(--cell,34px);row-gap:2px}
+      & .rm-lighting-icon-item:not([hidden]) {flex:0 0 34px;width:34px;height:var(--cell,34px)}
+      & .rm-lighting-icon-button:not(.rm-lighting-options-arrow) {flex-basis:34px;width:34px;height:var(--cell,34px);min-width:34px;min-height:0;
         &>svg {width:20px;height:20px}
       }
-      & .rm-lighting-icon-item>.rm-lighting-options-arrow {top:8px;border-radius:4px!important}
-    }`;
+      & .rm-lighting-icon-item>.rm-lighting-options-arrow {top:calc(var(--cell,34px)/2 - 9px);border-radius:4px!important}
+    }
+    #map#map#map#map#map#map#map#map .rm-lighting-icon-group.rm-lighting-single {
+      & .rm-lighting-weather-block>.rm-lighting-icon-item {grid-area:auto!important}
+      &:not(.rm-lighting-real-rows) {
+        &>.rm-lighting-weather-block {width:28px;height:auto;grid-template-columns:26px;grid-template-rows:none;grid-auto-rows:30px;padding:0}
+        &>div:has(>.rm-lighting-icon-item):not(.rm-lighting-weather-block) {flex-direction:column;height:auto!important}
+      }
+      & .rm-lighting-icon-item>.rm-lighting-options-arrow {right:calc(100% + 6px)!important}
+    }
+    body.rm-ui-right #map#map#map#map#map#map#map#map .rm-lighting-icon-group.rm-lighting-single .rm-lighting-icon-item>.rm-lighting-options-arrow {right:auto!important}`;
   document.head.appendChild(bearingStyle);
   window.rmEarthMountains?.onChange(sync);
   readBearing();
