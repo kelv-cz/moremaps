@@ -5901,6 +5901,13 @@ document.currentScript.addEventListener('load',function(){
     id:w[1],name:w[2+cs],list:w[0],group:LISTS[w[0]][cs],country:w[6+cs],built:w[8+cs],desc:w[10],descCs:w[11],wiki:'https://en.wikipedia.org/wiki/'+encodeURI(w[12])}}))};
   },
   minFeatures:21,background:false,radius:6,pointZoom:7,
+  popup:({properties:p})=>{
+   const file=p.id+'.jpg';
+   const reconstruction=p.list===0&&p.id!=='giza';
+   const note=/^cs/i.test(document.documentElement.lang)?'Možná podoba (rekonstrukce AI)':'Possible appearance (AI reconstruction)';
+   return {__rm_photo_detail:true,__rm_media_html:'<img class="rm-pop-photo" data-rm-kind="img" src="/images/wonders/thumbs/'+file+'" data-rm-full="/images/wonders/'+file+'" alt="'+p.name+' (AI)" style="aspect-ratio:3/2!important;width:100%;height:auto!important">'+
+    (reconstruction?'<small style="display:block;text-align:center;padding:4px">'+note+'</small>':'')};
+  },
   categoryField:'list',categories:LISTS.map(([name,nameCs,color],value)=>({value,name,nameCs,color})),
   legend:'note',legendTitle:'Wonders of the World',legendTitleCs:'Divy světa',legendRows:LISTS.map(([name,nameCs,color])=>({name,nameCs,color,symbol:'point'})),
   fields:[{key:'group',name:'List',nameCs:'Seznam'},{key:'country',name:'Country',nameCs:'Země'},{key:'built',name:'Built',nameCs:'Vznik'}]
