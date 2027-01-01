@@ -1955,6 +1955,39 @@ function rmEarthGlobePinch(layer,start,ratio){
   var d=start-(RM_EARTH_DETAIL_START-RM_EARTH_DETAIL_MIN)*Math.log(ratio)/Math.log(lens.factor);
   return d>RM_EARTH_DETAIL_START?1+(RM_EARTH_DETAIL_START-1)*Math.pow(lens.factor,(d-RM_EARTH_DETAIL_START)/(RM_EARTH_DETAIL_START-RM_EARTH_DETAIL_MIN)):d;
 }
+// Zoom so that the place under the pointer stays there. The globe has no roll, so its
+// two angles follow exactly from that place and the sight line through the pointer.
+// Beside the globe, or when the smaller globe no longer reaches it, the centre stays.
+function rmEarthGlobeZoomAt(layer,state,clientX,clientY){
+  var camera=layer._camera,rect=layer._renderer.domElement.getBoundingClientRect(),roll=camera.rotation.z;
+  var sx=(clientX-rect.left)/Math.max(1,rect.width)*2-1,sy=1-(clientY-rect.top)/Math.max(1,rect.height)*2;
+  function hit(zoom,pitch){
+    var lens=rmEarthGlobeDetailLens(layer,zoom,pitch),d=lens.distance,t=Math.tan(lens.fov*Math.PI/360);
+    var a=sx*t*rect.width/Math.max(1,rect.height),b=sy*t,x=a*Math.cos(roll)-b*Math.sin(roll),y=a*Math.sin(roll)+b*Math.cos(roll);
+    var k=x*x+y*y+1,q=d*d-k*(d*d-1);
+    if(q<0)return null;
+    var s=(d-Math.sqrt(q))/k;
+    return {x:x*s,y:y*s,z:d-s};
+  }
+  // Undo the pitch only, leaving the yaw.
+  function upright(p,pitch){var c=Math.cos(pitch),s=Math.sin(pitch);return {x:p.x,y:p.y*c+p.z*s,z:p.z*c-p.y*s};}
+  var from=hit(layer._zoom,layer._rotX);
+  if(from){
+    var place=upright(from,layer._rotX),pitch=layer._rotX,to=null;
+    // The lens depends a little on the latitude, hence the repetition.
+    for(var i=0;i<6;i++){
+      to=hit(state,pitch);if(!to)break;
+      var r=Math.hypot(to.y,to.z),turn=Math.acos(Math.max(-1,Math.min(1,place.y/r))),middle=Math.atan2(to.z,to.y);
+      var one=middle-turn,two=middle+turn;
+      pitch=Math.max(-1.35,Math.min(1.35,Math.abs(one-layer._rotX)<Math.abs(two-layer._rotX)?one:two));
+    }
+    if(to){
+      var now=upright(to,pitch),yaw=Math.atan2(now.x,now.z)-Math.atan2(place.x,place.z);
+      layer._rotX=pitch;layer._rotY+=Math.atan2(Math.sin(yaw),Math.cos(yaw));
+    }
+  }
+  layer._zoom=state;
+}
 function rmEarthManualZoomState(distance){
   var z=rmEarthGlobeSavedZoom(distance);
   return rmEarthGlobeZoomToState(Math.round(z));
@@ -3164,10 +3197,10 @@ function rmInit_countries_globe() {
                 self._pinchDistance = distance;
                 self._pinchZoom = self._zoom;
               }
-              self._zoom = Math.max(
+              rmEarthGlobeZoomAt(self, Math.max(
                 GLOBE_CAMERA_NEAR,
                 Math.min(rmEarthSatelliteFar(), rmEarthManualZoomState(rmEarthGlobePinch(self,self._pinchZoom,distance/self._pinchDistance))),
-              );
+              ), (pair[0].x + pair[1].x) / 2, (pair[0].y + pair[1].y) / 2);
               self._dragMoved = true;
               self.__rmGlobeTilesDirty=true;
               self._syncUrl(false);
@@ -3205,10 +3238,7 @@ function rmInit_countries_globe() {
         };
         this._onWheel = function (ev) {
           if (isPopupEvent(ev)) return;
-          self._zoom = Math.max(
-            GLOBE_CAMERA_NEAR,
-            rmEarthSatelliteWheel(self._zoom, ev.deltaY),
-          );
+          rmEarthGlobeZoomAt(self, Math.max(GLOBE_CAMERA_NEAR, rmEarthSatelliteWheel(self._zoom, ev.deltaY)), ev.clientX, ev.clientY);
           self.__rmGlobeTilesDirty=true;
           self._syncUrl(false);
           ev.preventDefault();
@@ -8205,7 +8235,7 @@ function rmInit_earth_globe() {
           } catch (_eT) {}
         };
         this._onWheel = function (ev) {
-          self._zoom = Math.max(RM_EARTH_DETAIL_MIN, rmEarthSatelliteWheel(self._zoom, ev.deltaY));
+          rmEarthGlobeZoomAt(self, Math.max(RM_EARTH_DETAIL_MIN, rmEarthSatelliteWheel(self._zoom, ev.deltaY)), ev.clientX, ev.clientY);
           self._syncUrl(false);
           try {
             self._applyTextureForView(false);
