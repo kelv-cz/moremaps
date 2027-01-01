@@ -462,21 +462,23 @@
     group.style.setProperty('bottom',Math.round(bottom)+'px','important');
     return true;
   }
-  // Elsewhere they stand on the legend, or on the coffee square when no legend is open.
+  // Elsewhere they stand on the coffee square and never move; the legend, open or closed, is above them.
   function placeEarthIcons() {
     var right = !document.body.classList.contains('rm-ui-right');
     group.style.setProperty('left',right?'auto':'10px','important');
     group.style.setProperty('right',right?'10px':'auto','important');
     group.style.setProperty('bottom','auto','important');
-    var legend=right?root.querySelector('.rm-earth-map-info-panel'):null,box=legend&&legend.getBoundingClientRect();
+    var legend=right?root.querySelector('.rm-earth-map-info-panel'):null,floor=innerHeight-54;
     if(legend&&legend!==observedLegend){if(observedLegend)legendObserver.unobserve(observedLegend);observedLegend=legend;legendObserver.observe(legend);}
-    // A closed legend leaves its button there; the icons stand on that.
-    var legendButton=right&&!(box&&box.height)?root.querySelector('.rm-earth-map-info-toggle')?.getBoundingClientRect():null;
-    var floor=box&&box.height?box.top-8:legendButton&&legendButton.height?legendButton.top-6:innerHeight-54;
+    // A tall legend may take a little of the height of the rows.
+    var above=legend?(legend.offsetHeight?legend.scrollHeight+2:36)+8:0;
     var rows=Array.from(group.querySelectorAll('.rm-lighting-icon-item')).filter(function(item){return !item.hidden;}).length;
-    var cell=Math.max(22,Math.min(34,Math.floor((floor-56)/Math.max(1,rows))-2))+'px';
+    var cell=Math.max(26,Math.min(34,Math.floor((floor-56-above)/Math.max(1,rows))-2))+'px';
     if(group.style.getPropertyValue('--cell')!==cell)group.style.setProperty('--cell',cell);
-    group.style.setProperty('top',Math.max(56,Math.round(right?floor-group.getBoundingClientRect().height:(innerHeight-group.getBoundingClientRect().height)/2))+'px','important');
+    var height=group.getBoundingClientRect().height,top=Math.max(56,Math.round(right?floor-height:(innerHeight-height)/2));
+    group.style.setProperty('top',top+'px','important');
+    var bottom=right?innerHeight-top+8+'px':'';
+    if(root.style.getPropertyValue('--legend-bottom')!==bottom)root.style.setProperty('--legend-bottom',bottom);
     return true;
   }
   function positionGroup() {
