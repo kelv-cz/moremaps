@@ -4414,6 +4414,10 @@ window.rmEarthBiomes=window.rmRegisterLayer({
  ],
  popup:({properties:p})=>{
    const photo={
+     'eco-686':['eco-686.jpg','Západoevropské listnaté lesy'],
+     'eco-654':['eco-654.jpg','Středoevropské smíšené lesy'],
+     'eco-674':['eco-674.jpg','Panonské smíšené lesy']
+   }[p.id] || {
      'Tropical & Subtropical Moist Broadleaf Forests':['tropical-moist-forests.jpg','Vlhké tropické lesy'],
      'Tropical & Subtropical Dry Broadleaf Forests':['tropical-dry-forests.jpg','Suché tropické lesy'],
      'Tropical & Subtropical Coniferous Forests':['tropical-conifers.jpg','Tropické jehličnaté lesy'],
@@ -4430,7 +4434,7 @@ window.rmEarthBiomes=window.rmRegisterLayer({
      'Mangroves':['mangroves.jpg','Mangrovy']
    }[p.biome];
    if(!photo)return {};
-   const file=photo[0],alt=document.documentElement.lang.startsWith('cs')?'Ilustrace biomu (AI) – '+photo[1]:'Biome illustration (AI) – '+p.biome;
+   const file=photo[0],alt=document.documentElement.lang.startsWith('cs')?'Ilustrace (AI) – '+photo[1]:'Illustration (AI) – '+(file.startsWith('eco-')?p.name:p.biome);
    return {__rm_photo_detail:true,__rm_media_html:'<img class="rm-pop-photo" data-rm-kind="img" src="/images/biomes/thumbs/'+file+'" data-rm-full="/images/biomes/'+file+'" alt="'+alt+'" style="aspect-ratio:3/2!important;width:100%;height:auto!important">'};
  },
  fields:[{key:'biome',name:'Biome',nameCs:'Biom'},{key:'realm',name:'Realm',nameCs:'Biogeografická oblast'}],
