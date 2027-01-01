@@ -1,23 +1,20 @@
 name: Fetch Eurostat regional GDP
-# Input of scripts/build_gdp_nominal_rates.py. The files are committed to the branch it runs on.
 on:
   push:
     branches: [gdp-eu]
     paths: ['.github/workflows/fetch-eurostat-gdp.yml']
 permissions:
-  contents: write
+  contents: read
 jobs:
   fetch:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-        with:
-          sparse-checkout: scripts
       - run: |
-          mkdir -p eurostat
-          curl -fsSL --retry 4 'https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/nama_10r_3gdp?format=JSON&lang=EN&unit=EUR_HAB&sinceTimePeriod=2022' -o eurostat/gdp.json
-          curl -fsSL --retry 4 'https://gisco-services.ec.europa.eu/distribution/v2/nuts/geojson/NUTS_RG_03M_2024_4326_LEVL_3.geojson' -o eurostat/nuts3.geojson
-          ls -l eurostat; head -c 400 eurostat/gdp.json
-          git config user.name github-actions; git config user.email actions@github.com
-          git add --sparse eurostat; git commit -qm "Eurostat regional GDP"; git push
+          mkdir out
+          curl -sSL --retry 3 'https://sdmx.oecd.org/public/rest/dataflow/all/all/latest?detail=allstubs' -o flows.xml; ls -l flows.xml
+          grep -oE '<structure:Dataflow id="[^"]*REG[^"]*"[^>]*' flows.xml | head -60
+          grep -oE '<common:Name xml:lang="en">[^<]*(egion|TL2|TL3)[^<]*GDP[^<]*|<common:Name xml:lang="en">[^<]*GDP[^<]*(egion|TL2|TL3)[^<]*' flows.xml | head -20
+          curl -sSL 'https://zenodo.org/api/records?q=title%3A%22Sub-national%20Economic%20Output%22&size=5&sort=mostrecent' -o z.json; python3 -c "
+          import json
+          for r in json.load(open('z.json'))['hits']['hits']: print(r['id'],r['metadata']['title'],[(f['key'],f['size']) for f in r['files']])"
