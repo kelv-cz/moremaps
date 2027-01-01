@@ -32,8 +32,13 @@ jobs:
             git show FETCH_HEAD:README.md | grep -Fxq 'Generated Moremaps satellite orbital cache. Do not edit.'
             git archive FETCH_HEAD | tar -x -C "$out"
             if [[ -f "$out/blocked.txt" && "$MANUAL" != true ]]; then
-              echo 'CelesTrak returned an error previously; manual investigation required before retry.'
-              exit 1
+              # "HTTP 403 1799999999": a refusal waits a day, a wrong address (301, 404) for a person.
+              # Anything else, such as a timeout, is tried again at the next scheduled run.
+              read -r _ code since < "$out/blocked.txt" || true
+              if [[ "$code" == 301 || "$code" == 404 ]] || { [[ "$code" == 403 ]] && (( $(date +%s) - since < 86400 )); }; then
+                echo "CelesTrak answered HTTP $code; not asking again yet."
+                exit 1
+              fi
             fi
             if [[ -f "$out/active.json" ]]; then
               if python -c 'import json,sys,time; sys.exit(0 if time.time()-json.load(open(sys.argv[1]))["updated"]/1000<7200 else 1)' "$out/active.json"; then
@@ -44,8 +49,10 @@ jobs:
           fi
           printf '%s\n' 'Generated Moremaps satellite orbital cache. Do not edit.' > "$out/README.md"
           status=0
-          if ! curl --compressed --fail --max-time 60 --user-agent 'Moremaps satellite visualization (moremaps.org; shared four-hour cache)' 'https://celestrak.org/NORAD/elements/gp.php?GROUP=active&FORMAT=csv' -o "$RUNNER_TEMP/active.csv"; then
-            printf '%s\n' 'CelesTrak download failed; scheduled retrieval paused until manual review.' > "$out/blocked.txt"
+          code=$(curl --compressed --silent --show-error --connect-timeout 30 --max-time 150 --user-agent 'Moremaps satellite visualization (moremaps.org; shared four-hour cache)' --write-out '%{http_code}' 'https://celestrak.org/NORAD/elements/gp.php?GROUP=active&FORMAT=csv' -o "$RUNNER_TEMP/active.csv") || code=000
+          echo "CelesTrak: HTTP $code"
+          if [[ "$code" != 200 ]]; then
+            printf 'HTTP %s %s\n' "$code" "$(date +%s)" > "$out/blocked.txt"
             status=1
           else
             python - "$RUNNER_TEMP/active.csv" "$out" <<'PY'
