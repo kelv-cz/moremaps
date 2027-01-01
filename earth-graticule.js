@@ -759,9 +759,9 @@
 /* A note wraps to the width of the rows instead of widening the panel. */
 #map>.rm-earth-map-info .rm-earth-geology-note{width:0;min-width:max(100%,165px);font-size:12px;margin-top:8px;color:#5c6861}
 #map>.rm-earth-map-info .rm-earth-info-fact{display:flex;justify-content:space-between;gap:8px;margin:4px 0;font-variant-numeric:tabular-nums}
-body.rm-ui-hidden #map>.rm-earth-map-info,#map:has(>.rm-popup-docked)>.rm-earth-map-info,#map.rm-mobile-detail-sheet-open>.rm-earth-map-info{display:none!important}
+body.rm-ui-hidden #map>.rm-earth-map-info,#map.rm-mobile-detail-sheet-open>.rm-earth-map-info{display:none!important}
 @media (min-width:791px) and (min-height:521px),(min-width:1101px){body.earth #map>.rm-earth-map-info{right:auto;left:var(--legend-side,186px);bottom:25px;align-items:flex-start}body.earth.rm-ui-right #map>.rm-earth-map-info{left:auto;right:var(--legend-side,186px);align-items:flex-end}body.earth #map>.rm-earth-map-info .rm-earth-map-info-panel{margin-right:0;max-height:max(90px,calc(100dvh - 85px))}}
-@media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){#map>.rm-earth-map-info{right:8px;bottom:59px}}
+@media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){#map>.rm-earth-map-info{right:8px;bottom:59px}#map:has(>.rm-popup-docked)>.rm-earth-map-info{display:none!important}}
 @media(max-width:600px){#map>.rm-earth-map-info .rm-earth-map-info-panel{max-height:calc(100dvh - 160px)}}
 `;document.head.appendChild(infoStyle);
   function syncInfoFrame(){if(document.hidden){if(infoFrame)cancelAnimationFrame(infoFrame);infoFrame=0;}else if(!infoFrame){lastInfoFrame=-Infinity;infoFrame=requestAnimationFrame(globeFrame);}}

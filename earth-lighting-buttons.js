@@ -505,7 +505,7 @@
     // The row of background maps is as long as the person opened it.
     for(var node of root.querySelectorAll('.rm-earth-basemaps-control label,.rm-earth-basemaps-control button')){
       box=node.getBoundingClientRect();
-      if(box.width&&box.bottom>innerHeight-200)legendSide=Math.max(legendSide,Math.ceil(right?box.right:innerWidth-box.left)+10);
+      if(box.width&&box.bottom>innerHeight-200&&(box.left+box.right<innerWidth)===right)legendSide=Math.max(legendSide,Math.ceil(right?box.right:innerWidth-box.left)+10);
     }
     if(root.style.getPropertyValue('--legend-side')!==legendSide+'px')root.style.setProperty('--legend-side',legendSide+'px');
     return true;
