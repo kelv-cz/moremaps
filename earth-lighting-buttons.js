@@ -46,10 +46,7 @@
     button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + icons[key] + '</svg>';
     button.addEventListener('click', function () {
       if(key==='bearing'){toggleBearing();return;}
-      if(sliderKeys.includes(key)){
-        // On with its slider, off again; when the slider was put away, the button brings it back.
-        if(!sliderApi(key)?.get()||sliderOpen[key])sliderApi(key)?.toggle();
-        sliderKeys.forEach(function(k){sliderOpen[k]=k===key&&!!sliderApi(k)?.get();});sync();return;}
+      if(sliderKeys.includes(key)){sliderApi(key)?.toggle();sync();return;}
       if(key==='borders'){window.rmEarthBorders.toggle();sync();return;}
       var input = findInput(key);
       if (!button.disabled && (input || key === 'graticule' || key === 'wind' || key === 'satellite' || key === 'temperature')) {
@@ -62,16 +59,17 @@
     });
     item.appendChild(button);
     if(sliderKeys.includes(key)){
-      var tray=document.createElement('div');tray.className='rm-globe-slider';tray.hidden=true;
+      var tray=document.createElement('div');tray.className='rm-lighting-icon-rotation-tray rm-globe-slider';tray.hidden=true;
       var range=document.createElement('input'),shown=document.createElement('output');range.type='range';range.min='0';range.step='1';range.setAttribute('aria-label',labels[key]);
       range.addEventListener('input',function(){sliderApi(key)?.set(range.value);});
       ['pointerdown','mousedown','touchstart','click','dblclick','wheel'].forEach(function(type){tray.addEventListener(type,function(event){event.stopPropagation();},{passive:true});});
       tray.append(range,shown);item.appendChild(tray);
+      window.rmMakePanelClosable(tray,key==='mountains'?(document.documentElement.lang==='cs'?'Hory':'Mountains'):(document.documentElement.lang==='cs'?'Náklon':'Tilt'),function(){sliderOpen[key]=false;sync();item.querySelector('.rm-lighting-options-arrow')?.focus({preventScroll:true});});
     }
-    if(['rotation','satellite'].includes(key)){
+    if(['rotation','satellite','mountains','tilt'].includes(key)){
       var options=document.createElement('button');options.type='button';options.className='rm-lighting-options-arrow';options.hidden=true;options.innerHTML=chevron;
       options.title=labels[key]+' settings';options.setAttribute('aria-label',options.title);options.setAttribute('aria-expanded','false');
-      options.addEventListener('click',function(event){event.preventDefault();event.stopPropagation();if(key==='rotation')rotationOptionsOpen=!rotationOptionsOpen;else if(key==='satellite')satelliteApi()?.setFiltersOpen(!satelliteApi()?.filtersOpen());else window.rmEarthWeather?.toggle(key);sync();});
+      options.addEventListener('click',function(event){event.preventDefault();event.stopPropagation();if(sliderKeys.includes(key)){var open=!sliderOpen[key];sliderOpen={};sliderOpen[key]=open;}else if(key==='rotation')rotationOptionsOpen=!rotationOptionsOpen;else if(key==='satellite')satelliteApi()?.setFiltersOpen(!satelliteApi()?.filtersOpen());else window.rmEarthWeather?.toggle(key);sync();});
       item.appendChild(options);
     }
     group.appendChild(item);
@@ -153,7 +151,6 @@
       sync();
     }
   }, true);
-  document.addEventListener('pointerdown',function(event){if((sliderOpen.mountains||sliderOpen.tilt)&&!group.contains(event.target)){sliderOpen={};sync();}},true);
   document.addEventListener('keydown', function (event) {
     if (event.key === 'Escape' && mobileExpanded) {
       mobileExpanded = false;
@@ -396,7 +393,7 @@
   }
   // Lay out controls in real rows, with their own backgrounds. No absolute
   // icon coordinates or separate SVG silhouette that can drift from the icons.
-  var desktopRows=[],compactPair=null,compactRotation=null,compactGlobe=null;
+  var desktopRows=[],compactPair=null,compactRotation=null;
   function layoutDesktopIcons(compact) {
     var items=Array.from(group.querySelectorAll('.rm-lighting-icon-item')).filter(function(item){return !weatherBlock.contains(item);});
     if(compact){
@@ -404,8 +401,6 @@
       weatherBlock.classList.remove('rm-lighting-real-row');
       if(!compactPair){compactPair=document.createElement('div');compactPair.className='rm-lighting-grid-satellite-pair';compactPair.style.cssText='display:flex;flex:none;gap:0;align-items:center;width:max-content;height:30px';group.insertBefore(compactPair,group.querySelector('.rm-lighting-icon-graticule').parentNode);['graticule','satellite'].forEach(function(key){compactPair.appendChild(group.querySelector('.rm-lighting-icon-'+key).parentNode);});}
       if(!compactRotation){compactRotation=document.createElement('div');compactRotation.style.cssText='flex:none;width:max-content;height:30px';group.insertBefore(compactRotation,rotationItem);compactRotation.append(compass.parentNode,rotationItem);group.insertBefore(group.querySelector('.rm-lighting-icon-borders').parentNode,compactRotation);}
-      if(!compactGlobe){compactGlobe=document.createElement('div');compactGlobe.style.cssText='flex:none;width:max-content;height:30px';compactRotation.after(compactGlobe);sliderKeys.forEach(function(key){compactGlobe.append(group.querySelector('.rm-lighting-icon-'+key).parentNode);});}
-      compactGlobe.style.display=mobileExpanded&&Array.from(compactGlobe.children).some(function(item){return !item.hidden;})?'flex':'none';
       compactRotation.style.display=mobileExpanded&&(!rotationItem.hidden||!compass.parentNode.hidden)?'flex':'none';
       compactPair.style.display=mobileExpanded&&Array.from(compactPair.children).some(function(item){return !item.hidden;})?'flex':'none';
       group.classList.remove('rm-lighting-tetris','rm-lighting-real-rows');
@@ -416,13 +411,12 @@
     group.classList.add('rm-lighting-real-rows');
     group.style.removeProperty('height');
     if(!desktopRows.length){
-      [['night'],['weather'],['graticule','satellite'],['borders'],['bearing','rotation'],['mountains','tilt']].forEach(function(keys){
+      [['night'],['weather'],['graticule','satellite'],['borders'],['bearing','rotation'],['mountains'],['tilt']].forEach(function(keys){
         if(keys[0]==='weather'){weatherBlock.classList.add('rm-lighting-real-row');group.insertBefore(weatherBlock,mobileToggle);desktopRows.push(weatherBlock);return;}
         var row=document.createElement('div');row.className='rm-lighting-real-row'+(keys[0]==='night'?' rm-lighting-night-row':'');group.insertBefore(row,mobileToggle);
         keys.forEach(function(key){var item=group.querySelector('.rm-lighting-icon-'+key).parentNode;row.appendChild(item);});
         desktopRows.push(row);
       });
-      if(compactGlobe){compactGlobe.remove();compactGlobe=null;}
       if(compactRotation){compactRotation.remove();compactRotation=null;}
       if(compactPair){compactPair.remove();compactPair=null;}
     }
@@ -508,7 +502,7 @@
       else item.style.removeProperty('display');
       if (compact) {
         item.style.setProperty('width', '26px', 'important');
-        item.style.setProperty('flex', (compactPair?.contains(item)||compactRotation?.contains(item)||compactGlobe?.contains(item))?'0 0 26px':'0 0 30px', 'important');
+        item.style.setProperty('flex', (compactPair?.contains(item)||compactRotation?.contains(item))?'0 0 26px':'0 0 30px', 'important');
         item.style.setProperty('position', 'relative', 'important');
       } else {
         item.style.removeProperty('width');
@@ -604,10 +598,10 @@
         syncDayTime(button);
       }
       if(sliderKeys.includes(key)){
-        if(!available)sliderOpen[key]=false;
+        if(!available||!active)sliderOpen[key]=false;
         var api=sliderApi(key),tray=button.parentNode.querySelector('.rm-globe-slider'),shown=!!sliderOpen[key];
-        button.setAttribute('aria-expanded',String(shown));tray.hidden=!shown;
-        if(!tray.hidden){var range=tray.firstChild,value=api.get();range.max=String(api.max);if(Number(range.value)!==value)range.value=String(value);tray.lastChild.textContent=value+api.unit;range.setAttribute('aria-valuetext',value+api.unit);}
+        var arrow=button.parentNode.querySelector('.rm-lighting-options-arrow');arrow.hidden=!active;arrow.setAttribute('aria-expanded',String(shown));tray.hidden=!shown;
+        if(!tray.hidden){var range=tray.querySelector('input'),value=api.get();range.max=String(api.max);if(Number(range.value)!==value)range.value=String(value);tray.querySelector('output').textContent=value+api.unit;range.setAttribute('aria-valuetext',value+api.unit);}
       }
       if(key==='rotation'){
         if(!available||!active)rotationOptionsOpen=false;
@@ -753,7 +747,7 @@
       direction:rtl;
       & .rm-lighting-icon-item {direction:ltr}
       & .rm-lighting-options-arrow {left:var(--out-left)!important;right:var(--out-right)!important}
-      & :is(.rm-lighting-icon-rotation-tray,.rm-night-playback-panel,.rm-globe-slider) {left:var(--tray-left)!important;right:var(--tray-right)!important;margin:0!important}
+      & :is(.rm-lighting-icon-rotation-tray,.rm-night-playback-panel) {left:var(--tray-left)!important;right:var(--tray-right)!important;margin:0!important}
     }
     body:not(.rm-ui-right) #map#map#map#map#map#map#map .rm-earth-side-icons {
       & .rm-lighting-options-arrow svg {scale:-1 1}
@@ -771,10 +765,9 @@
       --tray-left:calc(100% + 30px); --tray-right:auto;
     }`;
   bearingStyle.textContent+=`
-    .rm-globe-slider{position:absolute;top:1px;display:flex;align-items:center;gap:6px;height:28px;box-sizing:border-box;padding:0 9px;background:#f5f2e9;color:#333;border-radius:6px;box-shadow:0 1px 4px #0005;font:12px Arial,sans-serif;pointer-events:auto;z-index:1002}
-    .rm-globe-slider[hidden]{display:none}
-    .rm-globe-slider input{width:130px;margin:0;accent-color:#3aa58f;cursor:pointer;touch-action:none}
-    .rm-globe-slider output{min-width:28px;text-align:right;font-variant-numeric:tabular-nums}`;
+    #map .rm-globe-slider[hidden]{display:none!important}
+    #map .rm-globe-slider.rm-globe-slider input{width:65px!important;min-width:0;margin:0;accent-color:#527f50;touch-action:none}
+    .rm-globe-slider output{min-width:28px;text-align:right;font:12px Arial,sans-serif;font-variant-numeric:tabular-nums}`;
   document.head.appendChild(bearingStyle);
   window.rmEarthMountains?.onChange(sync);
   readBearing();
