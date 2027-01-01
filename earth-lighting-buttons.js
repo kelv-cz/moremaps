@@ -470,7 +470,9 @@
     group.style.setProperty('bottom','auto','important');
     var legend=right?root.querySelector('.rm-earth-map-info-panel'):null,box=legend&&legend.getBoundingClientRect();
     if(legend&&legend!==observedLegend){if(observedLegend)legendObserver.unobserve(observedLegend);observedLegend=legend;legendObserver.observe(legend);}
-    var floor=box&&box.height?box.top-8:innerHeight-54;
+    // A closed legend leaves its button there; the icons stand on that.
+    var legendButton=right&&!(box&&box.height)?root.querySelector('.rm-earth-map-info-toggle')?.getBoundingClientRect():null;
+    var floor=box&&box.height?box.top-8:legendButton&&legendButton.height?legendButton.top-6:innerHeight-54;
     group.style.setProperty('top',Math.max(56,Math.round(right?floor-group.getBoundingClientRect().height:(innerHeight-group.getBoundingClientRect().height)/2))+'px','important');
     return true;
   }
