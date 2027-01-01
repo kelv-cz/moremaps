@@ -195,12 +195,33 @@ function create(scene){
     u.scale.value.set(2*v.p/v.w,-2*v.p/v.h);u.blend.value=v.t;u.fade.value=fade;
     renderer.render(pass,scene._camera);
   }
+  // Data layers that fill areas are canvases above this map. Night, clouds, rain and
+  // temperature belong over the data, so they then go to one more canvas above it.
+  let cover=null;
+  const isLight=o=>o===scene._nightTiles?._group||o===scene._cloudMesh||/^rm-(weather|temperature)/.test(o.name);
+  function covered(){return !!window.rmEarthDataFill?.();}
   function render(){
+    const lights=covered()?scene._group.children.filter(o=>o.visible&&isLight(o)):[];
+    if(!lights.length){cover?.remove();cover=null;renderMap();return;}
+    const r=scene._renderer,source=r.domElement,rest=scene._group.children.filter(o=>o.visible&&!lights.includes(o));
+    if(!cover?.isConnected){
+      cover=document.createElement('canvas');cover.className='rm-earth-cover';cover.setAttribute('aria-hidden','true');
+      cover.style.cssText='position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none';scene._container.appendChild(cover);
+    }
+    try{
+      for(const o of rest)o.visible=false;
+      renderMap(true);
+      if(cover.width!==source.width||cover.height!==source.height){cover.width=source.width;cover.height=source.height;}
+      const ctx=cover.getContext('2d');ctx.globalCompositeOperation='copy';ctx.drawImage(source,0,0);
+    }finally{for(const o of rest)o.visible=true;}
+    try{for(const o of lights)o.visible=false;renderMap();}finally{for(const o of lights)o.visible=true;}
+  }
+  function renderMap(transparent=false){
     const v=view(),s=v.source,r=scene._renderer;
     if(mainLost||r.getContext().isContextLost())return;
     const base=scene._earthBase;
     // Missing tiles and the surround share the ocean colour, so the map has no edge.
-    if(base){ocean.set(window.rmEarthOceanColor(base,v.zoom));r.setClearColor(ocean,1);}
+    if(base){ocean.set(window.rmEarthOceanColor(base,v.zoom));r.setClearColor(ocean,transparent?0:1);}
     if(!s){
       if(target){target.dispose();target=null;}
       r.render(scene._scene,scene._camera);return;
@@ -216,7 +237,7 @@ function create(scene){
     try{r.render(scene._scene,cam);}finally{if(!mainLost&&!r.getContext().isContextLost())r.setRenderTarget(null);}
     if(mainLost||r.getContext().isContextLost()||!target)return;
     // Oceans with relief differ along the edge. Dissolve their last pixels.
-    warp(r,target.texture,v,s,base==='physical'||base==='photo'?90*Math.min(1,v.t*4)/v.p:0);
+    warp(r,target.texture,v,s,!transparent&&(base==='physical'||base==='photo')?90*Math.min(1,v.t*4)/v.p:0);
   }
   // Canvas-backed thematic fills use the same pass, with a transparent
   // destination. Text and interactive DOM symbols stay at screen resolution.
@@ -326,6 +347,7 @@ function create(scene){
     return result;
   }
   function dispose(){
+    cover?.remove();cover=null;
     canvas?.removeEventListener('webglcontextlost',lost);
     canvas?.removeEventListener('webglcontextrestored',restored);
     overlay?.domElement.removeEventListener('webglcontextlost',lostOverlay);

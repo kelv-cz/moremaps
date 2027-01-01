@@ -77,6 +77,8 @@
         var dirty=!!this._dirty;
         Object.defineProperty(this,'_dirty',{configurable:true,get:function(){return dirty;},set:function(value){dirty=!!value;if(dirty&&!this._flatRunning)this._scheduleFlatFrame();}});
       }
+      // The Earth map also paints its night and weather on their own, see earth-projection.js.
+      this._transparentRenderer=key==='earth';
       Base.prototype.onAdd.call(this,map);
       if(key!=='earth'&&this._container.clientWidth<=700)this._responsiveHomeView();
       this._renderer.setClearColor(key==='earth'?(getComputedStyle(document.documentElement).getPropertyValue('--rm-earth-ocean').trim()||0x071a2b):0x000000,1);

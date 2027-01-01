@@ -271,7 +271,7 @@
       map.getContainer().appendChild(this._container);
       RMCore.DomEvent.disableClickPropagation(this._container);
       RMCore.DomEvent.disableScrollPropagation(this._container);
-      this._renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+      this._renderer = new THREE.WebGLRenderer({ antialias: true, alpha: !!this._transparentRenderer });
       this._renderer.setPixelRatio(Math.min((window.devicePixelRatio || 1), 1.5));
       this._renderer.setClearColor(0x01030a, 1);
       this._container.appendChild(this._renderer.domElement);
