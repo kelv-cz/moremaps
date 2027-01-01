@@ -5040,14 +5040,100 @@ document.currentScript.addEventListener('load', function () {
     // Smaller cells for the zoomed-in flat map (scripts/build_gdp_fine.py, _detail, _km).
     // Each level has square files of some degrees, loaded when they come into view; the
     // larger cells show until then. scale: pixels per degree from which the level is used.
-    const levels = fine.map(level => ({ ...level, side: level.degrees * level.cells, tiles: new Map(), index: null }));
+    const levels = fine.map(level => ({ ...level, side: Math.round(level.degrees * level.cells), tiles: new Map(), index: null }));
     let fineRevision = 0;
     const mercator = latitude => -Math.asinh(Math.tan(latitude * radians)) / radians;
+
+    // The finest level comes straight from the source: one GeoTIFF of the whole world with 3"
+    // cells (about 90 m). Only its squares in view are read, by byte ranges. Each has 512 by
+    // 512 numbers of people; offsets and lengths of the squares are tables in the same file.
+    async function readSource(level, name) {
+      const { url, across, offsets, lengths } = level.source, { side, cells, north } = level;
+      const range = async (from, length) => {
+        const response = await fetch(url, { headers: { Range: 'bytes=' + from + '-' + (from + length - 1) } });
+        if (response.status !== 206) throw new Error('HTTP ' + response.status);
+        return response;
+      };
+      const [x, y] = name.split('-').map(Number);
+      level.rows ??= new Map();
+      if (!level.rows.has(y)) {
+        const table = (from, size) => range(from + y * across * size, across * size).then(response => response.arrayBuffer());
+        const job = Promise.all([table(offsets, 8), table(lengths, 4)]);
+        job.catch(() => level.rows.delete(y));
+        level.rows.set(y, job);
+      }
+      const [starts, sizes] = await level.rows.get(y), length = new DataView(sizes).getUint32(x * 4, true);
+      const image = document.createElement('canvas');
+      image.width = image.height = side;
+      if (length < 2200) return image; // nobody lives there
+      const answer = await range(Number(new DataView(starts).getBigUint64(x * 8, true)), length);
+      const people = new Float64Array(await new Response(answer.body.pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
+      if (people.length !== side * side) throw new Error('Incomplete square');
+      const ctx = image.getContext('2d'), rgba = ctx.createImageData(side, side), pixels = new Uint32Array(rgba.data.buffer);
+      const color = new Uint8Array(4), packed = new Uint32Array(color.buffer);
+      const inks = bands.map(({ hex }) => { color.set([hex >>> 16, (hex >>> 8) & 255, hex & 255, 255]); return packed[0]; });
+      for (let row = 0, i = 0; row < side; row++) {
+        const latitude = (north - y * level.degrees - (row + 0.5) / cells) * radians;
+        const area = 111.32 * Math.cos(latitude) * (111.13 - 0.56 * Math.cos(2 * latitude)) / (cells * cells);
+        const limits = bands.map(band => band.min * area);
+        for (let column = 0; column < side; column++, i++) {
+          let band = limits.length - 1;
+          while (band >= 0 && people[i] < limits[band]) band--;
+          if (band >= 0) pixels[i] = inks[band];
+        }
+      }
+      ctx.putImageData(rgba, 0, 0);
+      image.people = Float32Array.from(people);
+      return image;
+    }
+
+    // One dot for every person. Where in the cell nobody knows, so the places are random, but
+    // always the same. Parts of a person are rounded at random too, which keeps the sum right.
+    function drawPeople(level, name, people, target, X, Y, right, bottom, scale, r) {
+      const { side, cells, degrees } = level, [x, y] = name.split('-').map(Number);
+      const west = level.west + x * degrees, north = level.north - y * degrees;
+      const size = Math.min(7, 2.3 * Math.sqrt(scale / 29000)) * r, halo = size >= 3 * r ? r : 0, dots = [], full = [];
+      for (let row = 0; row < side; row++) {
+        const top = Y(north - row / cells), height = Y(north - (row + 1) / cells) - top;
+        if (top >= bottom || top + height <= 0) continue;
+        for (let column = 0; column < side; column++) {
+          const amount = people[row * side + column];
+          if (!amount) continue;
+          const left = X(west + column / cells), width = X(west + (column + 1) / cells) - left;
+          if (left >= right || left + width <= 0) continue;
+          let seed = Math.imul(y * side + row, 73856093) ^ Math.imul(x * side + column, 19349663);
+          const random = () => {
+            seed = seed + 0x6D2B79F5 | 0;
+            let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+            t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+            return ((t ^ t >>> 14) >>> 0) / 4294967296;
+          };
+          const count = Math.floor(amount + random());
+          // More dots than room for them: the cell is full until the map is closer.
+          if (count * size * size > width * height) { full.push(left, top, width, height); continue; }
+          for (let i = 0; i < count; i++) dots.push(left + random() * width, top + random() * height);
+        }
+      }
+      target.globalAlpha = 1;
+      if (halo) {
+        target.fillStyle = '#fff';
+        for (let i = 0; i < dots.length; i += 2) target.fillRect(dots[i] - size / 2 - halo, dots[i + 1] - size / 2 - halo, size + 2 * halo, size + 2 * halo);
+      }
+      target.fillStyle = '#10283c';
+      for (let i = 0; i < full.length; i += 4) target.fillRect(full[i], full[i + 1], full[i + 2], full[i + 3]);
+      for (let i = 0; i < dots.length; i += 2) target.fillRect(dots[i] - size / 2, dots[i + 1] - size / 2, size, size);
+    }
 
     async function loadFine(level, name) {
       const { side, cells, tiles } = level;
       tiles.set(name, null);
       try {
+        if (level.source) {
+          tiles.set(name, await readSource(level, name));
+          for (const old of tiles.keys()) { if (tiles.size <= 24) break; tiles.delete(old); }
+          fineRevision++;
+          return;
+        }
         const codes = await unzip(level.url + name + '.gz?v=' + level.version);
         if (codes.length !== side * side) throw new Error('Incomplete fine grid');
         const palette = new Uint32Array(256), shades = new Uint8Array(256), color = new Uint8Array(4), packed = new Uint32Array(color.buffer);
@@ -5075,21 +5161,32 @@ document.currentScript.addEventListener('load', function () {
         // Keep the 40 files seen last.
         for (const old of tiles.keys()) { if (tiles.size <= 40) break; tiles.delete(old); }
         fineRevision++;
-      } catch (reason) { console.warn(key, name, reason); }
+      } catch (reason) {
+        console.warn(key, name, reason);
+        if (level.source) setTimeout(() => { tiles.delete(name); fineRevision++; }, 15000);
+      }
     }
 
     // Whole device pixels, so that neighbouring rows leave no gaps.
     function drawFine(level, target, w, h, r, centerX, centerZ, scale) {
-      const { index, tiles, side, cells, degrees } = level;
+      const { tiles, side, cells, degrees, west = -180, north: first = 90 } = level;
+      let { index } = level;
       const X = longitude => Math.round((w / 2 + (longitude - centerX) * scale) * r);
       const Y = latitude => Math.round((h / 2 + (mercator(latitude) - centerZ) * scale) * r);
       const right = Math.round(w * r), bottom = Math.round(h * r);
+      if (level.source) {
+        index = [];
+        const parallel = z => Math.atan(Math.sinh(-z * radians)) / radians;
+        const x1 = Math.max(0, Math.floor((centerX - w / 2 / scale - west) / degrees)), x2 = Math.min(level.source.across - 1, Math.floor((centerX + w / 2 / scale - west) / degrees));
+        const y1 = Math.max(0, Math.floor((first - parallel(centerZ - h / 2 / scale)) / degrees)), y2 = Math.min(level.source.down - 1, Math.floor((first - parallel(centerZ + h / 2 / scale)) / degrees));
+        for (let y = y1; y <= y2; y++) for (let x = x1; x <= x2; x++) index.push(x + '-' + y);
+      }
       target.save();
       target.setTransform(1, 0, 0, 1, 0, 0);
       target.imageSmoothingEnabled = scale * r < cells; // smaller than a pixel
       for (const name of index || []) {
-        const [x, y] = name.split('-').map(Number), north = 90 - y * degrees;
-        const left = X(x * degrees - 180), width = X((x + 1) * degrees - 180) - left;
+        const [x, y] = name.split('-').map(Number), north = first - y * degrees;
+        const left = X(west + x * degrees), width = X(west + (x + 1) * degrees) - left;
         const top = Y(Math.min(85, north)), end = Y(Math.max(-85, north - degrees));
         if (left >= right || left + width <= 0 || top >= bottom || end <= 0) continue;
         const image = tiles.get(name);
@@ -5103,6 +5200,11 @@ document.currentScript.addEventListener('load', function () {
           if (to > 0 && to > from) target.drawImage(image, 0, row, side, 1, left, from, width, to - from);
           from = to;
         }
+        if (image.people && scale >= level.source.dots) {
+          const alpha = target.globalAlpha;
+          drawPeople(level, name, image.people, target, X, Y, right, bottom, scale, r);
+          target.globalAlpha = alpha;
+        }
       }
       target.restore();
     }
@@ -5112,7 +5214,7 @@ document.currentScript.addEventListener('load', function () {
       const view = projection?.view();
       if (!view?.w || !view.h) return;
       const shown = typeof DecompressionStream === 'function' ? levels.filter(level => view.p >= level.scale) : [];
-      for (const level of shown) if (!level.index) {
+      for (const level of shown) if (!level.index && !level.source) {
         level.index = [];
         fetch(level.url + 'index.json?v=1').then(response => response.json()).then(names => { level.index = names; fineRevision++; }).catch(reason => console.warn(key, reason));
       }
@@ -5123,7 +5225,9 @@ document.currentScript.addEventListener('load', function () {
         canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none';
         scene._container.appendChild(canvas);
       }
-      const opacity = showBasemapThroughGrid() ? '0.5' : (235 / 255).toFixed(6);
+      // Dots of people are drawn in full, only the squares under them let the map through.
+      const dots = shown.some(level => view.p >= level.source?.dots);
+      const opacity = dots ? '1' : showBasemapThroughGrid() ? '0.5' : (235 / 255).toFixed(6);
       if (canvas.style.opacity !== opacity) canvas.style.opacity = opacity;
       const ratio = Math.min(window.devicePixelRatio || 1, 2);
       const width = Math.round(view.w * ratio), height = Math.round(view.h * ratio);
@@ -5138,12 +5242,13 @@ document.currentScript.addEventListener('load', function () {
       ctx.clearRect(0, 0, width, height);
       projection.paint(ctx, (target, w, h, r, centerX, centerZ) => {
         target.save();
+        if (dots) target.globalAlpha = 0.3;
         target.setTransform(view.p * r, 0, 0, view.p * r,
           (w / 2 - centerX * view.p) * r, (h / 2 - centerZ * view.p) * r);
         target.imageSmoothingEnabled = false;
         target.drawImage(flatRaster(), -180, -180, 360, 360);
-        target.restore();
         for (const level of shown) drawFine(level, target, w, h, r, centerX, centerZ, view.p);
+        target.restore();
       }, [grid, shown.length, fineRevision]); // Reuse only the identical source rectangle of this fixed raster.
 
     }
@@ -5468,15 +5573,26 @@ document.currentScript.addEventListener('load', function () {
 
   registerGrid({
     id: '80', key: 'population-density', name: 'Population Density', nameCs: 'Hustota obyvatelstva', priority: 51,
-    groupName: 'rmPopulationDensity', dataUrl: '/data/population-density-2020-grid.json?v=20261229-whole-cell-1', blockMean: true,
+    groupName: 'rmPopulationDensity', dataUrl: '/data/population-density-2025-grid.json?v=1', blockMean: true,
+    fine: [
+      { url: '/data/pop-fine/', version: 1, degrees: 45, cells: 24, scale: 17 },
+      { url: '/data/pop-detail/', version: 1, degrees: 15, cells: 60, scale: 91 },
+      { url: '/data/pop-km/', version: 1, degrees: 7.5, cells: 120, scale: 182 },
+      // From zoom 12.2, people as dots from zoom 15.3.
+      { degrees: 512 / 1200, cells: 1200, scale: 3400, west: -180.00041593133, north: 89.09208317757679, source: {
+        url: 'https://jrc-ghsl.s3.amazonaws.com/ghs-pop/r2023a/4326/3asec/2025/GHS_POP_E2025_GLOBE_R2023A_4326_3ss_V1_0.tif',
+        across: 844, down: 418, offsets: 2576, lengths: 2824912, dots: 28800 } }
+    ],
     bands: [
       { min: 1, hex: 0x805995 }, { min: 5, hex: 0x75a7e8 },
       { min: 10, hex: 0x4bd4dc }, { min: 50, hex: 0xb9e987 },
       { min: 100, hex: 0xffdd85 }, { min: 500, hex: 0xfa974e },
-      { min: 1000, hex: 0xdc4936 }
+      { min: 1000, hex: 0xdc4936 }, { min: 5000, hex: 0x9c1c48 }, { min: 20000, hex: 0x4d1038 }
     ],
     columnHeight: value => 0.072 * Math.pow(Math.log1p(value) / Math.log1p(30631), 2.45),
-    legendTitle: 'Population per km²', legendTitleCs: 'Obyvatel na km²', credit: 'Population 2020: <a href="https://doi.org/10.7927/H49C6VHW">GPW v4 · CIESIN</a> (CC BY 4.0)'
+    legendTitle: 'Population per km²', legendTitleCs: 'Obyvatel na km²', 
+    note: 'Zoomed in closely (2D): one dot = one person, placed at random within about 90 m.', noteCs: 'Hodně zblízka (2D): jedna tečka = jeden člověk, náhodně umístěný v okolí asi 90 m.',
+    credit: 'Population 2025 (estimate): <a href="https://doi.org/10.2905/2FF68A52-5B5B-4A22-8F40-C41DA8332CFE">GHS-POP R2023A · European Commission, JRC</a> (CC BY 4.0)'
   });
 
   // The second level starts at zoom 7, the third at zoom 8.
