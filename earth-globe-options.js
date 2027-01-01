@@ -4122,7 +4122,6 @@ window.rmEarthPhysiography=window.rmRegisterLayer({
   featureName:f=>zone(f)[czech()?4:3]+' ('+zone(f)[0]+')',
   popup:f=>{
    const z=zone(f);
-   if(!['Af','Am','Aw'].includes(z[0]))return {};
    const file=z[0].toLowerCase()+'.jpg';
    return {__rm_photo_detail:true,__rm_media_html:'<img class="rm-pop-photo" data-rm-kind="img" src="/images/climate/thumbs/'+file+'" data-rm-full="/images/climate/'+file+'" alt="'+z[czech()?4:3]+' (AI)" style="aspect-ratio:3/2!important;width:100%;height:auto!important">'};
   },
