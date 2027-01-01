@@ -5092,7 +5092,7 @@ document.currentScript.addEventListener('load', function () {
     function drawPeople(level, name, people, target, X, Y, right, bottom, scale, r) {
       const { side, cells, degrees } = level, [x, y] = name.split('-').map(Number);
       const west = level.west + x * degrees, north = level.north - y * degrees;
-      const size = (scale < 29000 ? Math.max(1, 2.3 * scale / 29000) : Math.min(7, 2.3 * Math.sqrt(scale / 29000))) * r, halo = size >= 3 * r ? r : 0, dots = [], full = [];
+      const size = (scale < 29000 ? Math.max(1, 2.3 * scale / 29000) : Math.min(7, 2.3 * Math.sqrt(scale / 29000))) * r, large = [], dots = [], full = [];
       for (let row = 0; row < side; row++) {
         const top = Y(north - row / cells), height = Y(north - (row + 1) / cells) - top;
         if (top >= bottom || top + height <= 0) continue;
@@ -5109,32 +5109,31 @@ document.currentScript.addEventListener('load', function () {
             return ((t ^ t >>> 14) >>> 0) / 4294967296;
           };
           const count = Math.floor(amount + random());
-          // More dots than room for them: the cell is full until the map is closer.
-          if (count * size * size > 1.5 * width * height) { full.push(left, top, width, height); continue; }
-          for (let i = 0; i < count; i++) dots.push(left + random() * width, top + random() * height);
+          // A crowded cell has smaller dots. Without room even for single pixels it is full
+          // until the map is closer.
+          if (count > 0.8 * width * height) { full.push(left, top, width, height); continue; }
+          const own = Math.max(1, Math.min(size, Math.sqrt(1.2 * width * height / Math.max(1, count)))), list = own >= 3 * r ? large : dots;
+          for (let i = 0; i < count; i++) list.push(left + random() * width, top + random() * height, own);
         }
       }
       target.globalAlpha = 1;
-      if (halo) {
-        target.fillStyle = '#fff';
-        for (let i = 0; i < dots.length; i += 2) target.fillRect(dots[i] - size / 2 - halo, dots[i + 1] - size / 2 - halo, size + 2 * halo, size + 2 * halo);
-      }
+      const squares = edge => { for (let i = 0; i < large.length; i += 3) { const s = large[i + 2] + 2 * edge; target.fillRect(large[i] - s / 2, large[i + 1] - s / 2, s, s); } };
+      target.fillStyle = '#fff';
+      squares(r);
       target.fillStyle = '#10283c';
       for (let i = 0; i < full.length; i += 4) target.fillRect(full[i], full[i + 1], full[i + 2], full[i + 3]);
-      if (halo) {
-        for (let i = 0; i < dots.length; i += 2) target.fillRect(dots[i] - size / 2, dots[i + 1] - size / 2, size, size);
-        return;
-      }
+      squares(0);
+      if (!dots.length) return;
       // A city has more than a million small dots: set their pixels directly.
       const x1 = Math.max(0, X(west)), y1 = Math.max(0, Y(north)), w = Math.min(right, X(west + degrees)) - x1, h = Math.min(bottom, Y(north - degrees)) - y1;
       if (w < 1 || h < 1) return;
-      const sheet = document.createElement('canvas'), thick = Math.max(1, Math.round(size));
+      const sheet = document.createElement('canvas');
       sheet.width = w;
       sheet.height = h;
       const ctx = sheet.getContext('2d'), rgba = ctx.createImageData(w, h), pixels = new Uint32Array(rgba.data.buffer);
       const ink = new Uint32Array(new Uint8Array([16, 40, 60, 255]).buffer)[0];
-      for (let i = 0; i < dots.length; i += 2) {
-        const left = Math.floor(dots[i] - x1), top = Math.floor(dots[i + 1] - y1);
+      for (let i = 0; i < dots.length; i += 3) {
+        const thick = Math.round(dots[i + 2]), left = Math.floor(dots[i] - x1), top = Math.floor(dots[i + 1] - y1);
         for (let b = Math.max(0, top); b < top + thick && b < h; b++) for (let a = Math.max(0, left); a < left + thick && a < w; a++) pixels[b * w + a] = ink;
       }
       ctx.putImageData(rgba, 0, 0);
