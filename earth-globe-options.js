@@ -1989,6 +1989,67 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   let facts=(!isPoint&&!isLine&&Number.isFinite(area)?'<div class="pop-row"><span>'+tr('Mapped area (approx.)','Rozloha polygonu (přibl.)')+': '+areaText+' km²</span></div>':'')+(/^https?:\/\//i.test(String(p.urlwiki||p.wiki||''))?'<div class="pop-wiki-links"><a href="'+esc(p.urlwiki||p.wiki)+'" target="_blank" rel="noopener noreferrer">Wikipedia</a></div>':'');
   for(const field of config.fields||[]){const raw=p[field.key],value=raw!=null&&String(raw).trim()?raw:field.showEmpty?'—':null;if(value!=null)facts+='<div class="pop-row"><span>'+esc(cs()?field.nameCs||field.name:field.name)+': '+esc(value)+'</span></div>';}
   const extra=config.popup?.(z.f,to)||{};
+  if(KEY==='rivers'||KEY==='rivers-basin-underlay'||KEY==='river-lakes'||KEY==='marine'){
+   // Only the named river shares its basin photo. Tributaries also carry riverBasin.
+   // Paraná retains river-534 after its merge with river-1383.
+   const basin=KEY==='rivers'?(p.id==='river-534'?'td-03b5571a3c4a8c2c':p.descriptionBasin):
+    KEY==='river-lakes'&&p.id==='lake-1159113219'?'td-ff8c30057e748e1e':p.id;
+   const file=KEY==='marine'?{
+  "1159115017": "arctic-ocean.jpg",
+  "1159115037": "southern-ocean.jpg",
+  "1159115057": "north-atlantic-ocean.jpg",
+  "1159115079": "north-pacific-ocean.jpg",
+  "1159115099": "south-pacific-ocean.jpg",
+  "1159115123": "indian-ocean.jpg",
+  "1159115149": "south-atlantic-ocean.jpg",
+  "1159115197": "philippine-sea.jpg",
+  "1159115219": "coral-sea.jpg",
+  "1159115233": "tasman-sea.jpg",
+  "1159115253": "bay-of-bengal.jpg",
+  "1159115273": "south-china-sea.jpg",
+  "1159115305": "sea-of-japan.jpg",
+  "1159115321": "mediterranean-sea.jpg",
+  "1159115343": "arabian-sea.jpg",
+  "1159115379": "caribbean-sea.jpg",
+  "1159115399": "gulf-of-mexico.jpg",
+  "1159115541": "sea-of-okhotsk.jpg",
+  "1159115579": "weddell-sea.jpg",
+  "1159115615": "ross-sea.jpg",
+  "1159115675": "norwegian-sea.jpg",
+  "1159115695": "greenland-sea.jpg",
+  "1159115771": "mozambique-channel.jpg",
+  "1159115861": "barents-sea.jpg",
+  "1159116315": "great-australian-bight.jpg",
+  "1159117319": "bering-sea.jpg",
+  "1159120667": "sargasso-sea.jpg"
+}[p.id]:{
+  "td-49d2dc07acd9eff5": "amazon.jpg",
+  "td-0bbfeb155e2239ce": "congo.jpg",
+  "td-3223ab722b84e5bc": "nile.jpg",
+  "td-8584ecbb1ea76935": "mississippi.jpg",
+  "td-3dd93c516a24c3ad": "ob.jpg",
+  "td-03b5571a3c4a8c2c": "parana.jpg",
+  "td-b7711af0023c3d6b": "yenisey.jpg",
+  "td-92c138b84412fa98": "lena.jpg",
+  "td-2cbebc541f98c7a7": "niger.jpg",
+  "td-6908373237587692": "amur.jpg",
+  "td-ff8c30057e748e1e": "lake-chad.jpg",
+  "td-22b36f7c20be35e8": "yangtze.jpg",
+  "td-5e0a11a6f7067982": "mackenzie.jpg",
+  "td-fad7ed1294ead0dd": "ganges.jpg",
+  "td-5fe9fedc30be238c": "volga.jpg",
+  "td-708020b3563e1002": "zambezi.jpg",
+  "td-b6bbef45cafbf020": "shatt-al-arab.jpg",
+  "td-4f24eef7b2a8c619": "saint-lawrence.jpg",
+  "td-818d0e5ffae3c30d": "nelson.jpg",
+  "td-78e7771b8b46e11d": "orange.jpg"
+}[basin];
+   if(file){
+    const label=tr('AI-generated illustration','Ilustrační snímek vytvořený AI');
+    extra.__rm_photo_detail=true;
+    extra.__rm_media_html='<img class="rm-pop-photo" data-rm-kind="img" src="/images/water/thumbs/'+file+'" data-rm-full="/images/water/'+file+'" alt="'+label+'" title="'+label+'" loading="lazy" style="aspect-ratio:3/2!important;width:100%;height:auto!important">';
+   }
+  }
   const html=config.popupHtml?.(z.f)||window.rmUniversalPopupHtml({name:p.name,desc:(cs()&&p.descCs)||p.desc||'',__rm_facts_html:facts,...extra,type:TYPE,id:z.id,__rm_nav:NAV});
   const card=window.rmCreateDetailPopup(owner,html,close,config.popupClass);panel=card.root;owner._popupGlobeAnchor=null;panelId=key;
   // Linden and oak originally came from individual WebPs outside the JPG collection.
