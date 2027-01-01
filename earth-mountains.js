@@ -4,7 +4,7 @@
    Heights: scripts/build_physical_heights.py (ETOPO 2022, without ice), 1x is the true scale. */
 (function(){
  'use strict';
- const RADIUS=6371,STEP=.01,D=Math.PI/180,TOP=6.4,GRID=96,MAX_TILES=44,MAX_TILT=60,MAX_FLAT=50,EXTRA=1.3;
+ const RADIUS=6371,STEP=.01,D=Math.PI/180,TOP=6.4,GRID=96,MAX_TILES=44,MAX_TILT=90,PICTURE_TILT=50;
  // These layers stand on the globe as columns or plates of their own, or are flat posters.
  const OWN_RELIEF=['fertility','population-density','gdp-per-capita','annual-precipitation','january-temperature','july-temperature','country-typography'];
  const small=()=>Math.min(screen.width,screen.height)<700;
@@ -57,15 +57,31 @@
   const radii=factor()?[1,1+factor()*TOP]:[1],oo=o.lengthSq();
   for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){
    v.set(2.04*i/n-1.02,2.04*j/n-1.02,.5).unproject(cam).applyMatrix4(inv).sub(o).normalize();
-   const b=o.dot(v);
-   for(const r of radii){
-    const q=b*b-oo+r*r;if(q<0)continue;
-    const s=-b-Math.sqrt(q);if(s<0)continue;
-    const x=o.x+s*v.x,y=o.y+s*v.y,z=o.z+s*v.z;
-    out.push(((Math.atan2(z,-x)/(2*Math.PI))%1+1)%1,Math.asin(Math.max(-1,Math.min(1,y/r)))/Math.PI+.5);
+   // All places that the sight line passes between the highest tops and the sea.
+   const b=o.dot(v),top=radii[radii.length-1],q=b*b-oo+top*top;if(q<0)continue;
+   const sea=b*b-oo+1,root=Math.sqrt(q),from=Math.max(0,-b-root),to=sea>=0&&-b-Math.sqrt(sea)>=0?-b-Math.sqrt(sea):radii.length>1?-b+root:-1;
+   if(to<0)continue;
+   const parts=radii.length>1?Math.max(1,Math.min(14,Math.ceil((to-from)/.012))):0;
+   for(let k=0;k<=parts;k++){
+    const s=parts?from+(to-from)*k/parts:to,x=o.x+s*v.x,y=o.y+s*v.y,z=o.z+s*v.z;
+    out.push(((Math.atan2(z,-x)/(2*Math.PI))%1+1)%1,Math.asin(Math.max(-1,Math.min(1,y/Math.hypot(x,y,z))))/Math.PI+.5);
    }
   }
   return out;
+ }
+ // How far the leaning camera has to move: up to the land it looks at, and above the land under it.
+ function stand(g,tilt,turn,distance){
+  const k=g===scene()?factor():0,lat=g._rotX/D,lon=-g._rotY/D-90,rise=k?k*height(lon,lat)*Math.sin(tilt):0;
+  const r=(distance-1)*Math.sin(tilt),c=new THREE.Vector3(Math.sin(turn)*r,-Math.cos(turn)*r,1+rise+(distance-1)*Math.cos(tilt)),far=c.length();
+  let ground=0;
+  if(k){
+   const q=c.clone().applyQuaternion(new THREE.Quaternion().setFromEuler(new THREE.Euler(g._rotX,g._rotY,0)).invert()).normalize();
+   const x=Math.atan2(q.z,-q.x)/D-180,y=Math.asin(Math.max(-1,Math.min(1,q.y)))/D;
+   for(const [a,b] of [[0,0],[.6,0],[-.6,0],[0,.6],[0,-.6]])ground=Math.max(ground,height(x+a,Math.max(-89,Math.min(89,y+b))));
+  }
+  const need=1+k*ground+.004-far;
+  if(need>0)c.multiplyScalar(need/far);else c.set(0,0,0);
+  return [c.x,c.y,c.z+rise];
  }
  const leaning=g=>!!g?.__rmTilt&&!!(g.__rmTilt.tilt||g.__rmTilt.heading);
 
@@ -88,9 +104,9 @@
   let st=stages.get(g);if(st&&st.renderer===g._renderer)return st;
   const quad=new THREE.BufferGeometry();quad.setAttribute('position',new THREE.BufferAttribute(new Float32Array([-1,-1,0,3,-1,0,-1,3,0]),3));
   const uniforms={flat:{value:null},heightMap:{value:texture},heightScale:{value:0},texel:{value:new THREE.Vector2(1/texture.image.width,1/texture.image.height)},
-   part:{value:1},flatView:{value:new THREE.Matrix4()},eye:{value:new THREE.Vector3()}};
+   part:{value:new THREE.Vector4(0,0,1,1)},flatView:{value:new THREE.Matrix4()},eye:{value:new THREE.Vector3()}};
   const back=new THREE.Mesh(quad,new THREE.ShaderMaterial({uniforms,depthTest:false,depthWrite:false,blending:THREE.NoBlending,
-   vertexShader:'uniform float part;varying vec2 at;void main(){at=vec2(position.x*.5+.5,1.-part*(.5-position.y*.5));gl_Position=vec4(position.xy,0.,1.);}',
+   vertexShader:'uniform vec4 part;varying vec2 at;void main(){at=part.xy+part.zw*(position.xy*.5+.5);gl_Position=vec4(position.xy,0.,1.);}',
    fragmentShader:'uniform sampler2D flat_;varying vec2 at;void main(){gl_FragColor=texture2D(flat_,at);}'.replace(/flat_/g,'flat')}));
   const plane=new THREE.PlaneGeometry(1,1,GRID,GRID),geo=new THREE.InstancedBufferGeometry();
   geo.setIndex(plane.index);geo.setAttribute('position',plane.attributes.position);geo.setAttribute('uv',plane.attributes.uv);
@@ -130,7 +146,7 @@
   const c=g._camera,key=[...g._group.matrixWorld.elements,...c.matrixWorld.elements,...c.projectionMatrix.elements,factor()].join();
   if(st.key===key)return;st.key=key;
   const span=GRID*3*2*Math.tan(c.fov*D/2)*(c.position.z-1)/Math.max(1,g._container.clientHeight);
-  const level=n=>Math.max(4,Math.floor(2**(Math.floor(4*Math.log2(n))/4))),found=hits(g);
+  const level=n=>Math.max(4,Math.floor(2**(Math.floor(4*Math.log2(n))/4))),found=st.found=hits(g);
   let ny=level(Math.PI/span),met;
   for(;;){
    met=new Map();
@@ -154,30 +170,60 @@
   const r=g._renderer,c=g._camera,height=Math.max(1,g._container.clientHeight);
   // Closer than a few metres per pixel the grid of numbers on the graphics card is too coarse.
   if(2*Math.tan(c.fov*D/2)*(c.position.z-1)/height<6e-7){drop(g);return false;}
-  const st=stageFor(g),size=r.getDrawingBufferSize(new THREE.Vector2()),part=leaning(g)?EXTRA:1,w=size.x,h=Math.round(size.y*part);
+  const st=stageFor(g),width=Math.max(1,g._container.clientWidth),density=r.getPixelRatio();
+  // The picture is taken by a camera of its own. It leans like the real one, but never so
+  // far that the land would be squeezed into a strip.
+  const tilt=window.rmEarthGlobeTiltNow?.(g)||0,own=tilt>PICTURE_TILT*D,u=st.uniforms;
+  const cam=st.camera||(st.camera=new THREE.PerspectiveCamera());
+  cam.matrixAutoUpdate=false;cam.near=.01;cam.far=c.far;cam.fov=c.fov;cam.aspect=c.aspect;cam.view=c.view&&c.view.enabled?{...c.view}:null;
+  if(own){
+   const turn=view.heading+c.rotation.z;
+   cam.matrix.makeTranslation(0,0,1).multiply(new THREE.Matrix4().makeRotationZ(turn)).multiply(new THREE.Matrix4().makeRotationX(PICTURE_TILT*D)).multiply(new THREE.Matrix4().makeTranslation(0,0,c.position.z-1));
+  }else cam.matrix.copy(c.matrixWorld);
+  cam.updateProjectionMatrix();cam.updateMatrixWorld(true);cam.matrixWorldInverse.copy(cam.matrixWorld).invert();
+  chooseTiles(g,st);
+  // Cut the picture around the land in view, in the coordinates of the screen (-1 to 1).
+  const eye=u.eye.value.setFromMatrixPosition(cam.matrixWorld).applyMatrix4(new THREE.Matrix4().copy(g._group.matrixWorld).invert());
+  let left=own?9:-1,right=own?-9:1,low=own?9:-1,high=own?-9:1;
+  if(tilt){
+   const m=new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse).multiply(g._group.matrixWorld),q=new THREE.Vector4(),n=st.found;
+   for(let i=0;i<n.length;i+=2){
+    const lon=n[i]*2*Math.PI,lat=(n[i+1]-.5)*Math.PI,x=-Math.cos(lon)*Math.cos(lat),y=Math.sin(lat),z=Math.sin(lon)*Math.cos(lat);
+    if(x*eye.x+y*eye.y+z*eye.z<1)continue;
+    q.set(x,y,z,1).applyMatrix4(m);if(q.w<=0)continue;
+    left=Math.min(left,q.x/q.w);right=Math.max(right,q.x/q.w);low=Math.min(low,q.y/q.w);high=Math.max(high,q.y/q.w);
+   }
+   left=Math.max(-4,left-.06);right=Math.min(4,right+.06);low=Math.max(-5,low-.06);high=Math.min(3,high+.06);
+   if(!(right>left&&high>low)){left=low=-1;right=high=1;}
+  }
+  const v=cam.view||{fullWidth:width,fullHeight:height,offsetX:0,offsetY:0,width,height},cw=v.width*(right-left)/2,ch=v.height*(high-low)/2;
+  const scale=Math.min(density,4096/Math.max(cw,ch),Math.sqrt(12000000/(cw*ch))),w=Math.max(1,Math.round(cw*scale)),h=Math.max(1,Math.round(ch*scale));
+  cam.setViewOffset(v.fullWidth,v.fullHeight,v.offsetX+v.width*(left+1)/2,v.offsetY+v.height*(1-high)/2,cw,ch);
+  cam.updateMatrixWorld(true);cam.matrixWorldInverse.copy(cam.matrixWorld).invert();
   if(!st.target||st.target.width!==w||st.target.height!==h){
    st.target?.dispose();
    st.target=new THREE.WebGLMultisampleRenderTarget(w,h,{format:THREE.RGBAFormat,stencilBuffer:true,depthBuffer:true,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,generateMipmaps:false});
    st.target.texture.encoding=r.outputEncoding;
   }
-  // Mountains near the lower edge stand on land below it, so the picture reaches further down.
-  const old=c.view&&c.view.enabled?{...c.view}:null,width=Math.max(1,g._container.clientWidth);
-  const v=old||{fullWidth:width,fullHeight:height,offsetX:0,offsetY:0,width,height};
-  const before=c.projectionMatrix.clone(),inverse=c.projectionMatrixInverse.clone();
+  // Lines keep their width in the cut picture too.
+  const sized=[];g._scene.traverse(o=>{const size=o.material?.uniforms?.viewport?.value;if(size?.isVector2&&!sized.some(q=>q[0]===size))sized.push([size,size.x,size.y]);});
+  const auto=r.autoClear;
   try{
-   if(part>1)c.setViewOffset(v.fullWidth,v.fullHeight,v.offsetX,v.offsetY,v.width,v.height*part);
-   r.setRenderTarget(st.target);r.clear();r.render(g._scene,c);
-   st.uniforms.flatView.value.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse).multiply(g._group.matrixWorld);
+   for(const [size] of sized)size.set(cw,ch);
+   r.setRenderTarget(st.target);r.clear();r.render(g._scene,cam);
   }finally{
-   r.setRenderTarget(null);
-   if(part>1){if(old)c.view=old;else c.view=null;c.projectionMatrix.copy(before);c.projectionMatrixInverse.copy(inverse);}
+   r.setRenderTarget(null);for(const [size,x,y] of sized)size.set(x,y);
   }
-  const u=st.uniforms;
-  u.flat.value=st.target.texture;u.heightScale.value=factor();u.part.value=1/part;
-  u.eye.value.setFromMatrixPosition(c.matrixWorld).applyMatrix4(new THREE.Matrix4().copy(g._group.matrixWorld).invert());
+  u.flatView.value.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse).multiply(g._group.matrixWorld);
+  u.flat.value=st.target.texture;u.heightScale.value=factor();
+  u.part.value.set((-1-left)/(right-left),(-1-low)/(high-low),2/(right-left),2/(high-low));
   st.land.matrix.copy(g._group.matrixWorld);
-  chooseTiles(g,st);
-  r.render(st.world,c);
+  st.back.visible=!own;
+  // The sky behind comes from the picture, or straight from the scene when the picture is taken from elsewhere.
+  try{
+   if(own){r.render(g._scene,c);r.autoClear=false;r.state.buffers.depth.setMask(true);r.clearDepth();}
+   r.render(st.world,c);
+  }finally{r.autoClear=auto;}
   return true;
  }
  function drop(g){const st=stages.get(g);if(!st)return;st.target?.dispose();st.geo.dispose();st.back.geometry.dispose();st.back.material.dispose();st.land.material.dispose();stages.delete(g);redraw(g);}
@@ -197,7 +243,7 @@
   for(const s of [window.layer_countries_globe,window.layer_eez_globe])if(s){const next=s===g&&on?view:null;if((s.__rmTilt||null)!==next){s.__rmTilt=next;redraw(s);}}
   const f=flat();
   if(f){
-   const many=wanted(),ready=many&&f._renderer.capabilities.isWebGL2?need():null,tilt=on?Math.min(view.tilt,MAX_FLAT*D):0;
+   const many=wanted(),ready=many&&f._renderer.capabilities.isWebGL2?need():null,tilt=on?view.tilt:0;
    f._earthProjection.setRelief(tilt,on?view.heading:0,ready?{times:many,texture:ready,height}:null);
   }
  }
@@ -232,9 +278,9 @@
  }
 
  window.rmEarthMountains={
-  render,hits,lift,pick,touch,leaning,check,
+  render,hits,lift,pick,touch,leaning,stand,check,
   onChange:f=>listeners.push(f),
   height:{available:()=>!!place()&&possible()&&place()._renderer.capabilities.isWebGL2,get:wanted,set:setHeight,toggle(){setHeight(wanted()?0:last||10);},max:30,unit:'×'},
-  tilt:{available:canTilt,get:()=>Math.round(Math.min(view.tilt/D,scene()?MAX_TILT:MAX_FLAT)),set:v=>setView(Number(v)*D,Number(v)?view.heading:0),toggle(){if(view.tilt||view.heading)setView(0,0);else setView(45*D,0);},get max(){return scene()?MAX_TILT:MAX_FLAT;},unit:'°'}
+  tilt:{available:canTilt,get:()=>Math.round(view.tilt/D),set:v=>setView(Number(v)*D,Number(v)?view.heading:0),toggle(){if(view.tilt||view.heading)setView(0,0);else setView(45*D,0);},max:MAX_TILT,unit:'°'}
  };
 })();

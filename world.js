@@ -1985,18 +1985,20 @@ function rmEarthGlobeTilt(layer,distance){
   var want=layer.__rmTilt;if(!want)return {tilt:0,heading:0};
   return {tilt:want.tilt*Math.max(0,Math.min(1,(4.5-distance)/2.1)),heading:want.heading};
 }
+window.rmEarthGlobeTiltNow=function(layer){return rmEarthGlobeTilt(layer,layer._camera.position.z).tilt;};
 function rmEarthGlobeApplyLens(layer){
-  var camera=layer._camera,lens=rmEarthGlobeDetailLens(layer,layer._zoom),view=rmEarthGlobeTilt(layer,lens.distance),near=lens.distance<1.175||view.tilt?.01:.1;
+  var camera=layer._camera,lens=rmEarthGlobeDetailLens(layer,layer._zoom),view=rmEarthGlobeTilt(layer,lens.distance),near=view.tilt?.001:lens.distance<1.175?.01:.1;
   camera.position.z=lens.distance;
   // The camera keeps its own place above the globe; the frame around it leans and turns
   // it about the point of the surface in the middle of the map.
   var rig=layer.__rmRig;
   if(!rig&&(view.tilt||view.heading)&&layer._scene){rig=layer.__rmRig=new THREE.Group();rig.matrixAutoUpdate=false;layer._scene.add(rig);rig.add(camera);}
   if(rig){
-    var roll=camera.rotation.z,key=[view.tilt,view.heading,roll].join('|');
+    // Above mountains the camera looks at their top and never sinks into them.
+    var roll=camera.rotation.z,stand=view.tilt&&window.rmEarthMountains?.stand(layer,view.tilt,view.heading+roll,lens.distance)||null,key=[view.tilt,view.heading,roll,...(stand||[])].join('|');
     if(rig.userData.key!==key){
       rig.userData.key=key;layer.__rmLabelFrameState=null;
-      rig.matrix.makeTranslation(0,0,1).multiply(new THREE.Matrix4().makeRotationZ(view.heading+roll)).multiply(new THREE.Matrix4().makeRotationX(view.tilt)).multiply(new THREE.Matrix4().makeRotationZ(-roll)).multiply(new THREE.Matrix4().makeTranslation(0,0,-1));
+      rig.matrix.makeTranslation(stand?stand[0]:0,stand?stand[1]:0,1+(stand?stand[2]:0)).multiply(new THREE.Matrix4().makeRotationZ(view.heading+roll)).multiply(new THREE.Matrix4().makeRotationX(view.tilt)).multiply(new THREE.Matrix4().makeRotationZ(-roll)).multiply(new THREE.Matrix4().makeTranslation(0,0,-1));
     }
     rig.updateMatrixWorld(true);
   }

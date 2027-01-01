@@ -112,13 +112,27 @@ function create(scene){
   }
   // Pixels per kilometre of height.
   const rise=p=>times*p/111.32;
+  // The map ends in haze at FAR camera distances; further land would only blur the near one.
+  const FAR=3;
+  // The camera looks at the top of the land in the middle and keeps above the land under it.
+  function rises(v){
+    if(!lean)return 0;
+    const f=v.h*FOCUS,under=(a,b)=>{const q=times&&heights?plane(a,b,v):null;return q?groundAt(q.x,q.z,v):0;},back=f*leanSin;
+    const land=Math.max(under(0,back),under(0,back*.8),under(-f*.15,back),under(f*.15,back));
+    return Math.max(under(0,0)*leanSin,land+f*.05-f*leanCos);
+  }
   // Point of the turned plane (pixels right and down of the middle) with a height to the screen and back.
   function tilted(a,b,h,v){
+    h-=v.rise||0;
     const f=v.h*FOCUS,depth=Math.max(f*.02,f-b*leanSin-h*leanCos);
     return {x:a*f/depth,y:(b*leanCos-h*leanSin)*f/depth};
   }
   function level(x,y,h,v){
-    const f=v.h*FOCUS,b=(y*(f-h*leanCos)+f*h*leanSin)/Math.max(f*.02,f*leanCos+y*leanSin);
+    h-=v.rise||0;
+    const f=v.h*FOCUS,low=f*leanCos+y*leanSin,end=leanSin?(f-FAR*f-h*leanCos)/leanSin:-Infinity;
+    let b=low>1e-6?(y*(f-h*leanCos)+f*h*leanSin)/low:-Infinity;
+    // The horizon and everything behind the haze.
+    if(!(b>end)||b>f*4)return {a:x*(b>f*4?.05:FAR),b:b>f*4?f*leanSin:end,beyond:true};
     return {a:x*(f-b*leanSin-h*leanCos)/f,b};
   }
   function invalidate(){
@@ -160,11 +174,12 @@ function create(scene){
     const p=scene._ppu(),t=weight(zoom),c=forward(x,z,t);
     // Cover the corners of the turned viewport without changing the map scale.
     let sw=Math.abs(cos)*w+Math.abs(sin)*h,sh=Math.abs(sin)*w+Math.abs(cos)*h,mid=c;
+    const up=rises({h,p,t,c});
     if(lean||times){
       // The leaning camera sees a wedge: take the box around its corners, with room for mountains.
       let l=Infinity,r=-Infinity,u=Infinity,d=-Infinity;const room=rise(p)*TOP;
       for(const X of [-w/2,w/2])for(const Y of [-h/2,h/2])for(const H of [0,room]){
-        const q=level(X,Y,H,{h}),A=cos*q.a+sin*q.b,B=cos*q.b-sin*q.a;
+        const q=level(X,Y,H,{h,rise:up}),A=cos*q.a+sin*q.b,B=cos*q.b-sin*q.a;
         l=Math.min(l,A);r=Math.max(r,A);u=Math.min(u,B);d=Math.max(d,B);
       }
       mid={x:c.x+(l+r)/2/p,z:c.z+(u+d)/2/p};sw=r-l;sh=d-u;
@@ -172,7 +187,7 @@ function create(scene){
     const source=t?bounds(mid,t,sw,sh,p):angle||lean||times?{x:mid.x,z:mid.z,width:sw/p,height:sh/p,w:sw,h:sh}:null;
     const ratio=source?Math.min(devicePixelRatio||1,2,4096/Math.max(source.w,source.h),Math.sqrt((lean?8000000:6000000)/(source.w*source.h))):1;
     if(cached&&(cached.x!==x||cached.z!==z||cached.zoom!==zoom))movedAt=performance.now();
-    return cached={x,z,w,h,p,t,c,zoom,source,ratio};
+    return cached={x,z,w,h,p,t,c,zoom,source,ratio,rise:up};
   }
   function screen(x,z,v=view()){
     const q=forward(x,z,v.t);
@@ -186,7 +201,7 @@ function create(scene){
   function pick(x,y,v=view()){
     const a=x-v.w/2,b=y-v.h/2;
     if(!lean&&!times)return plane(a,b,v);
-    const at=h=>{const q=level(a,b,h,v);return plane(q.a,q.b,v);};
+    const at=h=>{const q=level(a,b,h,v);return q.beyond?null:plane(q.a,q.b,v);};
     if(!times||!heights)return at(0);
     // First land that the line of sight meets on its way down.
     let high=rise(v.p)*TOP;
@@ -197,16 +212,16 @@ function create(scene){
       return q;
     }
   }
-  function center(x,z,dx,dy,zoom){
+  function center(x,z,dx,dy,zoom,onMap){
     const t=weight(zoom);
     if(t&&Math.abs(x)>180)x=((x+180)%360+360)%360-180;
     const q=forward(x,z,t),p=256*2**zoom/360;
     // The offset is given on the screen; a leaning map needs it on the map.
-    if(lean){const s=level(dx,dy,0,view());dx=s.a;dy=s.b;}
+    if(lean&&!onMap){const s=level(dx,dy,0,view());dx=s.a;dy=s.b;}
     return inverse(q.x-(cos*dx+sin*dy)/p,q.z-(cos*dy-sin*dx)/p,t,true);
   }
   function pan(dx,dy){
-    const c=scene._flatCenter,q=center(c.x,c.z,dx,dy,scene._flatZoom);
+    const c=scene._flatCenter,q=center(c.x,c.z,dx,dy/Math.max(.35,leanCos),scene._flatZoom,true);
     c.set(q.x,0,q.z);scene._dirty=true;
   }
   function zoomAt(zoom,x,y){
@@ -216,25 +231,26 @@ function create(scene){
   }
   // One continuous grid across tile boundaries. The GPU projects vertices
   // and samples the original composited map, preserving each source shader.
-  function warp(renderer,map,v,s=v.source,fade=0){
+  function warp(renderer,map,v,s=v.source,fade=0,clear=false){
     const secondary=renderer===overlay;
     if((secondary?overlayLost:mainLost)||renderer.getContext().isContextLost())return;
     let pass=secondary?overlayPass:mainPass;
     if(!pass){
       const material=new THREE.ShaderMaterial({
         uniforms:{src:{value:null},rect:{value:new THREE.Vector4()},origin:{value:new THREE.Vector2()},scale:{value:new THREE.Vector2()},turn:{value:new THREE.Vector2()},blend:{value:0},fade:{value:0},ocean:{value:ocean},
-          heightMap:{value:null},rise:{value:0},slope:{value:0},texel:{value:new THREE.Vector2(1,1)},lean:{value:new THREE.Vector4()}},
+          heightMap:{value:null},rise:{value:0},slope:{value:0},solid:{value:0},texel:{value:new THREE.Vector2(1,1)},lean:{value:new THREE.Vector4()}},
         blending:THREE.NoBlending,
         vertexShader:shader+`
-          uniform vec4 rect,lean;uniform vec2 origin,scale,turn;uniform float blend,rise;uniform sampler2D heightMap;varying vec2 tex,place;
+          uniform vec4 rect,lean;uniform vec2 origin,scale,turn;uniform float blend,rise;uniform sampler2D heightMap;varying vec2 tex,place;varying float far;
           void main(){tex=uv;vec2 m=rect.xy+(uv-.5)*rect.zw;place=m;
           vec2 q=mat2(turn.x,turn.y,-turn.y,turn.x)*(earthPlane(m,blend)-origin);
           float up=rise>0.?rise*texture2D(heightMap,vec2(m.x/360.+.5,atan(exp(radians(m.y)))*.63661977)).r:0.;
-          // lean: cosine, sine, distance of the camera in degrees of the map
+          // lean: cosine, sine, distance of the camera in degrees of the map, how far it was raised
+          up-=lean.w;
           float depth=lean.z-q.y*lean.y-up*lean.x;
-          gl_Position=vec4(vec2(q.x,q.y*lean.x-up*lean.y)*scale*lean.z,depth-lean.z*.04,depth);}`,
-        fragmentShader:`uniform sampler2D src,heightMap;uniform float fade,slope;uniform vec2 texel;uniform vec3 ocean;varying vec2 tex,place;
-          void main(){vec4 c=texture2D(src,tex);
+          gl_Position=vec4(vec2(q.x,q.y*lean.x-up*lean.y)*scale*lean.z,depth-lean.z*.04,depth);far=lean.y>0.?depth/lean.z:0.;}`,
+        fragmentShader:`uniform sampler2D src,heightMap;uniform float fade,slope;uniform vec2 texel;uniform vec3 ocean;uniform float solid;varying vec2 tex,place;varying float far;
+          void main(){if(far>3.)discard;vec4 c=texture2D(src,tex);
           if(slope>0.){
             // Light from the north-west, as on the globe.
             vec2 at=vec2(place.x/360.+.5,atan(exp(radians(place.y)))*.63661977),ex=vec2(texel.x,0.),ey=vec2(0.,texel.y);
@@ -247,6 +263,8 @@ function create(scene){
             float edge=180.-max(abs(place.x),abs(place.y));
             c.rgb=mix(c.rgb,ocean,sea*(1.-smoothstep(0.,fade,edge)));
           }
+          // The far end dissolves: the map into the sea colour, layers into nothing.
+          c=mix(c,vec4(ocean,1.)*solid,smoothstep(2.1,2.95,far));
           gl_FragColor=c;}`
       });
       pass=new THREE.Mesh(new THREE.PlaneGeometry(1,1,320,320),material);pass.frustumCulled=false;
@@ -256,7 +274,7 @@ function create(scene){
     u.turn.value.set(cos,sin);u.src.value=map;u.rect.value.set(s.x,s.z,s.width,-s.height);u.origin.value.set(v.c.x,v.c.z);
     u.scale.value.set(2*v.p/v.w,-2*v.p/v.h);u.blend.value=v.t;u.fade.value=fade;
     const up=times&&heights?.texture;
-    u.lean.value.set(leanCos,leanSin,v.h*FOCUS/v.p,0);u.rise.value=up?rise(v.p)/v.p:0;u.slope.value=up?times/6371:0;
+    u.lean.value.set(leanCos,leanSin,v.h*FOCUS/v.p,(v.rise||0)/v.p);u.solid.value=secondary||clear?0:1;u.rise.value=up?rise(v.p)/v.p:0;u.slope.value=up?times/6371:0;
     u.heightMap.value=up||null;if(up)u.texel.value.set(1/up.image.width,1/up.image.height);
     renderer.render(pass,scene._camera);
   }
@@ -302,7 +320,7 @@ function create(scene){
     try{r.render(scene._scene,cam);}finally{if(!mainLost&&!r.getContext().isContextLost())r.setRenderTarget(null);}
     if(mainLost||r.getContext().isContextLost()||!target)return;
     // Oceans with relief differ along the edge. Dissolve their last pixels.
-    warp(r,target.texture,v,s,!transparent&&(base==='physical'||base==='photo')?90*Math.min(1,v.t*4)/v.p:0);
+    warp(r,target.texture,v,s,!transparent&&(base==='physical'||base==='photo')?90*Math.min(1,v.t*4)/v.p:0,transparent);
   }
   // Canvas-backed thematic fills use the same pass, with a transparent
   // destination. Text and interactive DOM symbols stay at screen resolution.

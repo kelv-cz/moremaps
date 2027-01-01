@@ -50,7 +50,7 @@
     'earth-day-night.js?v=20261229-fast-start-1',
     'moon-mars-lighting.js?v=20261229-globe-layers-1',
     'earth-graticule.js?v=20270101-phone-1-nodims1',
-    'earth-mountains.js?v=20270101-1-flat3d1',
+    'earth-mountains.js?v=20270101-1-flat3d1-tilt90',
     'earth-lighting-buttons.js?v=20270101-phone-1-hills2-arrows1-stay1-legend1-big1',
     'mobile-map-menu-controls.js?v=20261229-photo-globe-1',
     'mars-html-detail.js?v=20261105-mars-html-details-1',
@@ -339,7 +339,7 @@
   }
   & .rm-popup-docked :is(.rm-countries-globe-popup-close,.mm-popup-close-button):hover{background-color:#ffe6df!important}
   & .rm-mobile-earth-drawer{background:#edf4f8!important;border-color:var(--ui-edge)!important;box-shadow:var(--ui-lift)!important}
-  & .rm-lighting-icon-button{border-radius:9px!important;color:var(--ui-ink)!important}
+  & .rm-lighting-icon-button{color:var(--ui-ink)!important;&:not(.rm-lighting-options-arrow){border-radius:9px!important}}
   & .rm-earth-basemap-thumb{border-radius:10px!important;overflow:hidden!important;box-shadow:var(--ui-lift)!important}
   & .rm-earth-basemap-thumb-label{background:var(--ui-face)!important;color:var(--ui-ink)!important;font-family:var(--ui-font)!important}
   & :is(.rm-earth-basemap-thumb.is-active .rm-earth-basemap-thumb-label,.rm-lighting-icon-button[aria-pressed=true]){
@@ -460,7 +460,7 @@ if(window.rmTailLate)window.rmTailMore=load;else load();})();
 if(typeof json_coats==='undefined'){var json_coats={type:'FeatureCollection',name:'coats',features:[]};}
 </script>
 <script defer src="earth2d.js?v=20261220-gub-3"></script>
-<script defer src="world.js?v=20270101-zoom-1-lean1-hills2-mid1"></script>
+<script defer src="world.js?v=20270101-zoom-1-lean1-hills2-mid1-tilt90"></script>
 <script defer src="earth-country-detail.js?v=20270101-photo-borders-1-hills1-lean1-hills2-mid1"></script>
 <script defer src="space.js?v=20261229-mission-names-1"></script>
 <script defer src="planet2d.js?v=20261018-native-host-1"></script>
@@ -470,7 +470,7 @@ if(typeof json_coats==='undefined'){var json_coats={type:'FeatureCollection',nam
 <script defer src="globe.js?v=20261230-terrain-2-hills2"></script>
 <script defer src="measure.js?v=20261118-visible-universe-domain-1"></script>
 <script defer src="independent-space-views.js?v=20261212-shared-layer-state-1-state-core"></script>
-<script defer src="earth-projection.js?v=20261229-ocean-surround-1-over1-flat3d1"></script>
+<script defer src="earth-projection.js?v=20261229-ocean-surround-1-over1-flat3d1-tilt90"></script>
 <script defer src="lazy.js?v=20270101-photo-borders-1"></script>
 <script defer src="routes.js?v=20270101-menu-9-menu1"></script>
 
