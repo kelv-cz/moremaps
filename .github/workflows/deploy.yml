@@ -89,6 +89,7 @@ jobs:
           sed -i '/^earth-capital-footprints\(-data\)\?\.js$/d' web-files
           { cat web-files; printf '%s\n' earth-capital-footprints.js earth-capital-footprints-data.js; } > source-files
           git --work-tree=source checkout --quiet FETCH_HEAD --pathspec-from-file="$work/source-files"
+          echo "Sources ready: ${SECONDS}s"
           # List the remote root first so a missing file can be added, while
           # a failed read of an existing file still stops the upload.
           printf 'ls -1 /web\nls -ln /web\n' > list.batch
@@ -121,6 +122,7 @@ jobs:
           # Embed the actual deployed source commit time in the deployed HTML.
           stamp="$(TZ=Europe/Prague date -d "$(git show -s --format=%cI FETCH_HEAD)" +%M:%S)"
           sed -i "s/__RM_DEPLOY_TIME__/$stamp/g" desired/index.html
+          echo "Listed: ${SECONDS}s, to compare by content: $(wc -l < get.batch), sizes known: $(wc -l < remote-sizes)"
           # Compare all existing targets in parallel, preserving the full
           # reconciliation safety net. No upload starts unless every read succeeds.
           split -n l/4 -d get.batch get.part.
@@ -137,6 +139,7 @@ jobs:
             echo "At least one comparison transfer failed; nothing uploaded."
             exit 1
           fi
+          echo "Compared: ${SECONDS}s"
           : > changed
           while IFS= read -r name; do
             if ! cmp -s "before/$name" "desired/$name"; then
@@ -276,6 +279,7 @@ jobs:
             cat failed_uploads
             exit 1
           fi
+          echo "Published: ${SECONDS}s"
           echo "All uploaded files verified byte for byte."
           # Photo panels are opened only after a change that touches them.
           # index.html and lazy.js carry version names, which say nothing about photos.
