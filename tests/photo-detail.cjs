@@ -12,9 +12,11 @@ const cases = [[74,'leaders','de'],[75,'animal','us'],[76,'landmark','fr'],[77,'
       await page.goto('https://www.moremaps.org/earth?'+center+'&v='+layer+'-33&'+key+'='+id,{waitUntil:'domcontentloaded'});
       const photo = page.locator('img.rm-pop-photo[data-rm-kind="img"]:visible').first();
       await photo.waitFor();
+      await page.waitForFunction(()=>document.querySelector('img.rm-pop-photo')?.naturalWidth>0,null,{timeout:12000});
       const src = await photo.getAttribute('src');
       console.log(key,src);
-      assert.match(src,/^\/images\/fotomaps\/[a-z0-9-]+\.jpg$/i);
+      if(key==='plant' && src.startsWith('/data/national-plants/')) assert.match(src,/^\/data\/national-plants\/[a-f0-9]{24}\.webp$/);
+      else assert.match(src,/^\/images\/fotomaps\/[a-z0-9-]+\.jpg$/i);
       assert.equal(await photo.getAttribute('data-rm-full'),src);
       await photo.evaluate(img=>img.decode());
       await capture('popup');

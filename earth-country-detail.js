@@ -351,9 +351,9 @@ window.rmUpdateEarthCountryDetail=function(g,z){
   }
   var rect=g._renderer.domElement.getBoundingClientRect(),uniforms=state.line.material.uniforms;
   uniforms.viewport.value.set(rect.width||1,rect.height||1);
-  var plants=!!window.RMLayers?.isActive('national-plants');
-  uniforms.radius.value=plants?1:.5;
-  uniforms.centerColor.value.set(plants?'#ffffff':'#808080');
+  var photoBorders=['national-plants','national-animals','landmarks','leaders'].some(key=>window.RMLayers?.isActive(key));
+  uniforms.radius.value=photoBorders?1:.5;
+  uniforms.centerColor.value.set(photoBorders?'#ffffff':'#808080');
   // Layers with columns cover the whole globe at order 20-21.
   state.line.renderOrder=g._group.children.some(function(o){return o!==state.line&&o.visible&&(o.renderOrder>=20||o.children.some(function(c){return c.visible&&c.renderOrder>=20;}));})?22:5.1;
  };

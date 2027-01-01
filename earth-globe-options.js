@@ -1991,6 +1991,14 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   const extra=config.popup?.(z.f,to)||{};
   const html=config.popupHtml?.(z.f)||window.rmUniversalPopupHtml({name:p.name,desc:(cs()&&p.descCs)||p.desc||'',__rm_facts_html:facts,...extra,type:TYPE,id:z.id,__rm_nav:NAV});
   const card=window.rmCreateDetailPopup(owner,html,close,config.popupClass);panel=card.root;owner._popupGlobeAnchor=null;panelId=key;
+  // Linden and oak originally came from individual WebPs outside the JPG collection.
+  if(KEY==='national-plants'&&/^\/data\/national-plants\/[a-f0-9]{24}\.webp$/.test(p.art)){
+   const img=panel.querySelector('img.rm-pop-photo'),original=p.art;
+   if(img)img.addEventListener('error',()=>{
+    img.setAttribute('data-rm-full',original);
+    img.src=original;
+   },{once:true});
+  }
   if(config.linkIds)panel.addEventListener('click',e=>{
    const a=e.target.closest?.('a[data-select]');if(!a||e.ctrlKey||e.metaKey||e.shiftKey||e.button)return;
    e.preventDefault();e.stopPropagation();const [from,to]=a.dataset.select.split('-');if(to)selectLink(from,to);else selectPoint(from);
