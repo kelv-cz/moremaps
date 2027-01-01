@@ -1,7 +1,7 @@
 /* The check that runs before every deployment: do all maps open and work?
    Serves this checkout. Data and pictures that are not in the repository come
    from the live site. Run: node tests/smoke.cjs (needs playwright) */
-const fs = require('fs'), http = require('http'), path = require('path'), { execFileSync } = require('child_process');
+const fs = require('fs'), http = require('http'), path = require('path'), { execFile, execFileSync } = require('child_process');
 const { chromium } = require('playwright');
 const ROOT = path.join(__dirname, '..'), LIVE = 'https://www.moremaps.org', PORT = 8199, BASE = `http://127.0.0.1:${PORT}`;
 const TYPES = { js: 'text/javascript', css: 'text/css', html: 'text/html', svg: 'image/svg+xml', png: 'image/png', webp: 'image/webp', jpg: 'image/jpeg', json: 'application/json', geojson: 'application/json', gz: 'application/gzip' };
@@ -30,12 +30,23 @@ async function live(url) {
   })());
   return cache.get(url);
 }
+const tracked = new Set(files), blobs = new Map();
+function fromGit(name) {
+  if (!blobs.has(name)) blobs.set(name, new Promise((done, fail) =>
+    execFile('git', ['show', 'HEAD:' + name], { cwd: ROOT, encoding: 'buffer', maxBuffer: 1 << 28 }, (error, body) => error ? fail(error) : done(body))));
+  return blobs.get(name);
+}
 const server = http.createServer(async (request, response) => {
   const name = decodeURIComponent(request.url.split('?')[0]), local = path.join(ROOT, path.normalize(name));
   const page = !/\.\w+$/.test(name), file = page ? path.join(ROOT, 'index.html') : local;
   if (file.startsWith(ROOT) && fs.existsSync(file) && fs.statSync(file).isFile()) {
     response.writeHead(200, { 'content-type': TYPES[file.split('.').pop()] || 'application/octet-stream' });
     return response.end(fs.readFileSync(file));
+  }
+  // Tracked, but left out of the small checkout on GitHub.
+  if (!page && tracked.has(name.slice(1))) {
+    response.writeHead(200, { 'content-type': TYPES[name.split('.').pop()] || 'application/octet-stream' });
+    return response.end(await fromGit(name.slice(1)));
   }
   const answer = await live(request.url);
   response.writeHead(answer.status, { 'content-type': answer.type }); response.end(answer.body);

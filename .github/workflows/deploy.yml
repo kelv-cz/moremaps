@@ -54,7 +54,7 @@ jobs:
           set -euo pipefail
           umask 077
           work="$(mktemp -d)"
-          trap 'rm -rf "$work"' EXIT
+          trap 'ssh -o ControlPath="$work/ssh" -O exit moremaps-deploy@37.205.8.44 2>/dev/null || true; rm -rf "$work"' EXIT
           cd "$work"
           test -n "$SSH_PRIVATE_KEY"
           printf '%s' "$SSH_PRIVATE_KEY" | base64 --decode > key
@@ -63,9 +63,11 @@ jobs:
           ssh-keygen -y -f key >/dev/null
           git init -q
           # Exactly the commit that was checked, not a newer one.
-          git fetch --quiet --depth=1 "https://github.com/${GITHUB_REPOSITORY}.git" "$GITHUB_SHA"
+          # Only its list of files for now; the web files follow in one batch.
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          git fetch --quiet --depth=1 --filter=blob:none origin "$GITHUB_SHA"
           echo "Deploy source: $(git rev-parse FETCH_HEAD)"
-          mkdir desired before verified
+          mkdir desired before verified source
           # Select regular, tracked web assets from the repository root.
           git ls-tree FETCH_HEAD | awk '
             $1 == "100644" || $1 == "100755" {
@@ -78,28 +80,36 @@ jobs:
             }
           ' > web-files
           test -s web-files
+          # All steps share one connection; the parallel downloads have their own.
           transfer() {
-            sftp -q -b "$1" -i "$work/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$work/known_hosts" -o GlobalKnownHostsFile=/dev/null -o ConnectTimeout=20 -o Port=22 moremaps-deploy@37.205.8.44
+            sftp -q -b "$1" -o ControlMaster=auto -o ControlPath="${2:-$work/ssh}" -o ControlPersist=120 -i "$work/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$work/known_hosts" -o GlobalKnownHostsFile=/dev/null -o ConnectTimeout=20 -o Port=22 moremaps-deploy@37.205.8.44
           }
           # The production account can update existing assets, but new paths
           # for these two files return 404. Bundle into reachable endpoints.
           sed -i '/^earth-capital-footprints\(-data\)\?\.js$/d' web-files
+          { cat web-files; printf '%s\n' earth-capital-footprints.js earth-capital-footprints-data.js; } > source-files
+          git --work-tree=source checkout --quiet FETCH_HEAD --pathspec-from-file="$work/source-files"
           # List the remote root first so a missing file can be added, while
           # a failed read of an existing file still stops the upload.
-          printf 'ls -1 /web\n' > list.batch
-          transfer list.batch > remote-files
+          printf 'ls -1 /web\nls -ln /web\n' > list.batch
+          transfer list.batch > remote-list
+          awk 'NF == 1' remote-list > remote-files
+          awk 'NF >= 9 { name = $NF; sub(/.*\//, "", name); print name, $5 }' remote-list > remote-sizes
           sed -i -e '/^sftp>/d' -e 's|^/web/||' -e 's|^\./||' remote-files
           grep -Fqx -- index.html remote-files
           : > get.batch
           while IFS= read -r name; do
-            git show "FETCH_HEAD:$name" > "desired/$name"
-            if grep -Fqx -- "$name" remote-files; then
+            cp "source/$name" "desired/$name"
+            # A changed picture gets a new name or size, so its size is enough.
+            if [[ "$name" =~ \.(png|webp|ico)$ ]] && grep -Fqx -- "$name $(stat -c %s "desired/$name")" remote-sizes; then
+              cp "desired/$name" "before/$name"
+            elif grep -Fqx -- "$name" remote-files; then
               printf 'get /web/%s before/%s\n' "$name" "$name" >> get.batch
             fi
           done < web-files
           printf '\n;\n' >> desired/earth2d.js
-          git show FETCH_HEAD:earth-capital-footprints.js >> desired/earth2d.js
-          git show FETCH_HEAD:earth-capital-footprints-data.js > payload.js
+          cat source/earth-capital-footprints.js >> desired/earth2d.js
+          cp source/earth-capital-footprints-data.js payload.js
           node <<'NODE'
           const fs = require('fs'), zlib = require('zlib');
           const data = fs.readFileSync('payload.js','utf8').match(/__rmCapitalFootprintGzip="([A-Za-z0-9+/=]+)"/)[1];
@@ -116,7 +126,7 @@ jobs:
           split -n l/4 -d get.batch get.part.
           pids=()
           for batch in get.part.*; do
-            transfer "$batch" &
+            transfer "$batch" none > /dev/null &
             pids+=("$!")
           done
           failed=0
@@ -267,9 +277,17 @@ jobs:
             exit 1
           fi
           echo "All uploaded files verified byte for byte."
-          if grep -Fxq earth-globe-options.js changed || grep -Fxq index.html changed; then
-            echo "check_photos=true" >> "$GITHUB_OUTPUT"
-          fi
+          # Photo panels are opened only after a change that touches them.
+          # index.html and lazy.js carry version names, which say nothing about photos.
+          while IFS= read -r name; do
+            [[ "$name" != index.html && "$name" != lazy.js ]] || continue
+            if [[ "$name" =~ (photo|animal|plant|landmark|leader|lightbox) ]] ||
+              [[ "$({ diff -aN "before/$name" "desired/$name" || true; } | grep -Eic 'fotomaps|pop-photo|lightbox|national-plants' || true)" != 0 ]]; then
+              echo "Photo code changed: $name"
+              echo "check_photos=true" >> "$GITHUB_OUTPUT"
+              break
+            fi
+          done < changed
       - name: Retain exact pre-deployment snapshot
         if: always()
         uses: actions/upload-artifact@v4
@@ -288,6 +306,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          sparse-checkout: tests
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -296,7 +315,7 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-1.56.1
       - run: npm install --no-save --no-package-lock playwright@1.56.1
-      - run: npx playwright install --with-deps --only-shell chromium
+      - run: npx playwright install --only-shell chromium
       - run: node tests/photo-detail.cjs
       - uses: actions/upload-artifact@v4
         if: always()
