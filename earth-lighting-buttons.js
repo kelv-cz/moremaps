@@ -124,7 +124,7 @@
   mobileToggle.innerHTML = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:middle"><circle cx="12" cy="12" r="3"/><ellipse cx="12" cy="12" rx="10" ry="5" transform="rotate(-45 12 12)"/><circle cx="18.8" cy="5.2" r="1.5" fill="#f5f2e9"/></svg>';
   mobileToggle.setAttribute('aria-label', 'Lighting and rotation');
   mobileToggle.setAttribute('aria-expanded', 'false');
-  mobileToggle.style.cssText = 'display:none;grid-column:1/-1;width:26px;height:30px;border:0;border-radius:6px;background:#f5f2e9;color:#333;font: bold 16px Arial;cursor:pointer;padding:0;justify-self:center;';
+  mobileToggle.style.cssText = 'display:none;';
   mobileToggle.addEventListener('click', function (event) {
     event.stopPropagation();
     mobileExpanded = !mobileExpanded;
@@ -435,17 +435,28 @@
   var observedLayerList = null;
   var layerListObserver = new ResizeObserver(sync);
   var observedLegend = null, legendObserver = new ResizeObserver(function(){requestAnimationFrame(sync);});
-  // Phones keep them in the middle; elsewhere they stand on the legend, or on
-  // the coffee square when no legend is open.
-  function placeEarthIcons(low) {
+  // Phones: on the legend button, or in its place when the map has no legend.
+  function placePhoneIcons() {
+    var legend=root.querySelector(':scope>.rm-earth-map-info'),box=legend&&legend.getBoundingClientRect();
+    if(legend&&legend!==observedLegend){if(observedLegend)legendObserver.unobserve(observedLegend);observedLegend=legend;legendObserver.observe(legend);}
+    var bottom=box&&box.height?innerHeight-box.top+6:59;
+    bottom=Math.max(59,Math.min(bottom,innerHeight-56-group.getBoundingClientRect().height));
+    group.style.setProperty('left','auto','important');
+    group.style.setProperty('right','8px','important');
+    group.style.setProperty('top','auto','important');
+    group.style.setProperty('bottom',Math.round(bottom)+'px','important');
+    return true;
+  }
+  // Elsewhere they stand on the legend, or on the coffee square when no legend is open.
+  function placeEarthIcons() {
     var right = !document.body.classList.contains('rm-ui-right');
     group.style.setProperty('left',right?'auto':'10px','important');
     group.style.setProperty('right',right?'10px':'auto','important');
     group.style.setProperty('bottom','auto','important');
-    var legend=low&&right?root.querySelector('.rm-earth-map-info-panel'):null,box=legend&&legend.getBoundingClientRect();
+    var legend=right?root.querySelector('.rm-earth-map-info-panel'):null,box=legend&&legend.getBoundingClientRect();
     if(legend&&legend!==observedLegend){if(observedLegend)legendObserver.unobserve(observedLegend);observedLegend=legend;legendObserver.observe(legend);}
     var floor=box&&box.height?box.top-8:innerHeight-54;
-    group.style.setProperty('top',Math.max(56,Math.round(low&&right?floor-group.getBoundingClientRect().height:(innerHeight-group.getBoundingClientRect().height)/2))+'px','important');
+    group.style.setProperty('top',Math.max(56,Math.round(right?floor-group.getBoundingClientRect().height:(innerHeight-group.getBoundingClientRect().height)/2))+'px','important');
     return true;
   }
   function positionGroup() {
@@ -461,7 +472,7 @@
     }
     if (group.parentNode !== root) root.appendChild(group);
     group.classList.remove('rm-lighting-icon-menu-row');
-    var mobileStyles = {display:'flex', 'flex-direction':'column', 'flex-wrap':'nowrap', 'align-items':mobileExpanded?'flex-start':'center', width:mobileExpanded&&((kind==='earth'&&!weatherBlock.hidden)||((kind==='moon'||kind==='mars')&&satelliteApi()?.available()))?'56px':'30px', 'min-width':'0', 'max-width':'none', gap:'0', padding:'1px', top:'auto', bottom:'57px', left:'5px', right:'auto', 'z-index':'1000'};
+    var mobileStyles = {display:'flex', 'flex-direction':'column', 'flex-wrap':'nowrap', 'align-items':mobileExpanded?'flex-start':'center', width:mobileExpanded&&((kind==='earth'&&!weatherBlock.hidden)||((kind==='moon'||kind==='mars')&&satelliteApi()?.available()))?'56px':'30px', 'min-width':'0', 'max-width':'none', gap:'0', padding:mobileExpanded?'1px':'0', top:'auto', bottom:'57px', left:'5px', right:'auto', 'z-index':'1000'};
     Object.keys(mobileStyles).forEach(function (key) {
       if (compact) group.style.setProperty(key, mobileStyles[key], 'important');
       // Earth sets its own edges below. Clearing them first made this timer lay
@@ -485,6 +496,7 @@
       }
       ['grid-row','grid-column','left','top','right','bottom','transform','translate'].forEach(function(prop){item.style.removeProperty(prop);});
     });
+    group.classList.toggle('rm-lighting-collapsed',compact&&!mobileExpanded);
     mobileToggle.style.display = compact && !mobileExpanded ? 'block' : 'none';
     mobileToggle.setAttribute('aria-expanded', String(compact && mobileExpanded));
     if (compact) {
@@ -497,9 +509,9 @@
       }
       root.style.setProperty('--rm-mobile-dock-left',left+'px');
       root.style.setProperty('--rm-mobile-dock-bottom',bottom+'px');
-      if (earthDock) return placeEarthIcons(false);
+      if (earthDock) return placePhoneIcons();
       group.style.setProperty('left',left+'px','important');
-      group.style.setProperty('bottom',(bottom+(earthDock?76:0))+'px','important');
+      group.style.setProperty('bottom',bottom+'px','important');
       return true;
     }
     mobileExpanded = false;
@@ -519,7 +531,7 @@
     var rect = anchor.getBoundingClientRect();
     if (layerList) {
       revealLayerChoice(layerList, rect);
-      return placeEarthIcons(true);
+      return placeEarthIcons();
     }
     var height = group.getBoundingClientRect().height || 120;
     var top = Math.max(8, rect.top - height - (kind==='earth'?12:7));

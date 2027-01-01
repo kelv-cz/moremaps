@@ -739,7 +739,7 @@
 #map>.rm-earth-map-info .rm-earth-map-info-toggle.is-active{background:#a8e69a;color:#17612a}
 #map>.rm-earth-map-info .rm-earth-map-info-toggle svg{width:18px;height:18px;display:block;fill:none;stroke:currentColor}
 #map>.rm-earth-map-info .rm-earth-map-info-toggle:hover{background:#e8e2d4}
-@media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){#map>.rm-earth-map-info .rm-earth-map-info-toggle{width:34px;height:34px;min-width:34px;min-height:34px}}
+@media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){#map>.rm-earth-map-info .rm-earth-map-info-toggle{width:30px;height:32px;min-width:30px;min-height:32px;border-color:rgba(54,65,51,.34);border-radius:10px;background:#f5f2e9;color:#333;box-shadow:0 2px 8px rgba(0,0,0,.28)}#map>.rm-earth-map-info .rm-earth-map-info-toggle svg{width:19px;height:19px}}
 #map>.rm-earth-map-info .rm-earth-map-info-panel{pointer-events:auto;box-sizing:border-box;width:min(290px,calc(100vw - 24px));max-height:calc(100dvh - 180px);overflow:auto;overscroll-behavior:contain;background:#f8f6f0;border:1px solid #0004;border-radius:7px;box-shadow:0 3px 14px #0004;padding:12px}
 /* Planet dimensions share the existing compact Moon/Mars footprint. */
 #map>.rm-earth-map-info .rm-earth-map-info-panel[data-compact-legend='dimensions']{width:min(178px,calc(100vw - 24px));padding:10px 12px;font:11px/1.45 Arial,sans-serif}
@@ -771,7 +771,8 @@
 #map>.rm-earth-map-info .rm-earth-info-fact{display:flex;justify-content:space-between;gap:8px;margin:4px 0;font-variant-numeric:tabular-nums}
 body.rm-ui-hidden #map>.rm-earth-map-info,#map:has(>.rm-popup-docked)>.rm-earth-map-info,#map.rm-mobile-detail-sheet-open>.rm-earth-map-info{display:none!important}
 @media (min-width:791px) and (min-height:521px),(min-width:1101px){body.earth:not(.rm-ui-right) #map>.rm-earth-map-info{right:10px;bottom:54px}body.earth #map>.rm-earth-map-info .rm-earth-map-info-panel{margin-right:0;max-height:calc(100dvh - 320px)}}
-@media(max-width:600px){#map>.rm-earth-map-info{right:8px;bottom:56px}#map>.rm-earth-map-info .rm-earth-map-info-panel{max-height:calc(100dvh - 160px)}}
+@media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){#map>.rm-earth-map-info{right:8px;bottom:59px}}
+@media(max-width:600px){#map>.rm-earth-map-info .rm-earth-map-info-panel{max-height:calc(100dvh - 160px)}}
 `;document.head.appendChild(infoStyle);
   function syncInfoFrame(){if(document.hidden){if(infoFrame)cancelAnimationFrame(infoFrame);infoFrame=0;}else if(!infoFrame){lastInfoFrame=-Infinity;infoFrame=requestAnimationFrame(globeFrame);}}
   document.addEventListener('visibilitychange',syncInfoFrame);syncInfoFrame();

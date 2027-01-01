@@ -2555,6 +2555,9 @@ body>.rm-support{
  & .rm-support-link::before{content:"";position:absolute;inset:7px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23222222' stroke-width='1.8' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M4.5 9.5h12v6.5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4zM16.5 11.5h1.5a2.5 2.5 0 0 1 0 5h-1.5M8.5 3.5v2.5M12.5 3.5v2.5'/%3E%3C/svg%3E")}
 }
 #map>.rm-mobile-earth-dock{display:none}
+/* Closed on a phone, the map tools are one button like those at the bottom left. */
+#map#map#map#map#map#map#map#map .rm-lighting-icon-group.rm-lighting-collapsed{padding:0!important;border:0;background:transparent;box-shadow:none!important}
+#map .rm-lighting-mobile-toggle{box-sizing:border-box;width:30px;height:32px;padding:0;margin:0;border:1px solid rgba(54,65,51,.34);border-radius:10px;background:#f5f2e9;color:#333;box-shadow:0 2px 8px rgba(0,0,0,.28);line-height:0;cursor:pointer!important}
 @media (max-width:790px),(orientation:landscape) and (max-height:520px) and (max-width:1100px){
  body.earth #map{
   &.rm-mobile-earth-dock-active>.rm-mobile-earth-dock:not([hidden]){position:fixed;left:var(--rm-mobile-dock-left,5px);bottom:var(--rm-mobile-dock-bottom,57px);right:auto;top:auto;display:flex;flex-direction:column;gap:6px;width:30px;z-index:1000;overflow:visible;pointer-events:auto}
@@ -3222,7 +3225,7 @@ body.earth #map#map#map#map#map#map#map .mm-bottom.mm-left .rm-planet-lighting-c
  #map .rm-home-standalone .mm-control-zoomhome-home,#map .rm-projection-docked .rm-moon-mode-btn:not(.is-active):not([aria-pressed=true]){box-shadow:none!important}
  #map .mm-top :is(.rm-tools-toggle,.rm-maps-control>.mm-control-layers-toggle,.rm-search-mobile-toggle,.rm-search-submit),#map .rm-tools-quickbar>:is(.rm-share-control,.mm-control-locate,.easy-button-container)>:is(a,button){border-color:rgba(50,55,48,.23)!important}
  #map :is(.rm-tools-panel,.rm-maps-control>.mm-control-layers-list,.rm-mobile-earth-drawer,.rm-mini-panel){box-shadow:var(--rm-panel-shadow)!important;border-color:rgba(50,55,48,.2)!important}
- #map :is(.rm-mobile-earth-dock-toggle,.rm-lighting-icon-group:not(.rm-lighting-tetris,.rm-lighting-real-rows)){box-shadow:var(--rm-tool-shadow)!important}
+ #map :is(.rm-mobile-earth-dock-toggle,.rm-lighting-icon-group:not(.rm-lighting-tetris,.rm-lighting-real-rows,.rm-lighting-collapsed)){box-shadow:var(--rm-tool-shadow)!important}
  #map :is(.rm-mobile-detail-sheet,.rm-popup-docked) :is(.rm-pop-zoom-fit,.rm-expanded-sheet-action) svg>:is(circle,path)[stroke-width="2"]{stroke-width:1.8}
  @media (hover:hover){
   #map .rm-expanded-sheet-action:hover{background-color:#f1f5f2!important;color:#244834!important}
