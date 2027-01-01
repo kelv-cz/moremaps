@@ -5357,7 +5357,7 @@ document.currentScript.addEventListener('load', function () {
     name: 'GDP per Capita', nameCs: 'HDP na hlavu', priority: 53.1,
     groupName: 'rmGdpPerCapita', fine: gdpLevels, dataUrl: '/data/gdp-2024-grid.json?v=20261231-1', blockMean: true,
     bands: [1, 20, 100, 500, 2000].map(min => ({ min, hex: 0 })),
-    tint: { url: '/data/gdp-per-capita-2024.gz?v=2', rates: '/earth-gdp-nominal-rates.js?v=3', rows: [
+    tint: { url: '/data/gdp-per-capita-2024.gz?v=2', rates: '/earth-gdp-nominal-rates.js?v=4', rows: [
       { min: 0, label: '< $2,500', labelCs: 'do 2,5 tis. $', colors: [0xf7ccd3, 0xe995a4, 0xd2546c, 0xa1263f, 0x5e0c1e] },
       { min: 2500, label: '$2,500–6,000', labelCs: '2,5–6 tis. $', colors: [0xf9d3bb, 0xf3ab80, 0xe5733f, 0xb84a17, 0x6e2405] },
       { min: 6000, label: '$6,000–15,000', labelCs: '6–15 tis. $', colors: [0xf8e6a0, 0xf0d357, 0xdab31a, 0xa27c06, 0x5c4300] },
@@ -5369,7 +5369,7 @@ document.currentScript.addEventListener('load', function () {
     columnHeight: value => 0.085 * Math.pow(value / 31000, 0.42),
     legendTitle: 'GDP per capita (US dollars)', legendTitleCs: 'HDP na hlavu (americké dolary)',
     note: 'Darker: more GDP per km² (from 1, 5, 25 and 100 million $).', noteCs: 'Tmavší: víc HDP na km² (od 1, 5, 25 a 100 mil. $).',
-    credit: 'GDP PPP 2024: Kummu et al. (2025), CC BY 4.0; nominal by country: World Bank (CC BY 4.0), IMF; regions: Eurostat, DOSE (CC BY 4.0)'
+    credit: 'GDP PPP 2024: Kummu et al. (2025), CC BY 4.0; nominal by country: World Bank (CC BY 4.0), IMF, Bank of Korea; regions: Eurostat, DOSE (CC BY 4.0)'
   });
 
   registerGrid({
@@ -5460,6 +5460,8 @@ document.currentScript.addEventListener('load',function(){
  async function countries(file){
   const answer=await fetch(file);if(!answer.ok)throw Error('HTTP '+answer.status);
   const gdp=await answer.json();
+  // The World Bank and the IMF have no figures. Bank of Korea: 47.2 trillion won, 25.9 million people.
+  gdp.KP??={g:33200,c:1281,y:2025,p:[21.2,49.2,29.6],py:2025,b:1};
   if(!window.json_countries?.features?.length)await new Promise(resolve=>window.rmEnsureCountriesData(resolve));
   const rank=key=>new Map(Object.keys(gdp).sort((a,b)=>gdp[b][key]-gdp[a][key]).map((code,i)=>[code,i+1])),total=rank('g'),person=rank('c');
   return {type:'FeatureCollection',features:window.json_countries.features.map(({geometry,properties:p})=>{
@@ -5482,7 +5484,7 @@ document.currentScript.addEventListener('load',function(){
     +SECTORS.map(([en,cz,color,i])=>'<div class="rm-gdp-part"><div><span>'+(c?cz:en)+'</span><b>'+number(d.p[i],1)+(c?' %':'%')+'</b></div><i style="width:'+Math.min(100,d.p[i])+'%;background:'+color+'"></i></div>').join('')
     +'<small>'+(c?'Zbytek do 100 % jsou hlavně daně z výrobků. Do průmyslu patří i těžba a stavby.':'The rest up to 100% is mostly taxes on products. Industry includes mining and construction.')+'</small>';
   }
-  return {__rm_facts_html:'<div class="rm-gdp">'+html+'<small>'+(c?'Nominální, běžné americké dolary, ':'Nominal, current US dollars, ')+d.y+' · '+(d.f?(c?'MMF':'IMF'):(c?'Světová banka':'World Bank'))+'</small></div>'};
+  return {__rm_facts_html:'<div class="rm-gdp">'+html+'<small>'+(c?'Nominální, běžné americké dolary, ':'Nominal, current US dollars, ')+d.y+' · '+(d.b?(c?'odhad Bank of Korea':'Bank of Korea estimate'):d.f?(c?'MMF':'IMF'):(c?'Světová banka':'World Bank'))+'</small></div>'};
  }
  window.rmRegisterLayer({
   id:'108',key:'gdp-countries-nominal',selectionParam:'gdpnominal',name:'GDP',nameCs:'HDP',priority:53.4,data:()=>countries('/data/gdp-countries-nominal.json?v=1'),
@@ -5493,7 +5495,7 @@ document.currentScript.addEventListener('load',function(){
   legend:'note',legendTitle:'GDP per capita (US dollars)',legendTitleCs:'HDP na hlavu (americké dolary)',
   legendRows:[...rows,...SECTORS.map(([name,nameCs,color])=>({name,nameCs,color,symbol:'point'}))],
   legendNote:'Circle size: total GDP of the country.',legendNoteCs:'Velikost kola: celkové HDP státu.',
-  credit:'GDP 2025: <a href="https://data.worldbank.org/indicator/NY.GDP.MKTP.CD">World Bank</a> (CC BY 4.0), <a href="https://www.imf.org/external/datamapper/NGDPD@WEO">IMF</a>'
+  credit:'GDP 2025: <a href="https://data.worldbank.org/indicator/NY.GDP.MKTP.CD">World Bank</a> (CC BY 4.0), <a href="https://www.imf.org/external/datamapper/NGDPD@WEO">IMF</a>, Bank of Korea (North Korea)'
  });
 },{once:true});
 // Languages (scripts/build-languages.py). Every group has its own colour, its languages

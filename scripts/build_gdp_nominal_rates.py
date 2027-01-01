@@ -29,6 +29,7 @@ from scipy.ndimage import distance_transform_edt
 SAME = {'Somaliland': 'SO', 'Kosovo': 'XK', 'N. Cyprus': 'CY', 'Dhekelia': 'CY', 'Akrotiri': 'CY', 'Cyprus U.N. Buffer Zone': 'CY', 'Siachen Glacier': 'IN', 'Baikonur': 'KZ', 'USNB Guantanamo Bay': 'CU',
         'GI': 'GB', 'JE': 'GB', 'GG': 'GB', 'FK': 'GB', 'SH': 'GB', 'VA': 'IT', 'AX': 'FI', 'PM': 'FR', 'BL': 'FR', 'WF': 'PF', 'MS': 'KN', 'AI': 'KN', 'VG': 'US', 'CK': 'NZ', 'NU': 'NZ', 'NF': 'AU', 'EH': 'MA'}
 nominal = json.load(open('data/gdp-countries-nominal.json'))
+nominal['KP'] = {'c': 1281}  # Bank of Korea, 2025: GDP of 47.2 trillion won, 25.9 million people, 1,422 won for a dollar
 person = 250 * 2 ** ((np.frombuffer(gzip.open('data/gdp-per-capita-2024.gz').read(), 'u1').reshape(2160, 4320) - .5) / 16)
 # GDP per km2 in the cells, from the fine files (0.5 * 2 ** ((code - 0.5) / 16), 0 is none).
 fine = np.zeros((4320, 8640))
@@ -42,7 +43,7 @@ image = Image.new('I', (4320, 2160)); draw = ImageDraw.Draw(image); codes = ['']
 xy = lambda ring: [((x + 180) * 12 - .5, (90 - y) * 12 - .5) for x, y in ring]
 for f in sorted(json.load(open(sys.argv[1])), key=lambda f: -len(json.dumps(f['g']))):
     code = SAME.get(f['n'], SAME.get(f['c'], f['c']))
-    if code != 'KP' and code not in nominal: continue
+    if code not in nominal: continue
     if code not in codes: codes.append(code)
     for polygon in [f['g']['coordinates']] if f['g']['type'] == 'Polygon' else f['g']['coordinates']:
         draw.polygon(xy(polygon[0]), fill=codes.index(code))
@@ -76,10 +77,10 @@ for name, rows in dose.groupby('GID_0'):
     if bad.any(): print('DOSE', name, year, f'{bad.sum()} of {len(rows)}', '' if bad.all() else list(rows.region[bad]))
 
 for i, code in enumerate(codes):
-    if not i or code == 'KP': continue
+    if not i: continue
     here = country == i; n = people[here].sum()
     if done[here].any(): continue
-    if here.sum() <= 150: money[here] = nominal[code]['c']
+    if here.sum() <= 150 or code == 'KP': money[here] = nominal[code]['c']
     else: money[here] *= nominal[code]['c'] / ((people[here] * money[here]).sum() / n if n else money[here].mean())
 
 # The regions of the European Union.
@@ -117,7 +118,7 @@ target = np.clip(1 + np.floor(16 * np.log2(money / 250)), 1, 255).astype(int)
 shown = lambda code: np.searchsorted([2500, 6000, 15000, 29900, 60000], 250 * 2 ** ((code - .5) / 16), 'right')
 band = np.searchsorted([2500, 6000, 15000, 30000, 60000], money, 'right')
 target += band - shown(target); assert (shown(target) == band).all()
-out = np.where((country == codes.index('KP')) if 'KP' in codes else False, 0, np.clip(128 + target - before, 1, 255)).astype('u1')
+out = np.clip(128 + target - before, 1, 255).astype('u1')
 packed = base64.b64encode(gzip.compress(out.tobytes(), 9, mtime=0)).decode()
 open('earth-gdp-nominal-rates.js', 'w').write('/* Nominal dollars for one PPP dollar: scripts/build_gdp_nominal_rates.py */\nself.rmGdpNominalRates="' + packed + '";\n')
 at = lambda la, lo: codes[country[int((90 - la) * 12), int((lo + 180) * 12)]]
