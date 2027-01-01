@@ -4078,7 +4078,6 @@ window.rmEarthPhysiography=window.rmRegisterLayer({
   featureName:f=>soil(f)[czech()?1:0],
   popup:f=>{
    const s=soil(f);
-   if(s[2]!==0)return {};
    const file=s[0].toLowerCase()+'.jpg',caption=czech()?'Ilustrační půdní profil vytvořený AI':'Illustrative soil profile · AI-generated';
    return {__rm_photo_detail:true,__rm_media_html:'<img class="rm-pop-photo" data-rm-kind="img" src="/images/soils/thumbs/'+file+'" data-rm-full="/images/soils/'+file+'" alt="'+s[czech()?1:0]+'" style="aspect-ratio:3/2!important;width:100%;height:auto!important"><small style="display:block;padding:6px 12px;text-align:center">'+caption+'</small>'};
   },
