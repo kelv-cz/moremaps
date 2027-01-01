@@ -1,77 +1,74 @@
-"""Build data/population-density-2020-grid.json.
+"""Build the population density files for 2025 from GHS-POP R2023A (30 arc-seconds).
 
-Value = people in the 0.25 degree cell / area of the whole cell (sea included).
-A mean of land-only densities would paint a 2 km2 atoll over 770 km2 of ocean.
+data/population-density-2025-grid.json  0.25 degrees, the whole world
+data/pop-fine, pop-detail, pop-km       2.5', 1' and 30" cells in gzipped squares, as the GDP files
+
+Value = people in the cell / area of the whole cell (sea included). The squares hold one byte
+for every cell, 1 + 16 * log2(density / 0.5), rounded down to the steps below, 0 = nobody.
+From zoom 11 the map reads the 3" cells straight from the source (earth-globe-options.js).
 """
-import glob, hashlib, json, math, os, urllib.request, zipfile
+import gzip, json, math, os, urllib.request
 import numpy as np
 import rasterio
 from rasterio.windows import Window
 
-RECORD = 'https://zenodo.org/api/records/22306619'
-OUT = 'data/population-density-2020-grid.json'
-work = os.environ.get('RUNNER_TEMP', '/tmp') + '/gpw'
-os.makedirs(work, exist_ok=True)
-
-def get(url):
-    return urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'moremaps-build'}), timeout=120)
-
-record = json.load(get(RECORD))
-print(record['metadata'].get('title'), record['metadata'].get('license'), flush=True)
-for f in record['files']:
-    print(f['key'], f['size'], f['checksum'], flush=True)
-for f in record['files']:
-    if not f['key'].lower().endswith(('.zip', '.tif')):
-        continue
-    path = os.path.join(work, os.path.basename(f['key']))
-    md5 = hashlib.md5()
-    with get(f['links']['self']) as src, open(path, 'wb') as dst:
-        while block := src.read(1 << 20):
-            md5.update(block); dst.write(block)
-    assert f['checksum'] == 'md5:' + md5.hexdigest(), 'checksum'
-    if path.endswith('.zip'):
-        with zipfile.ZipFile(path) as z:
-            print(z.namelist())
-            for n in z.namelist():
-                if n.lower().endswith('.tif'):
-                    with z.open(n) as s, open(os.path.join(work, os.path.basename(n)), 'wb') as d:
-                        while block := s.read(1 << 20):
-                            d.write(block)
-tifs = [t for t in glob.glob(work + '/*.tif') if 'population_count' in t.replace('-', '_') and '2020' in t]
-assert len(tifs) == 1, tifs
+URL = 'https://jrc-ghsl.s3.amazonaws.com/ghs-pop/r2023a/4326/30asec/2025/GHS_POP_E2025_GLOBE_R2023A_4326_30ss_V1_0.tif'
+STEPS = [.5, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000]
+path = os.path.join(os.environ.get('RUNNER_TEMP', '/tmp'), 'pop.tif')
+if not os.path.exists(path): urllib.request.urlretrieve(URL, path)
 
 A, F = 6378.137, 1 / 298.257223563
 E = math.sqrt(F * (2 - F))
 def q(lat):
     s = math.sin(math.radians(lat))
     return (1 - E * E) * (s / (1 - E * E * s * s) + math.atanh(E * s) / E)
-def area(north, south):  # km2 of a 0.25 degree cell on WGS84
-    return A * A * math.radians(0.25) * (q(north) - q(south)) / 2
+def areas(n):  # km2 of a cell in each row, n cells per degree
+    return np.array([A * A * math.radians(1 / n) * (q(90 - y / n) - q(90 - (y + 1) / n)) / 2 for y in range(180 * n)])
 
-rows, total, exact = [], 0.0, np.full((720, 1440), np.nan)
-with rasterio.open(tifs[0]) as r:
-    print(r.profile, r.bounds)
-    assert (r.width, r.height) == (43200, 21600)
-    assert abs(r.bounds.left + 180) < 1e-6 and abs(r.bounds.top - 90) < 1e-6
-    for y in range(720):
-        a = r.read(1, window=Window(0, y * 30, 43200, 30)).astype('f8')
-        ok = np.isfinite(a) & (a >= 0)
-        a = np.where(ok, a, 0).reshape(30, 1440, 30).sum(axis=(0, 2))
-        valid = ok.reshape(30, 1440, 30).any(axis=(0, 2))
-        total += a.sum()
-        exact[y] = np.where(valid, a / area(90 - y * .25, 89.75 - y * .25), np.nan)
-print('World population', round(total))
-assert 7.4e9 < total < 8.2e9
-m = exact[330:364, 1008:1017]
-people = sum(np.nansum(exact[y, 1008:1017]) * area(90 - y * .25, 89.75 - y * .25) for y in range(330, 364))
-print('Maldives people', round(people), 'max density', np.nanmax(m))
-assert 3e5 < people < 8e5
-values = [[None if math.isnan(v) else int(math.floor(v + .5)) for v in row] for row in exact]
-print('Max', np.nanmax(exact), 'populated cells rounded to 0:', int(((exact > 0) & (exact < .5)).sum()))
-data = dict(width=1440, height=720, west=-180, north=90, stepDegrees=0.25,
-            order='row-major north to south, west to east', nodata=65535, units='people/km²',
-            aggregation='people in the cell / area of the whole cell including water, rounded to integer',
-            source='GPW v4.11 population count 2020 (CIESIN, doi:10.7927/H4JW8BX5), 30 arc-seconds', values=values)
-with open(OUT, 'w') as f:
-    json.dump(data, f, ensure_ascii=False, separators=(',', ':'))
-print(os.path.getsize(OUT), 'bytes')
+N = 120
+people = np.zeros((180 * N, 360 * N), 'f4')
+with rasterio.open(path) as r:
+    t = r.transform; print(r.width, r.height, t, r.nodata, r.dtypes)
+    assert abs(t.a * N - 1) < 1e-4
+    # The source has the same cells, only its corner is off by a part of one: go by the middles.
+    col = np.floor((t.c + (np.arange(r.width) + .5) * t.a + 180) * N).astype(int) % (360 * N)
+    for y in range(0, r.height, 600):
+        n = min(600, r.height - y)
+        a = r.read(1, window=Window(0, y, r.width, n)).astype('f8'); a[~(a > 0) | ~np.isfinite(a)] = 0
+        row = np.floor((90 - (t.f + (y + np.arange(n) + .5) * t.e)) * N).astype(int)
+        for k, line in zip(row, a): people[k] += np.bincount(col, line, 360 * N).astype('f4')
+world = people.sum(dtype='f8'); print('World population', round(world)); assert 7.9e9 < world < 8.5e9
+
+def coarser(n):
+    b = N // n
+    return people.reshape(180 * n, b, 360 * n, b).sum((1, 3), dtype='f8') if b > 1 else people
+
+def quarter():
+    return people.reshape(720, 30, 1440, 30).sum((1, 3), dtype='f8')
+area = np.array([A * A * math.radians(.25) * (q(90 - y / 4) - q(89.75 - y / 4)) / 2 for y in range(720)])
+count = quarter(); dens = count / area[:, None]
+values = [[int(v + .5) if c > 0 else None for v, c in zip(d, k)] for d, k in zip(dens, count)]
+with open('data/population-density-2025-grid.json', 'w') as f:
+    json.dump(dict(width=1440, height=720, west=-180, north=90, stepDegrees=.25, order='row-major north to south, west to east',
+        nodata=65535, units='people/km²', aggregation='people in the cell / area of the whole cell including water, rounded to integer',
+        source='GHS-POP R2023A, 2025, 30 arc-seconds (European Commission, JRC), CC BY 4.0', values=values), f, ensure_ascii=False, separators=(',', ':'))
+print('0.25 max', dens.max())
+
+codes = [1 + math.floor(16 * math.log2(s / .5) + 1e-9) for s in STEPS]
+# The middle of a byte stands for the value, so a step is safe when its byte lies fully above it.
+codes = [c if .5 * 2 ** ((c - .5) / 16) >= s else c + 1 for c, s in zip(codes, STEPS)]; codes = np.array([0] + codes, 'u1'); print(codes)
+for name, n, size in [('fine', 24, 45), ('detail', 60, 15), ('km', 120, 7.5)]:
+    out = 'data/pop-' + name; os.makedirs(out, exist_ok=True)
+    d = coarser(n) / areas(n)[:, None].astype('f4'); code = codes[np.searchsorted(STEPS, d, 'right')]; s = int(size * n)
+    for label, la, lo in [('Praha', 50.08, 14.43), ('Dhaka', 23.72, 90.41), ('Paris', 48.86, 2.35), ('Male', 4.17, 73.51)]:
+        print(label, round(float(d[int((90 - la) * n), int((lo + 180) * n)])), end=' ')
+    names = []; total = 0
+    for y in range(180 * n // s):
+        for x in range(360 * n // s):
+            part = code[y * s:(y + 1) * s, x * s:(x + 1) * s]
+            if not part.any(): continue
+            data = gzip.compress(part.tobytes(), 9, mtime=0); names.append(f'{x}-{y}'); total += len(data)
+            with open(f'{out}/{x}-{y}.gz', 'wb') as f: f.write(data)
+    with open(out + '/index.json', 'w') as f: json.dump(names, f, separators=(',', ':'))
+    print(name, len(names), 'files', total, 'bytes', 'cells', int((code > 0).sum()))
+    del d, code
