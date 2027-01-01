@@ -7373,13 +7373,13 @@ window.addEventListener('click', function (event) {
  // Reuse the original controls and their listeners, including Fill and basin options.
  var earthMenus=[
   ['economy','Economy','Ekonomika',['111','108','103','3']],
-  ['symbols','Symbols','Symboly',['5','6','75','77']],
+  ['symbols','Symbols','Symboly',['5','6','75','77','76','74']],
   ['water','Water','Voda',['63','69','67','71']],
   ['climate','Biomes & Climate','Biomy a podnebí',['86','96','84','89','87','88']],
   ['nature','Land','Povrch',['90','82','83','95','72','97','100']],
   ['population','Population','Obyvatelstvo',['80','81','109','4']],
   ['transport','Transport','Doprava',['85','98','105','99']],
-  ['more','More','Další',['61','73','76','74','78','110']]
+  ['more','More','Další',['61','73','78','110']]
  ];
  function orderRows(parent,nodes){
   nodes.forEach(function(node,index){
