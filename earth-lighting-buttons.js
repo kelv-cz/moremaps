@@ -463,7 +463,7 @@
     return true;
   }
   // Elsewhere they stand on the coffee square. The legend is at the other side, next to the
-  // menu of layers and above the background maps.
+  // scale of the map, the menu of layers and the background maps.
   var legendSide=186;
   function placeEarthIcons() {
     var right = !document.body.classList.contains('rm-ui-right');
@@ -477,7 +477,12 @@
     group.style.setProperty('top',Math.max(56,Math.round(right?floor-height:(innerHeight-height)/2))+'px','important');
     // The menu's own box is wider than its buttons and would take the clicks.
     var list=root.querySelector('.rm-earth-layer-choices')?.closest('.mm-control-layers-list'),box=list&&list.getBoundingClientRect();
-    if(box&&box.width)legendSide=Math.max(186,Math.min(300,Math.ceil(right?box.right:innerWidth-box.left)+6));
+    if(box&&box.width)legendSide=Math.max(215,Math.min(300,Math.ceil(right?box.right:innerWidth-box.left)+6));
+    // The row of background maps is as long as the person opened it.
+    for(var node of root.querySelectorAll('.rm-earth-basemaps-control label,.rm-earth-basemaps-control button')){
+      box=node.getBoundingClientRect();
+      if(box.width&&box.bottom>innerHeight-200)legendSide=Math.max(legendSide,Math.ceil(right?box.right:innerWidth-box.left)+10);
+    }
     if(root.style.getPropertyValue('--legend-side')!==legendSide+'px')root.style.setProperty('--legend-side',legendSide+'px');
     return true;
   }

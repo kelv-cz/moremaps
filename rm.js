@@ -478,7 +478,7 @@ function rmAttributionVisibilityUpdate() {
   } catch (r) {}
 })(),
   RMCore.control.attribution({ position: "bottomleft" }).addTo(map),
-  map.attributionControl.setPrefix("Map Data:"),
+  map.attributionControl.setPrefix("Map Data" + (window.rmDeployTime ? " (" + window.rmDeployTime + ")" : "") + ":"),
   map.on("layeradd layerremove baselayerchange overlayadd overlayremove", rmAttributionVisibilityUpdate),
   rmAttributionVisibilityUpdate(),
   (window.__rmScaleFactor = 1),
@@ -2880,7 +2880,7 @@ try {
       var t = document.querySelector(".mm-control-attribution");
       if (t) {
         t.childNodes.forEach(function (t) {
-          3 === t.nodeType && "Map Data:" === t.textContent.trim() && t.remove();
+          3 === t.nodeType && /^Map Data( \([^)]*\))?:$/.test(t.textContent.trim()) && t.remove();
         });
         var e = t.innerHTML.trim();
         t.style.display = "" === e || "&nbsp;" === e ? "none" : "";
