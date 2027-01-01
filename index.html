@@ -40,7 +40,7 @@
   // does not need them to appear, so there they load once it is on the screen
   // (or at the first touch or key). Every other address gets them in order at once.
   var tail=window.rmTailScripts=[
-    'earth-globe-options.js?v=20261230-trade-30-river400-airports100-airphotos3-ai3-airroot1-airlb1-photos13-gdpwarm1-photos23-sea3-gdp10-capita4-states3-lang1-gdp2x-animals2-resources1-fotomaps2-nogdp2-nominal8-waterfix2-geo5-soil3-soils30-soildesc1',
+    'earth-globe-options.js?v=20261230-trade-30-river400-airports100-airphotos3-ai3-airroot1-airlb1-photos13-gdpwarm1-photos23-sea3-gdp10-capita4-states3-lang1-gdp2x-animals2-resources1-fotomaps2-nogdp2-nominal8-nocaption1-waterfix2-geo5-soil3-soils30-soildesc1',
     'earth-flights.js?v=20261231-2',
     'earth-clouds.js?v=20261230-temp-opacity-1',
     'earth-precipitation.js?v=20261229-fast-start-1',
@@ -674,7 +674,6 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
    const media=/^[a-f0-9]\/[a-f0-9]{2}\/[A-Za-z0-9%_.,()'-]+$/.test(p.image)?p.image:null;
    return window.rmEarthPhotoDetail({
     name,image:portraits.has(p.id)||animalImage.test(p.art)?p.art:null,
-    creditNote:portraits.has(p.id)?(cs?'Ilustrace vytvořená pomocí AI':'AI-generated illustration'):null,
     rows:[[cs?'Stát':'Country',countryName(f)],[cs?'Typ symbolu':'Type',cs?role?.nameCs:role?.name],
      [cs?'Vědecký název':'Scientific name',p.scientific]],
     links:[[reference,cs?'Zdroj údajů':'Data source']],
@@ -1014,9 +1013,8 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
    const p=f.properties,cs=/^cs/i.test(document.documentElement.lang);
    return window.rmEarthPhotoDetail({
     name:p.landmark,image:landmarkImage.test(p.art)||p.art==='/images/fotomaps/landmark-'+p.id+'-261231.jpg'?p.art:null,
-    creditNote:p.focus?(cs?'Ilustrace vytvořená pomocí AI':'AI-generated illustration'):null,
     rows:[[cs?'Stát':'Country',countryName(f)]],
-    credit:p.credit&&{...p.credit,cropped:true}
+    credit:!p.focus&&p.credit&&{...p.credit,cropped:true}
    });
   },
   legend:false,
@@ -1166,8 +1164,7 @@ document.getElementById('earth-thematic-script').addEventListener('load',functio
     rows:[[cs?'Stát':'Country',countryName(f)],[cs?'Typ symbolu':'Type',kinds[p.kind]?.[cs?1:0]],
      [cs?'Botanický název':'Botanical name',p.taxon]],
     links:[[p.source,cs?'Zdroj údajů':'Data source']],
-    credit:credit&&!credit.generated?{...credit,cropped:true}:null,
-    creditNote:credit?.generated?(cs?'Ilustrace vytvořená pomocí AI':'AI-generated illustration'):null
+    credit:credit&&!credit.generated?{...credit,cropped:true}:null
    });
   },
   legend:false,
