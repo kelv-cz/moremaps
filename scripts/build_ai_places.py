@@ -1,4 +1,4 @@
-"""Build data/ai-places.json: AI data centers, firms and chip makers for the layer AI.
+"""Build data/ai-places.json: AI data centers and firms for the layer AI.
 
   python scripts/build_ai_places.py SOURCE ICONS [SIMPLE_ICONS]
 
@@ -52,24 +52,6 @@ FIRMS = [
 ('alibaba', 'Alibaba (Qwen)', 30.28, 120.02, 345, 0, 'qwen-color', 'Hangzhou', 'Open Qwen models and the Alibaba cloud', 'Otevřené modely Qwen a cloud Alibaba', ['Alibaba'], None),
 ('moonshot', 'Moonshot AI', 39.99, 116.33, 90, 0, 'moonshot', 'Beijing', 'Kimi models', 'Modely Kimi', [], 'Moonshot AI'),
 ]
-# id, name, lat, lon, kind, text en, text cs.
-CHIPS = [
-('asml', 'ASML', 51.409, 5.420, 'tools', 'Veldhoven', 'The only maker of EUV machines. Without them nobody makes the most advanced chips.', 'Jediný výrobce strojů EUV. Bez nich nikdo neudělá nejpokročilejší čipy.'),
-('zeiss', 'Zeiss SMT', 48.784, 10.105, 'tools', 'Oberkochen', 'Mirrors and lenses for the machines of ASML.', 'Zrcadla a optika pro stroje ASML.'),
-('tsmc', 'TSMC', 24.774, 120.998, 'factory', 'Hsinchu', 'The largest contract chip maker. It makes the chips of NVIDIA, AMD and Google.', 'Největší výrobce čipů na zakázku. Vyrábí čipy pro NVIDII, AMD i Google.'),
-('tsmc-tainan', 'TSMC Tainan', 23.118, 120.275, 'factory', 'Tainan', 'Main factories of the 5 and 3 nm chips.', 'Hlavní továrny na čipy 5 a 3 nm.'),
-('tsmc-kaohsiung', 'TSMC Kaohsiung', 22.71, 120.31, 'factory', 'Kaohsiung', 'Factories of the 2 nm chips.', 'Továrny na čipy 2 nm.'),
-('tsmc-arizona', 'TSMC Arizona', 33.775, -112.158, 'factory', 'Phoenix', 'The first advanced factories of TSMC in the United States.', 'První pokročilé továrny TSMC v USA.'),
-('hynix', 'SK hynix', 37.255, 127.485, 'memory', 'Icheon', 'Fast HBM memory that sits beside the AI chips; the main supplier of NVIDIA.', 'Rychlé paměti HBM, které sedí vedle čipů pro AI; hlavní dodavatel NVIDIE.'),
-('hynix-cheongju', 'SK hynix Cheongju', 36.64, 127.43, 'memory', 'Cheongju', 'Memory, including HBM.', 'Paměti včetně HBM.'),
-('samsung', 'Samsung Pyeongtaek', 37.02, 127.05, 'memory', 'Pyeongtaek', 'One of the largest chip sites in the world: memory with HBM and contract chips.', 'Jeden z největších areálů na čipy na světě: paměti včetně HBM a čipy na zakázku.'),
-('micron', 'Micron', 43.53, -116.14, 'memory', 'Boise', 'Headquarters and development of memory, including HBM.', 'Centrála a vývoj pamětí včetně HBM.'),
-('micron-hiroshima', 'Micron Hiroshima', 34.42, 132.72, 'memory', 'Hiroshima', 'Memory, including HBM.', 'Paměti včetně HBM.'),
-('intel-arizona', 'Intel Ocotillo', 33.235, -111.885, 'factory', 'Chandler, Arizona', 'The most advanced factories of Intel.', 'Nejpokročilejší továrny Intelu.'),
-('intel-oregon', 'Intel Hillsboro', 45.543, -122.915, 'factory', 'Hillsboro, Oregon', 'Development of the new generations of Intel chips.', 'Vývoj nových generací čipů Intelu.'),
-('intel-ireland', 'Intel Leixlip', 53.375, -6.52, 'factory', 'Leixlip', 'The most advanced chip factory of Intel in Europe.', 'Nejpokročilejší továrna Intelu na čipy v Evropě.'),
-('smic', 'SMIC', 31.20, 121.60, 'factory', 'Shanghai', 'The largest chip maker of China.', 'Největší čínský výrobce čipů.'),
-]
 def table(name): return list(csv.DictReader(open(os.path.join(SOURCE, name), encoding='utf-8-sig')))
 def who(text):
     out = []
@@ -107,6 +89,5 @@ for id, name, lat, lon, angle, zoom, icon, town, en, cz, epoch, fund in FIRMS:
     if epoch is not None: f.update(d=[en, cz], e=[e.replace('SpaceXSI', 'SpaceXAI') for e in epoch])
     if fund: f['f'] = money[fund]
     firms.append(f)
-chips = [dict(id=i, n=n, p=[lon, lat], k=k, t=t, d=[en, cz]) for i, n, lat, lon, k, t, en, cz in CHIPS]
-json.dump(dict(until=TODAY, funded=atlas['fundingDate'], sites=sites, firms=firms, chips=chips, icons=icons), open('data/ai-places.json', 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
-print(len(sites), 'data centers', sum(s['mw'] for s in sites), 'MW running,', sum(not s['mw'] for s in sites), 'not yet;', len(firms), 'badges,', len(chips), 'chips,', os.path.getsize('data/ai-places.json'), 'bytes')
+json.dump(dict(until=TODAY, funded=atlas['fundingDate'], sites=sites, firms=firms, icons=icons), open('data/ai-places.json', 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+print(len(sites), 'data centers', sum(s['mw'] for s in sites), 'MW running,', sum(not s['mw'] for s in sites), 'not yet;', len(firms), 'logos,', os.path.getsize('data/ai-places.json'), 'bytes')

@@ -1,5 +1,5 @@
 // AI: countries by the share of people who use it (scripts/build_ai_use.py), over them data centers,
-// firms and chip makers (scripts/build_ai_places.py). Logos stand beside their place on a line.
+// and firms (scripts/build_ai_places.py). Logos stand beside their place on a line.
 (function(){
  'use strict';
  if(!window.rmRegisterLayer||window.rmEarthAiUse)return;
@@ -13,11 +13,10 @@
  const users=s=>[...new Set((s.u.length?s.u:s.o).map(([name])=>team(name)))].sort((a,b)=>(a===OTHER)-(b===OTHER));
  const parts=s=>{const list=users(s);return list.length?list.map(color=>[1/list.length,color]):[[1,OTHER]];};
  const brand=id=>TEAMS.find(t=>t[3].includes(id.replace(/^ai-/,'')))?.[1]||OTHER;
- const CHIP='#2fbf62',FIRM='#14293c';
+ const FIRM='#14293c';
  const rows=cuts.map((cut,i)=>{const text=i===5?'≥ 50':i?cuts[i-1]+'–'+cut:'< '+cut;return {name:text+'%',nameCs:text+' %',color:colors[i]};}).reverse();
  rows.push({name:'No data',nameCs:'Bez dat',color:missing},
-  ...TEAMS.map(([name,color])=>({name,nameCs:name,color})),{name:'Others',nameCs:'Ostatní',color:OTHER},
-  {name:'Chip maker',nameCs:'Výroba čipů',color:CHIP,symbol:'point'});
+  ...TEAMS.map(([name,color])=>({name,nameCs:name,color})),{name:'Others',nameCs:'Ostatní',color:OTHER});
  const period=p=>cs()?p.replace(/^Q(\d) /,'$1. čtvrtletí ').replace(/^H(\d) /,'$1. pololetí '):p;
  const json=async file=>{const answer=await fetch(file);if(!answer.ok)throw Error('HTTP '+answer.status);return answer.json();};
  let places=null;
@@ -32,7 +31,7 @@
   const scale=Math.max(2,Math.ceil(devicePixelRatio||1)),w=width(b,name);canvas=document.createElement('canvas');canvas.width=(w+4)*scale;canvas.height=(SIZE+4)*scale;
   const x=canvas.getContext('2d');x.scale(scale,scale);x.translate(2,2);
   x.beginPath();x.roundRect(0,0,w,SIZE,7);const own=TEAMS.find(t=>t[3].includes(b.id.slice(3))),ink=own&&['#35e0d0','#ff9430'].includes(own[1])?'#0c1a26':own?'#fff':'#14293c';x.fillStyle=own?own[1]:'#fff';x.fill();x.lineWidth=1;x.strokeStyle='#1d2530';x.stroke();
-  if(chosen||b.chip){x.lineWidth=chosen?3:2;x.strokeStyle=chosen?'#ffff00':CHIP;x.stroke();}
+  if(chosen){x.lineWidth=3;x.strokeStyle='#ffff00';x.stroke();}
   if(chosen){x.beginPath();x.roundRect(-1.5,-1.5,w+3,SIZE+3,8);x.lineWidth=1;x.strokeStyle='#1d2530';x.stroke();}
   if(b.image)x.drawImage(own?tinted(b.image,ink):b.image,4,4,18,18);
   if(name||!b.image){x.font=FONT;x.fillStyle=ink;x.textBaseline='middle';x.fillText(b.n,b.image?26:7,SIZE/2+.5);}
@@ -52,7 +51,7 @@
   const level=Math.round(zoom),key=level+(named(zoom)?'n':'');if(layouts.has(key))return layouts.get(key);
   // A little less than the scale at this level, so that the logos fit in the whole step.
   const k=256*2**(level-.35)/360,at=p=>({x:p[0]*k,y:-(zoom<4?p[1]*1.1:merc(p[1]))*k}),name=named(zoom),out=new Map(),boxes=[],lines=[];
-  const big=places.sites.filter(s=>s.mw>150).map(s=>at(s.p)),spots=[...places.firms,...places.chips].map(f=>at(f.p));
+  const big=places.sites.filter(s=>s.mw>150).map(s=>at(s.p)),spots=places.firms.map(f=>at(f.p));
   for(const b of badges){
    if(b.z>zoom+.5)continue;
    const from=at(b.p),w=width(b,name);let best=null;
@@ -112,7 +111,7 @@
     ctx.beginPath();for(const s of shown){ctx.moveTo(s.q.x,s.q.y);ctx.lineTo(s.x+s.w/2,s.y+SIZE/2);}
     ctx.strokeStyle=color;ctx.lineWidth=thick;ctx.stroke();
    }
-   for(const s of shown){ctx.beginPath();ctx.arc(s.q.x,s.q.y,3.4,0,2*Math.PI);ctx.fillStyle=s.b.chip?CHIP:FIRM;ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=1.2;ctx.stroke();}
+   for(const s of shown){ctx.beginPath();ctx.arc(s.q.x,s.q.y,3.4,0,2*Math.PI);ctx.fillStyle=FIRM;ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=1.2;ctx.stroke();}
    for(const s of shown){
     ctx.drawImage(picture(s.b,name,s.b.id===yellow),s.x-2,s.y-2,s.w+4,SIZE+4);
     if(s.b.id===hovered&&hovered!==yellow){ctx.beginPath();ctx.roundRect(s.x,s.y,s.w,SIZE,7);ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();}
@@ -123,7 +122,7 @@
  };
  const load=src=>new Promise(resolve=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=()=>resolve(null);image.src=src;});
  async function data(){
-  const [{p:periods,c:all},found]=await Promise.all([json('/data/ai-use.json?v=1'),json('/data/ai-places.json?v=2')]),now=periods.length-1;
+  const [{p:periods,c:all},found]=await Promise.all([json('/data/ai-use.json?v=1'),json('/data/ai-places.json?v=3')]),now=periods.length-1;
   if(!window.json_countries?.features?.length)await new Promise(resolve=>window.rmEnsureCountriesData(resolve));
   const list=window.json_countries.features.map(({geometry,properties:p})=>{
    const code=String(p.code2||'').toUpperCase(),id=code.toLowerCase()||p.name.toLowerCase().replace(/[^a-z]+/g,'-').replace(/-$/,''),d=all[code]||null;
@@ -132,17 +131,13 @@
   });
   const point=(x,name,kind,radius,km,color,hollow)=>list.push({type:'Feature',geometry:{type:'Point',coordinates:x.p},properties:{id:x.id,name,kind,x,bubble:{radius,km,parts:kind==='site'?parts(x):[[1,color]],square:kind==='site',hollow}}});
   for(const s of found.sites){const size=Math.sqrt(s.mw/1000);if(s.mw)point(s,s.n,'site',Math.max(2,5.6*size),10.7*size);else point(s,s.n,'site',3.4,2.5,'',true);}
-  for(const c of found.chips)c.id='ai-'+c.id;
-  const chips=new Map(found.chips.map(c=>[c.id,c]));
-  badges=await Promise.all(found.firms.map(async f=>{const svg=found.icons[f.id];f.id='ai-'+f.id;return {...f,chip:chips.has(f.id),image:svg?await load('data:image/svg+xml,'+encodeURIComponent(svg)):null};}));
-  for(const c of found.chips)point(c,c.n,'chip',2.2,.5,CHIP);
-  for(const f of found.firms)if(!chips.has(f.id))point(f,f.n,'firm',1.6,.2,FIRM);
+  badges=await Promise.all(found.firms.map(async f=>{const svg=found.icons[f.id];f.id='ai-'+f.id;return {...f,image:svg?await load('data:image/svg+xml,'+encodeURIComponent(svg)):null};}));
+  for(const f of found.firms)point(f,f.n,'firm',1.6,.2,FIRM);
   places=found;layouts.clear();
   return {type:'FeatureCollection',features:list};
  }
  const row=(name,text)=>'<div class="pop-row"><span>'+name+': '+text+'</span></div>';
  const bar=(name,value,share,color)=>'<div class="rm-gdp-part"><div><span>'+name+'</span><b>'+value+'</b></div><i style="width:'+Math.min(100,share)+'%;background:'+color+'"></i></div>';
- const KINDS={tools:['Machines for making chips','Stroje na výrobu čipů'],factory:['Factory','Továrna'],memory:['Memory','Paměti']};
  const people=list=>list.map(([name,guess])=>name+(guess?cs()?' (nejspíš)':' (likely)':'')).join(', ');
  const day=text=>new Date(text+'T12:00').toLocaleDateString(cs()?'cs-CZ':'en-GB',{day:'numeric',month:'long',year:'numeric'});
  function site(s){
@@ -174,7 +169,7 @@
  }
  function panel(f){
   const {kind,x}=f.properties,c=cs();
-  const html=kind==='site'?site(x):kind==='firm'?firm(x):kind==='chip'?row(c?'Místo':'Place',x.t)+row(c?'Co to je':'What it is',KINDS[x.k][c?1:0])+'<small>'+x.d[c?1:0]+'</small>':country(f);
+  const html=kind==='site'?site(x):kind==='firm'?firm(x):country(f);
   return {__rm_facts_html:'<div class="rm-gdp">'+html+'</div>'};
  }
  window.rmEarthAiUse=window.rmRegisterLayer({
@@ -182,7 +177,7 @@
   type:'country',geometry:'polygon',
   minFeatures:195,background:false,outline:'#52616d',outlineWidth:.65,
   color:f=>f.properties.kind?OTHER:f.properties.value==null?missing:colors[cuts.findIndex(cut=>f.properties.value<cut)],palette:colors,popup:panel,
-  bubble:f=>f.properties.bubble,overlay,labelFilter:f=>!f.properties.kind||f.properties.kind==='site'||f.properties.kind==='chip'&&!badges.some(b=>b.id===f.properties.id),
+  bubble:f=>f.properties.bubble,overlay,labelFilter:f=>!f.properties.kind||f.properties.kind==='site',
   legend:'note',legendTitle:'People using AI (Q2 2026)',legendTitleCs:'Lidé používající AI (2. čtvrtletí 2026)',legendRows:rows,legendNote:'Square: data center, coloured by the firm that computes there. Larger: more power. Dark inside: being built.',legendNoteCs:'Čtverec: datacentrum, barva podle firmy, která v něm počítá. Větší: větší příkon. Tmavý střed: ve stavbě.',
   credit:'AI use: <a href="https://github.com/microsoft/ai-diffusion-report">Microsoft AI Economy Institute</a> (MIT) · Data centers: <a href="https://epoch.ai/data/ai-data-centers">Epoch AI</a> (CC BY 4.0) · Logos: <a href="https://github.com/lobehub/lobe-icons">LobeHub Icons</a> (MIT), Simple Icons (CC0)'
  });
