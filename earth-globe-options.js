@@ -3252,9 +3252,10 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    }
    ctx.beginPath();ctx.arc(q.x,q.y,R,0,2*Math.PI);ctx.strokeStyle=z.id===id?'#ffff00':'#1d2530';ctx.lineWidth=z.id===id?3:1;ctx.stroke();
   }
+  config.overlay?.draw(ctx,w,h,project,zoom,id);
  }
  function pickBubble(g,e){
-  const rect=g._container.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top,project=frameProjector(g,g._container.clientWidth,g._container.clientHeight),zoom=window.rmEarthLineZoom(g);let best=null;
+  const rect=g._container.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top,project=frameProjector(g,g._container.clientWidth,g._container.clientHeight),zoom=window.rmEarthLineZoom(g);let best=byId.get(config.overlay?.pick(x,y))||null;if(best)return best;
   for(const z of bubbleOrder()){if(!bubbleShown(z,zoom))continue;const place=bubblePlace(z),q=project(place.lon,place.lat);if(q&&Math.hypot(q.x-x,q.y-y)<=Math.max(5,bubbleRadius(z)))best=z;}
   return best;
  }
@@ -3270,7 +3271,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    }
    areas=globeLabels;
   }
-  const id=selected(),pending=[],occupied=[];
+  const id=selected(),pending=[],occupied=config.overlay?.boxes()||[];
   let project=null;
   for(const z of areas){
    const best=z.best;if(!best||(flat?best.score*p*p<3000&&!(config.bubble&&bubbleRadius(z)>=7):best.score<=20)||(config.labelFilter&&!config.labelFilter(z.f)&&z.id!==id)||z.spot&&(zoom<6||!bubbleShown(z,zoom)))continue;
@@ -5836,42 +5837,6 @@ document.currentScript.addEventListener('load',function(){
   legend:'note',legendTitle:'Electricity use per person (kWh a year)',legendTitleCs:'Spotřeba elektřiny na obyvatele (kWh za rok)',
   legendRows:[...[...rows].reverse(),...SOURCES.map(([name,nameCs,color])=>({name,nameCs,color,symbol:'point'}))],
   credit:'Electricity 2025 (some countries 2022–2024): <a href="https://ember-energy.org/data/yearly-electricity-data/">Ember</a> (CC BY 4.0), via <a href="https://github.com/datasets/electricity-mix">DataHub</a>'
- });
-},{once:true});
-// Use of generative AI by country (scripts/build_ai_use.py).
-document.currentScript.addEventListener('load',function(){
- 'use strict';
- const cs=()=>/^cs/i.test(document.documentElement.lang),percent=v=>v.toLocaleString(cs()?'cs-CZ':'en-US',{minimumFractionDigits:1,maximumFractionDigits:1})+(cs()?' %':'%');
- const cuts=[10,20,30,40,50,Infinity],colors=['#d9eaf7','#a9cfee','#6fa5dc','#4470c6','#2f3f9e','#57207f'],missing='#bbc2cb';
- const rows=cuts.map((cut,i)=>{const text=i===5?'≥ 50':i?cuts[i-1]+'–'+cut:'< '+cut;return {name:text+'%',nameCs:text+' %',color:colors[i]};}).reverse();
- rows.push({name:'No data',nameCs:'Bez dat',color:missing});
- const color=v=>colors[cuts.findIndex(cut=>v<cut)];
- const period=p=>cs()?p.replace(/^Q(\d) /,'$1. čtvrtletí ').replace(/^H(\d) /,'$1. pololetí '):p;
- async function countries(){
-  const answer=await fetch('/data/ai-use.json?v=1');if(!answer.ok)throw Error('HTTP '+answer.status);
-  const {p:periods,c:all}=await answer.json(),now=periods.length-1;
-  if(!window.json_countries?.features?.length)await new Promise(resolve=>window.rmEnsureCountriesData(resolve));
-  return {type:'FeatureCollection',features:window.json_countries.features.map(({geometry,properties:p})=>{
-   const code=String(p.code2||'').toUpperCase(),id=code.toLowerCase()||p.name.toLowerCase().replace(/[^a-z]+/g,'-').replace(/-$/,''),d=all[code]||null;
-   const place=d&&!d.e?1+Object.values(all).filter(x=>x.v[now]>d.v[now]).length:0;
-   return {type:'Feature',geometry,properties:{id,name:p.name,d,value:d?d.v[now]:null,periods,place}};
-  })};
- }
- function panel(f){
-  const {d,value,periods,place}=f.properties,c=cs(),row=(name,text)=>'<div class="pop-row"><span>'+name+': '+text+'</span></div>',label=c?'Používá AI':'Use AI';
-  if(!d)return {__rm_facts_html:row(label,c?'bez dat':'no data')};
-  let html=row(label,percent(value)+(place?' <small>('+(c?place+'. na světě':'no. '+place+' in the world')+')</small>':''));
-  if(d.e)html+='<small>'+(c?'Společný odhad pro '+d.e+' zemí v okolí, vlastní číslo země nemá.':'One estimate shared by '+d.e+' countries of the region; no figure of its own.')+'</small>';
-  html+='<strong>'+(c?'Vývoj':'Over time')+'</strong>'+periods.map((p,i)=>'<div class="rm-gdp-part"><div><span>'+period(p)+'</span><b>'+percent(d.v[i])+'</b></div><i style="width:'+d.v[i]+'%;background:#4470c6"></i></div>').join('');
-  return {__rm_facts_html:'<div class="rm-gdp">'+html+'<small>'+(c?'Podíl lidí 15–64 let, kteří použili generativní AI. Odhad Microsoftu.':'Share of people aged 15–64 who used generative AI. Estimate by Microsoft.')+'</small></div>'};
- }
- window.rmRegisterLayer({
-  id:'119',key:'ai-use',selectionParam:'aiuse',name:'AI',nameCs:'AI',priority:53.1,data:countries,
-  type:'country',geometry:'polygon',
-  minFeatures:195,background:false,outline:'#52616d',outlineWidth:.65,
-  color:f=>f.properties.value==null?missing:color(f.properties.value),palette:colors,popup:panel,
-  legend:'note',legendTitle:'People using AI (Q2 2026)',legendTitleCs:'Lidé používající AI (2. čtvrtletí 2026)',legendRows:rows,
-  credit:'AI use Q2 2026 (estimate): <a href="https://github.com/microsoft/ai-diffusion-report">Microsoft AI Economy Institute</a> (MIT)'
  });
 },{once:true});
 // Nuclear power: a second view of Electricity (the button beside it). Only countries with a running
