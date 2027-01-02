@@ -1,5 +1,6 @@
 /* Live aircraft of the Airports & Flights layer (v=99). One shared file, new each 100 seconds (.github/workflows/flights-cache.yml);
-   the browser never contacts OpenSky. In between, aircraft move on by estimate: the last speed and course. */
+   the browser never contacts OpenSky. In between, aircraft move on by estimate: the last speed and course.
+   Where a selected one flies is looked up by its call sign in the free list of Virtual Radar Server (CC0). */
 (function(){
  'use strict';
  if(!window.rmRegisterLayer||!document.getElementById('map'))return;
@@ -17,7 +18,7 @@
  let planes=[],byId=new Map(),updated=0,skew=0,state='loading',loading=null,next=0,generation=0;
  let owner=null,canvas=null,ctx=null,raf=0,frame='',moved=0,shown=[],panel=null,panelId='',credited=false;
  const now=()=>Date.now()+skew;
- const CREDIT='Flights: <a href="https://opensky-network.org/" target="_blank" rel="noopener">The OpenSky Network</a>';
+ const CREDIT='Flights: <a href="https://opensky-network.org/" target="_blank" rel="noopener">The OpenSky Network</a>, routes: <a href="https://github.com/vradarserver/standing-data" target="_blank" rel="noopener">Virtual Radar Server</a>';
 
  function scene(){
   const m=window.map;if(!m)return null;
@@ -93,6 +94,66 @@
   }
   return c;
  }
+ // ---- The way of the selected aircraft: the stops of its call sign and the leg it is on.
+ const ROUTES='https://vrs-standing-data.adsb.lol/routes/',WAY='#2f62ad',routes=new Map();
+ const unit=a=>{const c=Math.cos(a.lat*D);return [c*Math.cos(a.lon*D),c*Math.sin(a.lon*D),Math.sin(a.lat*D)];};
+ const distance=(a,b)=>{const p=unit(a),q=unit(b);return R*Math.atan2(Math.hypot(p[1]*q[2]-p[2]*q[1],p[2]*q[0]-p[0]*q[2],p[0]*q[1]-p[1]*q[0]),p[0]*q[0]+p[1]*q[1]+p[2]*q[2]);};
+ function routeOf(p){
+  const call=(p.call||'').trim();if(!/^[A-Z]{3}[0-9A-Z]+$/.test(call))return {state:'none'};
+  let r=routes.get(call);
+  if(!r){
+   r={state:'loading',stops:[]};routes.set(call,r);
+   fetch(ROUTES+call.slice(0,2)+'/'+call+'.json').then(a=>{
+    if(a.ok)return a.json();
+    if(a.status===404)return null;
+    throw Error('HTTP '+a.status);
+   }).then(d=>{
+    r.stops=(d?._airports||[]).filter(a=>Number.isFinite(a.lat)&&Number.isFinite(a.lon)).map(a=>({lat:a.lat,lon:a.lon,code:a.iata||a.icao,name:(a.location||a.name||'')+' ('+(a.iata||a.icao)+')'}));
+    r.state=r.stops.length>1?'known':'none';
+   }).catch(e=>{console.warn('Flight route:',e.message);r.state='none';setTimeout(()=>routes.delete(call),30000);}).finally(()=>{frame='';});
+  }
+  if(r.state!=='known')return r;
+  // The list can be out of date. A leg counts only when the aircraft is near its way; of two
+  // such legs, as there and back, the one it is heading along.
+  let best=null,least=1.15;
+  for(let i=1;i<r.stops.length;i++){
+   const from=r.stops[i-1],to=r.stops[i],done=distance(from,p),left=distance(p,to),all=distance(from,to);
+   if(all<1000)continue;
+   const detour=(done+left-200000)/all;if(detour>=1.15)continue;
+   const y=Math.sin((to.lon-p.lon)*D)*Math.cos(to.lat*D),x=Math.cos(p.lat*D)*Math.sin(to.lat*D)-Math.sin(p.lat*D)*Math.cos(to.lat*D)*Math.cos((to.lon-p.lon)*D);
+   const off=p.course==null?0:Math.abs(((Math.atan2(y,x)/D-p.course+540)%360+360)%360-180),score=Math.max(.5,detour)-(off<90?.65:0);
+   if(score<least){least=score;best={from,to,left};}
+  }
+  return best?{state:'known',...best}:{state:'none'};
+ }
+ const endOf=(p,end)=>{const r=routeOf(p);return r.state==='known'?r[end].name:r.state==='loading'?'…':tr('not known','neznámé');};
+ function remaining(p){
+  const r=routeOf(p);if(r.state!=='known')return '—';
+  const minutes=p.speed>60?Math.round(r.left/p.speed/60):0;
+  return number(r.left/1000)+' km'+(minutes?', '+tr('about ','asi ')+(minutes>=60?Math.floor(minutes/60)+' h ':'')+minutes%60+' min':'');
+ }
+ // Both parts follow the great circle: the flown one is solid, the one ahead dashed.
+ function drawWay(p,project,w){
+  const r=routeOf(p);if(r.state!=='known')return;
+  const part=(a,b,dash)=>{
+   const u=unit(a),v=unit(b),angle=distance(a,b)/R,n=Math.max(2,Math.ceil(angle/D/1.2)),s=Math.sin(angle);if(s<1e-6)return;
+   ctx.beginPath();let last=null;
+   for(let i=0;i<=n;i++){
+    const k=Math.sin((1-i/n)*angle)/s,m=Math.sin(i/n*angle)/s,z=k*u[2]+m*v[2],q=project(Math.atan2(k*u[1]+m*v[1],k*u[0]+m*v[0])/D,Math.asin(Math.max(-1,Math.min(1,z)))/D);
+    if(q){if(last&&Math.abs(q.x-last.x)<w*.6)ctx.lineTo(q.x,q.y);else ctx.moveTo(q.x,q.y);}
+    last=q;
+   }
+   ctx.setLineDash([]);ctx.lineWidth=dash?4:5;ctx.strokeStyle='rgba(255,255,255,.75)';ctx.stroke();
+   ctx.setLineDash(dash?[8,6]:[]);ctx.lineWidth=2.4;ctx.strokeStyle=WAY;ctx.stroke();ctx.setLineDash([]);
+  };
+  ctx.lineJoin='round';part(r.from,p,false);part(p,r.to,true);
+  ctx.font='bold 12px Arial';ctx.textAlign='center';ctx.textBaseline='middle';
+  for(const a of [r.from,r.to]){
+   const q=project(a.lon,a.lat);if(!q)continue;
+   ctx.beginPath();ctx.arc(q.x,q.y,5,0,2*Math.PI);ctx.fillStyle='#fff';ctx.fill();ctx.lineWidth=2.4;ctx.strokeStyle=WAY;ctx.stroke();
+   const width=ctx.measureText(a.code).width+10;ctx.fillStyle=WAY;ctx.fillRect(q.x-width/2,q.y+9,width,18);ctx.fillStyle='#fff';ctx.fillText(a.code,q.x,q.y+18.5);
+  }
+ }
  function draw(g,w,h,ratio){
   ctx.setTransform(ratio,0,0,ratio,0,0);ctx.clearRect(0,0,w,h);shown=[];
   // A selected airport stands alone with its routes.
@@ -103,6 +164,7 @@
    const q=project(p.lon,p.lat);if(!q||!(q.x>-12&&q.x<w+12&&q.y>-12&&q.y<h+12))continue;
    shown.push({p,x:q.x,y:q.y});
   }
+  const way=byId.get(id);if(way&&!way.gone)drawWay(way,project,w);
   if(!icons){
    const r=Math.max(1,Math.min(2.2,.6+zoom*.3));ctx.beginPath();
    for(const s of shown){ctx.moveTo(s.x+r,s.y);ctx.arc(s.x,s.y,r,0,2*Math.PI);}
@@ -135,6 +197,9 @@
  const compass=d=>(cs()?['S','SV','V','JV','J','JZ','Z','SZ']:['N','NE','E','SE','S','SW','W','NW'])[Math.round(d/45)%8];
  const facts=[
   ['call',tr('Call sign','Volací znak'),p=>p.call||'—'],
+  ['from',tr('From','Odkud'),p=>endOf(p,'from')],
+  ['to',tr('To','Kam'),p=>endOf(p,'to')],
+  ['left',tr('Remaining','Zbývá'),remaining],
   ['country',tr('Registered in','Registrováno v'),p=>p.country||'—'],
   ['alt',tr('Altitude','Výška'),p=>p.alt==null?'—':number(p.alt)+' m'],
   ['speed',tr('Ground speed','Rychlost vůči zemi'),p=>p.speed==null?'—':number(p.speed*3.6)+' km/h'],
