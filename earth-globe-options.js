@@ -6013,7 +6013,9 @@ document.currentScript.addEventListener('load',function(){
   if(p.stars?.length)html+='<strong>'+(c?'Slavné starty':'Famous launches')+'</strong>'+p.stars.map(([day,rocket,en,cz])=>'<div class="pop-row"><span>'+date(day)+': '+(c?cz:en)+' <small>('+rocket+')</small></span></div>').join('');
   html+=chart(d)+'<strong>'+(c?'Rakety':'Rockets')+'</strong>'+rockets.map(([name,n])=>'<div class="rm-gdp-part"><div><span>'+name+'</span><b>'+number(n)+'</b></div><i style="width:'+n/sum*100+'%;background:#e8542a"></i></div>').join('');
   if(d.rockets.length>rockets.length)html+='<small>'+(c?'a dalších '+(d.rockets.length-rockets.length)+' typů. ':'and '+(d.rockets.length-rockets.length)+' more types. ')+'</small>';
-  return {__rm_facts_html:'<div class="rm-gdp">'+html+'<small>'+(c?'Všechny pokusy o let na oběžnou dráhu nebo dál, i nepovedené, do ':'All attempts to reach orbit or beyond, also the failed ones, until ')+date(p.until)+'.</small></div>'
+  const file=['canaveral','kennedy','wallops','starbase','vandenberg'].includes(p.id)?p.id+'.jpg':null;
+  return {...(file?{__rm_photo_detail:true,__rm_media_html:'<img class="rm-pop-photo" data-rm-kind="img" src="/images/spaceports/thumbs/'+file+'" data-rm-full="/images/spaceports/'+file+'" alt="'+p.name+' (AI)" style="aspect-ratio:3/2!important;width:100%;height:auto!important"><small style="display:block;text-align:center;padding:4px;font:13px/1.5 var(--ui-font);color:#444">'+(c?'Ilustrace AI':'AI illustration')+'</small>'}:{}),
+   __rm_facts_html:'<div class="rm-gdp">'+html+'<small>'+(c?'Všechny pokusy o let na oběžnou dráhu nebo dál, i nepovedené, do ':'All attempts to reach orbit or beyond, also the failed ones, until ')+date(p.until)+'.</small></div>'
    +(p.w?'<div class="pop-wiki-links"><a href="https://en.wikipedia.org/wiki/'+p.w+'" target="_blank" rel="noopener noreferrer">Wikipedia</a></div>':'')};
  }
  window.rmEarthSpaceports=window.rmRegisterLayer({
