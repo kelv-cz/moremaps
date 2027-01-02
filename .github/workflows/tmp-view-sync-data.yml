@@ -1,0 +1,15 @@
+name: Temporary test data
+on: {push: {branches: [tmp-view-sync-data]}}
+permissions: {contents: write}
+jobs:
+  get:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          for f in data/countries.js data/zones.js data/cities.js data/flags.js data/coats.js data/centroids.js data/centroids_spheres.js data/zones_spheres.js data/countries_spheres.js data/eez-sea.js data/countries-mid.js data/austria-country.js data/plates.js data/volcanos.js data/moon.js data/mars.js js/leaflet.js; do
+            mkdir -p live/$(dirname $f); curl -sf --compressed -m 60 -o live/$f https://www.moremaps.org/$f || echo "no $f"
+          done
+          for z in 0 1 2 3; do for x in $(seq 0 $((2**z-1))); do for y in $(seq 0 $((2**z-1))); do mkdir -p live/tiles/earth/$z/$x; curl -sf -m 20 -o live/tiles/earth/$z/$x/$y.webp https://www.moremaps.org/tiles/earth/$z/$x/$y.webp || true; done; done; done
+          git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
+          git add live; git commit -qm "Test data"; git push
