@@ -7379,7 +7379,7 @@ window.addEventListener('click', function (event) {
   ['nature','Land','Povrch',['90','82','83','95','72','97']],
   ['population','Population','Obyvatelstvo',['80','81','109','4']],
   ['transport','Transport','Doprava',['85','98','105','99']],
-  ['more','More','Další',['112','61','73','78','110']]
+  ['more','More','Další',['112','115','61','73','78','110']]
  ];
  function orderRows(parent,nodes){
   nodes.forEach(function(node,index){

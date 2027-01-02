@@ -5968,6 +5968,40 @@ document.currentScript.addEventListener('load',function(){
   credit:'Resources: <a href="https://edx.netl.doe.gov/dataset/global-oil-gas-features-database">NETL GOGI</a> with <a href="https://www.prio.org/data/11">PETRODATA</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY</a>), <a href="https://mrdata.usgs.gov/major-deposits/">USGS</a>, <a href="https://climatetrace.org/">Climate TRACE</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), adapted'
  });
 })();
+// UNESCO World Heritage (scripts/build_unesco.py): every site of the list with a short description.
+(function(){
+ const cs=()=>/^cs/i.test(document.documentElement.lang),KINDS=[['Cultural','Kulturní','#c46a1b'],['Natural','Přírodní','#2f9e5b'],['Mixed','Smíšené','#7a52c7']];
+ const number=(v,digits=0)=>v.toLocaleString(cs()?'cs-CZ':'en-US',{maximumFractionDigits:digits});
+ // Names on the map without their official beginnings; the long ones only when selected.
+ const COMMON=new Set('the of a ancient old historic historical state cultural coastal natural rock royal jewish collegiate island islands garden gardens palace palaces park parks cave caves castle castles abbey church churches chapel cathedral cathedrals temple temples town towns hall city cities village villages quarter landscape landscapes ecosystem volcanoes volcano fort forts fortress fortifications mines mine mining monastery monasteries ruins monuments monument sites site works wooden tombs blue air viking roman prehistoric early medieval ensemble complex art modern water forest forests great railway railways canal bridge minaret port paleochristian lines university shrines citadel architectural pearling funerary settlement korea philippines palestine kosovo moldavia luxembourg'.split(' '));
+ const brief=name=>{
+  let text=name.split(/[:,;(–]| - /)[0].trim();
+  for(let i=0;i<2;i++)text=text.replace(/^(?:The )?(?:(?:Historic|Historical|Old|Ancient|Medieval|Archaeological|Cultural|Architectural|Sacred|Holy|Royal|Inner|Walled|Early|Christian|National|Natural|Renaissance|Baroque|Colonial|Imperial|Prehistoric|Rock-Hewn|Religious|Urban|Monumental|Residential) )*(?:Centres?|Center|City|Town|Village|Site|Sites|Area|Areas|Quarter|Zone|Ruins|Landscape|Monuments?|Sanctuary|Ensemble|Complex|Park|Core|System|Works|Group of Monuments|Churches|Monasteries|Cities|Towns|Villages) (?:of|at|in) (?:the )?/,'');
+  const start=text.length>26?text.split(/ and | with /)[0]:text;
+  // Words like Gardens or Town Hall alone say nothing; then the whole name stays.
+  return start.split(' ').every(word=>COMMON.has(word.toLowerCase()))?name:start;
+ };
+ window.rmEarthUnesco=window.rmRegisterLayer({
+  id:'115',key:'unesco',type:'world heritage',selectionParam:'unesco',geometry:'point',name:'UNESCO World Heritage',nameCs:'Světové dědictví UNESCO',priority:45.4,
+  data:async()=>{
+   const answer=await fetch('/data/unesco.json.gz?v=1');if(!answer.ok)throw Error('HTTP '+answer.status);
+   const rows=await new Response(answer.headers.get('Content-Encoding')==='gzip'?answer.body:answer.body.pipeThrough(new DecompressionStream('gzip'))).json(),c=cs();
+   return {type:'FeatureCollection',features:rows.map(([id,name,lon,lat,kind,year,country,hectares,parts,danger,desc])=>({type:'Feature',geometry:{type:'Point',coordinates:[lon,lat]},properties:{
+    id:String(id),name,kind,group:KINDS[kind][c?1:0],country,year,desc,parts:parts>1?number(parts):'',
+    size:hectares>=1000?number(hectares/100)+' km²':hectares?number(hectares,1)+' ha':'',
+    danger:danger?(c?'ano':'yes'):''}}))};
+  },
+  minFeatures:1200,background:false,radius:4,pointZoom:9,
+  pointLabel:f=>brief(f.properties.name),labelFilter:f=>brief(f.properties.name).length<=24,
+  popup:({properties:p})=>{
+   const c=cs(),row=(name,value)=>value?'<div class="pop-row"><span>'+name+': '+value+'</span></div>':'';
+   return {__rm_facts_html:'<div class="pop-wiki-links"><a href="https://whc.unesco.org/en/list/'+p.id+'" target="_blank" rel="noopener noreferrer">UNESCO</a></div>'
+    +row(c?'Země':'Country',p.country)+row(c?'Druh':'Kind',p.group)+row(c?'Na seznamu od roku':'On the list since',p.year)+row(c?'Rozloha':'Area',p.size)+row(c?'Počet částí':'Number of parts',p.parts)+row(c?'V ohrožení':'In danger',p.danger)};
+  },
+  categoryField:'kind',categories:KINDS.map(([name,nameCs,color],value)=>({value,name,nameCs,color})),
+  credit:'World Heritage List: <a href="https://data.unesco.org/explore/dataset/whc001/">UNESCO</a>, shortened (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>)'
+ });
+})();
 // Wonders of the World: the three global lists, seven places each. No file of its own.
 (function(){
  const LISTS=[['Ancient world','Starověký svět','#b5652b'],['New 7 Wonders (2007)','Nových 7 divů (2007)','#7a52c7'],['7 Wonders of Nature (2011)','7 přírodních divů (2011)','#2f9e5b']];
