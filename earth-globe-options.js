@@ -3251,7 +3251,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
     const to=from+share*2*Math.PI;ctx.beginPath();if(square){ctx.rect(left,q.y-R,2*R*share,2*R);left+=2*R*share;}else{if(share<1)ctx.moveTo(q.x,q.y);ctx.arc(q.x,q.y,R,from,to);}ctx.closePath();ctx.fillStyle=color;ctx.fill();from=to;
    }
    if(config.bubble(z.f).hollow){ctx.fillStyle='#14293c';ctx.fillRect(q.x-R*.45,q.y-R*.45,R*.9,R*.9);}
-   ctx.beginPath();if(square)ctx.rect(q.x-R,q.y-R,2*R,2*R);else ctx.arc(q.x,q.y,R,0,2*Math.PI);ctx.strokeStyle=z.id===id?'#ffff00':'#1d2530';ctx.lineWidth=z.id===id?3:1;ctx.stroke();
+   ctx.beginPath();if(square)ctx.rect(q.x-R,q.y-R,2*R,2*R);else ctx.arc(q.x,q.y,R,0,2*Math.PI);ctx.strokeStyle=z.id===id?'#ffff00':'#1d2530';ctx.lineWidth=z.id===id?3:1;ctx.stroke();config.overlay?.spot(z.f,q.x,q.y,R);
   }
   config.overlay?.draw(ctx,w,h,project,zoom,id);
  }

@@ -72,12 +72,37 @@
   }
   layouts.set(key,out);return out;
  }
+ // All of one firm: its logo and its parts of the data centers. White under the mouse, yellow when chosen.
+ let spots=[],fresh=true,surface=null,hovered='',pressed=null;
+ const groups=s=>s.groups||(s.groups=users(s).map(color=>{
+  const own=TEAMS.find(t=>t[1]===color);if(own)return 'ai-'+own[3][0];
+  const names=(s.u.length?s.u:s.o).map(u=>u[0]);return places.firms.find(f=>!TEAMS.some(t=>'ai-'+t[3][0]===f.id)&&f.e.some(n=>names.includes(n)))?.id||'';
+ }));
+ function under(x,y){
+  const logo=overlay.pick(x,y);if(logo)return logo;
+  for(let i=spots.length-1;i>=0;i--){
+   const {s,x:left,y:top,R}=spots[i],reach=Math.max(5,R);if(Math.abs(x-left)>reach||Math.abs(y-top)>reach)continue;
+   const list=groups(s);return list[Math.max(0,Math.min(list.length-1,Math.floor((x-left+R)/(2*R)*list.length)))]||'';
+  }
+  return '';
+ }
+ // The firm of what is chosen; of a shared data center the part that was clicked.
+ function chosen(id){
+  if(!id||!places)return '';if(badges.some(b=>b.id===id))return id;
+  const s=places.sites.find(s=>s.id===id);if(!s)return '';const list=groups(s);return list.includes(pressed)?pressed:list[0]||'';
+ }
+ function mark(ctx,group,color,thick){
+  if(!group)return;ctx.strokeStyle=color;ctx.lineWidth=thick;
+  for(const {s,x,y,R} of spots){const list=groups(s);list.forEach((g,i)=>{if(g===group)ctx.strokeRect(x-R+2*R*i/list.length,y-R,2*R/list.length,2*R);});}
+ }
  const overlay={
+  spot(f,x,y,R){if(fresh){spots=[];fresh=false;}if(f.properties.kind==='site')spots.push({s:f.properties.x,x,y,R});},
   draw(ctx,w,h,project,zoom,id){
-   shown=[];if(!places)return;
-   const name=named(zoom),spots=layout(zoom);
+   shown=[];if(fresh)spots=[];fresh=true;surface=ctx.canvas;if(!places)return;
+   const name=named(zoom),where=layout(zoom),yellow=chosen(id);
+   if(hovered!==yellow)mark(ctx,hovered,'#fff',2);mark(ctx,yellow,'#ffff00',2);
    for(const b of badges){
-    const spot=spots.get(b.id)||(b.id===id?{x:0,y:-30,w:width(b,name)}:null);if(!spot)continue;
+    const spot=where.get(b.id)||(b.id===id?{x:0,y:-30,w:width(b,name)}:null);if(!spot)continue;
     const q=project(b.p[0],b.p[1]);if(!q||q.x<-260||q.x>w+260||q.y<-260||q.y>h+260)continue;
     const x=Math.round(q.x+spot.x-spot.w/2),y=Math.round(q.y+spot.y-SIZE/2);
     shown.push({b,q,x,y,w:spot.w,l:x-2,r:x+spot.w+2,t:y-2,b2:y+SIZE+2});
@@ -88,7 +113,10 @@
     ctx.strokeStyle=color;ctx.lineWidth=thick;ctx.stroke();
    }
    for(const s of shown){ctx.beginPath();ctx.arc(s.q.x,s.q.y,3.4,0,2*Math.PI);ctx.fillStyle=s.b.chip?CHIP:FIRM;ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=1.2;ctx.stroke();}
-   for(const s of shown)ctx.drawImage(picture(s.b,name,s.b.id===id),s.x-2,s.y-2,s.w+4,SIZE+4);
+   for(const s of shown){
+    ctx.drawImage(picture(s.b,name,s.b.id===yellow),s.x-2,s.y-2,s.w+4,SIZE+4);
+    if(s.b.id===hovered&&hovered!==yellow){ctx.beginPath();ctx.roundRect(s.x,s.y,s.w,SIZE,7);ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();}
+   }
   },
   pick(x,y){for(let i=shown.length-1;i>=0;i--){const s=shown[i];if(x>=s.l&&x<=s.r&&y>=s.t&&y<=s.b2)return s.b.id;}return '';},
   boxes:()=>shown.map(s=>({l:s.l,r:s.r,t:s.t,b:s.b2}))
@@ -158,4 +186,13 @@
   legend:'note',legendTitle:'People using AI (Q2 2026)',legendTitleCs:'Lidé používající AI (2. čtvrtletí 2026)',legendRows:rows,legendNote:'Square: data center, coloured by the firm that computes there. Larger: more power. Dark inside: being built.',legendNoteCs:'Čtverec: datacentrum, barva podle firmy, která v něm počítá. Větší: větší příkon. Tmavý střed: ve stavbě.',
   credit:'AI use: <a href="https://github.com/microsoft/ai-diffusion-report">Microsoft AI Economy Institute</a> (MIT) · Data centers: <a href="https://epoch.ai/data/ai-data-centers">Epoch AI</a> (CC BY 4.0) · Logos: <a href="https://github.com/lobehub/lobe-icons">LobeHub Icons</a> (MIT), Simple Icons (CC0)'
  });
+ const at=e=>{
+  if(!surface?.isConnected||!window.rmEarthAiUse.active()||e.target.closest?.('.mm-control,.rm-popup-docked,.rm-countries-globe-popup'))return '';
+  const box=surface.getBoundingClientRect();return under(e.clientX-box.left,e.clientY-box.top);
+ };
+ const hover=group=>{if(group===hovered)return;hovered=group;window.rmEarthAiUse.setPointFilter(null);};
+ const map=document.getElementById('map');
+ map.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&!e.buttons)hover(at(e));},{passive:true});
+ map.addEventListener('pointerleave',()=>hover(''));
+ map.addEventListener('click',e=>{pressed=at(e);},true);
 })();
