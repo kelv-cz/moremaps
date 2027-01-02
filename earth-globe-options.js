@@ -1421,7 +1421,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
  }
  function legend(){
   if(config.legend===false)return null;
-  if(config.legend==='note')return {coversBasemap:!!config.coversBasemap,title:config.legendTitle||config.name,titleCs:config.legendTitleCs||config.nameCs||config.name,rows:config.legendRows||[],note:config.legendNote||'',noteCs:config.legendNoteCs||config.legendNote||''};
+  if(config.legend==='note')return {coversBasemap:!!config.coversBasemap,title:config.legendTitle||config.name,titleCs:config.legendTitleCs||config.nameCs||config.name,rows:config.legendRows||[],note:config.legendNote||'',noteCs:config.legendNoteCs||config.legendNote||'',double:!!config.legendDouble,more:config.legendMore?.()};
   let rows=[];
   if(categories.length){
    rows=categories.map(c=>({color:c.color,name:c.name,nameCs:c.nameCs||c.name,symbol}));

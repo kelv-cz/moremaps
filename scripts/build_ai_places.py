@@ -1,4 +1,4 @@
-"""Build data/ai-places.json: AI data centers and firms for the layer AI.
+"""Build data/ai-map.json: AI data centers and firms for the layer AI.
 
   python scripts/build_ai_places.py SOURCE ICONS [SIMPLE_ICONS]
 
@@ -52,12 +52,16 @@ FIRMS = [
 ('alibaba', 'Alibaba (Qwen)', 30.28, 120.02, 345, 0, 'qwen-color', 'Hangzhou', 'Open Qwen models and the Alibaba cloud', 'Otevřené modely Qwen a cloud Alibaba', ['Alibaba'], None),
 ('moonshot', 'Moonshot AI', 39.99, 116.33, 90, 0, 'moonshot', 'Beijing', 'Kimi models', 'Modely Kimi', [], 'Moonshot AI'),
 ]
+# Best model of each firm: Artificial Analysis Intelligence Index, artificialanalysis.ai/leaderboards/models
+SCORED = '2027-01-02'
+SCORES = {'anthropic': ('Claude Opus 5.6', 65), 'openai': ('GPT-6.3 Astra', 61), 'xai': ('Grok 5', 60), 'google': ('Gemini 4 Neon', 59), 'meta': ('Muse Wonder Full', 46),
+    'moonshot': ('Kimi K3.2 Flash', 44), 'deepseek': ('DeepSeek V4.1 Flash', 40), 'alibaba': ('Qwen4 Max', 39), 'mistral': ('Mistral 5 Flash', 37)}
 def table(name): return list(csv.DictReader(open(os.path.join(SOURCE, name), encoding='utf-8-sig')))
 def who(text):
     out = []
     for part in text.split(','):
         name, _, sure = part.strip().partition(' #')
-        if name: out.append([name.replace('SpaceXSI', 'SpaceXAI').replace('Softbank', 'SoftBank'), 0 if sure == 'confident' else 1])
+        if name: out.append([name.replace('Softbank', 'SoftBank'), 0 if sure == 'confident' else 1])
     return out
 growth = {}
 for r in table('data_center_timelines.csv'): growth.setdefault(r['Data center'], []).append((r['Date'], float(r['Power (MW)'] or 0), float(r['H100 equivalents'] or 0), float(r['Total capital cost (2025 USD billions)'] or 0)))
@@ -80,14 +84,14 @@ for r in table('data_centers.csv'):
 atlas = json.load(open('data/ai-world.geojson', encoding='utf-8'))['atlas']; money = {x['name']: x['funding'] for x in atlas['labs']}
 icons, firms = {}, []
 for id, name, lat, lon, angle, zoom, icon, town, en, cz, epoch, fund in FIRMS:
-    f = dict(id=id, n=name, p=[lon, lat], a=angle, z=zoom, t=town)
+    f = dict(id=id, n=name, m=SCORES[id][0], s=SCORES[id][1], p=[lon, lat], a=angle, z=zoom, t=town)
     if icon:
         simple = icon.startswith('simple:'); path = os.path.join(SIMPLE if simple else ICONS, icon.replace('simple:', '') + '.svg')
         svg = open(path, encoding='utf-8').read().replace('height="1em"', 'height="64"').replace('width="1em"', 'width="64"').replace(' style="flex:none;line-height:1"', '')
         if 'width=' not in svg.split('>')[0]: svg = svg.replace('<svg', '<svg width="64" height="64"', 1)
         icons[id] = svg
-    if epoch is not None: f.update(d=[en, cz], e=[e.replace('SpaceXSI', 'SpaceXAI') for e in epoch])
+    if epoch is not None: f.update(d=[en, cz], e=epoch)
     if fund: f['f'] = money[fund]
     firms.append(f)
-json.dump(dict(until=TODAY, funded=atlas['fundingDate'], sites=sites, firms=firms, icons=icons), open('data/ai-places.json', 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
-print(len(sites), 'data centers', sum(s['mw'] for s in sites), 'MW running,', sum(not s['mw'] for s in sites), 'not yet;', len(firms), 'logos,', os.path.getsize('data/ai-places.json'), 'bytes')
+json.dump(dict(until=TODAY, funded=atlas['fundingDate'], scored=SCORED, sites=sites, firms=firms, icons=icons), open('data/ai-map.json', 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+print(len(sites), 'data centers', sum(s['mw'] for s in sites), 'MW running,', sum(not s['mw'] for s in sites), 'not yet;', len(firms), 'logos,', os.path.getsize('data/ai-map.json'), 'bytes')

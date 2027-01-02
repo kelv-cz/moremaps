@@ -539,7 +539,7 @@
       const title=document.createElement('h3');title.textContent=czech?data.titleCs||data.title:data.title;thematic.appendChild(title);
       // One color per row needs little room; a long list goes into two columns.
       const list=document.createElement('div'),single=data.rows.every(row=>!row.colors||row.colors.length<2);
-      list.className='rm-earth-thematic-rows'+(single?' is-single':'')+(single&&data.rows.length>7?' is-double':'');
+      list.className='rm-earth-thematic-rows'+(single?' is-single':'')+(single&&(data.double||data.rows.length>7)?' is-double':'');
       list.style.setProperty('--legend-rows',Math.ceil(data.rows.length/2));
       list.style.setProperty('--legend-symbols',Math.min(5,Math.max(1,...data.rows.map(row=>row.colors?.length||1)))*14-2+'px');thematic.appendChild(list);
       for(const rowData of data.rows){
@@ -554,6 +554,18 @@
           symbols.appendChild(symbol);
         }
         const label=document.createElement('span');label.textContent=czech?rowData.nameCs||rowData.name:rowData.name;row.append(symbols,label);list.appendChild(row);
+      }
+      // A second part with its own heading: names with a bar and a number.
+      if(data.more){
+        const head=document.createElement('h3');head.className='rm-legend-more';head.textContent=czech?data.more.titleCs:data.more.title;thematic.appendChild(head);
+        const top=Math.max(...data.more.rows.map(row=>row.value));
+        for(const row of data.more.rows){
+          const line=document.createElement('div'),name=document.createElement('span'),track=document.createElement('i'),value=document.createElement('b');
+          line.className='rm-legend-bar';line.title=row.hint||'';name.textContent=row.name;track.style.setProperty('--w',row.value/top*100+'%');track.style.setProperty('--c',row.color);value.textContent=row.value;
+          line.append(row.icon?.()||document.createElement('span'),name,track,value);
+          if(row.point){line.addEventListener('mouseenter',()=>row.point(true));line.addEventListener('mouseleave',()=>row.point(false));}
+          thematic.appendChild(line);
+        }
       }
       const note=czech?data.noteCs:data.note;
       if(note){const el=document.createElement('div');el.className='rm-earth-geology-note';el.textContent=note;thematic.appendChild(el);}
@@ -747,6 +759,11 @@
 #map>.rm-earth-map-info .rm-earth-thematic-legend:not(:first-child){margin-bottom:8px}
 #map>.rm-earth-map-info .rm-earth-thematic-legend .rm-earth-extra-row{grid-template-columns:var(--legend-symbols,12px) auto;justify-content:start;gap:6px;margin:3px 0;line-height:1.25}
 #map>.rm-earth-map-info .rm-earth-thematic-rows.is-double{display:grid;grid-auto-flow:column;grid-template-rows:repeat(var(--legend-rows),auto);grid-template-columns:repeat(2,auto);justify-content:start;column-gap:14px}
+#map>.rm-earth-map-info h3.rm-legend-more{display:block;margin:12px 0 6px;padding-top:10px;border-top:1px solid #0002;font:600 13px/1.3 var(--ui-font,system-ui,sans-serif);text-transform:none;letter-spacing:0}
+#map>.rm-earth-map-info .rm-legend-bar{display:grid;grid-template-columns:20px 76px 70px 18px;gap:7px;align-items:center;margin:4px 0;font-size:12px;line-height:20px}
+#map>.rm-earth-map-info .rm-legend-bar>:first-child{width:20px;height:20px;display:block}
+#map>.rm-earth-map-info .rm-legend-bar>i{height:8px;border-radius:4px;background:linear-gradient(var(--c),var(--c)) 0/var(--w) 100% no-repeat #0001}
+#map>.rm-earth-map-info .rm-legend-bar>b{font-weight:600;text-align:right}
 #map>.rm-earth-map-info .rm-earth-thematic-symbols{display:flex;flex-wrap:wrap;gap:2px;align-items:center}
 #map>.rm-earth-map-info .rm-earth-thematic-symbols .rm-earth-extra-symbol{width:12px;height:12px;flex:none;margin:0}
 #map>.rm-earth-map-info .rm-earth-thematic-symbols .rm-earth-extra-line{height:0;border-top-width:3px}
