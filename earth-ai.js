@@ -10,7 +10,7 @@
  const SITE='#ff9a1f',PLAN='#ffe0b0',CHIP='#2fbf62',FIRM='#14293c';
  const rows=cuts.map((cut,i)=>{const text=i===5?'≥ 50':i?cuts[i-1]+'–'+cut:'< '+cut;return {name:text+'%',nameCs:text+' %',color:colors[i]};}).reverse();
  rows.push({name:'No data',nameCs:'Bez dat',color:missing},
-  {name:'Data center (size: power)',nameCs:'Datacentrum (velikost: příkon)',color:SITE,symbol:'point'},{name:'Data center being built',nameCs:'Datacentrum ve stavbě',color:PLAN,symbol:'point'},
+  {name:'Data center (size: power)',nameCs:'Datacentrum (velikost: příkon)',color:SITE},{name:'Data center being built',nameCs:'Datacentrum ve stavbě',color:PLAN},
   {name:'Chip maker',nameCs:'Výroba čipů',color:CHIP,symbol:'point'},{name:'AI firm',nameCs:'Firma s AI',color:FIRM,symbol:'point'});
  const period=p=>cs()?p.replace(/^Q(\d) /,'$1. čtvrtletí ').replace(/^H(\d) /,'$1. pololetí '):p;
  const json=async file=>{const answer=await fetch(file);if(!answer.ok)throw Error('HTTP '+answer.status);return answer.json();};
@@ -93,8 +93,8 @@
    const place=d&&!d.e?1+Object.values(all).filter(x=>x.v[now]>d.v[now]).length:0;
    return {type:'Feature',geometry,properties:{id,name:p.name,d,value:d?d.v[now]:null,periods,place}};
   });
-  const point=(x,name,kind,radius,km,color)=>list.push({type:'Feature',geometry:{type:'Point',coordinates:x.p},properties:{id:x.id,name,kind,x,bubble:{radius,km,parts:[[1,color]]}}});
-  for(const s of found.sites){const size=Math.sqrt(s.mw/1000);if(s.mw)point(s,s.n,'site',Math.max(1.5,4.2*size),8*size,SITE);else point(s,s.n,'site',2,1.5,PLAN);}
+  const point=(x,name,kind,radius,km,color)=>list.push({type:'Feature',geometry:{type:'Point',coordinates:x.p},properties:{id:x.id,name,kind,x,bubble:{radius,km,parts:[[1,color]],square:kind==='site'}}});
+  for(const s of found.sites){const size=Math.sqrt(s.mw/1000);if(s.mw)point(s,s.n,'site',Math.max(2,5.6*size),10.7*size,SITE);else point(s,s.n,'site',2.7,2,PLAN);}
   for(const c of found.chips)c.id='ai-'+c.id;
   const chips=new Map(found.chips.map(c=>[c.id,c]));
   badges=await Promise.all(found.firms.map(async f=>{const svg=found.icons[f.id];f.id='ai-'+f.id;return {...f,chip:chips.has(f.id),image:svg?await load('data:image/svg+xml,'+encodeURIComponent(svg)):null};}));
