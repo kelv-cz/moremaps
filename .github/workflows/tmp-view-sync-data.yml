@@ -1,0 +1,14 @@
+name: Temporary test data
+on: {push: {branches: [tmp-view-sync-space]}}
+permissions: {contents: write}
+jobs:
+  get:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          for f in data/laniakea.js data/laniakea2d-snapshot.js data/laniakea3d-cf4-basin.js data/localgroup.js data/milkyway.js data/solar-js.js data/stars.js data/universe.js data/quipu.json images/milkyway.webp images/nearest-stars_backround.jpg images/solar_background.jpg images/universe.svg; do
+            mkdir -p live/$(dirname $f); curl -sf --compressed -m 60 -o live/$f https://www.moremaps.org/$f || echo "no $f"
+          done
+          git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
+          git add live; git commit -qm "Test data"; git push
