@@ -6,7 +6,7 @@ https://planet4589.org/space/gcat (CC BY). Counted are all attempts to reach orb
 deep space, also the failed ones; explosions on the pad before the launch are left out.
 GCAT lists a place again under each new name; SITES joins them.
 
-Usage: build_spaceports.py [folder with sites.tsv, lp.tsv, launch.tsv]
+Usage: build_spaceports.py [folder with sites.tsv, lp.tsv, launch.tsv, launchlog.tsv]
 Output: data/spaceports.json
 """
 import collections, json, pathlib, re, sys, urllib.request
@@ -80,11 +80,13 @@ ROCKETS = [(re.compile(a), b) for a, b in [
  (r'Angara A5.*', 'Angara A5'), (r'Start.*', 'Start-1'), (r'UR-500.*', 'Proton'), (r'Energiya.*', 'Energia'), (r'Taurus.*|Minotaur-C.*', 'Taurus'), (r'Astra.*', 'Astra'), (r'Shtil.*', 'Shtil'), (r'NK Kerolox.*', 'Unnamed rocket'), (r'Pegasus.*', 'Pegasus'), (r'Minotaur (\w+).*', r'Minotaur \1'), (r'Antares.*', 'Antares'), (r'Falcon 9.*', 'Falcon 9'), (r'Falcon Heavy.*', 'Falcon Heavy'), (r'Starship.*', 'Starship'), (r'Vulcan.*', 'Vulcan'), (r'New Glenn.*', 'New Glenn'), (r'Firefly.*', 'Firefly Alpha'), (r'Electron.*', 'Electron'), (r'Athena.*|LLV.*|LMLV.*', 'Athena'), (r'Conestoga.*', 'Conestoga'),
  (r'PSLV.*', 'PSLV'), (r'GSLV Mk ?(III|3).*|LVM3.*', 'LVM3'), (r'GSLV.*', 'GSLV'), (r'H-IIA.*', 'H-IIA'), (r'H-IIB.*', 'H-IIB'), (r'H-II.*', 'H-II'), (r'H-I.*', 'H-I'), (r'H3.*', 'H3'), (r'N-II.*', 'N-II'), (r'N-I.*', 'N-I'), (r'M-V.*', 'M-V'), (r'Shaviyt?t?.*', 'Shavit'), (r'Safir.*', 'Safir'), (r'Europa.*', 'Europa'),
 ]]
+# Launching states of GCAT in ISO codes. CYM is Sea Launch under its Cayman company.
+STATES = {'F': 'FR', 'J': 'JP', 'I': 'IT', 'D': 'DE', 'UK': 'GB', 'CYM': 'KY', 'I-ESA': 'ESA', 'I-ELDO': 'ELDO'}
 MONTHS = ' Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')
 
 
 def table(name, folder):
-    path = {'launch': 'launch/'}.get(name, 'tables/') + name + '.tsv'
+    path = {'launch': 'launch/', 'launchlog': 'derived/'}.get(name, 'tables/') + name + '.tsv'
     text = (folder / (name + '.tsv')).read_text('utf8') if folder else urllib.request.urlopen(BASE + path, timeout=300).read().decode('utf8')
     lines = text.splitlines()
     head = lines[0].lstrip('#').split('\t')
@@ -109,6 +111,7 @@ def facts(launches):
     good = sum(r['LaunchCode'][1] == 'S' for r in launches)
     return {'n': len(launches), 'ok': good, 'from': first, 'years': [years[y] for y in range(first, max(years) + 1)],
             'first': day(launches[0]['Launch_Date']), 'last': day(launches[-1]['Launch_Date']), 'lastRocket': rocket(launches[-1]['LV_Type']),
+            'by': collections.Counter(STATES.get(r['state'], r['state']) for r in launches).most_common(),
             'rockets': collections.Counter(rocket(r['LV_Type']) for r in launches).most_common()}
 
 
@@ -128,6 +131,9 @@ def main():
     if points['HCSLS', 'LC1']['Latitude'] == '19.5685':
         points['HCSLS', 'LC1']['Latitude'] = sites['HCSLS']['Latitude']
     launches = [r for r in table('launch', folder) if re.match(r'[OD][SF]', r['LaunchCode'])]
+    owner = {r['Launch_Tag']: r['LVState'] for r in table('launchlog', folder)}
+    for r in launches:
+        r['state'] = owner[r['Launch_Tag']]
     launches.sort(key=lambda r: day(r['Launch_Date']))
     known = {code for s in SITES.values() for code in s[0].split()}
     lost = {r['Launch_Site'] for r in launches} - known
