@@ -1,0 +1,55 @@
+window.rmCountryWikidata = window.rmCountryWikidata || {};
+window.rmCountryWikidata.AT = Object.freeze({
+  wikidata: "Q40",
+  source: "https://www.wikidata.org/wiki/Q40",
+  retrieved: "2026-11-07",
+  properties: ["P37", "P38", "P47", "P610", "P1589", "P150", "P1332", "P1333", "P1334", "P1335", "P1622", "P2884", "P2144", "P474", "P78", "P571", "P463"],
+  summary: {
+    languageCurrency: "German · Euro (€)",
+    highestPoint: "Großglockner · 3,798 m",
+    timezone: "UTC+1 / UTC+2",
+    neighbors: 8,
+    federalStates: 9,
+    memberships: ["EU", "UN", "Schengen"],
+  },
+  geography: [
+    {
+      label: "Highest point",
+      name: "Großglockner",
+      value: "3,798 m",
+      wikidata: "Q3388",
+      lat: 47.0745459,
+      lng: 12.6939005,
+      zoom: 8,
+    },
+    {
+      label: "Lowest point",
+      name: "Neusiedl Lake",
+      value: "115 m",
+      wikidata: "Q6396",
+      lat: 47.7348981,
+      lng: 16.8632839,
+      zoom: 8,
+    },
+    {
+      label: "Geographic center",
+      name: "",
+      value: "47°33′22″N, 13°46′52″E",
+      lat: 47.5561111,
+      lng: 13.781,
+      zoom: 6,
+    },
+  ],
+  facts: [
+    { label: "Drives on the", value: "Right" },
+    { label: "Electricity", value: "230 V · 50 Hz" },
+    { label: "Country calling code", value: "+43" },
+    { label: "Internet domain", value: ".at" },
+  ],
+  history: [
+    { year: "996", label: "First recorded formation · Margraviate of Austria" },
+    { year: "1918", label: "Republic established" },
+    { year: "1955", label: "Joined the United Nations" },
+    { year: "1995", label: "Joined the European Union" },
+  ],
+});
