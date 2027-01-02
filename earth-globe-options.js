@@ -5871,7 +5871,7 @@ document.currentScript.addEventListener('load',function(){
   if(p.r&&p.runs>0&&plantPhotos.has(p.id)){
    const file=p.id.slice(6)+'.jpg';
    detail.__rm_photo_detail=true;
-   detail.__rm_media_html='<img class="rm-pop-photo" data-rm-kind="img" src="/images/elektricity/thumbs/'+file+'" data-rm-full="/images/elektricity/'+file+'" alt="'+p.name+' (AI)" style="aspect-ratio:3/2!important;width:100%;height:auto!important"><small style="display:block;text-align:center;padding:4px">'+(c?'Ilustrace AI':'AI illustration')+'</small>';
+   detail.__rm_media_html='<img class="rm-pop-photo" data-rm-kind="img" src="/images/elektricity/thumbs/'+file+'" data-rm-full="/images/elektricity/'+file+'" alt="'+p.name+' (AI)" style="aspect-ratio:3/2!important;width:100%;height:auto!important"><small style="display:block;text-align:center;padding:4px;font:13px/1.5 var(--ui-font);color:#444">'+(c?'Ilustrace AI':'AI illustration')+'</small>';
   }
   return detail;
  }
@@ -6150,7 +6150,7 @@ document.currentScript.addEventListener('load',function(){
    const reconstruction=p.list===0&&p.id!=='giza';
    const note=/^cs/i.test(document.documentElement.lang)?'Možná podoba (rekonstrukce AI)':'Possible appearance (AI reconstruction)';
    return {__rm_photo_detail:true,__rm_media_html:'<img class="rm-pop-photo" data-rm-kind="img" src="/images/wonders/thumbs/'+file+'" data-rm-full="/images/wonders/'+file+'" alt="'+p.name+' (AI)" style="aspect-ratio:3/2!important;width:100%;height:auto!important">'+
-    (reconstruction?'<small style="display:block;text-align:center;padding:4px">'+note+'</small>':'')};
+    (reconstruction?'<small style="display:block;text-align:center;padding:4px;font:13px/1.5 var(--ui-font);color:#444">'+note+'</small>':'')};
   },
   categoryField:'list',categories:LISTS.map(([name,nameCs,color],value)=>({value,name,nameCs,color})),
   legend:'note',legendTitle:'Wonders of the World',legendTitleCs:'Divy světa',legendRows:LISTS.map(([name,nameCs,color])=>({name,nameCs,color,symbol:'point'})),
