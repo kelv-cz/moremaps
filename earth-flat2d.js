@@ -137,7 +137,24 @@ function iconImage(k,name){
  }
  return image.complete&&image.naturalWidth?image:null;
 }
-function disposeIcons(scene){var o=scene._icons;scene._icons=null;scene._iconHits=null;if(!o)return;clearTimeout(o.timer);o.texture?.dispose();o.mesh.geometry.dispose();o.mesh.material.dispose();}
+function disposeIcons(scene){var o=scene._icons;scene._icons=null;scene._iconHits=null;if(!o)return;clearTimeout(o.timer);o.texture?.dispose();o.mesh.geometry.dispose();o.mesh.material.dispose();disposeBorderSheet(o);}
+function disposeBorderSheet(o){var s=o.borders;o.borders=null;if(!s)return;s.texture.dispose();s.mesh.geometry.dispose();s.mesh.material.dispose();}
+// Country borders lie on the map under the flags and coats, so the GPU draws them first.
+function bordersUnderIcons(){return !!iconKind()&&!window.rmEarthBorders.lifted();}
+function drawBordersUnderIcons(scene,o){
+ scene._drawBorders();
+ var canvas=scene._bordersCanvas,s=o.borders,renderer=scene._renderer;
+ if(!canvas||!canvas.width||!bordersUnderIcons()){disposeBorderSheet(o);return;}
+ if(s&&(s.canvas!==canvas||s.width!==canvas.width||s.height!==canvas.height)){disposeBorderSheet(o);s=null;}
+ if(!s){
+  var texture=new THREE.CanvasTexture(canvas);texture.premultiplyAlpha=true;texture.minFilter=texture.magFilter=THREE.LinearFilter;texture.generateMipmaps=false;
+  s=o.borders={canvas:canvas,width:canvas.width,height:canvas.height,texture:texture,version:canvas.__version,scene:new THREE.Scene(),mesh:new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({transparent:true,premultipliedAlpha:true,depthTest:false,depthWrite:false,uniforms:{map:{value:texture}},
+   vertexShader:'varying vec2 at;void main(){at=uv;gl_Position=vec4(position.xy,0.,1.);}',
+   fragmentShader:'uniform sampler2D map;varying vec2 at;void main(){gl_FragColor=texture2D(map,at);}'}))};
+  s.mesh.frustumCulled=false;s.scene.add(s.mesh);
+ }else if(s.version!==canvas.__version){s.version=canvas.__version;s.texture.needsUpdate=true;}
+ var clear=renderer.autoClear;renderer.autoClear=false;try{renderer.render(s.scene,scene._camera);}finally{renderer.autoClear=clear;}
+}
 function buildIconAtlas(o,k,fs,size,dpr){
  var items=[],limit=4096,width=1024,height=0,scale=1;
  fs.forEach(function(f,index){if(!f.geometry)return;var source=iconSource(k,f,size*dpr);if(source)items.push({f:f,index:index,source:source,x:f.geometry.coordinates[0],z:-merc(f.geometry.coordinates[1]),aspect:source.width/source.height});});
@@ -167,6 +184,7 @@ function drawIcons(scene){
    fragmentShader:'uniform sampler2D atlas;varying vec2 at;void main(){gl_FragColor=texture2D(atlas,at);}'})),scene:new THREE.Scene(),items:[],built:0};
   o.mesh.frustumCulled=false;o.scene.add(o.mesh);
  }
+ drawBordersUnderIcons(scene,o);
  var fs=data(k),size=window.rmEarthMarkerSize(k,Math.round(scene._flatZoom)),dpr=renderer.getPixelRatio(),key=[k,fs.length,size,dpr].join('|'),now=performance.now();
  // Pictures arrive one by one: collect them instead of rebuilding for each.
  if(o.key!==key||o.features!==fs||(o.loads!==iconLoads&&now-o.built>200)){o.key=key;o.features=fs;buildIconAtlas(o,k,fs,size,dpr);o.loads=iconLoads;o.built=now;}
@@ -359,6 +377,7 @@ _drawBorders:function(){
   canvas=this._bordersCanvas=document.createElement('canvas');canvas.className='rm-earth-borders';canvas.setAttribute('aria-hidden','true');
   canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none';
  }
+ var under=bordersUnderIcons()?'hidden':'';if(canvas.style.visibility!==under)canvas.style.visibility=under;
  var layers=this._container.querySelectorAll(':scope>canvas[data-rm-vector-layer]'),first=layers[0],last=layers[layers.length-1];
  if(place==='below'&&first){if(canvas.nextElementSibling!==first)this._container.insertBefore(canvas,first);}
  else if(canvas.parentNode!==this._container||last&&last.compareDocumentPosition(canvas)&2){if(last)last.after(canvas);else this._container.appendChild(canvas);}
@@ -368,7 +387,7 @@ _drawBorders:function(){
  var photoBorders=['national-plants','national-animals','landmarks','leaders'].some(key=>window.RMLayers?.isActive(key));
  var key=[width,height,view.x,view.z,p,projection.revision,source,source?.length,photoBorders];
  if(canvas.__key&&key.every(function(v,i){return v===canvas.__key[i];})&&!projection.pending(ctx))return;
- canvas.__key=key;
+ canvas.__key=key;canvas.__version=(canvas.__version||0)+1;/* The picture under the icons follows. */if(under)this._dirty=true;
  if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}
  ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,width,height);
  projection.paint(ctx,function(ctx,w,h,r,x,z){
