@@ -4890,12 +4890,16 @@ document.currentScript.addEventListener('load', function () {
     const missing = signed ? -32768 : 65535;
     const radians = Math.PI / 180;
     const translucentZoom = 13;
-    let previousSearch, translucent = false;
+    let previousSearch, translucent = false, empty = false, darkMap = false;
     function showBasemapThroughGrid() {
       const search = window.location.search;
       if (search !== previousSearch) {
         previousSearch = search;
-        translucent = Number(new URLSearchParams(search).get('z')) >= translucentZoom;
+        const params = new URLSearchParams(search), ids = String(params.get('v') || '').split('-');
+        // With no map below (Blank) there is nothing to let through; the colours would only go dark.
+        empty = ids.includes('36');
+        darkMap = empty || ['32', '34', '35'].some(id => ids.includes(id)); // photo, night, dark
+        translucent = !empty && Number(params.get('z')) >= translucentZoom;
       }
       return translucent;
     }
@@ -5105,7 +5109,9 @@ document.currentScript.addEventListener('load', function () {
       sheet.width = w;
       sheet.height = h;
       const ctx = sheet.getContext('2d'), rgba = ctx.createImageData(w, h), pixels = new Uint32Array(rgba.data.buffer);
-      const ink = new Uint32Array(new Uint8Array([16, 40, 60, 255]).buffer)[0];
+      // Dark dots on a light map. On a dark one they are light, in the colour of their square.
+      const packed = list => new Uint32Array(new Uint8Array([...list, 255]).buffer)[0], dark = [16, 40, 60], light = darkMap;
+      const tones = bands.map(({ hex }) => light ? [hex >>> 16, hex >>> 8 & 255, hex & 255].map(v => Math.round(v + (255 - v) * 0.85)) : dark), inks = tones.map(packed);
       let seed = 0;
       const random = () => {
         seed = seed + 0x6D2B79F5 | 0;
@@ -5116,9 +5122,11 @@ document.currentScript.addEventListener('load', function () {
       for (let row = 0; row < side; row++) {
         const top = Y(north - row / cells), height = Y(north - (row + 1) / cells) - top;
         if (top >= bottom || top + height <= 0) continue;
+        const latitude = (north - (row + 0.5) / cells) * radians, ground = 111.32 * Math.cos(latitude) * (111.13 - 0.56 * Math.cos(2 * latitude)) / (cells * cells);
         for (let column = 0; column < side; column++) {
           const amount = people[row * side + column];
           if (!amount) continue;
+          const tone = Math.max(0, bands.indexOf(bandOf(Math.max(bands[0].min, amount / ground)))), ink = inks[tone];
           const left = X(west + column / cells), width = X(west + (column + 1) / cells) - left;
           if (left >= right || left + width <= 0) continue;
           seed = Math.imul(y * side + row, 73856093) ^ Math.imul(x * side + column, 19349663);
@@ -5127,7 +5135,7 @@ document.currentScript.addEventListener('load', function () {
           const area = width * height, count = Math.min(Math.floor(amount + random()), Math.ceil(0.7 * area));
           const room = 0.7 * area / Math.max(1, count), own = Math.min(size, Math.sqrt(room));
           if (own >= 3 * r) {
-            for (let i = 0; i < count; i++) large.push(left + random() * width, top + random() * height, own);
+            for (let i = 0; i < count; i++) large.push(left + random() * width, top + random() * height, own, tone);
             continue;
           }
           // Whole pixels: a part of the dots is one pixel larger, so that more people never look lighter.
@@ -5140,10 +5148,10 @@ document.currentScript.addEventListener('load', function () {
         }
       }
       target.globalAlpha = 1;
-      const squares = edge => { for (let i = 0; i < large.length; i += 3) { const s = large[i + 2] + 2 * edge; target.fillRect(large[i] - s / 2, large[i + 1] - s / 2, s, s); } };
-      target.fillStyle = '#fff';
+      const squares = edge => { for (let i = 0; i < large.length; i += 4) { const s = large[i + 2] + 2 * edge; if (!edge) target.fillStyle = styles[large[i + 3]]; target.fillRect(large[i] - s / 2, large[i + 1] - s / 2, s, s); } };
+      const styles = tones.map(tone => 'rgb(' + tone + ')');
+      target.fillStyle = light ? '#071a2b' : '#fff';
       squares(r);
-      target.fillStyle = '#10283c';
       squares(0);
       ctx.putImageData(rgba, 0, 0);
       target.drawImage(sheet, x1, y1);
@@ -5252,11 +5260,11 @@ document.currentScript.addEventListener('load', function () {
       }
       // Dots of people are drawn in full, only the squares under them let the map through.
       const dots = shown.some(level => view.p >= level.source?.dots);
-      const opacity = dots ? '1' : showBasemapThroughGrid() ? '0.5' : (235 / 255).toFixed(6);
+      const through = showBasemapThroughGrid(), opacity = dots ? '1' : through ? '0.5' : (235 / 255).toFixed(6);
       if (canvas.style.opacity !== opacity) canvas.style.opacity = opacity;
       const ratio = Math.min(window.devicePixelRatio || 1, 2);
       const width = Math.round(view.w * ratio), height = Math.round(view.h * ratio);
-      const signature = [width, height, view.x, view.z, view.p, projection.revision, fineRevision].join('|');
+      const signature = [width, height, view.x, view.z, view.p, projection.revision, fineRevision, empty, darkMap].join('|');
       if (signature === frame && !projection.pending(canvas.getContext('2d'))) return;
       frame = signature;
       if (canvas.width !== width || canvas.height !== height) {
@@ -5272,14 +5280,15 @@ document.currentScript.addEventListener('load', function () {
       lastScale = view.p;
       projection.paint(ctx, (target, w, h, r, centerX, centerZ) => {
         target.save();
-        if (dots) target.globalAlpha = 0.3;
+        // On Blank the squares dim only slowly, as their dots grow and take over.
+        if (dots) target.globalAlpha = empty ? Math.max(0.72, 0.92 - 0.1 * Math.log2(view.p / shown[shown.length - 1].source.dots)) : 0.3;
         target.setTransform(view.p * r, 0, 0, view.p * r,
           (w / 2 - centerX * view.p) * r, (h / 2 - centerZ * view.p) * r);
         target.imageSmoothingEnabled = false;
         target.drawImage(flatRaster(), -180, -180, 360, 360);
         for (const level of shown) drawFine(level, target, w, h, r, centerX, centerZ, view.p);
         target.restore();
-      }, [grid, shown.length, fineRevision, dotScale]); // Reuse only the identical source rectangle of this fixed raster.
+      }, [grid, shown.length, fineRevision, dotScale, empty, darkMap]); // Reuse only the identical source rectangle of this fixed raster.
 
     }
 
