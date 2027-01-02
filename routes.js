@@ -2126,7 +2126,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
                 globeView = "globe" === w ? rmCaptureGlobeView() : null;
               if (
                 (v() && (s !== w || t.clearTools) && F(),
-                y && c("countries:" + s),
+                y && (c("countries:" + s), (globeView = window.rmEarthProjectionSwitch?.views() || globeView)),
                 (r.style.display = v() ? "" : "none"),
                 (function () {
                   try {
@@ -2160,7 +2160,8 @@ function rmMergeEarthLayerIds(current, owned, selected) {
                 z(globeView),
                 B(),
                 y && l("countries:" + w),
-                t.skipUrl || R());
+                t.skipUrl || R(),
+                y && window.rmEarthProjectionSwitch?.finish());
             }
             var rmEarthOverlayApplyToken = 0;
 

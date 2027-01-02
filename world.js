@@ -1927,7 +1927,18 @@ function rmEarthPolygonScreenFit(layer,points,area,lon,lat){
   }
   // Some polar or scattered territories cannot be fully seen in the target
   // rectangle without translating the globe. Prefer a visible overview.
-  return best||partial||{z:1,state:rmEarthGlobeZoomToState(1),yaw:-Math.PI/2-lon*rad,pitch:clampPitch(lat*rad),fit:false};
+  // It never shrinks below a globe that fills the free part of the map.
+  var whole=window.rmEarthWholeGlobeZoom?window.rmEarthWholeGlobeZoom(layer,area):1,result=best||partial;
+  if(result&&result.z>=whole)return result;
+  if(!result){
+    // Parts all around the globe: turn to the side with most of them.
+    var parts=window.rmEarthProjectionSwitch?window.rmEarthProjectionSwitch.parts(layer.__rmFitFeature):[],top=-1;
+    parts.filter(function(_,i){return i%Math.ceil(parts.length/60)===0;}).forEach(function(c){
+      var sum=parts.reduce(function(n,p){return n+p.area*Math.max(0,Math.sin(c.lat*rad)*Math.sin(p.lat*rad)+Math.cos(c.lat*rad)*Math.cos(p.lat*rad)*Math.cos((c.lng-p.lng)*rad)-.2);},0);
+      if(sum>top){top=sum;lon=c.lng;lat=c.lat;}
+    });
+  }
+  return {z:whole,state:rmEarthGlobeZoomToState(whole),yaw:result?result.yaw:-Math.PI/2-lon*rad,pitch:result?result.pitch:clampPitch(lat*rad),fit:false};
 }
 function rmEarthZoomPolygonToFit(feature) {
         try {
@@ -1960,7 +1971,9 @@ function rmEarthZoomPolygonToFit(feature) {
           var width=this._container.clientWidth,height=this._container.clientHeight;
           var area=window.rmEarthPolygonFitArea&&window.rmEarthPolygonFitArea(this._container,this._popup);
           if(!area)area={left:8,right:8,top:50,bottom:8,width:width-16,height:height-58,cx:width/2,cy:(height+42)/2};
+          this.__rmFitFeature=feature;
           var fitted=rmEarthPolygonScreenFit(this,points,area,lon,lat);
+          this.__rmFitFeature=null;
           this._zoom=fitted.state;
           this._rotY=fitted.yaw;this._rotX=fitted.pitch;
           if (this._group) {
