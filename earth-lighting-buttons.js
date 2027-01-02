@@ -499,11 +499,6 @@
     if(group.style.getPropertyValue('--cell')!==cell)group.style.setProperty('--cell',cell);
     var height=group.getBoundingClientRect().height;
     group.style.setProperty('top',Math.max(56,Math.round(right?floor-height:(innerHeight-height)/2))+'px','important');
-    // The legend at the top stands at the edge; a long one beside these icons.
-    var info=root.querySelector(':scope>.rm-earth-map-info'),tall=info&&info.getBoundingClientRect().height||0;
-    if(info&&info!==observedLegend){if(observedLegend)legendObserver.unobserve(observedLegend);observedLegend=info;legendObserver.observe(info);}
-    var edge=56+tall>group.getBoundingClientRect().top-6?'54px':'10px';
-    if(root.style.getPropertyValue('--legend-edge')!==edge)root.style.setProperty('--legend-edge',edge);
     return true;
   }
   function positionGroup() {

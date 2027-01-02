@@ -536,7 +536,19 @@
     function updateThematic(data){
       const key=data?JSON.stringify(data):'';if(key===thematicKey)return;thematicKey=key;thematic.replaceChildren();
       if(!data)return;
-      const title=document.createElement('h3');title.textContent=czech?data.titleCs||data.title:data.title;thematic.appendChild(title);
+      // Above the colours: names with a bar and a number.
+      if(data.more){
+        const head=document.createElement('h3');head.textContent=czech?data.more.titleCs:data.more.title;thematic.appendChild(head);
+        const top=Math.max(...data.more.rows.map(row=>row.value));
+        for(const row of data.more.rows){
+          const line=document.createElement('div'),name=document.createElement('span'),track=document.createElement('i'),value=document.createElement('b');
+          line.className='rm-legend-bar';line.title=row.hint||'';name.textContent=row.name;track.style.setProperty('--w',row.value/top*100+'%');track.style.setProperty('--c',row.color);value.textContent=row.value;
+          line.append(row.icon?.()||document.createElement('span'),name,track,value);
+          if(row.point){line.addEventListener('mouseenter',()=>row.point(true));line.addEventListener('mouseleave',()=>row.point(false));}
+          thematic.appendChild(line);
+        }
+      }
+      const title=document.createElement('h3');title.textContent=czech?data.titleCs||data.title:data.title;if(data.more)title.className='rm-legend-more';thematic.appendChild(title);
       // One color per row needs little room; a long list goes into two columns.
       const list=document.createElement('div'),single=data.rows.every(row=>!row.colors||row.colors.length<2);
       list.className='rm-earth-thematic-rows'+(single?' is-single':'')+(single&&(data.double||data.rows.length>7)?' is-double':'');
@@ -554,18 +566,6 @@
           symbols.appendChild(symbol);
         }
         const label=document.createElement('span');label.textContent=czech?rowData.nameCs||rowData.name:rowData.name;row.append(symbols,label);list.appendChild(row);
-      }
-      // A second part with its own heading: names with a bar and a number.
-      if(data.more){
-        const head=document.createElement('h3');head.className='rm-legend-more';head.textContent=czech?data.more.titleCs:data.more.title;thematic.appendChild(head);
-        const top=Math.max(...data.more.rows.map(row=>row.value));
-        for(const row of data.more.rows){
-          const line=document.createElement('div'),name=document.createElement('span'),track=document.createElement('i'),value=document.createElement('b');
-          line.className='rm-legend-bar';line.title=row.hint||'';name.textContent=row.name;track.style.setProperty('--w',row.value/top*100+'%');track.style.setProperty('--c',row.color);value.textContent=row.value;
-          line.append(row.icon?.()||document.createElement('span'),name,track,value);
-          if(row.point){line.addEventListener('mouseenter',()=>row.point(true));line.addEventListener('mouseleave',()=>row.point(false));}
-          thematic.appendChild(line);
-        }
       }
       const note=czech?data.noteCs:data.note;
       if(note){const el=document.createElement('div');el.className='rm-earth-geology-note';el.textContent=note;thematic.appendChild(el);}
@@ -777,7 +777,7 @@
 #map>.rm-earth-map-info .rm-earth-geology-note{width:0;min-width:max(100%,165px);font-size:12px;margin-top:8px;color:#5c6861}
 #map>.rm-earth-map-info .rm-earth-info-fact{display:flex;justify-content:space-between;gap:8px;margin:4px 0;font-variant-numeric:tabular-nums}
 body.rm-ui-hidden #map>.rm-earth-map-info,#map.rm-mobile-detail-sheet-open>.rm-earth-map-info{display:none!important}
-@media (min-width:791px) and (min-height:521px),(min-width:1101px){body.earth #map>.rm-earth-map-info{right:var(--legend-edge,10px);left:auto;top:56px;bottom:auto;align-items:flex-end}body.earth.rm-ui-right #map>.rm-earth-map-info{right:auto;left:var(--legend-edge,10px);align-items:flex-start}#map:has(>.rm-popup-docked:not([hidden]):not([style*="display: none"]):not([style*="display:none"]))>.rm-earth-map-info{right:calc(var(--rm-docked-detail-width,400px) + 10px)!important;left:auto!important;top:10px!important}#map:has(.rm-tools-toggle[aria-expanded="true"])>.rm-earth-map-info{visibility:hidden}#map:has(.rm-tools-toggle[aria-expanded="true"])>.rm-earth-map-info *{pointer-events:none}body.earth #map>.rm-earth-map-info .rm-earth-map-info-panel{margin-right:0;max-height:max(90px,calc(100dvh - 85px))}}
+@media (min-width:791px) and (min-height:521px),(min-width:1101px){body.earth #map#map#map#map#map#map#map .rm-lighting-icon-group{z-index:1040}body.earth #map>.rm-earth-map-info{z-index:1050;right:10px;left:auto;top:56px;bottom:auto;align-items:flex-end}body.earth.rm-ui-right #map>.rm-earth-map-info{right:auto;left:10px;align-items:flex-start}#map:has(>.rm-popup-docked:not([hidden]):not([style*="display: none"]):not([style*="display:none"]))>.rm-earth-map-info{right:calc(var(--rm-docked-detail-width,400px) + 10px)!important;left:auto!important;top:10px!important}#map:has(.rm-tools-toggle[aria-expanded="true"])>.rm-earth-map-info{visibility:hidden}#map:has(.rm-tools-toggle[aria-expanded="true"])>.rm-earth-map-info *{pointer-events:none}body.earth #map>.rm-earth-map-info .rm-earth-map-info-panel{margin-right:0;max-height:max(90px,calc(100dvh - 85px))}}
 @media(max-width:790px), (orientation:landscape) and (max-height:520px) and (max-width:1100px){#map>.rm-earth-map-info{right:8px;bottom:59px}#map:has(>.rm-popup-docked)>.rm-earth-map-info{display:none!important}}
 @media(max-width:600px){#map>.rm-earth-map-info .rm-earth-map-info-panel{max-height:calc(100dvh - 160px)}}
 `;document.head.appendChild(infoStyle);
