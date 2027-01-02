@@ -3121,7 +3121,10 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   visible.sort((a,b)=>Number(a.z.id===id)-Number(b.z.id===id)||(config.pointRadius?pointRadius(b.z)-pointRadius(a.z):0));
   for(const {z,q} of visible){const chosen=z.id===id,pr=pointRadius(z);if(config.pointGlow){ctx.beginPath();ctx.arc(q.x,q.y,pr+3,0,2*Math.PI);ctx.fillStyle=z.color+'35';ctx.fill();}ctx.beginPath();ctx.arc(q.x,q.y,pr,0,2*Math.PI);ctx.fillStyle=z.color;ctx.fill();if(config.pointSplit){const [share,color]=config.pointSplit(z.f);if(share>0){ctx.beginPath();ctx.moveTo(q.x,q.y);ctx.arc(q.x,q.y,pr,-Math.PI/2,-Math.PI/2+share*2*Math.PI);ctx.closePath();ctx.fillStyle=color;ctx.fill();}ctx.beginPath();ctx.arc(q.x,q.y,pr,0,2*Math.PI);}ctx.strokeStyle=chosen&&!paired?'#ffff00':config.pointGlow?'#ffffff':'#26343c';ctx.lineWidth=chosen&&!paired?3:config.pointGlow?1.4:1;ctx.stroke();}
   if(links&&config.linkScale){const home=visible.find(v=>v.z.id===id);if(home)drawBridges(links,visible,home,from.f);}
-  if(config.labels!==false){for(const {z,q} of visible.slice().sort((a,b)=>Number(b.z.id===id)-Number(a.z.id===id)||(config.pointRadius?pointRadius(b.z)-pointRadius(a.z):0))){label(z,q.x,pointRadius(z)>40?q.y:q.y-pointRadius(z)-10,w,h,occupied,config.pointLabel?.(z.f));const item=labelNodes.get(z.id);const lit=z.id===id||z.id===paired;if(item&&item.active!==lit){item.active=lit;window.rmSyncEarthLabelActive?.(item.el,item.active,'globe');}}}
+  // All new labels first, then one measurement: the browser lays out the page once, not once per label.
+  if(config.labels!==false){const pending=[];for(const {z,q} of visible.slice().sort((a,b)=>Number(b.z.id===id)-Number(a.z.id===id)||(config.pointRadius?pointRadius(b.z)-pointRadius(a.z):0))){label(z,q.x,pointRadius(z)>40?q.y:q.y-pointRadius(z)-10,w,h,occupied,config.pointLabel?.(z.f),pending);const item=labelNodes.get(z.id);const lit=z.id===id||z.id===paired;if(item&&item.active!==lit){item.active=lit;window.rmSyncEarthLabelActive?.(item.el,item.active,'globe');}}
+   for(const {item} of pending)if(item.w===null){item.w=item.el.offsetWidth;item.h=item.el.offsetHeight;}
+   for(const {item,x,y} of pending)positionLabel(item,x,y,occupied);}
  }
  // Cache only the static 2D fills/outlines in bounded Mercator tiles.
  // The existing projection (including Winkel Tripel and rotation) composites
@@ -5885,7 +5888,7 @@ document.currentScript.addEventListener('load',function(){
  const button=document.createElement('button'),on=()=>window.RMLayers.isActive('nuclear');
  button.type='button';button.className='rm-nuclear-only';button.title=cs()?'Jen jaderné elektrárny':'Nuclear power only';button.setAttribute('aria-label',button.title);
  const blade=turn=>'<path transform="rotate('+turn+' 12 12)" d="M10.3 9 7 3.3A10 10 0 0 1 17 3.3L13.7 9A3.4 3.4 0 0 0 10.3 9Z"/>';
- button.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true">'+blade(60)+blade(180)+blade(300)+'<circle cx="12" cy="12" r=".7" fill="currentColor" stroke-width="1"/></svg>';
+ button.innerHTML='<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" opacity=".7" aria-hidden="true">'+blade(60)+blade(180)+blade(300)+'<circle cx="12" cy="12" r=".7" fill="currentColor" stroke-width="1"/></svg>';
  button.addEventListener('click',event=>{
   event.preventDefault();event.stopPropagation();
   window.RMRouteIdentity.writeLayer('114',!on());window.dispatchEvent(new Event('rm-earth-globe-options'));sync();
