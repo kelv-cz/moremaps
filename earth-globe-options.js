@@ -5851,7 +5851,8 @@ document.currentScript.addEventListener('load',function(){
   }
   return {type:'FeatureCollection',features:list};
  }
- const plantPhotos=new Set('gravelines paluel cattenom flamanville tricastin blayais bugey dampierre cruas chinon olkiluoto chooz civaux forsmark south-ukraine saint-alban penly rivne belleville golfech nogent heysham astravets temelin ringhals kozloduy khmelnytskyi almaraz saint-laurent asco dukovany paks cernavoda torness mochovce sizewell hartlepool oskarshamn tihange doel trillo leibstadt cofrentes bohunice vandellos gosgen loviisa beznau krsko borssele'.split(' ').map(id=>'plant-'+id));
+ const plantPhotos=new Set(('gravelines paluel cattenom flamanville tricastin blayais bugey dampierre cruas chinon olkiluoto chooz civaux forsmark south-ukraine saint-alban penly rivne belleville golfech nogent heysham astravets temelin ringhals kozloduy khmelnytskyi almaraz saint-laurent asco dukovany paks cernavoda torness mochovce sizewell hartlepool oskarshamn tihange doel trillo leibstadt cofrentes bohunice vandellos gosgen loviisa beznau krsko borssele '+
+  'vogtle palo-verde salem-and-hope-creek browns-ferry oconee nine-mile-point-and-fitzpatrick south-texas watts-bar mcguire comanche-peak sequoyah catawba braidwood byron diablo-canyon lasalle d-c-cook peach-bottom susquehanna limerick millstone north-anna arkansas-nuclear-one calvert-cliffs beaver-valley st-lucie farley brunswick dresden quad-cities surry hatch turkey-point grand-gulf perry callaway wolf-creek seabrook waterford columbia enrico-fermi prairie-island point-beach river-bend clinton davis-besse shearon-harris summer cooper h-b-robinson monticello r-e-ginna').split(' ').map(id=>'plant-'+id));
  function panel(f){
   const p=f.properties,c=cs(),row=(name,value)=>'<div class="pop-row"><span>'+name+': '+value+'</span></div>',place=n=>' <small>('+(c?n+'. na světě':'no. '+n+' in the world')+')</small>';
   let html;
