@@ -25,15 +25,17 @@
  const merc=lat=>Math.asinh(Math.tan(lat*Math.PI/180))*180/Math.PI;
  const SIZE=26,GAP=3,pictures=new Map(),layouts=new Map();let badges=[],shown=[];
  const named=zoom=>zoom>=3;
+ // On its colour a logo is in one shade.
+ function tinted(image,ink){const c=document.createElement('canvas');c.width=c.height=72;const x=c.getContext('2d');x.drawImage(image,0,0,72,72);x.globalCompositeOperation='source-in';x.fillStyle=ink;x.fillRect(0,0,72,72);return c;}
  function picture(b,name,chosen){
   const key=b.id+name+chosen;let canvas=pictures.get(key);if(canvas)return canvas;
   const scale=Math.max(2,Math.ceil(devicePixelRatio||1)),w=width(b,name);canvas=document.createElement('canvas');canvas.width=(w+4)*scale;canvas.height=(SIZE+4)*scale;
   const x=canvas.getContext('2d');x.scale(scale,scale);x.translate(2,2);
-  x.beginPath();x.roundRect(0,0,w,SIZE,7);x.fillStyle='#fff';x.fill();x.lineWidth=1;x.strokeStyle='#1d2530';x.stroke();
-  const own=TEAMS.find(t=>t[3].includes(b.id.slice(3)));if(chosen||b.chip||own){x.lineWidth=chosen?3:2;x.strokeStyle=chosen?'#ffff00':b.chip?CHIP:own[1];x.stroke();}
+  x.beginPath();x.roundRect(0,0,w,SIZE,7);const own=TEAMS.find(t=>t[3].includes(b.id.slice(3))),ink=own&&['#35e0d0','#ff9430'].includes(own[1])?'#0c1a26':own?'#fff':'#14293c';x.fillStyle=own?own[1]:'#fff';x.fill();x.lineWidth=1;x.strokeStyle='#1d2530';x.stroke();
+  if(chosen||b.chip){x.lineWidth=chosen?3:2;x.strokeStyle=chosen?'#ffff00':CHIP;x.stroke();}
   if(chosen){x.beginPath();x.roundRect(-1.5,-1.5,w+3,SIZE+3,8);x.lineWidth=1;x.strokeStyle='#1d2530';x.stroke();}
-  if(b.image)x.drawImage(b.image,4,4,18,18);
-  if(name||!b.image){x.font=FONT;x.fillStyle='#14293c';x.textBaseline='middle';x.fillText(b.n,b.image?26:7,SIZE/2+.5);}
+  if(b.image)x.drawImage(own?tinted(b.image,ink):b.image,4,4,18,18);
+  if(name||!b.image){x.font=FONT;x.fillStyle=ink;x.textBaseline='middle';x.fillText(b.n,b.image?26:7,SIZE/2+.5);}
   pictures.set(key,canvas);return canvas;
  }
  const FONT='600 12px "Segoe UI",system-ui,sans-serif',ruler=document.createElement('canvas').getContext('2d');
