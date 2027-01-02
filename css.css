@@ -3386,3 +3386,8 @@ body.rm-mobile-detail-sheet-open #map#map#map#map#map#map#map#map#map#map .rm-ea
 }
 
 @keyframes rm-inside-wait{to{transform:rotate(1turn)}}
+/* A flag or a coat of arms in the docked detail: on top, as the photos of other layers, 15 px from the sides. */
+#map#map#map#map#map#map#map .rm-popup-docked .pop-wrap:is([data-rm-type="flag"],[data-rm-type="coat"]) .rm-country-flow{
+ &>.rm-pop-col-media{order:-1;display:block;width:100%;height:auto;padding:15px 15px 0!important;margin:0!important;box-sizing:border-box}
+ & :is(img.rm-pop-flag,img.rm-pop-coat){display:block;width:100%!important;height:auto!important;max-width:none!important;max-height:none!important;margin:0!important}
+}
