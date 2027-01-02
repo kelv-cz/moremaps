@@ -481,6 +481,8 @@ function rmAttributionVisibilityUpdate() {
   map.attributionControl.setPrefix("Map Data" + (window.rmDeployTime ? " (" + window.rmDeployTime + ")" : "") + ":"),
   map.on("layeradd layerremove baselayerchange overlayadd overlayremove", rmAttributionVisibilityUpdate),
   rmAttributionVisibilityUpdate(),
+  // A layer can add its credit later, without an event of the map.
+  (map.attributionControl._update = ((update) => function () { update.call(this); rmAttributionVisibilityUpdate(); })(map.attributionControl._update)),
   (window.__rmScaleFactor = 1),
   (window.__rmScaleHidden = !1),
   (RMCore.Control.RMScale = RMCore.Control.extend({
@@ -2941,6 +2943,12 @@ try {
  setInterval(function(){if(active())control._update();},150);
  map.on('layeradd layerremove resize',function(){control._update();});
 })();
-
-
-
+// The credits are one short line; a click opens all of them, the next one anywhere closes them.
+document.addEventListener("click", function (event) {
+  var credits = document.querySelector(".mm-control-attribution");
+  if (!credits) return;
+  var inside = credits.contains(event.target), open = credits.classList.contains("is-open");
+  if (!inside) { credits.classList.remove("is-open"); return; }
+  if (!open && credits.scrollWidth > credits.clientWidth) { event.preventDefault(); credits.classList.add("is-open"); }
+  else if (open && !event.target.closest("a")) credits.classList.remove("is-open");
+}, true);

@@ -1346,13 +1346,6 @@ html[data-rm-arrow-flash="prev"] #map#map#map .rm-pop .rm-pop-prev,html[data-rm-
 @media (max-width:790px),(orientation:landscape) and (max-height:520px) and (max-width:1100px){
  body.earth #map .rm-countries-globe-popup:not(.rm-countries-globe-coords-popup)::after{display:block!important;top:auto;bottom:-10px;left:50%;width:20px;height:20px;background:#fff;transform:translateX(-50%) rotate(45deg);box-shadow:none}
 }
-/* Phones: one line of credits beside the support button; tap to read all of it. */
-@media (max-width:790px),(orientation:landscape) and (max-height:520px) and (max-width:1100px){
- #map#map#map#map#map#map#map#map#map#map#map .mm-control-attribution{max-width:calc(100vw - 60px);
-  &:not(:hover,:focus-within){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  &:is(:hover,:focus-within){z-index:2100;background:rgba(0,0,0,.85)}
- }
-}
 .rm-space-layers{
  & .rm-moon-tl{width:calc(100% - 24px);max-width:calc(100% - 24px);min-width:0;margin-left:12px;margin-right:12px;box-sizing:border-box}
 }
@@ -3397,5 +3390,32 @@ body.rm-mobile-detail-sheet-open #map#map#map#map#map#map#map#map#map#map .rm-ea
  #map#map#map#map#map#map#map#map .mm-control:has(>.mm-control-layers-list .rm-earth-layer-choices){pointer-events:none;
   &>.mm-control-layers-list{pointer-events:none}
   & :is(label,button,a,input,select){pointer-events:auto}
+ }
+}
+
+/* Scale and credits at the bottom left, in the look of the buttons. Credits take one short line; a click opens all of them. */
+#map#map#map#map#map#map#map#map#map#map#map#map{
+ & :is(.mm-control-scale,.mm-control-attribution){left:10px;box-sizing:border-box;background:rgba(255,255,255,.92);color:#24322d;border:0;border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,.3);font:12px/1.35 var(--ui-font,system-ui,sans-serif)}
+ & .mm-control-scale{bottom:34px;padding:2px 9px 4px}
+ & .mm-control-scale-line{position:relative;border:0;padding:0 0 6px;color:inherit;font:inherit;line-height:1.2;overflow:visible;
+  &::after{content:"";position:absolute;left:0;right:0;bottom:0;height:5px;box-sizing:border-box;border:solid #24322d;border-width:0 1.5px 1.5px;border-radius:0 0 2px 2px}
+ }
+ & .mm-control-attribution{bottom:7px;padding:3px 9px 3px 25px;max-width:min(270px,calc(100vw - 70px));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;
+  &::before{content:"i";position:absolute;left:7px;top:5px;width:13px;height:13px;box-sizing:border-box;border:1.3px solid #24322d;border-radius:50%;font:700 9px/10.5px Georgia,serif;text-align:center}
+  & a{color:#1a6d3c;text-decoration:none;
+   &:hover{text-decoration:underline}
+  }
+  &:hover{background:#fff}
+  &:is(.is-open,:has(a:focus-visible)){z-index:2100;max-width:min(400px,calc(100vw - 20px));white-space:normal;overflow:visible;padding-block:7px;line-height:1.5;background:#fff;
+   &::before{top:10px}
+  }
+ }
+}
+@media (max-width:790px),(orientation:landscape) and (max-height:520px) and (max-width:1100px){
+ #map#map#map#map#map#map#map#map#map#map#map#map{
+  & .mm-control-scale{left:5px;bottom:32px}
+  & .mm-control-attribution{left:5px;bottom:5px;
+   &:is(.is-open,:has(a:focus-visible)){max-width:calc(100vw - 60px)}
+  }
  }
 }
