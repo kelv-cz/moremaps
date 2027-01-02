@@ -2080,7 +2080,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
     extra.__rm_media_html='<img class="rm-pop-photo" data-rm-kind="img" src="/images/water/thumbs/'+file+'" data-rm-full="/images/water/'+file+'" alt="'+String(p.name||'').replace(/[&"<>]/g,'')+'" loading="lazy" style="aspect-ratio:3/2!important;width:100%;height:auto!important">';
    }
   }
-  const html=config.popupHtml?.(z.f)||window.rmUniversalPopupHtml({name:p.name,desc:(cs()&&p.descCs)||p.desc||'',__rm_facts_html:facts,...extra,type:TYPE,id:z.id,__rm_nav:NAV});
+  const html=config.popupHtml?.(z.f)||window.rmUniversalPopupHtml({name:p.name,desc:(cs()&&p.descCs)||p.desc||'',__rm_facts_html:facts,...extra,type:config.showType===false?'':TYPE,id:z.id,__rm_nav:NAV});
   const card=window.rmCreateDetailPopup(owner,html,close,config.popupClass);panel=card.root;owner._popupGlobeAnchor=null;panelId=key;if(config.selectLoad)frame='';
   // Linden and oak originally came from individual WebPs outside the JPG collection.
   if(KEY==='national-plants'&&/^\/data\/national-plants\/[a-f0-9]{24}\.webp$/.test(p.art)){
@@ -2177,6 +2177,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    return (lon,lat)=>projection.screen(lon,-merc(lat),v);
   }
   if(!window.THREE||!g._camera||!g._group)return ()=>null;
+  if(config.globeProject)return config.globeProject(g,w,h);
   const T=window.THREE,group=g._group,camera=g._camera,clip=!!g._projectLatLngToGlobePoint;
   group.updateWorldMatrix(true,false);
   const eye=group.worldToLocal(camera.getWorldPosition(new T.Vector3()));
@@ -2207,7 +2208,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
    return {x:(1+v.x)*width/2,y:(1-v.y)*height/2};
   };
  }
- function pickPoint(g,e){const rect=g._container.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top,w=g._container.clientWidth,h=g._container.clientHeight;let best=null,distance=Infinity;const project=frameProjector(g,w,h),chosen=byId.get(selected());for(const z of features){if(!pointShown(z,g,chosen))continue;const q=project(z.lon,z.lat,z);if(!q)continue;const d=(q.x-x)**2+(q.y-y)**2;if(d<=(pointRadius(z)+5)**2&&d<=distance){best=z;distance=d;}}return best;}
+ function pickPoint(g,e){const rect=g._container.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top,w=g._container.clientWidth,h=g._container.clientHeight;if(config.globePick&&!g._flatCenter)return byId.get(config.globePick(g,x,y,w,h))||null;let best=null,distance=Infinity;const project=frameProjector(g,w,h),chosen=byId.get(selected());for(const z of features){if(!pointShown(z,g,chosen))continue;const q=project(z.lon,z.lat,z);if(!q)continue;const d=(q.x-x)**2+(q.y-y)**2;if(d<=(pointRadius(z)+5)**2&&d<=distance){best=z;distance=d;}}return best;}
  function pickEvent(g,e){if(config.relief&&!g._flatCenter)return mesh?.userData.pick?.(g,e)||null;if(config.poster){
    const bounds=canvas.getBoundingClientRect();
    const id=config.poster.hit(e.clientX-bounds.left,e.clientY-bounds.top);
@@ -3479,6 +3480,7 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   if(config.riverUnderlay&&g._flatCenter)fillOpacity=basinFillOpacity(g._flatZoom);
   const key=g._flatCenter?[w,h,r,selectionText(),fillOpacity,g._earthProjection.revision,g._flatCenter.x,g._flatCenter.z,g._ppu()]:[w,h,r,selectionText(),...g._group.matrixWorld.elements,...g._camera.matrixWorld.elements,...g._camera.projectionMatrix.elements];
   if(!g._flatCenter&&isLine)key.push(mesh?.userData.style,window.rmEarthRiversBasinUnderlay?.stats().ready);
+  if(config.frameKey)key.push(config.frameKey());
   const next=key.concat(basinUnderlay()).join('|');
   if(next===frame&&!(labelPainter?.active&&!labelsMoving(g))&&!(g._flatCenter&&(isLine?linesMoved&&!g._earthProjection.moving():g._earthProjection.pending(ctx))))return;
   if(!frame)paintRevision++;
@@ -6012,7 +6014,7 @@ document.currentScript.addEventListener('load',function(){
    +(p.w?'<div class="pop-wiki-links"><a href="https://en.wikipedia.org/wiki/'+p.w+'" target="_blank" rel="noopener noreferrer">Wikipedia</a></div>':'')};
  }
  window.rmEarthSpaceports=window.rmRegisterLayer({
-  id:'116',key:'spaceports',type:'spaceport',selectionParam:'spaceport',geometry:'point',name:'Spaceports',nameCs:'Kosmodromy',priority:36.7,
+  id:'116',key:'spaceports',type:'spaceport',showType:false,selectionParam:'spaceport',geometry:'point',name:'Spaceports',nameCs:'Kosmodromy',priority:36.7,
   data:async()=>{
    const answer=await fetch('/data/spaceports.json?v=2');if(!answer.ok)throw Error('HTTP '+answer.status);
    const {sites,until}=await answer.json(),c=cs(),names=new Intl.DisplayNames([c?'cs':'en'],{type:'region'}),point=p=>({type:'Point',coordinates:p}),features=[],pads=[];

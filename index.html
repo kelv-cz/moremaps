@@ -14,7 +14,7 @@
 }catch(e){}})();
 </script>
 <script>window.rmDeployTime="__RM_DEPLOY_TIME__";</script>
-<link rel="preload" as="script" href="route-identity.js?v=20270101-wonders-1-elec1-unesco1-space1">
+<link rel="preload" as="script" href="route-identity.js?v=20270101-wonders-1-elec1-unesco1-space1-in1">
 <link rel="preload" as="script" href="view-state-isolation.js?v=20261219-bearing-1">
 <link rel="preload" as="style" href="app-core.css?v=20261229-css-clean-2">
 <script>
@@ -40,12 +40,13 @@
   // does not need them to appear, so there they load once it is on the screen
   // (or at the first touch or key). Every other address gets them in order at once.
   var tail=window.rmTailScripts=[
-    'earth-globe-options.js?v=20261230-trade-30-river400-airports100-airphotos3-ai3-airroot1-airlb1-photos13-gdpwarm1-photos23-sea3-gdp10-capita4-states3-lang1-gdp2x-animals2-resources1-fotomaps2-nogdp2-nominal8-nocaption1-airsplit1-wonders1-waterfix2-geo5-soil3-soils30-soildesc1-over1-physio1-bio10-menu1-bio14-hills1-30x-lean1-eco3-hills2-trop3-clim27-pane1-air21-airnext-pop25-won21-dots2-z14-dhaka1-full1-all1-elec1-big1-top1-note1-nuc1-thin1-unesco1-nucEU-nucUS-fast1-space1-pop12',
+    'earth-globe-options.js?v=20261230-trade-30-river400-airports100-airphotos3-ai3-airroot1-airlb1-photos13-gdpwarm1-photos23-sea3-gdp10-capita4-states3-lang1-gdp2x-animals2-resources1-fotomaps2-nogdp2-nominal8-nocaption1-airsplit1-wonders1-waterfix2-geo5-soil3-soils30-soildesc1-over1-physio1-bio10-menu1-bio14-hills1-30x-lean1-eco3-hills2-trop3-clim27-pane1-air21-airnext-pop25-won21-dots2-z14-dhaka1-full1-all1-elec1-big1-top1-note1-nuc1-thin1-unesco1-nucEU-nucUS-fast1-space1-pop12-in1',
     'earth-flights.js?v=20270101-1-route1',
     'earth-clouds.js?v=20261230-temp-opacity-1-flat3d1-pane1',
     'earth-precipitation.js?v=20261229-fast-start-1',
     'earth-atmosphere.js?v=20261018-native-host-1',
     'earth-rotation.js?v=20261229-tectonic-details-2',
+    'earth-inside.js?v=1',
     'earth-night-detail.js?v=20261018-native-host-1',
     'earth-day-night.js?v=20261229-fast-start-1',
     'moon-mars-lighting.js?v=20261229-globe-layers-1-pane1',
@@ -194,7 +195,7 @@
 <script>window.__rmComaDetailDeepLink=location.hash==='#coma-detail';</script>
 <script>window.__rmPerseusPiscesDetailDeepLink=location.hash==='#perseus-pisces-detail';</script>
 <script>window.__rmUniverseCatalogDeepLink=(location.hash.match(/^#universe-catalog-([a-z0-9-]+)$/)||[])[1]||'';</script>
-<script src="route-identity.js?v=20270101-wonders-1-elec1-unesco1-space1"></script>
+<script src="route-identity.js?v=20270101-wonders-1-elec1-unesco1-space1-in1"></script>
 <script>
 (function(){
   var q=new URLSearchParams(location.search),parts=location.pathname.split('/').filter(Boolean),key=parts[0]||'earth';
@@ -279,7 +280,7 @@
 })();
 </script>
 <style id="rm-earth-lighting-startup-hide">#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-countries-overlay-control .rm-earth-lighting-controls,#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-planet-lighting-control .rm-earth-lighting-controls,#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-integrated-earth-layers .rm-earth-lighting-controls,#map#map#map#map#map#map#map#map#map#map#map#map#map#map .rm-planet-lighting-control .rm-planet-options .rm-planet-lighting-controls{display:none!important}</style>
-<link rel="stylesheet" href="css.css?v=20270101-phone-1-pane1-nuc1-pop1" />
+<link rel="stylesheet" href="css.css?v=20270101-phone-1-pane1-nuc1-pop1-in1" />
 <link rel="stylesheet" href="astro-labels.css?v=20261229-css-clean-2">
 <link rel="stylesheet" href="search.css?v=20261229-css-clean-2" />
 <style id="mm-controls">
@@ -334,7 +335,7 @@
    }
   }
   /* The small buttons beside Economic Zones and Electricity follow the layer buttons. */
-  & :is(.rm-eez-only,.rm-nuclear-only){
+  & :is(.rm-eez-only,.rm-nuclear-only,.rm-inside-only){
    background:var(--ui-face)!important;color:var(--ui-ink)!important;box-shadow:inset 0 0 0 1px #163c5012,0 1px 3px #102f4817!important;
    &[aria-pressed=true]{background:var(--ui-accent)!important;color:#073a39!important;box-shadow:0 2px 6px #003d4530!important}
   }

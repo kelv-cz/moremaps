@@ -349,7 +349,7 @@
  function layerIds(){return w.RMRouteIdentity.ids(w.RMMapState.params().get('v'));}
  function selected(e,ids){
   if(e.variantOf){const parent=get(e.variantOf);return ids.includes(parent?.id)&&ids.includes(e.id);}
-  return ids.includes(e.id)&&!all().some(v=>v.variantOf===e.key&&ids.includes(v.id));
+  return ids.includes(e.id)&&!all().some(v=>(v.variantOf===e.key||e.detailOf&&v.variantOf===e.detailOf)&&ids.includes(v.id));
  }
  function activeEntry(){if(w.RMRouteIdentity.resolve(w.location.href)?.key!=='earth')return null;const ids=layerIds();return all().filter(e=>!e.detailOf&&selected(e,ids)).sort((a,b)=>(b.priority||0)-(a.priority||0))[0]||null;}
  function isActive(key){const e=get(key);return !!e&&w.RMRouteIdentity.resolve(w.location.href)?.key==='earth'&&selected(e,layerIds());}
