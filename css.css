@@ -3194,6 +3194,7 @@ body.earth #map{
   &[aria-pressed=true]{background:#a8e69a}
   &:focus-visible{outline:2px solid #527f50;outline-offset:2px}
  }
+ & .rm-inside-wait>svg{animation:rm-inside-wait 1s linear infinite}
  & .rm-mobile-earth-drawer :is(.rm-eez-options,.rm-nuclear-options,.rm-inside-options){width:100%!important}
  &#map#map#map#map#map{
   &#map#map .rm-mobile-earth-drawer .rm-earth-layer-choices :is(.rm-eez-options,.rm-nuclear-options,.rm-inside-options) :is(.rm-countries-eez-row,label){flex:1 1 auto;min-width:0;max-width:none;width:100%;box-shadow:none}
@@ -3383,3 +3384,5 @@ body.rm-mobile-detail-sheet-open #map#map#map#map#map#map#map#map#map#map .rm-ea
  &>div{display:flex;justify-content:space-between}
  &>i{display:block;height:12px;margin-top:3px;border:1px solid #1d2530;border-radius:3px;min-width:1px;box-sizing:border-box}
 }
+
+@keyframes rm-inside-wait{to{transform:rotate(1turn)}}

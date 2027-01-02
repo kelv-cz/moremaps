@@ -15,10 +15,10 @@
   ['inner-core','Inner core','Vnitřní jádro','#fff0b0','5,150–6,371','about 5,200','12.8–13.1','0.7%','329–364',[INNER,72,-25],'A solid ball of iron and nickel, a little smaller than the Moon. It is about as hot as the surface of the Sun, but the enormous pressure keeps it solid. Inge Lehmann discovered it in 1936.','Pevná koule ze železa a niklu, o něco menší než Měsíc. Je horká asi jako povrch Slunce, ale obrovský tlak ji drží pevnou. Objevila ji Inge Lehmannová v roce 1936.']
  ];
  const active=()=>window.RMLayers.isActive('inside');
- const globe=()=>[window.layer_countries_globe,window.layer_eez_globe].find(g=>g&&g._renderer&&!g._flatCenter&&g._group&&window.map?.hasLayer(g))||null;
+ const globe=()=>[window.layer_countries_globe,window.layer_eez_globe].find(g=>g&&g._renderer&&!g._flatCenter&&g._group&&g._renderer.capabilities.isWebGL2&&window.map?.hasLayer(g))||null;
 
  // ---- The cut: how far it is open (0–1) and its frame fixed to the Earth: n into the middle of the missing half, u the axis, m = u × n.
- let open=0,frame=null,mesh=null,host=null,last=0,raf=0,zooming=null;
+ let open=0,frame=null,mesh=null,host=null,last=0,painted=0,raf=0,zooming=null;
  const ease=t=>t<.5?4*t*t*t:1-Math.pow(2-2*t,3)/2;
  const angles=()=>{const a=HALF*ease(Math.min(1,open/.7)),b=QUARTER*ease(Math.max(0,(open-.45)/.55));return [a,Math.min(a,b)];};
  function aim(g){
@@ -71,29 +71,30 @@
  }
 
  // ---- Drawing.
- const SHADER=`
+ const SHADER=`#version 300 es
 precision highp float;
-varying vec2 vPlace;
-uniform mat4 toGlobe;uniform vec3 eye,n,u,m,n2,m2,empty;uniform vec2 cut;uniform float time;
+in vec2 vPlace;out vec4 outColor;
+uniform mat4 toGlobe;uniform vec3 eye,n,u,m,n2,m2,empty;uniform vec2 cut;uniform float time;uniform sampler2D grains;
 const float CORE=${CORE.toFixed(6)},INNER=${INNER.toFixed(6)};
-float hash(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
-float noise(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
- return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z);}
+// Noise from one small picture: the graphics compiler of Windows needs over a minute for a computed one.
+float noise(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);vec2 a=textureLod(grains,(i.xy+vec2(37.,239.)*i.z+f.xy+.5)/256.,0.).rg;return mix(a.r,a.g,f.z);}
 float cloud(vec3 p){return noise(p)*.55+noise(p*2.1+7.)*.28+noise(p*4.3+3.)*.17;}
 bool gone(vec3 p,float a){return atan(abs(dot(p,m)),dot(p,n))<a;}
 bool goneCore(vec3 p){return atan(abs(dot(p,m2)),dot(p,n2))<cut.y;}
 float ball(vec3 o,vec3 d,float r){float k=dot(o,d),q=k*k-dot(o,o)+r*r;return q<0.?-1.:-k-sqrt(q);}
+void wall(vec3 o,vec3 d,vec3 A,vec3 B,float a,float low,float high,float t0,int is,inout float best,inout int kind){
+ float c=cos(a),s=sin(a),t=-dot(o,c*B-s*A)/dot(d,c*B-s*A);vec3 q=o+d*t;float r=length(q);
+ if(t>t0&&t<best&&r<high&&r>low&&dot(q,c*A+s*B)>=0.){best=t;kind=is;}
+}
 // 0 the globe stays, 1 empty space, 2 mantle and crust, 3 side of the core, 4 cut of the core, 5 inner core.
 int hit(vec3 o,vec3 d,out vec3 p){
+ p=o;
  float t0=ball(o,d,1.);
  if(t0<0.){p=o-d*dot(o,d);return length(p)<1.03&&gone(p,cut.x)?1:0;}
  p=o+d*t0;if(!gone(p,cut.x))return 0;
  float best=1e9;int kind=1;
- for(int i=0;i<4;i++){
-  bool core=i>1;float s=mod(float(i),2.)*2.-1.,a=core?cut.y:cut.x;vec3 A=core?n2:n,B=core?m2:m;
-  vec3 N=-sin(a)*A+s*cos(a)*B;float t=-dot(o,N)/dot(d,N);vec3 q=o+d*t;float r=length(q);
-  if(t>t0&&t<best&&r<(core?CORE:1.)&&r>(core?INNER:CORE)&&dot(q,cos(a)*A+s*sin(a)*B)>=0.){best=t;kind=core?4:2;}
- }
+ wall(o,d,n,m,cut.x,CORE,1.,t0,2,best,kind);wall(o,d,n,-m,cut.x,CORE,1.,t0,2,best,kind);
+ wall(o,d,n2,m2,cut.y,INNER,CORE,t0,4,best,kind);wall(o,d,n2,-m2,cut.y,INNER,CORE,t0,4,best,kind);
  float t=ball(o,d,CORE);if(t>t0&&t<best){vec3 q=o+d*t;if(gone(q,cut.x)&&!goneCore(q)){best=t;kind=3;}}
  t=ball(o,d,INNER);if(t>t0&&t<best&&goneCore(o+d*t)){best=t;kind=5;}
  p=o+d*best;return kind;
@@ -126,50 +127,92 @@ vec3 paint(int kind,vec3 p,vec3 d,float grain){
  if(kind==3)return c*mix(.50,1.05,pow(clamp(-dot(q,d),0.,1.),.6));
  return mix(c,vec3(1.,.90,.52),.72*exp(-(r-INNER)*8.))*1.03;
 }
+vec3 ray(vec2 at){vec4 f=toGlobe*vec4(at,.5,1.);return normalize(f.xyz/f.w-eye);}
 void main(){
  vec2 px=vec2(length(vec2(dFdx(vPlace.x),dFdy(vPlace.x))),length(vec2(dFdx(vPlace.y),dFdy(vPlace.y))));
- vec3 sum=vec3(0.),p,first;float seen=0.;int kinds[4];vec3 ps[4],ds[4];bool same=true;
- for(int i=0;i<4;i++){
-  vec2 o=i==0?vec2(-.375,-.125):i==1?vec2(.125,-.375):i==2?vec2(.375,.125):vec2(-.125,.375);
-  vec4 f=toGlobe*vec4(vPlace+o*px,.5,1.);vec3 d=normalize(f.xyz/f.w-eye);
-  kinds[i]=hit(eye,d,p);ps[i]=p;ds[i]=d;if(kinds[i]!=kinds[0])same=false;
+ // Four looks into a pixel smooth the edges; the picture itself is painted once.
+ vec3 a,b,c,e,d1=ray(vPlace+vec2(-.375,-.125)*px),d2=ray(vPlace+vec2(.375,.125)*px);
+ int k1=hit(eye,d1,a),k2=hit(eye,d2,b),k3=hit(eye,ray(vPlace+vec2(.125,-.375)*px),c),k4=hit(eye,ray(vPlace+vec2(-.125,.375)*px),e);
+ float stays=float(k1==0)+float(k2==0)+float(k3==0)+float(k4==0),nothing=float(k1==1)+float(k2==1)+float(k3==1)+float(k4==1),solid=4.-stays-nothing;
+ if(stays>3.5)discard;
+ vec3 color=empty;
+ if(solid>.5){
+  int kind=k1>1?k1:k2>1?k2:k3>1?k3:k4;vec3 p=k1>1?a:k2>1?b:k3>1?c:e;
+  float grain=k1==k2?clamp(length(a-b),.0012,.02):.003;
+  color=paint(kind,p,d1,grain);
  }
- if(same&&kinds[0]==0)discard;
- // Width of a pixel on the wall, for lines without steps.
- float grain=max(.0012,length(ps[1]-ps[3])*.7);
- if(same){gl_FragColor=vec4(kinds[0]==1?empty:paint(kinds[0],(ps[0]+ps[2])*.5,ds[0],min(grain,.02)),1.);return;}
- for(int i=0;i<4;i++)if(kinds[i]!=0){sum+=kinds[i]==1?empty:paint(kinds[i],ps[i],ds[i],.003);seen+=1.;}
- gl_FragColor=vec4(sum/seen,seen/4.);
+ outColor=vec4((color*solid+empty*nothing)/(solid+nothing),1.-stays*.25);
 }`;
- function build(g){
-  const T=window.THREE,v=()=>({value:new T.Vector3()});
-  const material=new T.ShaderMaterial({uniforms:{toGlobe:{value:new T.Matrix4()},eye:v(),n:v(),u:v(),m:v(),n2:v(),m2:v(),empty:{value:new T.Color()},cut:{value:new T.Vector2()},time:{value:0}},
-   vertexShader:'varying vec2 vPlace;void main(){vPlace=position.xy;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:SHADER,transparent:true,depthTest:false,depthWrite:false});
-  material.extensions.derivatives=true;
-  mesh=new T.Mesh(new T.PlaneGeometry(2,2),material);mesh.name='rmEarthInside';mesh.frustumCulled=false;mesh.renderOrder=900;mesh.raycast=()=>{};
-  mesh.onBeforeRender=(renderer,scene,camera)=>{
-   const q=material.uniforms,[a,b]=angles();
-   q.toGlobe.value.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).multiply(g._group.matrixWorld).invert();
-   q.eye.value.setFromMatrixPosition(camera.matrixWorld);g._group.worldToLocal(q.eye.value);
-   q.n.value.copy(frame.n);q.u.value.copy(frame.u);q.m.value.copy(frame.m);q.n2.value.copy(frame.core.n);q.m2.value.copy(frame.core.m);q.cut.value.set(a,b);q.time.value=still.matches?0:performance.now()/1000%3600;
-   renderer.getClearColor(q.empty.value);material.uniformsNeedUpdate=true;
-  };
+ // Random grains; the second channel is the same field one step deeper.
+ function grains(){
+  const size=256,data=new Uint8Array(size*size*4),first=new Uint8Array(size*size);let seed=7;
+  for(let i=0;i<first.length;i++){seed=(seed*1664525+1013904223)>>>0;first[i]=seed>>>24;}
+  for(let y=0;y<size;y++)for(let x=0;x<size;x++){const i=(y*size+x)*4;data[i]=first[y*size+x];data[i+1]=first[(y+239)%size*size+(x+37)%size];data[i+3]=255;}
+  return data;
+ }
+ // The graphics driver translates the program in the background (a second or two on Windows). The planet opens
+ // when it is ready; nothing waits for it. One program for one canvas.
+ const programs=new WeakMap();
+ function program(g){
+  const gl=g._renderer.getContext();let it=programs.get(gl);
+  if(!it){
+   const shader=(type,text)=>{const h=gl.createShader(type);gl.shaderSource(h,text);gl.compileShader(h);return h;},id=gl.createProgram();
+   gl.attachShader(id,shader(gl.VERTEX_SHADER,'#version 300 es\nin vec2 place;out vec2 vPlace;void main(){vPlace=place;gl_Position=vec4(place,0.,1.);}'));
+   gl.attachShader(id,shader(gl.FRAGMENT_SHADER,SHADER));gl.bindAttribLocation(id,0,'place');gl.linkProgram(id);
+   programs.set(gl,it={id,slow:gl.getExtension('KHR_parallel_shader_compile'),ready:false,failed:false,since:performance.now()});
+  }
+  if(it.ready||it.failed)return it;
+  if(it.slow&&!gl.getProgramParameter(it.id,it.slow.COMPLETION_STATUS_KHR))return it;
+  if(!gl.getProgramParameter(it.id,gl.LINK_STATUS)){it.failed=true;console.warn('Inside the Earth:',gl.getProgramInfoLog(it.id));return it;}
+  it.at={};for(const name of ['toGlobe','eye','n','u','m','n2','m2','empty','cut','time','grains'])it.at[name]=gl.getUniformLocation(it.id,name);
+  const before=[gl.getParameter(gl.VERTEX_ARRAY_BINDING),gl.getParameter(gl.ARRAY_BUFFER_BINDING),gl.getParameter(gl.TEXTURE_BINDING_2D)];
+  it.shape=gl.createVertexArray();gl.bindVertexArray(it.shape);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+  const flip=gl.getParameter(gl.UNPACK_FLIP_Y_WEBGL),multiply=gl.getParameter(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
+  it.grains=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,it.grains);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,256,256,0,gl.RGBA,gl.UNSIGNED_BYTE,grains());
+  for(const [key,value] of [[gl.TEXTURE_WRAP_S,gl.REPEAT],[gl.TEXTURE_WRAP_T,gl.REPEAT],[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR]])gl.texParameteri(gl.TEXTURE_2D,key,value);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,flip);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,multiply);
+  gl.bindVertexArray(before[0]);gl.bindBuffer(gl.ARRAY_BUFFER,before[1]);gl.bindTexture(gl.TEXTURE_2D,before[2]);
+  it.ready=true;return it;
+ }
+ function paint(g,it,camera){
+  const T=window.THREE,gl=g._renderer.getContext(),[a,b]=angles(),eye=g._group.worldToLocal(new T.Vector3().setFromMatrixPosition(camera.matrixWorld)),empty=g._renderer.getClearColor(new T.Color());
+  const matrix=new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).multiply(g._group.matrixWorld).invert();
+  // three.js keeps its own record of these settings, so each goes back as it was.
+  const flags=[gl.BLEND,gl.DEPTH_TEST,gl.CULL_FACE,gl.STENCIL_TEST].map(key=>[key,gl.isEnabled(key)]),used=gl.getParameter(gl.CURRENT_PROGRAM),shape=gl.getParameter(gl.VERTEX_ARRAY_BINDING),unit=gl.getParameter(gl.ACTIVE_TEXTURE),mask=gl.getParameter(gl.DEPTH_WRITEMASK);
+  const mix=[gl.BLEND_SRC_RGB,gl.BLEND_DST_RGB,gl.BLEND_SRC_ALPHA,gl.BLEND_DST_ALPHA].map(key=>gl.getParameter(key)),sum=[gl.BLEND_EQUATION_RGB,gl.BLEND_EQUATION_ALPHA].map(key=>gl.getParameter(key));
+  gl.activeTexture(gl.TEXTURE0);const picture=gl.getParameter(gl.TEXTURE_BINDING_2D);
+  gl.useProgram(it.id);gl.bindVertexArray(it.shape);gl.bindTexture(gl.TEXTURE_2D,it.grains);
+  gl.enable(gl.BLEND);gl.disable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.disable(gl.STENCIL_TEST);gl.depthMask(false);gl.blendEquation(gl.FUNC_ADD);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+  const v=(name,q)=>gl.uniform3f(it.at[name],q.x,q.y,q.z);
+  gl.uniformMatrix4fv(it.at.toGlobe,false,matrix.elements);v('eye',eye);v('n',frame.n);v('u',frame.u);v('m',frame.m);v('n2',frame.core.n);v('m2',frame.core.m);
+  gl.uniform3f(it.at.empty,empty.r,empty.g,empty.b);gl.uniform2f(it.at.cut,a,b);gl.uniform1f(it.at.time,still.matches?0:performance.now()/1000%3600);gl.uniform1i(it.at.grains,0);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+  for(const [key,on] of flags)on?gl.enable(key):gl.disable(key);
+  gl.depthMask(mask);gl.blendEquationSeparate(...sum);gl.blendFuncSeparate(...mix);gl.bindTexture(gl.TEXTURE_2D,picture);gl.activeTexture(unit);gl.bindVertexArray(shape);gl.useProgram(used);
+ }
+ // An empty mesh only says when: after everything on the globe.
+ function build(g,it){
+  const T=window.THREE,shape=new T.BufferGeometry();shape.setAttribute('position',new T.BufferAttribute(new Float32Array(9),3));
+  mesh=new T.Mesh(shape,new T.MeshBasicMaterial({transparent:true,depthTest:false,depthWrite:false}));mesh.name='rmEarthInside';mesh.frustumCulled=false;mesh.renderOrder=900;mesh.raycast=()=>{};
+  mesh.onAfterRender=(renderer,scene,camera)=>{if(frame&&open>0)paint(g,it,camera);};
   g._group.add(mesh);host=g;
  }
  function drop(){if(mesh){mesh.parent?.remove(mesh);mesh.geometry.dispose();mesh.material.dispose();}if(host)host.__rmGlobeTilesDirty=true;mesh=host=null;}
  function step(now){
   raf=0;const g=globe(),on=active();
-  if(!g||!window.THREE||(!on&&open<=0)){open=0;frame=null;zooming=null;drop();return;}
+  if(!g||!window.THREE||(!on&&open<=0)){button.classList.remove('rm-inside-wait');open=0;frame=null;zooming=null;drop();return;}
   if(document.hidden)return;
   raf=requestAnimationFrame(step);
   const past=Math.min(50,now-(last||now));last=now;
   if(host!==g)drop();
-  if(!frame)aim(g);if(!mesh)build(g);
+  const it=program(g);button.classList.toggle('rm-inside-wait',on&&!it.ready&&!it.failed);if(!it.ready)return;
+  if(!frame)aim(g);if(!mesh)build(g,it);
   if(on&&open===0&&window.rmEarthLineZoom(g)>3.4)zooming=[g._zoom,window.rmEarthGlobeZoomToState(2.8)];
   const moved=open;open=Math.max(0,Math.min(1,still.matches?+on:open+(on?past/1700:-past/900)));
   if(zooming){g._zoom=zooming[0]+(zooming[1]-zooming[0])*ease(open);if(open===1||!on){zooming=null;g._syncUrl?.(true);}}
-  // Open, the flow inside is slow: 30 pictures a second are enough (the globe itself keeps to that).
-  if(open!==moved||!still.matches)g.__rmGlobeTilesDirty=true;
+  // Open, the flow inside is slow: 15 pictures a second are enough. Turning the globe has its own, faster pace.
+  if(open!==moved||!still.matches&&now-painted>=66){g.__rmGlobeTilesDirty=true;painted=now;}
  }
  function run(){if(!raf&&!document.hidden){last=0;raf=requestAnimationFrame(step);}}
 
