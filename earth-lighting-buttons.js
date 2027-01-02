@@ -488,9 +488,7 @@
     group.style.setProperty('bottom',Math.round(bottom)+'px','important');
     return true;
   }
-  // Elsewhere they stand on the coffee square. The legend is at the other side, next to the
-  // scale of the map, the menu of layers and the background maps.
-  var legendSide=186;
+  // Elsewhere they stand on the coffee square.
   function placeEarthIcons() {
     var right = !document.body.classList.contains('rm-ui-right');
     group.style.setProperty('left',right?'auto':'10px','important');
@@ -501,15 +499,11 @@
     if(group.style.getPropertyValue('--cell')!==cell)group.style.setProperty('--cell',cell);
     var height=group.getBoundingClientRect().height;
     group.style.setProperty('top',Math.max(56,Math.round(right?floor-height:(innerHeight-height)/2))+'px','important');
-    // The menu's own box is wider than its buttons and would take the clicks.
-    var list=root.querySelector('.rm-earth-layer-choices')?.closest('.mm-control-layers-list'),box=list&&list.getBoundingClientRect();
-    if(box&&box.width)legendSide=Math.max(215,Math.min(300,Math.ceil(right?box.right:innerWidth-box.left)+6));
-    // The row of background maps is as long as the person opened it.
-    for(var node of root.querySelectorAll('.rm-earth-basemaps-control label,.rm-earth-basemaps-control button')){
-      box=node.getBoundingClientRect();
-      if(box.width&&box.bottom>innerHeight-200&&(box.left+box.right<innerWidth)===right)legendSide=Math.max(legendSide,Math.ceil(right?box.right:innerWidth-box.left)+10);
-    }
-    if(root.style.getPropertyValue('--legend-side')!==legendSide+'px')root.style.setProperty('--legend-side',legendSide+'px');
+    // The legend at the top stands at the edge; a long one beside these icons.
+    var info=root.querySelector(':scope>.rm-earth-map-info'),tall=info&&info.getBoundingClientRect().height||0;
+    if(info&&info!==observedLegend){if(observedLegend)legendObserver.unobserve(observedLegend);observedLegend=info;legendObserver.observe(info);}
+    var edge=56+tall>group.getBoundingClientRect().top-6?'54px':'10px';
+    if(root.style.getPropertyValue('--legend-edge')!==edge)root.style.setProperty('--legend-edge',edge);
     return true;
   }
   function positionGroup() {

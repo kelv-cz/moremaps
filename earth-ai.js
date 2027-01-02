@@ -111,7 +111,7 @@
     ctx.beginPath();for(const s of shown){ctx.moveTo(s.q.x,s.q.y);ctx.lineTo(s.x+s.w/2,s.y+SIZE/2);}
     ctx.strokeStyle=color;ctx.lineWidth=thick;ctx.stroke();
    }
-   for(const s of shown){ctx.beginPath();ctx.arc(s.q.x,s.q.y,3.4,0,2*Math.PI);ctx.fillStyle=FIRM;ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=1.2;ctx.stroke();}
+   for(const s of shown){ctx.beginPath();ctx.arc(s.q.x,s.q.y,6.8,0,2*Math.PI);ctx.fillStyle=FIRM;ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=1.6;ctx.stroke();}
    for(const s of shown){
     ctx.drawImage(picture(s.b,name,s.b.id===yellow),s.x-2,s.y-2,s.w+4,SIZE+4);
     if(s.b.id===hovered&&hovered!==yellow){ctx.beginPath();ctx.roundRect(s.x,s.y,s.w,SIZE,7);ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();}
@@ -130,9 +130,9 @@
    return {type:'Feature',geometry,properties:{id,name:p.name,d,value:d?d.v[now]:null,periods,place}};
   });
   const point=(x,name,kind,radius,km,color,hollow)=>list.push({type:'Feature',geometry:{type:'Point',coordinates:x.p},properties:{id:x.id,name,kind,x,bubble:{radius,km,parts:kind==='site'?parts(x):[[1,color]],square:kind==='site',hollow}}});
-  for(const s of found.sites){const size=Math.sqrt(s.mw/1000);if(s.mw)point(s,s.n,'site',Math.max(2,5.6*size),10.7*size);else point(s,s.n,'site',3.4,2.5,'',true);}
+  for(const s of found.sites){const size=Math.sqrt(s.mw/1000);if(s.mw)point(s,s.n,'site',Math.max(2.7,7.5*size),14.3*size);else point(s,s.n,'site',4.5,3.3,'',true);}
   badges=await Promise.all(found.firms.map(async f=>{const svg=found.icons[f.id];f.id='ai-'+f.id;return {...f,image:svg?await load('data:image/svg+xml,'+encodeURIComponent(svg)):null};}));
-  for(const f of found.firms)point(f,f.n,'firm',1.6,.2,FIRM);
+  for(const f of found.firms)point(f,f.n,'firm',3.2,.2,FIRM);
   places=found;layouts.clear();
   return {type:'FeatureCollection',features:list};
  }
