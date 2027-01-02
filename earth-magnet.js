@@ -1,5 +1,5 @@
 /* Magnetic field of the Earth on the globe: an icon beside the satellites. A glowing mist in the shape of the
-   field: threads of it follow the field lines of the dipole, pressed by the Sun on the day side and drawn into
+   field, and around it the solar wind in gold, parted by the field: threads of the mist follow the field lines of the dipole, pressed by the Sun on the day side and drawn into
    a tail on the night side. Axis and magnetic poles come from IGRF-14 (IAGA, 2025 with its yearly change).
    The field is drawn closer to the Earth than it is, so that the planet stays large. */
 (function(){
@@ -34,7 +34,7 @@
  // ---- The mist. It is soft, so it is computed in a small picture and enlarged.
  var MIST=`precision highp float;
 varying vec2 at;uniform mat4 toGlobe;uniform vec3 eye,sun,north,up,side;uniform float time;uniform sampler2D grains;
-const float REACH=6.4,CLOSER=3.1;
+const float REACH=6.4,CLOSER=4.2;
 float noise(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);vec2 a=textureLod(grains,(i.xy+vec2(37.,239.)*i.z+f.xy+.5)/256.,0.).rg;return mix(a.r,a.g,f.z);}
 vec4 mist(vec3 p){
  float r=length(p);vec3 d=p/r;
@@ -45,7 +45,18 @@ vec4 mist(vec3 p){
  vec3 axis=normalize(mix(north,up,smoothstep(3.,9.,real)));
  float high=dot(d,axis),flat2=max(.004,1.-high*high),shell=q/flat2;
  if(shell>26.)shell=26.;
- float body=smoothstep(1.05,1.7,shell)*(1.-smoothstep(8.5,12.5,q))*exp(-max(0.,real-2.)*.20);
+ float body=smoothstep(1.05,1.7,shell)*(1.-smoothstep(7.8,10.8,q))*exp(-max(0.,real-2.)*.17);
+ // Solar wind: outside the boundary. It comes straight from the Sun, parts before the field and runs along the
+ // tail. Distance from its middle before it was pushed aside names the stream, so the threads follow the flow.
+ float beyond=smoothstep(9.6,11.2,q);
+ if(beyond>.01){
+  float x=towards*real,away=real*sqrt(max(0.,1.-towards*towards)),wall=x<11.?5.1*pow(11.-x,.46):0.,stream=sqrt(max(0.,away*away-wall*wall)+.05);
+  vec3 o=d-sun*towards;o/=max(.001,length(o));vec2 lane=vec2(dot(o,up),dot(o,side))*stream;
+  float long1=noise(vec3(lane*.55,x*.16+time*.55)),long2=noise(vec3(lane*2.6+7.,x*.24+time*.95));
+  float gusts=smoothstep(.45,.84,long1*.52+long2*.48),pressed=exp(-max(0.,q-10.6)*.34)*(.14+.86*smoothstep(-.25,.95,towards));
+  float glow=beyond*(.010+gusts*gusts*1.05)*(.13+1.15*pressed)*(1.-smoothstep(5.0,6.3,r));
+  return vec4(mix(vec3(.80,.34,.08),vec3(1.,.80,.40),gusts),glow*(1.-body));
+ }
  if(body<.012)return vec4(0.);
  // Where the field line of this place crosses the equator: the same for the whole line, so the threads follow it.
  vec3 e=d-axis*high;e/=max(.001,length(e));vec3 s=normalize(side-axis*dot(side,axis)),f=cross(s,axis);
@@ -66,7 +77,7 @@ void main(){
  // Steps are shorter near the Earth, where the mist is finer.
  float veil=g>0.&&to<-b?.5:1.;float middle=clamp(-b,from,to);vec3 sum=vec3(0.);float shake=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
  for(int i=0;i<36;i++){
-  float k=(float(i)+.32+.36*shake)/36.*2.-1.,w=k*abs(k)*.62+k*.38,t=middle+(w<0.?(middle-from):(to-middle))*w,size=(.38+1.24*abs(k))*(w<0.?(middle-from):(to-middle))*2./36.;
+  float k=(float(i)+.38+.24*shake)/36.*2.-1.,w=k*abs(k)*.62+k*.38,t=middle+(w<0.?(middle-from):(to-middle))*w,size=(.38+1.24*abs(k))*(w<0.?(middle-from):(to-middle))*2./36.;
   vec4 m=mist(eye+d*t);sum+=m.rgb*m.a*size;
  }
  sum*=.82*veil;gl_FragColor=vec4(1.-exp(-sum),1.);
@@ -153,7 +164,7 @@ void main(){
   var next=!on(),g=globe();window.RMRouteIdentity.writeLayer(ID,next);
   if(g){
    // The field reaches far: step back to see it, and return when it goes.
-   if(next&&g._zoom<7)zooming=[performance.now(),g._zoom,window.rmEarthGlobeZoomToState(-1)];
+   if(next&&g._zoom<7)zooming=[performance.now(),g._zoom,window.rmEarthGlobeZoomToState(-2)];
    else if(!next&&g._zoom>5.2&&!/(?:^|-)56(?:-|$)/.test(new URLSearchParams(location.search).get('v')||'')){g._zoom=window.rmEarthGlobeZoomToState(2);g.__rmGlobeTilesDirty=true;g._syncUrl?.(true);}
   }
   window.dispatchEvent(new Event('rm-earth-globe-options'));sync();
