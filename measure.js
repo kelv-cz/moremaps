@@ -148,7 +148,8 @@
             document.activeElement.blur();
         } catch (_eFocus) {}
         try {
-          layer._closePopup();
+          // The card of the pin itself stays.
+          if (!(coordsOn && layer._popup && layer._popup.__rmCoordsGlobe)) layer._closePopup();
         } catch (_ePopup) {}
       }
       var points = on && typeof window.rmMeasureGetPoints === "function" ? window.rmMeasureGetPoints() : [];

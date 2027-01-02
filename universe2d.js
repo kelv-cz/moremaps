@@ -48,7 +48,7 @@
   function fromGeo(lat,lng) { return new THREE.Vector3((lng-CX)*K,0,-(merc(lat)-CY)*K); }
   function toGeo(v) { return {lat:Math.atan(Math.sinh((CY-v.z/K)*Math.PI/180))*180/Math.PI,lng:CX+v.x/K}; }
   var minimumZoom=cfg.minZoom==null?1:cfg.minZoom;
-  function clampZoom(z,restoreFit){var n=Number(z);return Math.max(minimumZoom,Math.min(cfg.maxZoom||12,key==='earth'?Math.round(n*10)/10:Math.round(n)));}
+  function clampZoom(z,restoreFit){var n=Number(z);return Math.max(minimumZoom,Math.min(cfg.maxZoom||12,/^(earth|moon|mars)$/.test(key)?Math.round(n*10)/10:Math.round(n)));}
   function earthStep(z,dir){return (Math.round(z*10)+dir)/10;}
   var Flat = Base.extend({
     _flat: true,
@@ -399,7 +399,7 @@
       };
       function stepZoom(dir,x,y){
         const current=self._flatZoom;
-        const target=key==='earth'?earthStep(self._popupFitFlight?.anchor?self._popupFitFlight.toZoom:current,dir):current+dir;
+        const target=key==='earth'?earthStep(self._popupFitFlight?.anchor?self._popupFitFlight.toZoom:current,dir):/^(moon|mars)$/.test(key)?(dir>0?Math.floor(current+1e-6)+dir:Math.ceil(current-1e-6)+dir):current+dir;
         if(self._earthProjection&&Math.min(current,target)<6&&Math.max(current,target)>3&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
           self._popupFitFlight={zoom:current,toZoom:clampZoom(target),anchor:{x,y},popup:self._popup,start:performance.now(),duration:240};
           self._dirty=true;return;

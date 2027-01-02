@@ -392,7 +392,9 @@
          the named destination camera before it writes the new projection ID.
          Once that destination exists, do not reinterpret its URL camera as
          the camera of the projection that is being left. */
-      var sceneOwnsModeSwitch = !!(modeSwitch && before && ((SPACE[before.key] && before.key !== "solar") || earthNativeHasTarget));
+      var planetOwnsSwitch = !!(modeSwitch && before && (before.key === "moon" || before.key === "mars") && window.rmEarthProjectionSwitch && window.rmEarthProjectionSwitch.owns(before.key));
+      if (planetOwnsSwitch) saveView(before);
+      var sceneOwnsModeSwitch = planetOwnsSwitch || !!(modeSwitch && before && ((SPACE[before.key] && before.key !== "solar") || earthNativeHasTarget));
       var target = null;
       if (modeSwitch && before && before.key === "earth") {
         /* The Earth controller has already saved the outgoing native view

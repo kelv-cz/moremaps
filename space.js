@@ -362,8 +362,8 @@ function rmInit_moon_globe() {
         (r = Number(r)),
         r>5.2 && window.rmMoonSatellites?.active() ? Math.round(-2*Math.log2(r/5.2)*100)/100 : isFinite(r)
           ? r >= 1.7
-            ? Math.max(0, Math.min(10, Math.round((5.2 - r) / 0.35)))
-            : Math.max(11, Math.min(15, 10 + Math.round((1.7 - r) / 0.15)))
+            ? Math.max(0, Math.min(10, Math.round((5.2 - r) / 0.035) / 10))
+            : Math.max(10, Math.min(15, 10 + Math.round((1.7 - r) / 0.015) / 10))
           : 3
       );
     }
@@ -1139,8 +1139,8 @@ function rmInit_mars_globe() {
         (r = Number(r)),
         r>5.2 && window.rmMarsSatellites?.active() ? Math.round(-2*Math.log2(r/5.2)*100)/100 : isFinite(r)
           ? r >= 1.7
-            ? Math.max(0, Math.min(10, Math.round((5.2 - r) / 0.35)))
-            : Math.max(11, Math.min(15, 10 + Math.round((1.7 - r) / 0.15)))
+            ? Math.max(0, Math.min(10, Math.round((5.2 - r) / 0.035) / 10))
+            : Math.max(10, Math.min(15, 10 + Math.round((1.7 - r) / 0.015) / 10))
           : 3
       );
     }

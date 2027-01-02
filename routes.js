@@ -2449,7 +2449,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
                 var o = "globe" === t ? "globe" : "map",
                   i = "globe" === b ? "globe" : "map",
                   s = !(!(n = n || {}).restoreView || !a() || i === o);
-                (s && c("moon:" + i), N(o), z());
+                (s && (c("moon:" + i), window.rmEarthProjectionSwitch?.views()), N(o), z());
                 var y = window.__rmGroups && window.__rmGroups.moon ? window.__rmGroups.moon : null;
                 if (!y) return;
                 if (!a()) {
@@ -2537,6 +2537,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
                   if (activeGlobe && activeGlobe._closePopup) activeGlobe._closePopup();
                   history.replaceState(null, "", "/moon" + location.search + (location.hash || ""));
                 }
+                if (t.restoreView) window.rmEarthProjectionSwitch?.finish();
               } catch (e) {}
             }
             function G(t, r) {
@@ -3697,7 +3698,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
                 var o = "globe" === t ? "globe" : "map",
                   i = "globe" === b ? "globe" : "map",
                   s = !(!(n = n || {}).restoreView || !a() || i === o);
-                (s && c("mars:" + i), N(o), z());
+                (s && (c("mars:" + i), window.rmEarthProjectionSwitch?.views()), N(o), z());
                 var y = window.__rmGroups && window.__rmGroups.mars ? window.__rmGroups.mars : null;
                 if (!y) return;
                 if (!a()) {
@@ -3785,6 +3786,7 @@ function rmMergeEarthLayerIds(current, owned, selected) {
                   if (activeGlobe && activeGlobe._closePopup) activeGlobe._closePopup();
                   history.replaceState(null, "", "/mars" + location.search + (location.hash || ""));
                 }
+                if (t.restoreView) window.rmEarthProjectionSwitch?.finish();
               } catch (e) {}
             }
             function G(t, r) {

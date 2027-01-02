@@ -7,7 +7,9 @@
  function stateParam(kind,name){return kind+'-'+name;}
  function readState(kind){
   var params=new URLSearchParams(location.search||''),max=kind==='moon'?10000:2000,speed=parseInt(params.get(stateParam(kind,'rotation-speed')),10);
-  return {mapNight:params.get(stateParam(kind,'night-2d'))==='1',globeNight:params.get(stateParam(kind,'night-3d'))==='1',rotate:params.get(stateParam(kind,'rotation'))==='1',speed:isFinite(speed)?Math.max(1,Math.min(max,speed)):200,period:kind==='moon'?2360591.5:88642.7};
+  var night=params.get(stateParam(kind,'night-2d'))==='1'||params.get(stateParam(kind,'night-3d'))==='1';
+  // Night is one setting for both projections.
+  return {mapNight:night,globeNight:night,rotate:params.get(stateParam(kind,'rotation'))==='1',speed:isFinite(speed)?Math.max(1,Math.min(max,speed)):200,period:kind==='moon'?2360591.5:88642.7};
  }
  var R=Math.PI/180,states={moon:readState('moon'),mars:readState('mars')},entries=[],last=performance.now(),stamp=-1;
  function writeState(kind){
@@ -98,7 +100,7 @@
   if(toolsRoot&&!toolsRoot.dataset.lightingEvents){
    toolsRoot.dataset.lightingEvents='1';
     toolsRoot.addEventListener('input',function(e){if(!e.target.matches('.rm-planet-rotation-speed,.rm-planet-rotation-value'))return;var name=toolsRoot.dataset.planet,s=states[name];if(!s)return;var max=name==='moon'?10000:2000,next=Math.max(1,Math.min(max,Number(e.target.value)||1)),rotation=toolsRoot.querySelector('.rm-planet-rotation'),speed=rotation.querySelector('.rm-planet-rotation-speed'),value=rotation.querySelector('.rm-planet-rotation-value');s.speed=next;speed.value=String(next);value.value=String(next);value.style.width=Math.max(1,String(next).length)+'ch';writeState(name);});
-    toolsRoot.addEventListener('change',function(e){if(e.target.type!=='checkbox')return;var name=toolsRoot.dataset.planet;if(!states[name])return;states[name][e.target.getAttribute('aria-label')==='Rotation'?'rotate':viewMode(name)+'Night']=e.target.checked;writeState(name);sync();});
+    toolsRoot.addEventListener('change',function(e){if(e.target.type!=='checkbox')return;var name=toolsRoot.dataset.planet;if(!states[name])return;if(e.target.getAttribute('aria-label')==='Rotation')states[name].rotate=e.target.checked;else states[name].mapNight=states[name].globeNight=e.target.checked;writeState(name);sync();});
   }
   ['moon','mars'].forEach(function(name){
    var existing=panelList&&panelList.querySelector('.rm-planet-options[data-planet="'+name+'"]');
@@ -108,7 +110,7 @@
     wrap.innerHTML='<div class="rm-planet-lighting-controls"><div class="rm-planet-rotation"><label for="rm-'+name+'-rotation">Rotation</label><input type="checkbox" class="rm-planet-rotation-toggle" id="rm-'+name+'-rotation" aria-label="Rotation"><div class="rm-planet-rotation-tray" aria-label="Rotation speed controls"><input type="range" min="1" max="2000" value="200" class="rm-planet-rotation-speed" aria-label="Rotation speed"><span class="rm-planet-multiplier"><input type="text" inputmode="numeric" maxlength="5" value="200" class="rm-planet-rotation-value" aria-label="Rotation multiplier"><span>×</span></span></div></div><div class="rm-planet-night-row"><label><span>Night</span><input type="checkbox" aria-label="Night"></label></div></div>';
     if(panelList)panelList.appendChild(wrap);else play.insertAdjacentElement('afterend',wrap);RMCore.DomEvent.disableClickPropagation(wrap);RMCore.DomEvent.disableScrollPropagation(wrap);
     wrap.addEventListener('input',function(e){var s=states[name],max=name==='moon'?10000:2000;if(e.target.matches('.rm-planet-rotation-speed,.rm-planet-rotation-value')){var next=Math.max(1,Math.min(max,Number(e.target.value)||1));s.speed=next;wrap.querySelector('.rm-planet-rotation-speed').value=String(next);wrap.querySelector('.rm-planet-rotation-value').value=String(next);wrap.querySelector('.rm-planet-rotation-value').style.width=Math.max(1,String(next).length)+'ch';writeState(name);}});
-    wrap.addEventListener('change',function(e){if(e.target.type!=='checkbox')return;states[name][e.target.getAttribute('aria-label')==='Rotation'?'rotate':viewMode(name)+'Night']=e.target.checked;writeState(name);sync();});
+    wrap.addEventListener('change',function(e){if(e.target.type!=='checkbox')return;if(e.target.getAttribute('aria-label')==='Rotation')states[name].rotate=e.target.checked;else states[name].mapNight=states[name].globeNight=e.target.checked;writeState(name);sync();});
    }
    if(panelList&&wrap.parentElement!==panelList){wrap.setAttribute('data-planet',name);panelList.appendChild(wrap);}
    var filters=parent.querySelector('.rm-moon-filter-rows'),all=parent.querySelector('.rm-moon-silence-row');

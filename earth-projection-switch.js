@@ -1,12 +1,24 @@
-/* 2D and 3D Earth are one map: the switch carries the place, the zoom, the selected
+/* 2D and 3D Earth, Moon and Mars are one map each: the switch carries the place, the zoom, the selected
    object, the lighting, the measurement and the pin over to the other projection. */
 (function(){'use strict';
  const D=Math.PI/180,LIMIT=85.0511287798066,BLEND=3;
  const merc=lat=>Math.log(Math.tan(Math.PI/4+Math.max(-LIMIT,Math.min(LIMIT,lat))*D/2))/D;
  const unmerc=y=>Math.atan(Math.sinh(y*D))/D;
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),wrap=lng=>((lng+180)%360+360)%360-180;
- const globe=()=>[window.layer_eez_globe,window.layer_countries_globe].find(g=>g&&map.hasLayer(g)&&g._container)||null;
- const flat=()=>{const f=window.layer_earth_2d;return f&&map.hasLayer(f)&&f._container?f:null;};
+ // What differs between the maps. The Moon and Mars globes have no narrowing lens, so they end sooner.
+ const planet=key=>{const cap=key==='moon'?'Moon':'Mars';return {key,title:cap,turn:0,maxGlobe:13.5,maxFlat:key==='moon'?18:12,
+  globes:()=>[window['layer_'+key+'_globe']],flat:()=>window['layer_'+key+'_2d'],view:'rm'+cap+'FlatView',apply:'rm'+cap+'FlatApplyView',
+  state2d:'__rm'+cap+'2DView',state3d:'__rm'+cap+'3DView',named:{'2d':key+':map','3d':key+':globe'}};};
+ const BODIES={earth:{key:'earth',title:'Earth',turn:-90,maxGlobe:19,maxFlat:20,globes:()=>[window.layer_eez_globe,window.layer_countries_globe],flat:()=>window.layer_earth_2d,
+  view:'rmEarthFlatView',apply:'rmEarthFlatApplyView',state2d:'__rmEarth2DState',named:{'2d':'countries:classic','3d':'countries:globe'}},moon:planet('moon'),mars:planet('mars')};
+ let body=BODIES.earth;
+ const keyNow=()=>window.RMRouteIdentity.resolve(location.href)?.key;
+ const globe=()=>body.globes().find(g=>g&&map.hasLayer(g)&&g._container)||null;
+ const flat=()=>{const f=body.flat();return f&&map.hasLayer(f)&&f._container?f:null;};
+ function lensAt(z,lat,s){
+  return body.key==='earth'?rmEarthGlobeDetailLens({_container:{clientWidth:s.w,clientHeight:s.h}},zoomToState(z),lat*D)
+   :{distance:zoomToState(z),fov:2*Math.atan(Math.tan(19*D)*Math.max(1,s.h/s.w))/D};
+ }
  const size=()=>{const s=map.getSize();return {w:Math.max(1,s.x),h:Math.max(1,s.y)};};
  // The continuous zoom of the globe. The address keeps one decimal place only.
  const stateToZoom=d=>d>=1.7?(5.2-d)/.35:10+(1.7-d)/.15;
@@ -23,10 +35,10 @@
  window.rmEarthWholeGlobeZoom=(layer,free)=>{
   const c=layer?._container;return clamp(stateToZoom(wholeState(c?{w:Math.max(1,c.clientWidth),h:Math.max(1,c.clientHeight)}:size(),free)),1,10);
  };
- const home=()=>{const v=window.rmDefaultViewForBasemap?.('Earth','map');return v&&v.center?{lat:Number(v.center[0]),lng:Number(v.center[1]),z:Number(v.zoom)}:{lat:14,lng:0,z:2.4};};
+ const home=()=>{const v=window.rmDefaultViewForBasemap?.(body.title,'map');return v&&v.center?{lat:Number(v.center[0]),lng:Number(v.center[1]),z:Number(v.zoom)}:{lat:14,lng:0,z:2.4};};
  // The flat zoom with the same scale in the middle of the map.
  function sameScale(z,lat,s){
-  const lens=rmEarthGlobeDetailLens({_container:{clientWidth:s.w,clientHeight:s.h}},zoomToState(z),lat*D);
+  const lens=lensAt(z,lat,s);
   const perRadian=s.h/(2*Math.tan(lens.fov*D/2))/(lens.distance-1);
   return Math.log2(perRadian*Math.max(.05,Math.cos(lat*D))*D*360/256);
  }
@@ -36,7 +48,7 @@
   const t=weight(z,whole),h=home().z;return h+t*(Math.max(h,sameScale(z,lat,s))-h);
  }
  function toFlat(v,s,free){
-  const whole=Math.max(1,stateToZoom(wholeState(s,free))),t=weight(v.z,whole),z=clamp(flatZoom(v.z,v.lat,s,whole),0,20);
+  const whole=Math.max(1,stateToZoom(wholeState(s,free))),t=weight(v.z,whole),z=clamp(flatZoom(v.z,v.lat,s,whole),0,body.maxFlat);
   // An overview does not run past the edges of the flat map.
   const ppu=256*2**z/360,hw=Math.max(0,180-s.w/2/ppu),hh=Math.max(0,180-s.h/2/ppu),y=merc(v.lat);
   const mid=home(),cx=hw?clamp(v.lng,-hw,hw):mid.lng,cy=hh?clamp(y,-hh,hh):merc(mid.lat);
@@ -44,7 +56,7 @@
  }
  function toGlobe(v,s,free){
   const lat=clamp(v.lat,-77,77),whole=Math.max(1,stateToZoom(wholeState(s,free)));
-  let a=whole,b=19;
+  let a=whole,b=body.maxGlobe;
   if(flatZoom(a,lat,s,whole)>=v.z)return {lat,lng:wrap(v.lng),z:a};
   for(let i=0;i<40;i++){const m=(a+b)/2;if(flatZoom(m,lat,s,whole)<v.z)a=m;else b=m;}
   return {lat,lng:wrap(v.lng),z:(a+b)/2};
@@ -54,9 +66,9 @@
  function capture(mode){
   if(mode==='3d'){
    const g=globe();if(!g)return null;
-   return {lat:g._rotX/D,lng:wrap(-90-g._rotY/D),z:stateToZoom(g._zoom),far:g._zoom>5.02?g._zoom:0};
+   return {lat:g._rotX/D,lng:wrap(body.turn-g._rotY/D),z:stateToZoom(g._zoom),far:g._zoom>5.02?g._zoom:0};
   }
-  const v=flat()&&window.rmEarthFlatView?.();return v?{lat:Number(v.lat),lng:Number(v.lng),z:Number(v.z)}:null;
+  const v=flat()&&window[body.view]?.();return v?{lat:Number(v.lat),lng:Number(v.lng),z:Number(v.z)}:null;
  }
  const kinds={3:'eez',4:'capitals',5:'flags',6:'coats',37:'countries'};
  function kindNow(){const ids=String(new URLSearchParams(location.search).get('v')||'').split('-');return kinds[['3','4','5','6','37'].find(id=>ids.includes(id))]||'';}
@@ -64,8 +76,13 @@
  const dataOf=k=>window[k==='eez'?'json_eez':k==='capitals'?'json_cities':'json_'+k]?.features||[];
  const slugOf=(k,p)=>String(window.rmSlugForFeature?.(k==='capitals'?'countries':k,p)||'');
  function selection(scene){
-  const entry=window.RMLayers.activeEntry(),kind=kindNow(),root=scene?._popup;
+  const root=scene?._popup;
   if(!root?.isConnected)return null;
+  if(body.key!=='earth'){
+   const f=scene._activeFeature||scene._selectedFeature;
+   return f?.properties?{kind:body.key,slug:slugOf(body.key,f.properties),feature:f}:null;
+  }
+  const entry=window.RMLayers.activeEntry(),kind=kindNow();
   if(!kind){let f=null;try{f=entry?.api?.fitFeature?.();}catch(_){}return f?{feature:f}:null;}
   const feature=scene._activeCapitalItem?.feature||scene._activeFeature||scene._selectedFeature;
   // Flags and coats on the globe keep only their address.
@@ -89,7 +106,7 @@
    const left=s.w/2+(p.w-v.lng)*ppu,end=s.w/2+(p.e-v.lng)*ppu,top=s.h/2-(merc(p.n)-merc(v.lat))*ppu,low=s.h/2-(merc(p.s)-merc(v.lat))*ppu;
    return end>=0&&left<=right&&low>=0&&top<=bottom;
   }
-  const lens=rmEarthGlobeDetailLens({_container:{clientWidth:s.w,clientHeight:s.h}},zoomToState(v.z),v.lat*D),f=s.h/(2*Math.tan(lens.fov*D/2));
+  const lens=lensAt(v.z,v.lat,s),f=s.h/(2*Math.tan(lens.fov*D/2));
   return [[clamp(v.lat,p.s,p.n),clamp(v.lng,p.w,p.e)],[p.lat,p.lng]].some(([lat,lng])=>{
    const a=lat*D,b=(lng-v.lng)*D,c=v.lat*D,z=Math.sin(c)*Math.sin(a)+Math.cos(c)*Math.cos(a)*Math.cos(b);
    if(z<1/lens.distance+.08)return false;
@@ -110,7 +127,8 @@
  const near=(a,b)=>a&&b&&Math.abs(a.z-b.z)<.06&&Math.abs(a.lat-b.lat)<.02+8/2**b.z&&Math.abs(wrap(a.lng-b.lng))<.02+8/2**b.z;
  const lights=()=>({night:!!document.querySelector('.rm-day-night-row input')?.checked,clouds:!!document.querySelector('.rm-clouds-row input')?.checked});
  function begin(to){
-  job=null;
+  job=null;const key=keyNow();if(!BODIES[key])return;
+  if(body!==BODIES[key]){body=BODIES[key];last=null;}
   const from=globe()?'3d':flat()?'2d':'';if(!from||from===to)return;
   const view=capture(from);if(!view||![view.lat,view.lng,view.z].every(Number.isFinite))return;
   const scene=from==='3d'?globe():flat(),s=size();let free=null,picked=null;
@@ -122,24 +140,26 @@
   else target=keepInSight(from,to,view,to==='3d'?toGlobe(view,s,free):toFlat(view,s,free),picked?.feature,s,free);
   last={to,view,target,w:s.w,h:s.h};
   let pin=null,line=null;
-  try{pin=window.rmCoordsTopIsOn?.()&&window.rmCoordsGetLatLng?.()||null;if(pin)pin={lat:Number(pin.lat),lng:Number(pin.lng),note:new URLSearchParams(location.search).get('t')||''};}catch(_){}
+  try{pin=window.rmCoordsTopIsOn?.()&&(window.rmCoordsGetLatLng?.()||scene._popup?.__rmCoordsGlobe&&scene.__rmCoordsGlobeLatLng)||null;if(pin)pin={lat:Number(pin.lat),lng:Number(pin.lng),note:new URLSearchParams(location.search).get('t')||''};}catch(_){}
   try{if(window.rmMeasureTopIsOn?.())line=from==='2d'?(scene._measurePts||[]).map(p=>({lat:unmerc(-p.z),lng:p.x})):window.rmMeasureGetPoints();}catch(_){}
-  job={id:++generation,from,to,view,target,picked,pin,line,choice:choice(),lighting:lights()};
+  if(key!=='earth')window.rmMapViewStateIsolation?.cancelPendingProjection(key);
+  job={id:++generation,key,from,to,view,target,picked,pin,line,choice:key==='earth'?choice():'',lighting:lights()};
  }
  // Called once the outgoing view is stored and before the incoming one is read.
  function views(){
   if(!job)return;
-  const all=window.__rmNamedMapViews=window.__rmNamedMapViews||{},name=m=>'countries:'+(m==='3d'?'globe':'classic');
+  const all=window.__rmNamedMapViews=window.__rmNamedMapViews||{},name=m=>body.named[m];
   all[name(job.from)]={lat:job.view.lat,lng:job.view.lng,z:job.view.z};
   all[name(job.to)]={lat:job.target.lat,lng:job.target.lng,z:job.target.z};
   const t=job.target;
-  if(job.to==='2d')window.__rmEarth2DState={lat:t.lat,lng:t.lng,zoom:t.z,lighting:job.lighting};
-  else job.globeView={rotX:t.lat*D,rotY:-Math.PI/2-t.lng*D,zoom:t.far||zoomToState(t.z)};
+  if(job.to==='2d')window[body.state2d]={lat:t.lat,lng:t.lng,zoom:t.z,lighting:job.lighting};
+  else{job.globeView=globeView(t);if(body.state3d)window[body.state3d]=job.globeView;}
   return job.globeView||null;
  }
+ const globeView=t=>({rotX:t.lat*D,rotY:(body.turn-t.lng)*D,zoom:t.far||zoomToState(t.z)});
  function apply(j){
   const t=j.target;
-  if(j.to==='2d'){window.rmEarthFlatApplyView?.(t.lat,t.lng,t.z);return;}
+  if(j.to==='2d'){window[body.apply]?.(t.lat,t.lng,t.z);return;}
   const g=globe();if(!g)return;
   Object.assign(g,{_rotX:j.globeView.rotX,_rotY:j.globeView.rotY,_zoom:j.globeView.zoom});
   if(g._group){g._group.rotation.x=g._rotX;g._group.rotation.y=g._rotY;g._group.updateMatrixWorld?.(true);}
@@ -147,6 +167,12 @@
  }
  function open(j){
   const {kind,slug}=j.picked;
+  if(body.key!=='earth'){
+   const s=j.to==='2d'?flat():globe(),f=j.picked.feature;if(!s||!s._markers?.length)return false;
+   if(j.to==='2d')s._showFeaturePopup(f,0,0);
+   else{const w=s._container.clientWidth/2,h=s._container.clientHeight/2;s._showFeaturePopup(f,w,h,{__rmRestoreOnly:true,__rmRestoreAnchor:{x:w,y:h}});}
+   return !!s._popup;
+  }
   if(j.to==='2d'){
    const s=flat(),f=dataOf(kind).find(f=>slugOf(kind,f.properties||{})===slug);if(!s||!f)return false;
    s.openFeature(f,kind,null);return !!s._popup;
@@ -171,7 +197,7 @@
   const release=()=>['pointerdown','wheel','keydown'].forEach(t=>window.removeEventListener(t,moved,true));
   ['pointerdown','wheel','keydown'].forEach(t=>window.addEventListener(t,moved,true));
   (function run(){
-   if(j.id!==generation||window.RMRouteIdentity.resolve(location.href)?.key!=='earth'||choice()!==j.choice||!tries--){release();return;}
+   if(j.id!==generation||keyNow()!==j.key||j.key==='earth'&&choice()!==j.choice||!tries--){release();return;}
    const scene=j.to==='3d'?globe():flat();
    if(!scene||j.to==='3d'&&!scene._group){setTimeout(run,60);return;}
    if(!placed){placed=true;tools(j,scene);if(!stop)apply(j);}
@@ -179,7 +205,7 @@
     let opened=false;const now=stop?capture(j.to):null;try{opened=open(j);}catch(_){}
     if(!opened){setTimeout(run,100);return;}
     // Opening a detail may turn to its object; the view stays where it was.
-    if(now){const t=j.target,g=j.globeView;j.target=now;if(g)j.globeView={rotX:now.lat*D,rotY:-Math.PI/2-now.lng*D,zoom:now.far||zoomToState(now.z)};apply(j);j.target=t;j.globeView=g;}else apply(j);
+    if(now){const t=j.target,g=j.globeView;j.target=now;if(g)j.globeView=globeView(now);apply(j);j.target=t;j.globeView=g;}else apply(j);
    }
    release();
   })();
@@ -190,10 +216,13 @@
     window.rmMeasureTopEnable?.(true);
     if(j.line.length){window.rmMeasureSetPoints?.(j.line);if(j.to==='2d')scene._restoreLegacyMeasure?.();}
    }
-   else if(j.pin){window.rmCoordsTopEnable?.(true);window.rmCoordsPlaceLatLng?.({lat:j.pin.lat,lng:j.pin.lng},j.pin.note);}
+   else if(j.pin){
+    window.rmCoordsTopEnable?.(true);
+    // The usual way would keep turning the Moon and Mars to the pin for a while.
+    if(j.key!=='earth'&&j.to==='3d')window.rmSpaceGlobeShowCoordsPopup?.(j.pin);else window.rmCoordsPlaceLatLng?.({lat:j.pin.lat,lng:j.pin.lng},j.pin.note);}
   }catch(_){}
  }
  // Before the page closes the open detail for the switch.
- window.addEventListener('click',e=>{const b=e.target.closest?.('.rm-countries-mode-btn[data-mode]');if(b)begin(b.dataset.mode==='globe'?'3d':'2d');},true);
- window.rmEarthProjectionSwitch={views,finish,toFlat,toGlobe,parts};
+ window.addEventListener('click',e=>{const b=e.target.closest?.('.rm-countries-mode-btn[data-mode],.rm-moon-projection-mode :is([data-projection],[data-proj])');if(b)begin((b.dataset.projection||b.dataset.proj||b.dataset.mode)==='globe'?'3d':'2d');},true);
+ window.rmEarthProjectionSwitch={owns:key=>!!job&&job.key===key,views,finish,toFlat,toGlobe,parts};
 })();
