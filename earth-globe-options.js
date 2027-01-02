@@ -5859,7 +5859,8 @@ document.currentScript.addEventListener('load',function(){
  const plantPhotos=new Set(('gravelines paluel cattenom flamanville tricastin blayais bugey dampierre cruas chinon olkiluoto chooz civaux forsmark south-ukraine saint-alban penly rivne belleville golfech nogent heysham astravets temelin ringhals kozloduy khmelnytskyi almaraz saint-laurent asco dukovany paks cernavoda torness mochovce sizewell hartlepool oskarshamn tihange doel trillo leibstadt cofrentes bohunice vandellos gosgen loviisa beznau krsko borssele '+
   'vogtle palo-verde salem-and-hope-creek browns-ferry oconee nine-mile-point-and-fitzpatrick south-texas watts-bar mcguire comanche-peak sequoyah catawba braidwood byron diablo-canyon lasalle d-c-cook peach-bottom susquehanna limerick millstone north-anna arkansas-nuclear-one calvert-cliffs beaver-valley st-lucie farley brunswick dresden quad-cities surry hatch turkey-point grand-gulf perry callaway wolf-creek seabrook waterford columbia enrico-fermi prairie-island point-beach river-bend clinton davis-besse shearon-harris summer cooper h-b-robinson monticello r-e-ginna '+
   'hanul kashiwazaki-kariwa kori-and-saeul hongyanhe bruce fuqing qinshan tianwan yangjiang daya-bay-and-ling-ao hanbit barakah ningde fangchenggang wolsong darlington taishan shidao-bay takahama sanmen genkai oi haiyang zhangzhou taipingling changjiang pickering karachi angra rajasthan koeberg kudankulam sendai kakrapar onagawa laguna-verde tarapur chashma san-ao rooppur atucha bushehr kalpakkam ikata kaiga shimane mihama point-lepreau embalse narora metsamor cefr-beijing '+
-  'leningrad balakovo kalinin rostov kursk smolensk novovoronezh kola beloyarsk novovoronezh-2 akademik-lomonosov').split(' ').map(id=>'plant-'+id));
+  'leningrad balakovo kalinin rostov kursk smolensk novovoronezh kola beloyarsk novovoronezh-2 akademik-lomonosov '+
+  'zaporizhzhia hamaoka tomari shika tsuruga higashidori tokai').split(' ').map(id=>'plant-'+id));
  function panel(f){
   const p=f.properties,c=cs(),row=(name,value)=>'<div class="pop-row"><span>'+name+': '+value+'</span></div>',place=n=>' <small>('+(c?n+'. na světě':'no. '+n+' in the world')+')</small>';
   let html;
@@ -5872,7 +5873,7 @@ document.currentScript.addEventListener('load',function(){
   }else html=row(c?'Podíl jádra na výrobě elektřiny':'Nuclear share of electricity',number(p.share,1)+(c?' %':'%')+place(p.sharePlace))+row(c?'Vyrobí z jádra za rok':'Nuclear electricity in a year',number(p.twh,1)+' TWh'+place(p.twhPlace))
    +row(c?'Elektráren v provozu':'Running plants',p.plants)+row(c?'Reaktorů v provozu':'Running reactors',p.reactors+', '+power(p.mw))+'<small>'+(c?'Výroba za rok ':'Electricity of ')+p.year+' · Ember</small>';
   const detail={__rm_facts_html:'<div class="rm-gdp">'+html+'</div>'};
-  if(p.r&&p.runs>0&&plantPhotos.has(p.id)){
+  if(p.r&&plantPhotos.has(p.id)){
    const file=p.id.slice(6)+'.jpg';
    detail.__rm_photo_detail=true;
    detail.__rm_media_html='<img class="rm-pop-photo" data-rm-kind="img" src="/images/elektricity/thumbs/'+file+'" data-rm-full="/images/elektricity/'+file+'" alt="'+p.name+' (AI)" style="aspect-ratio:3/2!important;width:100%;height:auto!important"><small style="display:block;text-align:center;padding:4px;font:13px/1.5 var(--ui-font);color:#444">'+(c?'Ilustrace AI':'AI illustration')+'</small>';
