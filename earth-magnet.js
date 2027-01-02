@@ -40,7 +40,7 @@ vec4 mist(vec3 p){
  float r=length(p);vec3 d=p/r;
  float real=1.+(r-1.)*CLOSER,towards=dot(d,sun);
  // Boundary of the field (Shue 1998), close on the day side and open in the tail.
- float near=mix(1.7,9.,smoothstep(3.,62.,real)),bent=pow(2./max(.05,1.+towards),.62),wide=pow(pow(near,-4.)+pow(bent,-4.),-.25)*1.02,q=real/wide;
+ float near=mix(1.55,6.4,smoothstep(2.,66.,real)),bent=pow(2./max(.05,1.+towards),.62),wide=pow(pow(near,-4.)+pow(bent,-4.),-.25)*1.02,q=real/wide;
  vec3 axis=north;
  float high=dot(d,axis),flat2=max(.004,1.-high*high),shell=q/flat2;
  if(shell>26.)shell=26.;
@@ -55,8 +55,8 @@ vec4 mist(vec3 p){
   if(ends<.01)return vec4(0.);
   float long1=noise(vec3(lane*.55,x*.16+time*.55)),long2=mix(noise(vec3(lane*2.6+7.,x*.24+time*.95)),.5,smoothstep(28.,60.,real)*.7);
   float gusts=smoothstep(.36,.90,long1*.7+long2*.3),pressed=exp(-max(0.,q-10.6)*.34)*(.14+.86*smoothstep(-.25,.95,towards));
-  float glow=beyond*(.06+gusts*.62)*(.035+1.05*pressed*pressed)*ends;
-  return vec4(mix(vec3(.80,.34,.08),vec3(1.,.80,.40),gusts),glow*(1.-body));
+  float glow=beyond*(.05+gusts*.66)*(.010+1.15*pressed*pressed)*ends;
+  return vec4(mix(vec3(1.,.60,.22),vec3(1.,.84,.48),gusts),glow*(1.-body));
  }
  if(body<.012)return vec4(0.);
  // Where the field line of this place crosses the equator: the same for the whole line, so the threads follow it.
@@ -91,7 +91,7 @@ void main(){
 }`;
  // ---- The arcs: a few soft field lines, evenly around the axis, in the same bent space as the mist.
  // Each row: shell (where the line would cross the equator, in Earth radii) and the number of lines.
- var SHELLS=[[2.1,8],[3.7,8],[6,8],[8,8],[17,10]],POINTS=200,MAX=SHELLS.reduce(function(a,r){return a+r[1];},0)*POINTS,data=new Float32Array(MAX*8);
+ var SHELLS=[[2.1,8],[3.6,8],[5.2,8],[6.6,8],[7.8,8],[8.9,8],[17,10]],POINTS=200,MAX=SHELLS.reduce(function(a,r){return a+r[1];},0)*POINTS,data=new Float32Array(MAX*8);
  var ease=function(a,b,v){v=Math.max(0,Math.min(1,(v-a)/(b-a)));return v*v*(3-2*v);};
  function arcs(sun,up){
   var count=0,side=[up[1]*sun[2]-up[2]*sun[1],up[2]*sun[0]-up[0]*sun[2],up[0]*sun[1]-up[1]*sun[0]],p,lean=dot(NORTH,sun),noon=sun.map(function(v,a){return v-lean*NORTH[a];}),l=Math.hypot(noon[0],noon[1],noon[2]);noon=noon.map(function(v){return v/l;});
@@ -103,12 +103,12 @@ void main(){
     var angle=Math.PI/2*.985*(i/POINTS*2-1),cl=Math.cos(angle),sl=Math.sin(angle),q=row[0]*cl*cl,real=q*1.4;
     var d=[0,1,2].map(function(a){return NORTH[a]*sl+(noon[a]*ct+side[a]*st)*cl;}),t=dot(d,sun);
     for(var j=0;j<24;j++){
-     var near=1.7+7.3*ease(3,62,real),bent=Math.pow(2/Math.max(.05,1+t),.62),wide=Math.pow(Math.pow(near,-4)+Math.pow(bent,-4),-.25)*1.02;real+=(q*wide-real)*.6;
+     var near=1.55+4.85*ease(2,66,real),bent=Math.pow(2/Math.max(.05,1+t),.62),wide=Math.pow(Math.pow(near,-4)+Math.pow(bent,-4),-.25)*1.02;real+=(q*wide-real)*.6;
     }
-    var fade=(1-ease(8.2,10.4,q))*(1-ease(38,92,real));
+    var fade=(1-ease(9,10.6,q))*(1-ease(38,92,real));
     if(real<1||fade<.01){before=null;continue;}
     var r=1+(real-1)/4.2;p=[d[0]*r,d[1]*r,d[2]*r,fade];
-    if(before&&count<MAX){var step=Math.hypot(p[0]-before[0],p[1]-before[1],p[2]-before[2]);data.set([before[0],before[1],before[2],p[0],p[1],p[2],run,k===4?-fade:fade],count*8);run+=step;count++;}
+    if(before&&count<MAX){var step=Math.hypot(p[0]-before[0],p[1]-before[1],p[2]-before[2]);data.set([before[0],before[1],before[2],p[0],p[1],p[2],run,k===6?-fade:fade],count*8);run+=step;count++;}
     before=p;
    }
   }});
