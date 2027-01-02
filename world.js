@@ -1744,7 +1744,7 @@ try {
   window.layer_countries_spheres = layer_countries_spheres;
 } catch (_e) {}
 // Extended Earth camera range for the live satellite overlay (v=56).
-function rmEarthSatelliteZoomActive(){return /(?:^|-)56(?:-|$)/.test(new URLSearchParams(location.search).get('v')||'');}
+function rmEarthSatelliteZoomActive(){return /(?:^|-)(?:56|118)(?:-|$)/.test(new URLSearchParams(location.search).get('v')||'');}
 function rmEarthSatelliteFar(){return rmEarthSatelliteZoomActive()?5.2*Math.pow(2,2.5):5.2;}
 function rmEarthSatelliteCamera(z){return 5.2*Math.pow(2,-Math.max(-5,z)/2);}
 function rmEarthSatelliteZoom(distance){return Math.max(-5,Math.min(0,Math.round(-2*Math.log2(distance/5.2))));}

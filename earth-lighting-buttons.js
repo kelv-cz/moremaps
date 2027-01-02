@@ -13,6 +13,7 @@
     bearing: '<circle cx="12" cy="12" r="9"/><path d="M12 5l3 9-3-1-3 1z" fill="currentColor"/><path d="M10 15l2 4 2-4"/>',
     night: '<path d="M19.2 15.1A7.8 7.8 0 0 1 8.9 4.8 8 8 0 1 0 19.2 15.1Z"/><path d="m17.1 4.3.5 1.3 1.4.5-1.4.5-.5 1.4-.5-1.4-1.4-.5 1.4-.5.5-1.3ZM20.1 10.1l.35.9 1 .35-1 .35-.35 1-.35-1-1-.35 1-.35.35-.9Z"/>',
     satellite: '<g transform="rotate(-25 12 12)"><path d="M7.5 3.5h9a4.5 4.5 0 0 1-9 0ZM12 8v2"/><rect x="9" y="10" width="6" height="9" rx="1"/><path d="M7 14.5h2m6 0h2"/><rect x="1.5" y="10.5" width="5.5" height="8" rx=".5"/><rect x="17" y="10.5" width="5.5" height="8" rx=".5"/><path d="M1.5 14.5H7m10 0h5.5"/></g>',
+    magnet: '<circle cx="12" cy="12" r="2.6"/><path d="M12 9.4C11 4 3 5.5 3 12s8 8 9 2.6M12 9.4C13 4 21 5.5 21 12s-8 8-9 2.6M12 9.4V2.5m0 12.1v6.9"/>',
     wind: '<path d="M3 8h13a2.5 2.5 0 1 0-2.5-2.5M2 12h18a2.5 2.5 0 1 1-2.5 2.5M4 16h9a2.5 2.5 0 1 1-2.5 2.5"/>',
     clouds: '<path d="M5.2 18h13a3.1 3.1 0 0 0 .3-6.2A5.5 5.5 0 0 0 8 8.4 4.5 4.5 0 0 0 5.2 18Z"/>',
     precipitation: '<path d="M12 3.2c-2.6 3.4-5.7 6.7-5.7 10.1a5.7 5.7 0 0 0 11.4 0C17.7 9.9 14.6 6.6 12 3.2Z"/><path d="M9.3 14.1a2.8 2.8 0 0 0 2.8 2.8"/>',
@@ -21,7 +22,7 @@
     day: '<circle cx="8.5" cy="12" r="3"/><path d="M8.5 4v1.6m0 12.8V20M2 12h1.6m9.8 0H15m-11.1-5.1L5 8m7 8 1.1 1.1m0-10.2L12 8m-7 8-1.1 1.1M17 9.5l4 2.5-4 2.5z"/>',
     dayPause: '<circle cx="8.5" cy="12" r="3"/><path d="M8.5 4v1.6m0 12.8V20M2 12h1.6m9.8 0H15m-11.1-5.1L5 8m7 8 1.1 1.1m0-10.2L12 8m-7 8-1.1 1.1M17 9v6m3-6v6"/>'
   };
-  var labels = { borders: document.documentElement.lang==='cs'?'Hranice států':'Country borders', night: 'Night', bearing: document.documentElement.lang==='cs'?'Otáčení mapy tažením · vypnout pro sever nahoře':'Rotate map by dragging · turn off for north up', clouds: 'Clouds', precipitation: document.documentElement.lang === 'cs' ? 'Srážky' : 'Precipitation', wind: document.documentElement.lang === 'cs' ? 'Vítr' : 'Wind', temperature: document.documentElement.lang === 'cs' ? 'Teplota' : 'Temperature', graticule: document.documentElement.lang === 'cs' ? 'Zeměpisná síť' : 'Graticule', rotation: 'Rotation', satellite: document.documentElement.lang === 'cs' ? 'Družice' : 'Satellites', mountains: document.documentElement.lang==='cs'?'3D hory · převýšení':'3D mountains · height', tilt: document.documentElement.lang==='cs'?'Naklonit pohled · také tažením pravým tlačítkem nebo dvěma prsty':'Tilt the view · or drag with the right button or two fingers' };
+  var labels = { borders: document.documentElement.lang==='cs'?'Hranice států':'Country borders', night: 'Night', bearing: document.documentElement.lang==='cs'?'Otáčení mapy tažením · vypnout pro sever nahoře':'Rotate map by dragging · turn off for north up', clouds: 'Clouds', precipitation: document.documentElement.lang === 'cs' ? 'Srážky' : 'Precipitation', wind: document.documentElement.lang === 'cs' ? 'Vítr' : 'Wind', temperature: document.documentElement.lang === 'cs' ? 'Teplota' : 'Temperature', graticule: document.documentElement.lang === 'cs' ? 'Zeměpisná síť' : 'Graticule', rotation: 'Rotation', satellite: document.documentElement.lang === 'cs' ? 'Družice' : 'Satellites', magnet: document.documentElement.lang === 'cs' ? 'Magnetické pole' : 'Magnetic field', mountains: document.documentElement.lang==='cs'?'3D hory · převýšení':'3D mountains · height', tilt: document.documentElement.lang==='cs'?'Naklonit pohled · také tažením pravým tlačítkem nebo dvěma prsty':'Tilt the view · or drag with the right button or two fingers' };
   // Mountains and tilt of the globe: a button with a slider beside it.
   var sliderKeys=['mountains','tilt'],sliderOpen={};
   function sliderApi(key){return key==='mountains'?window.rmEarthMountains?.height:window.rmEarthMountains?.tilt;}
@@ -72,8 +73,8 @@
       if(sliderKeys.includes(key)){sliderApi(key)?.toggle();if(!sliderApi(key)?.get())sliderOpen[key]=false;sync();return;}
       if(key==='borders'){window.rmEarthBorders.toggle();sync();return;}
       var input = findInput(key);
-      if (!button.disabled && (input || key === 'graticule' || key === 'wind' || key === 'satellite' || key === 'temperature')) {
-        if(key==='temperature')window.rmEarthTemperature.toggle();else if(key==='satellite')satelliteApi()?.toggle();
+      if (!button.disabled && (input || key === 'graticule' || key === 'wind' || key === 'satellite' || key === 'temperature' || key === 'magnet')) {
+        if(key==='magnet')window.rmEarthMagnet.toggle();else if(key==='temperature')window.rmEarthTemperature.toggle();else if(key==='satellite')satelliteApi()?.toggle();
         else if (key === 'wind') window.rmEarthWind.toggle();
         else if (key === 'graticule') window.rmEarthGraticule.toggle();
         else input.click();
@@ -194,7 +195,7 @@
     return key==='earth'||key==='moon'||key==='mars'?key:null;
   }
   function findInput(key) {
-    if (key === 'wind'||key==='satellite'||key==='temperature') return null;
+    if (key === 'wind'||key==='satellite'||key==='temperature'||key==='magnet') return null;
     if (key === 'graticule' || key === 'borders' || sliderKeys.includes(key)) return null;
     var kind = mapKind();
     if (kind === 'earth') {
@@ -226,6 +227,7 @@
     if(key==='bearing'||key==='borders')return mapKind()==='earth';
     if(sliderKeys.includes(key))return mapKind()==='earth'&&!!sliderApi(key)?.available();
     if(key==='satellite')return (['earth','moon','mars'].includes(mapKind()))&&!!satelliteApi()?.available();
+    if(key==='magnet')return mapKind()==='earth'&&!!window.rmEarthMagnet?.available();
     if(key==='temperature')return mapKind()==='earth'&&!!window.rmEarthTemperature?.available();
     if(key==='wind')return mapKind()==='earth'&&!!window.rmEarthWind?.available();
     if (key === 'graticule') return !!window.rmEarthGraticule?.available();
@@ -423,7 +425,7 @@
     if(compact){
       if(desktopRows.length){items.forEach(function(item){group.insertBefore(item,mobileToggle);});group.insertBefore(weatherBlock,group.querySelector('.rm-lighting-icon-graticule').parentNode);desktopRows.forEach(function(row){if(row!==weatherBlock)row.remove();});desktopRows=[];}
       weatherBlock.classList.remove('rm-lighting-real-row');
-      if(!compactPair){compactPair=document.createElement('div');compactPair.className='rm-lighting-grid-satellite-pair';compactPair.style.cssText='display:flex;flex:none;gap:0;align-items:center;width:max-content;height:30px';group.insertBefore(compactPair,group.querySelector('.rm-lighting-icon-graticule').parentNode);['graticule','satellite'].forEach(function(key){compactPair.appendChild(group.querySelector('.rm-lighting-icon-'+key).parentNode);});}
+      if(!compactPair){compactPair=document.createElement('div');compactPair.className='rm-lighting-grid-satellite-pair';compactPair.style.cssText='display:flex;flex:none;gap:0;align-items:center;width:max-content;height:30px';group.insertBefore(compactPair,group.querySelector('.rm-lighting-icon-graticule').parentNode);['graticule','satellite','magnet'].forEach(function(key){compactPair.appendChild(group.querySelector('.rm-lighting-icon-'+key).parentNode);});}
       if(!compactRotation){compactRotation=document.createElement('div');compactRotation.style.cssText='flex:none;width:max-content;height:30px';group.insertBefore(compactRotation,rotationItem);compactRotation.append(compass.parentNode,rotationItem);group.insertBefore(group.querySelector('.rm-lighting-icon-borders').parentNode,compactRotation);}
       compactRotation.style.display=mobileExpanded&&(!rotationItem.hidden||!compass.parentNode.hidden)?'flex':'none';
       compactPair.style.display=mobileExpanded&&Array.from(compactPair.children).some(function(item){return !item.hidden;})?'flex':'none';
@@ -435,7 +437,7 @@
     group.classList.add('rm-lighting-real-rows');
     group.style.removeProperty('height');
     if(!desktopRows.length){
-      [['night'],['weather'],['graticule'],['satellite'],['borders'],['bearing'],['rotation'],['mountains'],['tilt']].forEach(function(keys){
+      [['night'],['weather'],['graticule'],['satellite'],['magnet'],['borders'],['bearing'],['rotation'],['mountains'],['tilt']].forEach(function(keys){
         if(keys[0]==='weather'){weatherBlock.classList.add('rm-lighting-real-row');group.insertBefore(weatherBlock,mobileToggle);desktopRows.push(weatherBlock);return;}
         var row=document.createElement('div');row.className='rm-lighting-real-row'+(keys[0]==='night'?' rm-lighting-night-row':'');group.insertBefore(row,mobileToggle);
         keys.forEach(function(key){var item=group.querySelector('.rm-lighting-icon-'+key).parentNode;row.appendChild(item);});
@@ -611,7 +613,7 @@
       var key = button.dataset.control;
       var input = key === 'day' ? null : findInput(key);
       var available = isAvailable(input, key);
-      var active = sliderKeys.includes(key)?!!(available&&sliderApi(key).get()):key==='bearing'?bearing!=null:key==='borders'?window.rmEarthBorders.on():key === 'day' ? !!window.rmEarthNightDayPlayback?.isPlaying() : !!(available && (key==='temperature'?window.rmEarthTemperature.active():key==='satellite'?satelliteApi()?.active():key === 'wind' ? window.rmEarthWind.active() : key === 'graticule' ? window.rmEarthGraticule.active() : input && input.checked));
+      var active = sliderKeys.includes(key)?!!(available&&sliderApi(key).get()):key==='bearing'?bearing!=null:key==='borders'?window.rmEarthBorders.on():key === 'day' ? !!window.rmEarthNightDayPlayback?.isPlaying() : !!(available && (key==='magnet'?window.rmEarthMagnet.active():key==='temperature'?window.rmEarthTemperature.active():key==='satellite'?satelliteApi()?.active():key === 'wind' ? window.rmEarthWind.active() : key === 'graticule' ? window.rmEarthGraticule.active() : input && input.checked));
       button.hidden = !available;
       if (key !== 'day') button.parentNode.hidden = !available;
       button.disabled = !available;
