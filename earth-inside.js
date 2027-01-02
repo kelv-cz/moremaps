@@ -194,7 +194,7 @@ void main(){
   window.RMRouteIdentity.writeLayer('117',!active());window.dispatchEvent(new Event('rm-earth-globe-options'));sync();
  });
  function sync(){
-  const ids=window.RMRouteIdentity.ids(window.RMMapState.params().get('v')),flat=ids.includes('33');
+  const ids=window.RMRouteIdentity.ids(window.RMMapState.params().get('v')),flat=!ids.includes('1');
   // The flat map has nothing to cut.
   if(ids.includes('117')&&(!ids.includes('72')||flat)){window.RMRouteIdentity.writeLayer('117',false);window.dispatchEvent(new Event('rm-earth-globe-options'));return;}
   const label=document.querySelector('label:has(>input[data-id="72"])');
