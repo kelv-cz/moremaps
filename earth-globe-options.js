@@ -5092,45 +5092,8 @@ document.currentScript.addEventListener('load', function () {
     function drawPeople(level, name, people, target, X, Y, right, bottom, scale, r) {
       const { side, cells, degrees } = level, [x, y] = name.split('-').map(Number);
       const west = level.west + x * degrees, north = level.north - y * degrees;
-      const size = (scale < 29000 ? Math.max(1, 2.3 * scale / 29000) : Math.min(7, 2.3 * Math.sqrt(scale / 29000))) * r, large = [], dots = [], full = [];
-      for (let row = 0; row < side; row++) {
-        const top = Y(north - row / cells), height = Y(north - (row + 1) / cells) - top;
-        if (top >= bottom || top + height <= 0) continue;
-        const latitude = (north - (row + 0.5) / cells) * radians, area = 111.32 * 111.13 * Math.cos(latitude) / (cells * cells);
-        for (let column = 0; column < side; column++) {
-          const amount = people[row * side + column];
-          if (!amount) continue;
-          const left = X(west + column / cells), width = X(west + (column + 1) / cells) - left;
-          if (left >= right || left + width <= 0) continue;
-          let seed = Math.imul(y * side + row, 73856093) ^ Math.imul(x * side + column, 19349663);
-          const random = () => {
-            seed = seed + 0x6D2B79F5 | 0;
-            let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
-            t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
-            return ((t ^ t >>> 14) >>> 0) / 4294967296;
-          };
-          const count = Math.floor(amount + random());
-          // A crowded cell has smaller dots. Without room even for single pixels it stays a
-          // square in the colour of its density until the map is closer.
-          if (count > 0.6 * width * height) { full.push(left, top, width, height, bandOf(amount / area).hex); continue; }
-          const own = Math.max(1, Math.min(size, Math.sqrt(1.2 * width * height / Math.max(1, count)))), list = own >= 3 * r ? large : dots;
-          for (let i = 0; i < count; i++) list.push(left + random() * width, top + random() * height, own);
-        }
-      }
-      target.globalAlpha = 1;
-      const squares = edge => { for (let i = 0; i < large.length; i += 3) { const s = large[i + 2] + 2 * edge; target.fillRect(large[i] - s / 2, large[i + 1] - s / 2, s, s); } };
-      target.fillStyle = '#fff';
-      squares(r);
-      target.globalAlpha = 0.5;
-      for (let i = 0; i < full.length; i += 5) {
-        target.fillStyle = '#' + full[i + 4].toString(16).padStart(6, '0');
-        target.fillRect(full[i], full[i + 1], full[i + 2], full[i + 3]);
-      }
-      target.globalAlpha = 1;
-      target.fillStyle = '#10283c';
-      squares(0);
-      if (!dots.length) return;
-      // A city has more than a million small dots: set their pixels directly.
+      const size = (scale < 29000 ? Math.max(1, 2.3 * scale / 29000) : Math.min(7, 2.3 * Math.sqrt(scale / 29000))) * r, large = [];
+      // A city has more than a million small dots, so their pixels are set directly.
       const x1 = Math.max(0, X(west)), y1 = Math.max(0, Y(north)), w = Math.min(right, X(west + degrees)) - x1, h = Math.min(bottom, Y(north - degrees)) - y1;
       if (w < 1 || h < 1) return;
       const sheet = document.createElement('canvas');
@@ -5138,10 +5101,45 @@ document.currentScript.addEventListener('load', function () {
       sheet.height = h;
       const ctx = sheet.getContext('2d'), rgba = ctx.createImageData(w, h), pixels = new Uint32Array(rgba.data.buffer);
       const ink = new Uint32Array(new Uint8Array([16, 40, 60, 255]).buffer)[0];
-      for (let i = 0; i < dots.length; i += 3) {
-        const thick = Math.round(dots[i + 2]), left = Math.floor(dots[i] - x1), top = Math.floor(dots[i + 1] - y1);
-        for (let b = Math.max(0, top); b < top + thick && b < h; b++) for (let a = Math.max(0, left); a < left + thick && a < w; a++) pixels[b * w + a] = ink;
+      let seed = 0;
+      const random = () => {
+        seed = seed + 0x6D2B79F5 | 0;
+        let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+        t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+        return ((t ^ t >>> 14) >>> 0) / 4294967296;
+      };
+      for (let row = 0; row < side; row++) {
+        const top = Y(north - row / cells), height = Y(north - (row + 1) / cells) - top;
+        if (top >= bottom || top + height <= 0) continue;
+        for (let column = 0; column < side; column++) {
+          const amount = people[row * side + column];
+          if (!amount) continue;
+          const left = X(west + column / cells), width = X(west + (column + 1) / cells) - left;
+          if (left >= right || left + width <= 0) continue;
+          seed = Math.imul(y * side + row, 73856093) ^ Math.imul(x * side + column, 19349663);
+          // A crowded cell has smaller dots. When even single pixels have no room, it has as
+          // many as fit without hiding the map; the rest come when the map is closer.
+          const area = width * height, count = Math.min(Math.floor(amount + random()), Math.ceil(0.7 * area));
+          const room = 0.7 * area / Math.max(1, count), own = Math.min(size, Math.sqrt(room));
+          if (own >= 3 * r) {
+            for (let i = 0; i < count; i++) large.push(left + random() * width, top + random() * height, own);
+            continue;
+          }
+          // Whole pixels: a part of the dots is one pixel larger, so that more people never look lighter.
+          const cover = Math.max(1, Math.min(Math.round(size) ** 2, room)), small = Math.floor(Math.sqrt(cover)), part = (cover - small * small) / (2 * small + 1);
+          for (let i = 0; i < count; i++) {
+            const thick = small + (part && random() < part ? 1 : 0);
+            const a1 = Math.floor(left + random() * width - x1), b1 = Math.floor(top + random() * height - y1);
+            for (let b = Math.max(0, b1); b < b1 + thick && b < h; b++) for (let a = Math.max(0, a1); a < a1 + thick && a < w; a++) pixels[b * w + a] = ink;
+          }
+        }
       }
+      target.globalAlpha = 1;
+      const squares = edge => { for (let i = 0; i < large.length; i += 3) { const s = large[i + 2] + 2 * edge; target.fillRect(large[i] - s / 2, large[i + 1] - s / 2, s, s); } };
+      target.fillStyle = '#fff';
+      squares(r);
+      target.fillStyle = '#10283c';
+      squares(0);
       ctx.putImageData(rgba, 0, 0);
       target.drawImage(sheet, x1, y1);
     }
@@ -5618,7 +5616,7 @@ document.currentScript.addEventListener('load', function () {
     ],
     columnHeight: value => 0.072 * Math.pow(Math.log1p(value) / Math.log1p(30631), 2.45),
     legendTitle: 'Population per km²', legendTitleCs: 'Obyvatel na km²', 
-    note: 'Zoomed in closely (2D): one dot = one person, placed at random within about 90 m.', noteCs: 'Hodně zblízka (2D): jedna tečka = jeden člověk, náhodně umístěný v okolí asi 90 m.',
+    note: 'Zoomed in closely (2D): one dot = one person, placed at random within about 90 m. In crowded places zoom in more to see all.', noteCs: 'Hodně zblízka (2D): jedna tečka = jeden člověk, náhodně umístěný v okolí asi 90 m. V přelidněných místech přibliž víc, ať jsou vidět všichni.',
     credit: 'Population 2025 (estimate): <a href="https://doi.org/10.2905/2FF68A52-5B5B-4A22-8F40-C41DA8332CFE">GHS-POP R2023A · European Commission, JRC</a> (CC BY 4.0)'
   });
 
