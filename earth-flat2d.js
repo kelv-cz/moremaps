@@ -207,13 +207,15 @@ _projectMarkers:function(){var self=this,view=this._earthProjection.view(),w=vie
  // a horizontal pan, for example, needs no top or stacking order writes.
  function projectFootprint(lon,lat){return self._earthProjection.screen(lon,-merc(lat),view);}
  // Moving labels are painted. City outlines and the selected label stay HTML.
- var painter=this._labelPainter,paint=this._earthProjection.moving()&&this._markers.length>1&&!(kind()==='capitals'&&this._flatZoom>=8);
+ // A layer with its own names hides the country names; their stored pictures must not come back.
+ var covered=['countries','eez'].includes(markerKind())&&this._container.classList.contains('rm-marine-country-labels');
+ var painter=this._labelPainter,paint=!covered&&this._earthProjection.moving()&&this._markers.length>1&&!(kind()==='capitals'&&this._flatZoom>=8);
  if(paint){
   if(!painter)painter=this._labelPainter=window.rmEarthLabelPainter(this._markerLayer);
   this._markers.forEach(function(b){if(b.__rmScreenDisplay===''&&!painter.has(b)&&!b.classList.contains('rm-earth-selected-label'))painter.add(b);});
   painter.begin(w,h);
  }else if(painter)painter.end();
- if(!paint&&this._markers.length>1){
+ if(!paint&&!covered&&this._markers.length>1){
   if(!painter)painter=this._labelPainter=window.rmEarthLabelPainter(this._markerLayer);
   painter.prepare(function(){return self._markers.filter(function(b){return b.__rmScreenDisplay===''&&!b.classList.contains('rm-earth-selected-label');});});
  }
