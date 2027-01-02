@@ -6025,7 +6025,9 @@ document.currentScript.addEventListener('load',function(){
   html+=chart(d)+'<strong>'+(c?'Rakety':'Rockets')+'</strong>'+rockets.map(([name,n])=>'<div class="rm-gdp-part"><div><span>'+name+'</span><b>'+number(n)+'</b></div><i style="width:'+n/sum*100+'%;background:#e8542a"></i></div>').join('');
   if(d.rockets.length>rockets.length)html+='<small>'+(c?'a dalších '+(d.rockets.length-rockets.length)+' typů. ':'and '+(d.rockets.length-rockets.length)+' more types. ')+'</small>';
   const file=['canaveral','kennedy','wallops','starbase','vandenberg',
-   'plesetsk','baikonur','kourou','jiuquan','xichang','taiyuan','sriharikota','tanegashima','mahia','wenchang','hainan-commercial','vostochny','kwajalein','naro','kii','andoya'].includes(p.id)?p.id+'.jpg':null;
+   'plesetsk','baikonur','kourou','jiuquan','xichang','taiyuan','sriharikota','tanegashima','mahia','wenchang','hainan-commercial','vostochny','kwajalein','naro','kii','andoya',
+   'kapustin-yar','uchinoura','kiritimati','yellow-sea','semnan','palmachim','yasny','kodiak','san-marco','yangjiang','sohae','china-lake','shahroud',
+   'woomera','edwards','mojave','hammaguir','barents-sea','alcantara','east-china-sea','tonghae','kauai','jeju','bowen','gando','newquay'].includes(p.id)?p.id+'.jpg':null;
   return {...(file?{__rm_photo_detail:true,__rm_media_html:'<img class="rm-pop-photo" data-rm-kind="img" src="/images/spaceports/thumbs/'+file+'" data-rm-full="/images/spaceports/'+file+'" alt="'+p.name+' (AI)" style="aspect-ratio:3/2!important;width:100%;height:auto!important"><small style="display:block;text-align:center;padding:4px;font:13px/1.5 var(--ui-font);color:#444">'+(c?'Ilustrace AI':'AI illustration')+'</small>'}:{}),
    __rm_facts_html:'<div class="rm-gdp">'+html+'<small>'+(c?'Všechny pokusy o let na oběžnou dráhu nebo dál, i nepovedené, do ':'All attempts to reach orbit or beyond, also the failed ones, until ')+date(p.until)+'.</small></div>'
    +(p.w?'<div class="pop-wiki-links"><a href="https://en.wikipedia.org/wiki/'+p.w+'" target="_blank" rel="noopener noreferrer">Wikipedia</a></div>':'')};
