@@ -3721,7 +3721,9 @@ window.rmEarthRoads=window.rmRegisterLayer({
      +[f,r.to].map(o=>'<a class="rm-sea-row" '+portLink(o.properties.id)+'><span>'+o.properties.name+'</span><b>'+o.properties.country+'</b></a>').join('')+speed+'</div>'};
    }
    const p=f.properties;
-   return {__rm_facts_html:'<div class="rm-sea">'+row(cs?'Země':'Country',p.country)+(p.boxes?row(cs?'Kontejnery 2024':'Containers 2024',p.boxes):'')
+   const file=["CNSHA","SGSIN","CNNGB","CNSZX","CNTAO","CNCAN","KRPUS","CNTSN","AEJEA","MYPKG","NLRTM","HKHKG","BEANR","CNXMN","MYTPP","USLAX","MAPTM","CNTAC","USLGB","THLCH"].includes(p.id)?p.id.toLowerCase()+'.jpg':null;
+   return {...(file?{__rm_photo_detail:true,__rm_media_html:'<img class="rm-pop-photo" data-rm-kind="img" src="/images/ports/thumbs/'+file+'" data-rm-full="/images/ports/'+file+'" alt="'+p.name.replace(/"/g,'&quot;')+' (AI)" style="aspect-ratio:3/2!important;width:100%;height:auto!important"><small style="display:block;text-align:center;padding:4px;font:13px/1.5 var(--ui-font);color:#444">'+(cs?'Ilustrace AI':'AI illustration')+'</small>'}:{}),
+    __rm_facts_html:'<div class="rm-sea">'+row(cs?'Země':'Country',p.country)+(p.boxes?row(cs?'Kontejnery 2024':'Containers 2024',p.boxes):'')
     +seaRoutes(f).map(r=>'<a class="rm-sea-row" '+portLink(p.id+'-'+r.to.properties.id)+'><span>'+r.to.properties.name+'</span><b>'+seaNumber(r.km)+' km</b><em>'+sailing(r.km)+'</em></a>').join('')+speed+'</div>'};
   },
   credit:'Sea routes: <a href="https://github.com/eurostat/searoute">Eurostat SeaRoute</a>, <a href="https://github.com/genthalili/searoute-py">searoute-py</a>, adapted · Containers: <a href="https://en.wikipedia.org/wiki/List_of_busiest_container_ports">Wikipedia</a>'
