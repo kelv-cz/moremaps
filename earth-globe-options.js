@@ -5645,7 +5645,7 @@ document.currentScript.addEventListener('load', function () {
     ] },
     columnHeight: value => 0.085 * Math.pow(value / 31000, 0.42),
     legendTitle: 'GDP per capita (US dollars)', legendTitleCs: 'HDP na hlavu (americké dolary)',
-    note: 'Darker: more GDP per km² (from 1, 5, 25 and 100 million $).', noteCs: 'Tmavší: víc HDP na km² (od 1, 5, 25 a 100 mil. $).',
+    note: 'Darker: more GDP per km².', noteCs: 'Tmavší: víc HDP na km².',
     credit: 'GDP PPP 2024: Kummu et al. (2025), CC BY 4.0; nominal by country: World Bank (CC BY 4.0), IMF, Bank of Korea; regions: Eurostat, DOSE (CC BY 4.0)'
   });
 
@@ -5771,7 +5771,6 @@ document.currentScript.addEventListener('load',function(){
   bubble:f=>f.properties.bubble,popup:panel,
   legend:'note',legendTitle:'GDP per capita (US dollars)',legendTitleCs:'HDP na hlavu (americké dolary)',
   legendRows:[...[...rows].reverse(),...SECTORS.map(([name,nameCs,color])=>({name,nameCs,color,symbol:'point'}))],
-  legendNote:'Circle size: total GDP of the country.',legendNoteCs:'Velikost kola: celkové HDP státu.',
   credit:'GDP 2025: <a href="https://data.worldbank.org/indicator/NY.GDP.MKTP.CD">World Bank</a> (CC BY 4.0), <a href="https://www.imf.org/external/datamapper/NGDPD@WEO">IMF</a>, Bank of Korea (North Korea)'
  });
 },{once:true});
