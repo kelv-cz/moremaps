@@ -5851,6 +5851,7 @@ document.currentScript.addEventListener('load',function(){
   }
   return {type:'FeatureCollection',features:list};
  }
+ const plantPhotos=new Set('gravelines paluel cattenom flamanville tricastin blayais bugey dampierre cruas chinon olkiluoto chooz civaux forsmark south-ukraine saint-alban penly rivne belleville golfech nogent heysham astravets temelin ringhals kozloduy khmelnytskyi almaraz saint-laurent asco dukovany paks cernavoda torness mochovce sizewell hartlepool oskarshamn tihange doel trillo leibstadt cofrentes bohunice vandellos gosgen loviisa beznau krsko borssele'.split(' ').map(id=>'plant-'+id));
  function panel(f){
   const p=f.properties,c=cs(),row=(name,value)=>'<div class="pop-row"><span>'+name+': '+value+'</span></div>',place=n=>' <small>('+(c?n+'. na světě':'no. '+n+' in the world')+')</small>';
   let html;
@@ -5862,7 +5863,13 @@ document.currentScript.addEventListener('load',function(){
     +'<small>'+(c?'Čistý elektrický výkon. Stav na konci roku 2026.':'Net electrical power. State at the end of 2026.')+'</small>';
   }else html=row(c?'Podíl jádra na výrobě elektřiny':'Nuclear share of electricity',number(p.share,1)+(c?' %':'%')+place(p.sharePlace))+row(c?'Vyrobí z jádra za rok':'Nuclear electricity in a year',number(p.twh,1)+' TWh'+place(p.twhPlace))
    +row(c?'Elektráren v provozu':'Running plants',p.plants)+row(c?'Reaktorů v provozu':'Running reactors',p.reactors+', '+power(p.mw))+'<small>'+(c?'Výroba za rok ':'Electricity of ')+p.year+' · Ember</small>';
-  return {__rm_facts_html:'<div class="rm-gdp">'+html+'</div>'};
+  const detail={__rm_facts_html:'<div class="rm-gdp">'+html+'</div>'};
+  if(p.r&&p.runs>0&&plantPhotos.has(p.id)){
+   const file=p.id.slice(6)+'.jpg';
+   detail.__rm_photo_detail=true;
+   detail.__rm_media_html='<img class="rm-pop-photo" data-rm-kind="img" src="/images/elektricity/thumbs/'+file+'" data-rm-full="/images/elektricity/'+file+'" alt="'+p.name+' (AI)" style="aspect-ratio:3/2!important;width:100%;height:auto!important"><small style="display:block;text-align:center;padding:4px">'+(c?'Ilustrace AI':'AI illustration')+'</small>';
+  }
+  return detail;
  }
  window.rmRegisterLayer({
   id:'114',key:'nuclear',variantOf:'electricity',selectionParam:'nuclear',name:'Nuclear Power',nameCs:'Jaderná energie',priority:53.6,data:load,
