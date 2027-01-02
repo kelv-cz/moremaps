@@ -88,6 +88,11 @@
  });
  window.rmEarthPlateTectonics.setFillOpacity(0.5);
  window.rmEarthVolcanoes=window.rmRegisterLayer({
+  popup:({properties:p})=>{
+   if(!["221101","221113","222120","223030","224010","234000","234010","241130","242005","242030","242050","243030","243040","243060"].includes(String(p.id)))return {};
+   const file=p.id+'.jpg',cs=/^cs/i.test(document.documentElement.lang);
+   return {__rm_photo_detail:true,__rm_media_html:'<img class="rm-pop-photo" data-rm-kind="img" src="/images/volcanoes/thumbs/'+file+'" data-rm-full="/images/volcanoes/'+file+'" alt="'+p.name.replace(/"/g,'&quot;')+' (AI)" style="aspect-ratio:3/2!important;width:100%;height:auto!important"><small style="display:block;text-align:center;padding:4px;font:13px/1.5 var(--ui-font);color:#444">'+(cs?'Ilustrace AI':'AI illustration')+'</small>'};
+  },
   id:'72',detailOf:'plate-tectonics',key:'volcanoes',selectionParam:'volcano',geometry:'point',name:'Volcanoes',nameCs:'Sopky',
   data:'/data/volcanoes.geojson?v=20261229-tectonic-details-2',fallback:'https://raw.githubusercontent.com/kelv-cz/moremaps/main/data/volcanoes.geojson?v=20261229-tectonic-details-2',
   minFeatures:350,background:false,radius:4,pointZoom:8,labels:false,color:()=> '#d32f2f',
