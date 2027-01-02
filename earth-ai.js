@@ -24,7 +24,7 @@
  // ---- Logos. The layout depends on the zoom only, so they keep their places while the map moves.
  const merc=lat=>Math.asinh(Math.tan(lat*Math.PI/180))*180/Math.PI;
  const SIZE=26,GAP=3,pictures=new Map(),layouts=new Map();let badges=[],shown=[];
- const named=zoom=>zoom>=4.5;
+ const named=zoom=>zoom>=3;
  function picture(b,name,chosen){
   const key=b.id+name+chosen;let canvas=pictures.get(key);if(canvas)return canvas;
   const scale=Math.max(2,Math.ceil(devicePixelRatio||1)),w=width(b,name);canvas=document.createElement('canvas');canvas.width=(w+4)*scale;canvas.height=(SIZE+4)*scale;
@@ -93,7 +93,7 @@
  };
  const load=src=>new Promise(resolve=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=()=>resolve(null);image.src=src;});
  async function data(){
-  const [{p:periods,c:all},found]=await Promise.all([json('/data/ai-use.json?v=1'),json('/data/ai-places.json?v=1')]),now=periods.length-1;
+  const [{p:periods,c:all},found]=await Promise.all([json('/data/ai-use.json?v=1'),json('/data/ai-places.json?v=2')]),now=periods.length-1;
   if(!window.json_countries?.features?.length)await new Promise(resolve=>window.rmEnsureCountriesData(resolve));
   const list=window.json_countries.features.map(({geometry,properties:p})=>{
    const code=String(p.code2||'').toUpperCase(),id=code.toLowerCase()||p.name.toLowerCase().replace(/[^a-z]+/g,'-').replace(/-$/,''),d=all[code]||null;
