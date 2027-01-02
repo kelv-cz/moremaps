@@ -80,6 +80,23 @@
   input.addEventListener('change',function(){enabled=input.checked;if(!enabled)stopDayPlayback(true);if(window.rmEarthGlobeOptions)window.rmEarthGlobeOptions.set(40,enabled);sync();});
   return row;
  }
+ // The Sun far behind the globe, in its real direction and real size (0.53°), with a glow around it, and the
+ // edge of the atmosphere lit from behind. Both follow the same direction as the night itself.
+ function createSun(g,T,direction){
+  var world=new T.Vector3(),spot=new T.Vector3(),size=new T.Vector3(84,84,1),turn=new T.Quaternion();
+  // Not marked transparent: it belongs to the sky, so it is drawn before the globe.
+  var sky=new T.Mesh(new T.PlaneGeometry(1,1),new T.ShaderMaterial({blending:T.AdditiveBlending,depthTest:false,depthWrite:false,
+   vertexShader:'varying vec2 at;void main(){at=position.xy*84.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+   fragmentShader:'precision highp float;varying vec2 at;void main(){float r=degrees(atan(length(at),50.));float a=atan(at.y,at.x);float disc=1.-smoothstep(.24,.30,r);float corona=1.25/(1.+pow(r/.75,2.1));float rays=(pow(abs(cos(a*3.)),60.)+.5*pow(abs(cos(a*2.+.6)),90.))*exp(-r/2.2)*.5;float wide=.30*exp(-r/7.)+.13*exp(-r/15.);float end=1.-smoothstep(30.,39.,r);vec3 c=vec3(1.,.98,.92)*disc+vec3(1.,.86,.58)*(corona+rays)+vec3(1.,.74,.42)*wide;c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/255.;gl_FragColor=vec4(max(c*end,0.),1.);}'}));
+  sky.name='rm-earth-sun';sky.renderOrder=-5;sky.frustumCulled=false;sky.raycast=function(){};
+  sky.onBeforeRender=function(renderer,scene,camera){world.copy(direction).transformDirection(g._group.matrixWorld);spot.setFromMatrixPosition(camera.matrixWorld).addScaledVector(world,50);turn.setFromRotationMatrix(new T.Matrix4().lookAt(world,new T.Vector3(),camera.up).multiply(new T.Matrix4().makeRotationY(Math.PI)));sky.matrixWorld.compose(spot,turn,size);sky.material.side=T.DoubleSide;};
+  var rim=new T.Mesh(new T.SphereGeometry(1.065,160,112),new T.ShaderMaterial({transparent:true,depthWrite:false,depthTest:false,side:T.BackSide,blending:T.AdditiveBlending,uniforms:{sun:{value:new T.Vector3()}},
+   vertexShader:'varying vec3 place;varying vec3 centre;void main(){vec4 p=modelViewMatrix*vec4(position,1.);place=p.xyz;centre=(modelViewMatrix*vec4(0.,0.,0.,1.)).xyz;gl_Position=projectionMatrix*p;}',
+   fragmentShader:'precision highp float;uniform vec3 sun;varying vec3 place;varying vec3 centre;void main(){vec3 d=normalize(place),p=d*dot(centre,d)-centre;float b=length(p);if(b<.99)discard;float towards=max(dot(d,sun),0.),side=dot(p/b,sun);float light=pow(towards,7.)*smoothstep(-.30,.35,side+.25);float h=max(0.,b-1.);float line=smoothstep(.992,1.001,b)*(exp(-h/.006)*1.5+exp(-h/.020)*.5)*(1.-smoothstep(1.045,1.065,b));vec3 c=mix(vec3(1.,.50,.16),vec3(.32,.58,1.),smoothstep(.002,.026,h));gl_FragColor=vec4(c,light*line);}'}));
+  rim.name='rm-earth-sun-rim';rim.renderOrder=8;rim.raycast=function(){};
+  rim.onBeforeRender=function(renderer,scene,camera){rim.material.uniforms.sun.value.copy(direction).transformDirection(g._group.matrixWorld).transformDirection(camera.matrixWorldInverse);rim.material.uniformsNeedUpdate=true;};
+  g._group.add(sky);g._group.add(rim);return [sky,rim];
+ }
  function sync(){
   if(document.hidden){stopSolarLightingLoop();return;}
   if(window.rmEarthGlobeOptions)enabled=window.rmEarthGlobeOptions.get(40);
@@ -111,7 +128,7 @@
   document.querySelectorAll('.rm-day-night-row').forEach(function(row){var input=row.querySelector('input');row.hidden=!earthPath;if(input)input.checked=enabled;});
   entries=entries.filter(function(e){
    if((enabled||e.g._baseKey==="night")&&active.indexOf(e.g)!==-1&&e.group===e.g._group)return true;
-   e.group.remove(e.mesh);e.group.remove(e.baseMesh);e.g.__rmGlobeTilesDirty=true;e.mesh.geometry.dispose();e.mesh.material.dispose();e.baseMesh.material.dispose();return false;
+   e.group.remove(e.mesh);e.group.remove(e.baseMesh);e.sun.forEach(function(o){e.group.remove(o);o.geometry.dispose();o.material.dispose();});e.g.__rmGlobeTilesDirty=true;e.mesh.geometry.dispose();e.mesh.material.dispose();e.baseMesh.material.dispose();return false;
   });
   if(!T){stopSolarLightingLoop();return;}
   var simulated=earthLightingViewActive()&&enabled?(window.rmEarthWeather?.getDate()||playbackDate(performance.now())):null;
@@ -122,7 +139,7 @@
    if(!enabled&&g._baseKey!=="night")return;
    var detail=window.rmEarthNightDetail?window.rmEarthNightDetail(g,T):null;
    var existing=entries.find(function(e){return e.g===g;});
-   if(existing){if(existing.mesh.visible!==enabled||existing.baseMesh.visible!==(g._baseKey==="night"))g.__rmGlobeTilesDirty=true;existing.mesh.visible=enabled;existing.baseMesh.visible=g._baseKey==="night";var u=existing.mesh.material.uniforms;u.sunDirection.value.copy(localSolarDirection(g,sun));u.dayNightEnabled.value=enabled?1:0;if(detail&&detail.texture){u.detailMap.value=detail.texture;u.detailBounds.value.copy(detail.bounds);u.detailReady.value=1;}return;}
+   if(existing){if(existing.mesh.visible!==enabled||existing.baseMesh.visible!==(g._baseKey==="night"))g.__rmGlobeTilesDirty=true;existing.mesh.visible=enabled;existing.sun.forEach(function(o){o.visible=enabled;});existing.baseMesh.visible=g._baseKey==="night";var u=existing.mesh.material.uniforms;u.sunDirection.value.copy(localSolarDirection(g,sun));u.dayNightEnabled.value=enabled?1:0;if(detail&&detail.texture){u.detailMap.value=detail.texture;u.detailBounds.value.copy(detail.bounds);u.detailReady.value=1;}return;}
    var material=new T.ShaderMaterial({
     transparent:true,depthWrite:false,depthTest:false,side:T.FrontSide,
     uniforms:{dayMap:{value:dayTexture},dayNightEnabled:{value:enabled?1:0},basePass:{value:0},sunDirection:{value:localSolarDirection(g,sun)},auroraTime:{value:performance.now()*0.001},detailMap:{value:detail&&detail.texture?detail.texture:null},detailBounds:{value:detail?detail.bounds.clone():new T.Vector4(0,0,1,1)},detailReady:{value:detail&&detail.texture?1:0}},
@@ -132,7 +149,7 @@
    var mesh=new T.Mesh(new T.SphereGeometry(1.008,256,192),material);mesh.name='rm-earth-night';mesh.renderOrder=7;mesh.raycast=function(){};
    var baseMaterial=new T.ShaderMaterial({transparent:true,depthWrite:false,depthTest:false,side:T.FrontSide,vertexShader:material.vertexShader,fragmentShader:material.fragmentShader,uniforms:Object.assign({},material.uniforms,{basePass:{value:1}})});
    var baseMesh=new T.Mesh(mesh.geometry,baseMaterial);baseMesh.renderOrder=0.5;baseMesh.raycast=function(){};baseMesh.visible=g._baseKey==="night";mesh.visible=enabled;
-   g._group.add(baseMesh);g._group.add(mesh);g.__rmGlobeTilesDirty=true;entries.push({g:g,group:g._group,mesh:mesh,baseMesh:baseMesh});
+   g._group.add(baseMesh);g._group.add(mesh);g.__rmGlobeTilesDirty=true;var sunParts=createSun(g,T,material.uniforms.sunDirection.value);sunParts.forEach(function(o){o.visible=enabled;});entries.push({g:g,group:g._group,mesh:mesh,baseMesh:baseMesh,sun:sunParts});
   });
   if(hasVisibleNightMesh())scheduleSolarLightingLoop();else stopSolarLightingLoop();
  }
