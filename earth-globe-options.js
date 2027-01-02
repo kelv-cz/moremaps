@@ -5770,7 +5770,7 @@ document.currentScript.addEventListener('load',function(){
   color:f=>f.properties.d?colors[cuts.findIndex(cut=>f.properties.d.c<cut)]:missing,palette:colors,
   bubble:f=>f.properties.bubble,popup:panel,
   legend:'note',legendTitle:'GDP per capita (US dollars)',legendTitleCs:'HDP na hlavu (americké dolary)',
-  legendRows:[...rows,...SECTORS.map(([name,nameCs,color])=>({name,nameCs,color,symbol:'point'}))],
+  legendRows:[...[...rows].reverse(),...SECTORS.map(([name,nameCs,color])=>({name,nameCs,color,symbol:'point'}))],
   legendNote:'Circle size: total GDP of the country.',legendNoteCs:'Velikost kola: celkové HDP státu.',
   credit:'GDP 2025: <a href="https://data.worldbank.org/indicator/NY.GDP.MKTP.CD">World Bank</a> (CC BY 4.0), <a href="https://www.imf.org/external/datamapper/NGDPD@WEO">IMF</a>, Bank of Korea (North Korea)'
  });
@@ -5821,8 +5821,7 @@ document.currentScript.addEventListener('load',function(){
   color:f=>f.properties.d?.c!=null?colors[cuts.findIndex(cut=>f.properties.d.c<cut)]:missing,palette:colors,
   bubble:f=>f.properties.bubble,popup:panel,
   legend:'note',legendTitle:'Electricity use per person (kWh a year)',legendTitleCs:'Spotřeba elektřiny na obyvatele (kWh za rok)',
-  legendRows:[...rows,...SOURCES.map(([name,nameCs,color])=>({name,nameCs,color,symbol:'point'}))],
-  legendNote:'Circle size: electricity generated in the country.',legendNoteCs:'Velikost kola: elektřina vyrobená ve státě.',
+  legendRows:[...[...rows].reverse(),...SOURCES.map(([name,nameCs,color])=>({name,nameCs,color,symbol:'point'}))],
   credit:'Electricity 2025 (some countries 2022–2024): <a href="https://ember-energy.org/data/yearly-electricity-data/">Ember</a> (CC BY 4.0), via <a href="https://github.com/datasets/electricity-mix">DataHub</a>'
  });
 },{once:true});
