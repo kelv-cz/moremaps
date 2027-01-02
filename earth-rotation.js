@@ -89,7 +89,8 @@
  window.rmEarthPlateTectonics.setFillOpacity(0.5);
  window.rmEarthVolcanoes=window.rmRegisterLayer({
   popup:({properties:p})=>{
-   if(!["221101","221113","222120","223030","224010","234000","234010","241130","242005","242030","242050","243030","243040","243060"].includes(String(p.id)))return {};
+   if(!["221101","221113","222120","223030","224010","234000","234010","241130","242005","242030","242050","243030","243040","243060",
+       "211040","372020","372070","373010","373030","373050","373060","373080","376010","382010"].includes(String(p.id)))return {};
    const file=p.id+'.jpg',cs=/^cs/i.test(document.documentElement.lang);
    return {__rm_photo_detail:true,__rm_media_html:'<img class="rm-pop-photo" data-rm-kind="img" src="/images/volcanoes/thumbs/'+file+'" data-rm-full="/images/volcanoes/'+file+'" alt="'+p.name.replace(/"/g,'&quot;')+' (AI)" style="aspect-ratio:3/2!important;width:100%;height:auto!important"><small style="display:block;text-align:center;padding:4px;font:13px/1.5 var(--ui-font);color:#444">'+(cs?'Ilustrace AI':'AI illustration')+'</small>'};
   },
