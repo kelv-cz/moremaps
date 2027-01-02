@@ -34,27 +34,29 @@
  // ---- The mist. It is soft, so it is computed in a small picture and enlarged.
  var MIST=`precision highp float;
 varying vec2 at;uniform mat4 toGlobe;uniform vec3 eye,sun,north,up,side;uniform float time;uniform sampler2D grains;
-const float REACH=6.4,CLOSER=4.2;
+const float REACH=27.,ROLL=12.5,CLOSER=4.2;
 float noise(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);vec2 a=textureLod(grains,(i.xy+vec2(37.,239.)*i.z+f.xy+.5)/256.,0.).rg;return mix(a.r,a.g,f.z);}
 vec4 mist(vec3 p){
  float r=length(p);vec3 d=p/r;
  float real=1.+(r-1.)*CLOSER,towards=dot(d,sun);
  // Boundary of the field (Shue 1998), close on the day side and open in the tail.
- float wide=min(3.4,pow(2./max(.05,1.+towards),.62)),q=real/wide;
+ float wide=min(mix(1.6,9.,smoothstep(3.,62.,real)),pow(2./max(.05,1.+towards),.62)),q=real/wide;
  // Far from the Earth the axis leans across the solar wind.
  vec3 axis=normalize(mix(north,up,smoothstep(3.,9.,real)));
  float high=dot(d,axis),flat2=max(.004,1.-high*high),shell=q/flat2;
  if(shell>26.)shell=26.;
- float body=smoothstep(1.05,1.7,shell)*(1.-smoothstep(7.8,10.8,q))*exp(-max(0.,real-2.)*.17);
+ float body=smoothstep(1.05,1.7,shell)*(1.-smoothstep(7.8,10.8,q))*exp(-max(0.,q-2.)*.17)/(1.+pow(max(0.,real-6.)/7.5,1.35))*(1.-smoothstep(45.,98.,real));
  // Solar wind: outside the boundary. It comes straight from the Sun, parts before the field and runs along the
  // tail. Distance from its middle before it was pushed aside names the stream, so the threads follow the flow.
  float beyond=smoothstep(9.6,11.2,q);
  if(beyond>.01){
-  float x=towards*real,away=real*sqrt(max(0.,1.-towards*towards)),wall=x<11.?5.1*pow(11.-x,.46):0.,stream=sqrt(max(0.,away*away-wall*wall)+.05);
+  float x=towards*real,away=real*sqrt(max(0.,1.-towards*towards)),wall=x<11.?5.1*pow(11.-x,.42):0.,stream=sqrt(max(0.,away*away-wall*wall)+.05);
   vec3 o=d-sun*towards;o/=max(.001,length(o));vec2 lane=vec2(dot(o,up),dot(o,side))*stream;
-  float long1=noise(vec3(lane*.55,x*.16+time*.55)),long2=noise(vec3(lane*2.6+7.,x*.24+time*.95));
+  float across=r*sqrt(max(0.,1.-towards*towards)),ends=(1.-smoothstep(7.5,12.3,across))*(1.-smoothstep(17.,26.,r));
+  if(ends<.01)return vec4(0.);
+  float long1=noise(vec3(lane*.55,x*.16+time*.55)),long2=mix(noise(vec3(lane*2.6+7.,x*.24+time*.95)),.5,smoothstep(28.,60.,real)*.7);
   float gusts=smoothstep(.45,.84,long1*.52+long2*.48),pressed=exp(-max(0.,q-10.6)*.34)*(.14+.86*smoothstep(-.25,.95,towards));
-  float glow=beyond*(.010+gusts*gusts*1.05)*(.13+1.15*pressed)*(1.-smoothstep(5.0,6.3,r));
+  float glow=beyond*(.010+gusts*gusts*1.05)*(.11+1.15*pressed)*ends;
   return vec4(mix(vec3(.80,.34,.08),vec3(1.,.80,.40),gusts),glow*(1.-body));
  }
  if(body<.012)return vec4(0.);
@@ -63,7 +65,7 @@ vec4 mist(vec3 p){
  vec2 foot=vec2(dot(e,f),dot(e,s))*log2(1.+shell)*2.3;
  float along=high*1.1;
  vec2 turn=vec2(noise(vec3(foot*.55,time*.045)),noise(vec3(foot*.55+9.,time*.04+4.)))-.5;
- float soft=noise(vec3(foot*1.15+turn*3.2,along-time*.10)),fine=noise(vec3(foot*3.6+turn*4.5,along*.8+time*.16)),thin=noise(vec3(foot*9.+turn*6.,along*.6-time*.2));
+ float slide=max(0.,-towards)*real*.05;float soft=noise(vec3(foot*1.15+turn*3.2,along+slide-time*.10)),fine=noise(vec3(foot*3.6+turn*4.5,along*.8+time*.16)),thin=noise(vec3(foot*9.+turn*6.,along*.6-time*.2));
  float wisps=smoothstep(.42,.84,soft*.56+fine*.31+thin*.15);
  float open=smoothstep(6.,13.,shell);
  float amount=body*(.014+wisps*wisps*2.1)*mix(1.,.62,open)*smoothstep(1.,1.10,r);
@@ -72,12 +74,18 @@ vec4 mist(vec3 p){
 }
 void main(){
  vec4 f=toGlobe*vec4(at,.5,1.);vec3 d=normalize(f.xyz/f.w-eye);
+ // The space of the mist is a long roll along the way from the Sun, so that the wind comes from afar and the tail goes on.
  float b=dot(eye,d),c=dot(eye,eye),h=b*b-c+REACH*REACH;if(h<=0.){gl_FragColor=vec4(0.);return;}
- float from=max(0.,-b-sqrt(h)),to=-b+sqrt(h),g=b*b-c+1.;if(g>0.&&-b-sqrt(g)>0.)to=min(to,-b-sqrt(g));
- // Steps are shorter near the Earth, where the mist is finer.
- float veil=g>0.&&to<-b?.5:1.;float middle=clamp(-b,from,to);vec3 sum=vec3(0.);float shake=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+ float from=max(0.,-b-sqrt(h)),to=-b+sqrt(h);
+ vec3 dc=d-sun*dot(d,sun),ec=eye-sun*dot(eye,sun);float qa=max(1e-4,dot(dc,dc)),qb=dot(ec,dc),qh=qb*qb-qa*(dot(ec,ec)-ROLL*ROLL);if(qh<=0.){gl_FragColor=vec4(0.);return;}
+ from=max(from,(-qb-sqrt(qh))/qa);to=min(to,(-qb+sqrt(qh))/qa);if(to<=from){gl_FragColor=vec4(0.);return;}
+ float g=b*b-c+1.;if(g>0.&&-b-sqrt(g)>0.)to=min(to,-b-sqrt(g));
+ float veil=g>0.&&to<-b?.5:1.,middle=clamp(-b,from,to);
+ vec3 sum=vec3(0.);float shake=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+ // Steps are short near the Earth, where the mist is finer, and grow with the distance.
+ const float BEND=2.9,WHOLE=9.0596;
  for(int i=0;i<36;i++){
-  float k=(float(i)+.38+.24*shake)/36.*2.-1.,w=k*abs(k)*.62+k*.38,t=middle+(w<0.?(middle-from):(to-middle))*w,size=(.38+1.24*abs(k))*(w<0.?(middle-from):(to-middle))*2./36.;
+  float k=(float(i)+.38+.24*shake)/36.*2.-1.,e1=exp(BEND*k),e2=1./e1,side1=k<0.?middle-from:to-middle,t=middle+side1*(e1-e2)*.5/WHOLE,size=side1*BEND*(e1+e2)*.5/WHOLE*2./36.;
   vec4 m=mist(eye+d*t);sum+=m.rgb*m.a*size;
  }
  sum*=.82*veil;gl_FragColor=vec4(1.-exp(-sum),1.);
