@@ -5797,7 +5797,7 @@ document.currentScript.addEventListener('load',function(){
    let bubble=null;
    if(d){
     const size=Math.sqrt(d.g/14000),sum=d.p.reduce((a,b)=>a+b,0);
-    bubble={radius:Math.max(1.8,36*size),km:475*size,parts:SOURCES.filter(s=>d.p[s[3]]>0).map(([,,color,i])=>[d.p[i]/sum,color])};
+    bubble={radius:Math.max(2.7,54*size),km:712*size,parts:SOURCES.filter(s=>d.p[s[3]]>0).map(([,,color,i])=>[d.p[i]/sum,color])};
    }
    return {type:'Feature',geometry,properties:{id,name:p.name,d,bubble,total:total.get(code),person:person.get(code)}};
   })};
