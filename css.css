@@ -3367,10 +3367,17 @@ body.rm-mobile-detail-sheet-open #map#map#map#map#map#map#map#map#map#map .rm-ea
 }
 .pop-row+.rm-sea-row{margin-top:10px}
 /* GDP of a country: shares of the sectors. */
-.rm-gdp{font-size:14px;line-height:1.35;color:#24322d;
- & strong{display:block;margin-top:14px}
- & small{color:#5b6863}
+/* One font size and colour, the same as the rows of Oceans & Seas; only the headings are bolder. */
+.rm-gdp{font-size:13px;line-height:1.5;color:#444;
+ & .pop-row{padding:5px 0}
+ & strong{display:block;margin-top:14px;font-weight:600}
+ & b{font-weight:400}
+ & small{font-size:inherit;color:inherit}
  &>small{display:block;margin-top:10px}
+}
+.rm-launch-years{
+ &>svg{display:block;width:100%;height:64px;margin-top:3px}
+ &>div{display:flex;justify-content:space-between;border-top:1px solid #c9d2d8}
 }
 .rm-gdp-part{margin-top:8px;
  &>div{display:flex;justify-content:space-between}

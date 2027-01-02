@@ -5989,28 +5989,32 @@ document.currentScript.addEventListener('load',function(){
  let zoomNow=3;
  const near=()=>zoomNow>=9;
  function chart(d){
-  const w=260,h=64,n=YEAR-d.from+1;if(n<2)return '';
-  const top=Math.max(...d.years),step=w/n,bar=Math.max(1,step-(step>4?1:.4));
-  return '<strong>'+(cs()?'Starty po letech':'Launches by year')+'</strong><svg viewBox="0 0 '+w+' '+(h+32)+'" width="100%" style="display:block;max-width:420px" role="img" aria-label="'+d.from+'–'+YEAR+'"><text x="0" y="12" font-size="12" fill="currentColor">'+(cs()?'nejvíc ':'most ')+top+' ('+(d.from+d.years.indexOf(top))+')</text>'
-   +d.years.map((v,i)=>v?'<rect x="'+(i*step).toFixed(2)+'" y="'+(16+h-v/top*h).toFixed(1)+'" width="'+bar.toFixed(2)+'" height="'+(v/top*h).toFixed(1)+'" fill="#e8542a"><title>'+(d.from+i)+': '+v+'</title></rect>':'').join('')
-   +'<path d="M0 '+(16.5+h)+'H'+w+'" stroke="currentColor" stroke-opacity=".3"/><text x="0" y="'+(h+30)+'" font-size="12" fill="currentColor">'+d.from+'</text><text x="'+w+'" y="'+(h+30)+'" font-size="12" text-anchor="end" fill="currentColor">'+YEAR+'</text></svg>';
+  const n=YEAR-d.from+1;if(n<2)return '';
+  const top=Math.max(...d.years);
+  return '<strong>'+(cs()?'Starty po letech':'Launches by year')+'</strong><div class="rm-launch-years">'+(cs()?'Nejvíc ':'Most ')+top+' ('+(d.from+d.years.indexOf(top))+')<svg viewBox="0 0 '+n+' '+top+'" preserveAspectRatio="none" role="img" aria-label="'+d.from+'–'+YEAR+'">'
+   +d.years.map((v,i)=>v?'<rect x="'+(i+.08)+'" y="'+(top-v)+'" width=".84" height="'+v+'" fill="#e8542a"><title>'+(d.from+i)+': '+v+'</title></rect>':'').join('')
+   +'</svg><div><span>'+d.from+'</span><span>'+YEAR+'</span></div></div>';
  }
+ // Whose rockets: the launching state of the catalogue.
+ const STATES={SU:['Soviet Union','Sovětský svaz'],ESA:['Europe (ESA)','Evropa (ESA)'],ELDO:['Europe (ELDO)','Evropa (ELDO)']};
+ const state=code=>STATES[code]?.[cs()?1:0]||new Intl.DisplayNames([cs()?'cs':'en'],{type:'region'}).of(code);
  function panel({properties:p}){
   const c=cs(),d=p.d,row=(name,value)=>value||value===0?'<div class="pop-row"><span>'+name+': '+value+'</span></div>':'',sum=d.n,rockets=d.rockets.slice(0,6);
   let html=row(c?'Kosmodrom':'Spaceport',p.site)+row(c?'Země':'Country',p.country)+(d.also?.length?row(c?'Další označení':'Also called',d.also.map(x=>padName(x)).join(', ')):'')
    +row(c?'Startů celkem':'Launches',number(d.n)+(p.place?' <small>('+(c?p.place+'. na světě':'no. '+p.place+' in the world')+')</small>':''))+row(c?'V roce '+YEAR:'In '+YEAR,number(inYear(d)))
    +row(c?'Úspěšných':'Successful',number(d.ok)+' <small>('+number(d.ok/d.n*100)+(c?' %':'%')+')</small>')+row(c?'První start':'First launch',date(d.first))+(d.n>1?row(c?'Poslední start':'Last launch',date(d.last)+', '+d.lastRocket):'');
+  if(d.by)html+=row(c?'Čí rakety':'Whose rockets',d.by.map(([code,n])=>state(code)+' '+number(n)).join(', '));
   if(d.rough)html+=row(c?'Poloha':'Position',c?'přibližná':'approximate');
   if(p.stars?.length)html+='<strong>'+(c?'Slavné starty':'Famous launches')+'</strong>'+p.stars.map(([day,rocket,en,cz])=>'<div class="pop-row"><span>'+date(day)+': '+(c?cz:en)+' <small>('+rocket+')</small></span></div>').join('');
   html+=chart(d)+'<strong>'+(c?'Rakety':'Rockets')+'</strong>'+rockets.map(([name,n])=>'<div class="rm-gdp-part"><div><span>'+name+'</span><b>'+number(n)+'</b></div><i style="width:'+n/sum*100+'%;background:#e8542a"></i></div>').join('');
   if(d.rockets.length>rockets.length)html+='<small>'+(c?'a dalších '+(d.rockets.length-rockets.length)+' typů. ':'and '+(d.rockets.length-rockets.length)+' more types. ')+'</small>';
-  return {__rm_facts_html:(p.w?'<div class="pop-wiki-links"><a href="https://en.wikipedia.org/wiki/'+p.w+'" target="_blank" rel="noopener noreferrer">Wikipedia</a></div>':'')
-   +'<div class="rm-gdp">'+html+'<small>'+(c?'Všechny pokusy o let na oběžnou dráhu nebo dál, i nepovedené, do ':'All attempts to reach orbit or beyond, also the failed ones, until ')+date(p.until)+'.</small></div>'};
+  return {__rm_facts_html:'<div class="rm-gdp">'+html+'<small>'+(c?'Všechny pokusy o let na oběžnou dráhu nebo dál, i nepovedené, do ':'All attempts to reach orbit or beyond, also the failed ones, until ')+date(p.until)+'.</small></div>'
+   +(p.w?'<div class="pop-wiki-links"><a href="https://en.wikipedia.org/wiki/'+p.w+'" target="_blank" rel="noopener noreferrer">Wikipedia</a></div>':'')};
  }
  window.rmEarthSpaceports=window.rmRegisterLayer({
   id:'116',key:'spaceports',type:'spaceport',selectionParam:'spaceport',geometry:'point',name:'Spaceports',nameCs:'Kosmodromy',priority:36.7,
   data:async()=>{
-   const answer=await fetch('/data/spaceports.json?v=1');if(!answer.ok)throw Error('HTTP '+answer.status);
+   const answer=await fetch('/data/spaceports.json?v=2');if(!answer.ok)throw Error('HTTP '+answer.status);
    const {sites,until}=await answer.json(),c=cs(),names=new Intl.DisplayNames([c?'cs':'en'],{type:'region'}),point=p=>({type:'Point',coordinates:p}),features=[],pads=[];
    sites.forEach((s,i)=>{
     const country=s.c?names.of(s.c):(c?'mezinárodní vody':'international waters'),common={country,until,kind:s.k};
