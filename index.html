@@ -40,7 +40,7 @@
   // does not need them to appear, so there they load once it is on the screen
   // (or at the first touch or key). Every other address gets them in order at once.
   var tail=window.rmTailScripts=[
-    'earth-globe-options.js?v=20261230-trade-30-river400-airports100-airphotos3-ai3-airroot1-airlb1-photos13-gdpwarm1-photos23-sea3-gdp10-capita4-states3-lang1-gdp2x-animals2-resources1-fotomaps2-nogdp2-nominal8-nocaption1-airsplit1-wonders1-waterfix2-geo5-soil3-soils30-soildesc1-over1-physio1-bio10-menu1-bio14-hills1-30x-lean1-eco3-hills2-trop3-clim27-pane1-air21-airnext-pop25-won21-dots2-z14-dhaka1-full1-all1-elec1-big1-top1-note1-nuc1',
+    'earth-globe-options.js?v=20261230-trade-30-river400-airports100-airphotos3-ai3-airroot1-airlb1-photos13-gdpwarm1-photos23-sea3-gdp10-capita4-states3-lang1-gdp2x-animals2-resources1-fotomaps2-nogdp2-nominal8-nocaption1-airsplit1-wonders1-waterfix2-geo5-soil3-soils30-soildesc1-over1-physio1-bio10-menu1-bio14-hills1-30x-lean1-eco3-hills2-trop3-clim27-pane1-air21-airnext-pop25-won21-dots2-z14-dhaka1-full1-all1-elec1-big1-top1-note1-nuc1-thin1',
     'earth-flights.js?v=20270101-1-route1',
     'earth-clouds.js?v=20261230-temp-opacity-1-flat3d1-pane1',
     'earth-precipitation.js?v=20261229-fast-start-1',
@@ -332,6 +332,11 @@
      box-shadow:0 2px 6px #003d4530!important;
     }
    }
+  }
+  /* The small buttons beside Economic Zones and Electricity follow the layer buttons. */
+  & :is(.rm-eez-only,.rm-nuclear-only){
+   background:var(--ui-face)!important;color:var(--ui-ink)!important;box-shadow:inset 0 0 0 1px #163c5012,0 1px 3px #102f4817!important;
+   &[aria-pressed=true]{background:var(--ui-accent)!important;color:#073a39!important;box-shadow:0 2px 6px #003d4530!important}
   }
   & .rm-popup-docked :is(.rm-expanded-sheet-action,.rm-country-order,.rm-pop-arrow,.rm-countries-globe-popup-close,.mm-popup-close-button,.rm-moon-globe-popup-close,.rm-mars-globe-popup-close){
    background-color:#f1f7fa!important;color:var(--ui-ink)!important;

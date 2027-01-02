@@ -5873,11 +5873,11 @@ document.currentScript.addEventListener('load',function(){
   legendRows:[...rows,{name:'Running plant',nameCs:'Elektrárna v provozu',color:RUNS,symbol:'point'},{name:'Standing for a long time',nameCs:'Dlouhodobě odstavená',color:STANDS,symbol:'point'}],
   credit:'Nuclear plants: <a href="https://github.com/cristianst85/GeoNuclearData">GeoNuclearData</a> (<a href="https://opendatacommons.org/licenses/odbl/">ODbL</a>), Wikipedia, adapted · Electricity 2025: <a href="https://ember-energy.org/data/yearly-electricity-data/">Ember</a> (CC BY 4.0)'
  });
- // The button: a friendly trefoil in the colour of nuclear power.
+ // The button: a trefoil in thin lines, as the waves of the economic zones.
  const button=document.createElement('button'),on=()=>window.RMLayers.isActive('nuclear');
  button.type='button';button.className='rm-nuclear-only';button.title=cs()?'Jen jaderné elektrárny':'Nuclear power only';button.setAttribute('aria-label',button.title);
- const blade=turn=>'<path transform="rotate('+turn+' 12 12)" d="M9.9 8.3 7.3 3.9Q6.9 3.1 7.7 2.7 12 .7 16.3 2.7 17.1 3.1 16.7 3.9L14.1 8.3Q13.7 8.9 13 8.6 12 8.2 11 8.6 10.3 8.9 9.9 8.3Z"/>';
- button.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="#8a50cf" aria-hidden="true">'+blade(60)+blade(180)+blade(300)+'<circle cx="12" cy="12" r="2.3"/></svg>';
+ const blade=turn=>'<path transform="rotate('+turn+' 12 12)" d="M10.3 9 7 3.3A10 10 0 0 1 17 3.3L13.7 9A3.4 3.4 0 0 0 10.3 9Z"/>';
+ button.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true">'+blade(60)+blade(180)+blade(300)+'<circle cx="12" cy="12" r=".7" fill="currentColor" stroke-width="1"/></svg>';
  button.addEventListener('click',event=>{
   event.preventDefault();event.stopPropagation();
   window.RMRouteIdentity.writeLayer('114',!on());window.dispatchEvent(new Event('rm-earth-globe-options'));sync();
