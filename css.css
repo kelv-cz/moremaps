@@ -3391,3 +3391,11 @@ body.rm-mobile-detail-sheet-open #map#map#map#map#map#map#map#map#map#map .rm-ea
  &>.rm-pop-col-media{order:-1;display:block;width:100%;height:auto;padding:15px 15px 0!important;margin:0!important;box-sizing:border-box}
  & :is(img.rm-pop-flag,img.rm-pop-coat){display:block;width:100%!important;height:auto!important;max-width:none!important;max-height:none!important;margin:0!important}
 }
+
+/* The list of layers is a wide box over the map: only its buttons take clicks, the map gets the rest. */
+@media (hover:hover) and (min-width:741px){
+ #map#map#map#map#map#map#map#map .mm-control:has(>.mm-control-layers-list .rm-earth-layer-choices){pointer-events:none;
+  &>.mm-control-layers-list{pointer-events:none}
+  & :is(label,button,a,input,select){pointer-events:auto}
+ }
+}
