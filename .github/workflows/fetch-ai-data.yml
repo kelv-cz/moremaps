@@ -1,0 +1,22 @@
+name: Fetch AI data centers
+# Source files of scripts/build_ai_places.py, kept on the branch ai-data.
+on:
+  push:
+    branches: [ai-data]
+    paths: ['.github/workflows/fetch-ai-data.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: ai-data }
+      - run: |
+          mkdir -p source-ai
+          curl -fsSL -A 'Mozilla/5.0' https://epoch.ai/data/data_centers/data_centers.zip -o /tmp/d.zip
+          unzip -o /tmp/d.zip data_centers.csv data_center_timelines.csv -d source-ai
+          git config user.name github-actions; git config user.email actions@github.com
+          git add source-ai; git commit -m 'AI data centers: source files' || exit 0
+          git push
