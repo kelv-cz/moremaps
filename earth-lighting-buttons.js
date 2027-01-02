@@ -98,6 +98,24 @@
     }
     group.appendChild(item);
   });
+  // On computers the column of Earth folds into one icon above the coffee, like the menu of maps.
+  var folded=false,foldButton=document.createElement('button');
+  try{folded=localStorage.getItem('rm_side_icons_folded')==='1';}catch(e){}
+  foldButton.type='button';foldButton.className='rm-side-fold';
+  function showFold(){
+    var cs=document.documentElement.lang==='cs';
+    group.classList.toggle('rm-side-folded',folded);
+    foldButton.innerHTML=folded?'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 7h9m6 0h3M3 17h3m6 0h9"/><circle cx="15" cy="7" r="2.6"/><circle cx="9" cy="17" r="2.6"/></svg>':'−';
+    foldButton.title=folded?(cs?'Rozbalit ovládání mapy':'Expand map controls'):(cs?'Minimalizovat ovládání mapy':'Minimize map controls');
+    foldButton.setAttribute('aria-label',foldButton.title);foldButton.setAttribute('aria-expanded',String(!folded));
+  }
+  foldButton.addEventListener('click',function(event){
+    event.preventDefault();event.stopPropagation();folded=!folded;
+    try{localStorage.setItem('rm_side_icons_folded',folded?'1':'0');}catch(e){}
+    if(folded)closeOtherPanels('');
+    showFold();sync();
+  });
+  showFold();group.insertBefore(foldButton,group.firstChild);
   // A single weather-settings control shared by all four independent layers.
   var weatherBlock=document.createElement('div');
   weatherBlock.className='rm-lighting-weather-block';
@@ -495,7 +513,7 @@
     group.style.setProperty('right',right?'10px':'auto','important');
     group.style.setProperty('bottom','auto','important');
     var floor=innerHeight-54,rows=Array.from(group.querySelectorAll('.rm-lighting-icon-item')).filter(function(item){return !item.hidden;}).length;
-    var cell=Math.max(22,Math.min(34,Math.floor((floor-56)/Math.max(1,rows))-2))+'px';
+    var cell=Math.max(22,Math.min(34,Math.floor((floor-72)/Math.max(1,rows))-2))+'px';
     if(group.style.getPropertyValue('--cell')!==cell)group.style.setProperty('--cell',cell);
     var height=group.getBoundingClientRect().height;
     group.style.setProperty('top',Math.max(56,Math.round(right?floor-height:(innerHeight-height)/2))+'px','important');
@@ -816,6 +834,21 @@
       & .rm-lighting-icon-item>.rm-lighting-options-arrow {right:calc(100% + 3px)!important}
     }
     body.rm-ui-right #map#map#map#map#map#map#map#map .rm-lighting-icon-group.rm-lighting-single .rm-lighting-icon-item>.rm-lighting-options-arrow {right:auto!important}`;
+  bearingStyle.textContent+=`
+    #map .rm-side-fold{display:none}
+    @media (min-width:791px) and (min-height:521px),(min-width:1101px){
+      #map#map#map#map#map#map#map#map .rm-lighting-icon-group.rm-earth-side-icons {
+        &>.rm-side-fold {order:-1;pointer-events:auto!important;display:flex;align-items:center;justify-content:center;flex:none;width:36px;height:18px;margin:0;padding:0;border:0;border-radius:6px 6px 0 0;background:#f5f2e9;color:#555;font:16px/1 Arial,sans-serif;cursor:pointer;
+          &:hover {color:#000;background:#fff}
+          & svg {width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+        }
+        &:not(.rm-side-folded)>.rm-side-fold~* {border-top-left-radius:0!important;border-top-right-radius:0!important}
+        &.rm-side-folded {
+          &>:not(.rm-side-fold) {display:none!important}
+          &>.rm-side-fold {height:36px;border-radius:6px;color:#24322d}
+        }
+      }
+    }`;
   document.head.appendChild(bearingStyle);
   window.rmEarthMountains?.onChange(sync);
   readBearing();
