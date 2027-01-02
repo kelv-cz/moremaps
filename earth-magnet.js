@@ -1,5 +1,5 @@
-/* Magnetic field of the Earth on the globe: an icon beside the satellites. A glowing mist in the shape of the
-   field, and around it the solar wind in gold, parted by the field: threads of the mist follow the field lines of the dipole, pressed by the Sun on the day side and drawn into
+/* Magnetic field of the Earth on the globe: an icon beside the satellites. Soft arcs along the field lines and a
+   glowing mist in the shape of the field, and around it the solar wind in gold, parted by the field: threads of the mist follow the field lines of the dipole, pressed by the Sun on the day side and drawn into
    a tail on the night side. Axis and magnetic poles come from IGRF-14 (IAGA, 2025 with its yearly change).
    The field is drawn closer to the Earth than it is, so that the planet stays large. */
 (function(){
@@ -40,9 +40,8 @@ vec4 mist(vec3 p){
  float r=length(p);vec3 d=p/r;
  float real=1.+(r-1.)*CLOSER,towards=dot(d,sun);
  // Boundary of the field (Shue 1998), close on the day side and open in the tail.
- float wide=min(mix(1.6,9.,smoothstep(3.,62.,real)),pow(2./max(.05,1.+towards),.62)),q=real/wide;
- // Far from the Earth the axis leans across the solar wind.
- vec3 axis=normalize(mix(north,up,smoothstep(3.,9.,real)));
+ float near=mix(1.7,9.,smoothstep(3.,62.,real)),bent=pow(2./max(.05,1.+towards),.62),wide=pow(pow(near,-4.)+pow(bent,-4.),-.25)*1.02,q=real/wide;
+ vec3 axis=north;
  float high=dot(d,axis),flat2=max(.004,1.-high*high),shell=q/flat2;
  if(shell>26.)shell=26.;
  float body=smoothstep(1.05,1.7,shell)*(1.-smoothstep(7.8,10.8,q))*exp(-max(0.,q-2.)*.17)/(1.+pow(max(0.,real-6.)/7.5,1.35))*(1.-smoothstep(45.,98.,real));
@@ -55,8 +54,8 @@ vec4 mist(vec3 p){
   float across=r*sqrt(max(0.,1.-towards*towards)),ends=(1.-smoothstep(7.5,12.3,across))*(1.-smoothstep(17.,26.,r));
   if(ends<.01)return vec4(0.);
   float long1=noise(vec3(lane*.55,x*.16+time*.55)),long2=mix(noise(vec3(lane*2.6+7.,x*.24+time*.95)),.5,smoothstep(28.,60.,real)*.7);
-  float gusts=smoothstep(.45,.84,long1*.52+long2*.48),pressed=exp(-max(0.,q-10.6)*.34)*(.14+.86*smoothstep(-.25,.95,towards));
-  float glow=beyond*(.010+gusts*gusts*1.05)*(.11+1.15*pressed)*ends;
+  float gusts=smoothstep(.36,.90,long1*.7+long2*.3),pressed=exp(-max(0.,q-10.6)*.34)*(.14+.86*smoothstep(-.25,.95,towards));
+  float glow=beyond*(.06+gusts*.62)*(.035+1.05*pressed*pressed)*ends;
   return vec4(mix(vec3(.80,.34,.08),vec3(1.,.80,.40),gusts),glow*(1.-body));
  }
  if(body<.012)return vec4(0.);
@@ -68,7 +67,7 @@ vec4 mist(vec3 p){
  float slide=max(0.,-towards)*real*.05;float soft=noise(vec3(foot*1.15+turn*3.2,along+slide-time*.10)),fine=noise(vec3(foot*3.6+turn*4.5,along*.8+time*.16)),thin=noise(vec3(foot*9.+turn*6.,along*.6-time*.2));
  float wisps=smoothstep(.42,.84,soft*.56+fine*.31+thin*.15);
  float open=smoothstep(6.,13.,shell);
- float amount=body*(.014+wisps*wisps*2.1)*mix(1.,.62,open)*smoothstep(1.,1.10,r);
+ float amount=body*(.05+wisps*wisps*.85)*mix(1.,.62,open)*smoothstep(1.,1.10,r);
  vec3 color=mix(mix(vec3(.02,.30,.42),vec3(.16,.95,.80),wisps),mix(vec3(.10,.14,.48),vec3(.55,.42,1.),wisps),open*.85);
  return vec4(color,amount);
 }
@@ -90,6 +89,40 @@ void main(){
  }
  sum*=.82*veil;gl_FragColor=vec4(1.-exp(-sum),1.);
 }`;
+ // ---- The arcs: a few soft field lines, evenly around the axis, in the same bent space as the mist.
+ // Each row: shell (where the line would cross the equator, in Earth radii) and the number of lines.
+ var SHELLS=[[2.1,8],[3.7,8],[6,8],[8,8],[17,10]],POINTS=200,MAX=SHELLS.reduce(function(a,r){return a+r[1];},0)*POINTS,data=new Float32Array(MAX*8);
+ var ease=function(a,b,v){v=Math.max(0,Math.min(1,(v-a)/(b-a)));return v*v*(3-2*v);};
+ function arcs(sun,up){
+  var count=0,side=[up[1]*sun[2]-up[2]*sun[1],up[2]*sun[0]-up[0]*sun[2],up[0]*sun[1]-up[1]*sun[0]],p,lean=dot(NORTH,sun),noon=sun.map(function(v,a){return v-lean*NORTH[a];}),l=Math.hypot(noon[0],noon[1],noon[2]);noon=noon.map(function(v){return v/l;});
+  l=Math.hypot(side[0],side[1],side[2]);side=side.map(function(v){return v/l;});
+  SHELLS.forEach(function(row,k){for(var n=0;n<row[1];n++){
+   // Half a step aside, so that no line hides exactly behind another.
+   var turn=(n+.5)/row[1]*2*Math.PI,ct=Math.cos(turn),st=Math.sin(turn),before=null,run=0;
+   for(var i=0;i<=POINTS;i++){
+    var angle=Math.PI/2*.985*(i/POINTS*2-1),cl=Math.cos(angle),sl=Math.sin(angle),q=row[0]*cl*cl,real=q*1.4;
+    var d=[0,1,2].map(function(a){return NORTH[a]*sl+(noon[a]*ct+side[a]*st)*cl;}),t=dot(d,sun);
+    for(var j=0;j<24;j++){
+     var near=1.7+7.3*ease(3,62,real),bent=Math.pow(2/Math.max(.05,1+t),.62),wide=Math.pow(Math.pow(near,-4)+Math.pow(bent,-4),-.25)*1.02;real+=(q*wide-real)*.6;
+    }
+    var fade=(1-ease(8.2,10.4,q))*(1-ease(38,92,real));
+    if(real<1||fade<.01){before=null;continue;}
+    var r=1+(real-1)/4.2;p=[d[0]*r,d[1]*r,d[2]*r,fade];
+    if(before&&count<MAX){var step=Math.hypot(p[0]-before[0],p[1]-before[1],p[2]-before[2]);data.set([before[0],before[1],before[2],p[0],p[1],p[2],run,k===4?-fade:fade],count*8);run+=step;count++;}
+    before=p;
+   }
+  }});
+  return count;
+ }
+ var ARC_V='attribute vec3 from;attribute vec3 to;attribute vec2 more;uniform vec2 viewport;uniform float thick;uniform vec3 eye;varying vec3 place;varying float run;varying float fade;varying float across;varying float front;'
+  +'void main(){vec4 a=projectionMatrix*modelViewMatrix*vec4(from,1.),b=projectionMatrix*modelViewMatrix*vec4(to,1.);if(a.w<.05||b.w<.05){gl_Position=vec4(2.,2.,2.,1.);return;}'
+  +'vec2 d=(b.xy/b.w-a.xy/a.w)*viewport;float l=length(d);vec2 n=l>.001?vec2(-d.y,d.x)/l:vec2(0.,1.);vec4 p=mix(a,b,position.x);p.xy+=n*position.y*thick/viewport*p.w;'
+  +'place=mix(from,to,position.x);run=more.x+length(to-from)*position.x;fade=more.y;across=position.y;front=dot(place,normalize(eye))/max(1.,length(place));gl_Position=p;}';
+ var ARC_F='precision highp float;uniform vec3 eye;uniform float time;varying vec3 place;varying float run;varying float fade;varying float across;varying float front;'
+  +'bool hidden(vec3 p){vec3 d=p-eye;float a=dot(d,d),b=dot(eye,d),c=dot(eye,eye)-1.;float q=b*b-a*c;if(q<=0.)return false;float t=(-b-sqrt(q))/a;return t>0.&&t<.999;}'
+  // A bright thread in a wide glow. Lines behind the Earth are dimmer, so the arcs in front stand out.
+  +'void main(){if(hidden(place))discard;float x=abs(across);float body=exp(-x*x*26.)*.62+exp(-x*x*5.)*.26*(1.-x);float pulse=pow(.5+.5*cos(run*2.1-time*1.1),8.);vec3 c=fade<0.?vec3(.62,.50,1.):vec3(.42,1.,.88);'
+  +'float a=body*abs(fade)*mix(.34,1.,smoothstep(-.55,.45,front))*(.72+.5*pulse);gl_FragColor=vec4(c*a,a);}';
  var host=null,parts=null,raf=0,painted=0,zooming=null,labels=[];
  function globe(){return [window.layer_countries_globe,window.layer_eez_globe,window.layer_earth_globe].filter(function(g){return g&&g._group&&g._renderer&&!g._flatCenter&&window.map&&map.hasLayer(g);})[0]||null;}
  function available(){return window.RMRouteIdentity.resolve(location.href)?.key==='earth'&&window.RMRouteIdentity.resolve(location.href).mode==='3d';}
@@ -132,12 +165,21 @@ void main(){
    renderer.setRenderTarget(target);renderer.setClearColor(0,0);renderer.clear();renderer.render(inner,flat);
    renderer.setRenderTarget(back);renderer.setClearColor(clear,alpha);
   };
-  g._group.add(sheet);parts={sheet:sheet,fog:fog,target:target,plane:plane};host=g;
+  var shape=new T.InstancedBufferGeometry();
+  shape.setAttribute('position',new T.BufferAttribute(new Float32Array([0,-1,0,1,-1,0,1,1,0,0,1,0]),3));shape.setIndex([0,1,2,0,2,3]);
+  var buffer=new T.InstancedInterleavedBuffer(data,8,1);buffer.setUsage(T.DynamicDrawUsage);
+  shape.setAttribute('from',new T.InterleavedBufferAttribute(buffer,3,0));shape.setAttribute('to',new T.InterleavedBufferAttribute(buffer,3,3));shape.setAttribute('more',new T.InterleavedBufferAttribute(buffer,2,6));shape.instanceCount=0;
+  var wires=new T.Mesh(shape,new T.ShaderMaterial({uniforms:{eye:v(),time:{value:0},viewport:{value:new T.Vector2(1,1)},thick:{value:8}},vertexShader:ARC_V,fragmentShader:ARC_F,transparent:true,depthTest:false,depthWrite:false,side:T.DoubleSide,
+   blending:T.CustomBlending,blendEquation:T.AddEquation,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcColorFactor}));
+  wires.name='rmEarthMagnetArcs';wires.frustumCulled=false;wires.renderOrder=951;wires.raycast=function(){};
+  wires.onBeforeRender=function(renderer,scene,camera){var u=wires.material.uniforms;u.eye.value.setFromMatrixPosition(camera.matrixWorld);g._group.worldToLocal(u.eye.value);u.time.value=still.matches?0:performance.now()/1000%3600;renderer.getDrawingBufferSize(u.viewport.value);u.thick.value=Math.max(5.5,Math.min(13,84/camera.position.z))*renderer.getPixelRatio();wires.material.uniformsNeedUpdate=true;};
+  g._group.add(wires);
+  g._group.add(sheet);parts={wires:wires,buffer:buffer,lastSun:null,sheet:sheet,fog:fog,target:target,plane:plane};host=g;
   poles=poles||findPoles();
   labels=(cs()?['Severní magnetický pól','Jižní magnetický pól']:['North Magnetic Pole','South Magnetic Pole']).map(function(name){var el=window.rmCreateMapTooltip(g._container,name,'rm-countries-globe-label');el.style.position='absolute';el.style.zIndex='6';el.style.display='none';return el;});
  }
  function drop(){
-  if(parts){parts.sheet.parent?.remove(parts.sheet);parts.plane.dispose();parts.sheet.material.dispose();parts.fog.uniforms.grains.value.dispose();parts.fog.dispose();parts.target.dispose();}
+  if(parts){parts.wires.parent?.remove(parts.wires);parts.wires.geometry.dispose();parts.wires.material.dispose();parts.sheet.parent?.remove(parts.sheet);parts.plane.dispose();parts.sheet.material.dispose();parts.fog.uniforms.grains.value.dispose();parts.fog.dispose();parts.target.dispose();}
   labels.forEach(function(el){el.remove();});labels=[];
   if(host)host.__rmGlobeTilesDirty=true;
   if(parts)window.map?.attributionControl?.removeAttribution(CREDIT);
@@ -162,6 +204,7 @@ void main(){
   var s=window.rmEarthSolarDirection?window.rmEarthSolarDirection(null,T):new T.Vector3(1,0,0);
   var u=parts.fog.uniforms,sun=[s.x,s.y,s.z],lean=dot(NORTH,sun),up=NORTH.map(function(v,i){return v-lean*sun[i];}),l=Math.hypot(up[0],up[1],up[2]);up=up.map(function(v){return v/l;});
   u.sun.value.copy(s);u.up.value.fromArray(up);u.side.value.crossVectors(u.up.value,u.sun.value);
+  if(!parts.lastSun||parts.lastSun.dot(s)<.99998){parts.wires.geometry.instanceCount=arcs(sun,up);parts.buffer.needsUpdate=true;parts.lastSun=s.clone();}
   if(zooming){var t=Math.min(1,(now-zooming[0])/1400),e=t<.5?2*t*t:1-Math.pow(2-2*t,2)/2;g._zoom=zooming[1]*Math.pow(zooming[2]/zooming[1],e);if(t===1){zooming=null;g._syncUrl?.(true);}}
   // The mist moves slowly, 15 pictures a second are enough; turning the globe has its own pace.
   if(zooming||!still.matches&&now-painted>=66){g.__rmGlobeTilesDirty=true;painted=now;}
