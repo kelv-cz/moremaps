@@ -7372,7 +7372,7 @@ window.addEventListener('click', function (event) {
  }
  // Reuse the original controls and their listeners, including Fill and basin options.
  var earthMenus=[
-  ['economy','Economy','Ekonomika',['111','108','103','3']],
+  ['economy','Economy','Ekonomika',['111','108','113','103','3']],
   ['symbols','Symbols','Symboly',['5','6','74','76','77','75']],
   ['water','Water','Voda',['63','69','67','71','86']],
   ['climate','Bio','Bio',['84','96','89','100','87','88']],

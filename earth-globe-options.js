@@ -5775,6 +5775,57 @@ document.currentScript.addEventListener('load',function(){
   credit:'GDP 2025: <a href="https://data.worldbank.org/indicator/NY.GDP.MKTP.CD">World Bank</a> (CC BY 4.0), <a href="https://www.imf.org/external/datamapper/NGDPD@WEO">IMF</a>, Bank of Korea (North Korea)'
  });
 },{once:true});
+// Electricity of countries (scripts/build_electricity.py), after the model of GDP by Country. Colour: use
+// per person, circle: generation of the whole country, its slices: the sources.
+document.currentScript.addEventListener('load',function(){
+ 'use strict';
+ const cs=()=>/^cs/i.test(document.documentElement.lang),number=(v,digits=0)=>v.toLocaleString(cs()?'cs-CZ':'en-US',{maximumFractionDigits:digits});
+ const cuts=[250,1000,2000,3500,5000,7500,10000,15000,Infinity],colors=['#ffefa0','#ffdc73','#ffbd45','#fb8d2c','#ee5522','#d0201f','#a00a3c','#6a0a5e','#2b0a4a'],missing='#bbc2cb';
+ const SOURCES=[['Coal','Uhlí','#3c3f44',0],['Gas','Plyn','#b9926a',1],['Oil and other fossil','Ropa a jiná fosilní','#8a3d22',2],['Nuclear','Jádro','#a55ee6',3],['Hydro','Voda','#1f6fd0',4],['Wind','Vítr','#6fdcf0',5],['Solar','Slunce','#ffd92e',6],['Bio and geothermal','Biomasa a geotermální','#4bb543',7]];
+ const rows=cuts.map((cut,i)=>{
+  const text=()=>i===8?'≥ '+number(15000):i?number(cuts[i-1])+'–'+number(cut):'< '+number(cut);
+  return {get name(){return text();},get nameCs(){return text();},color:colors[i]};
+ });
+ const energy=v=>number(v,v<1?3:v<100?1:0)+' TWh';
+ async function countries(){
+  const answer=await fetch('/data/electricity-countries.json?v=1');if(!answer.ok)throw Error('HTTP '+answer.status);
+  const all=await answer.json();
+  if(!window.json_countries?.features?.length)await new Promise(resolve=>window.rmEnsureCountriesData(resolve));
+  const rank=key=>new Map(Object.keys(all).filter(code=>all[code][key]!=null).sort((a,b)=>all[b][key]-all[a][key]).map((code,i)=>[code,i+1])),total=rank('g'),person=rank('c');
+  return {type:'FeatureCollection',features:window.json_countries.features.map(({geometry,properties:p})=>{
+   const code=String(p.code2||'').toUpperCase(),id=code.toLowerCase()||p.name.toLowerCase().replace(/[^a-z]+/g,'-').replace(/-$/,''),d=all[code]||null;
+   let bubble=null;
+   if(d){
+    const size=Math.sqrt(d.g/14000),sum=d.p.reduce((a,b)=>a+b,0);
+    bubble={radius:Math.max(1.8,36*size),km:475*size,parts:SOURCES.filter(s=>d.p[s[3]]>0).map(([,,color,i])=>[d.p[i]/sum,color])};
+   }
+   return {type:'Feature',geometry,properties:{id,name:p.name,d,bubble,total:total.get(code),person:person.get(code)}};
+  })};
+ }
+ function panel(f){
+  const {d,total,person}=f.properties,c=cs(),row=(name,value)=>'<div class="pop-row"><span>'+name+': '+value+'</span></div>',place=n=>' <small>('+(c?n+'. na světě':'no. '+n+' in the world')+')</small>';
+  if(!d)return {__rm_facts_html:row(c?'Elektřina':'Electricity',c?'bez dat':'no data')};
+  let html=row(c?'Vyrobí za rok':'Generated in a year',energy(d.g)+place(total));
+  if(d.c!=null)html+=row(c?'Spotřeba na obyvatele':'Use per person',number(d.c)+' kWh'+place(person));
+  if(d.i&&Math.abs(d.i)>=.005*d.u)html+=row(d.i>0?(c?'Dováží':'Net imports'):(c?'Vyváží':'Net exports'),energy(Math.abs(d.i))+' <small>('+(d.i>0?number(d.i/d.u*100)+(c?' % spotřeby':'% of its use'):number(-d.i/d.g*100)+(c?' % výroby':'% of generation'))+')</small>');
+  if(d.r!=null)html+=row((c?'Růst výroby ':'Growth ')+(d.y-10)+'–'+d.y,(d.r>0?'+':d.r<0?'−':'')+number(Math.abs(d.r))+(c?' %':'%'));
+  const sum=d.p.reduce((a,b)=>a+b,0);
+  html+='<strong>'+(c?'Z čeho se vyrábí':'Where it comes from')+'</strong>'
+   +SOURCES.filter(s=>d.p[s[3]]/sum>=.0005).sort((a,b)=>d.p[b[3]]-d.p[a[3]]).map(([en,cz,color,i])=>{const share=d.p[i]/sum*100;return '<div class="rm-gdp-part"><div><span>'+(c?cz:en)+'</span><b>'+number(share,1)+(c?' %':'%')+'</b></div><i style="width:'+share+'%;background:'+color+'"></i></div>';}).join('');
+  return {__rm_facts_html:'<div class="rm-gdp">'+html+'<small>'+(c?'Celý rok ':'Whole year ')+d.y+' · Ember</small></div>'};
+ }
+ window.rmRegisterLayer({
+  id:'113',key:'electricity',selectionParam:'electricity',name:'Electricity',nameCs:'Elektřina',priority:53.5,data:countries,
+  type:'country',geometry:'polygon',
+  minFeatures:195,background:false,outline:'#52616d',outlineWidth:.65,
+  color:f=>f.properties.d?.c!=null?colors[cuts.findIndex(cut=>f.properties.d.c<cut)]:missing,palette:colors,
+  bubble:f=>f.properties.bubble,popup:panel,
+  legend:'note',legendTitle:'Electricity use per person (kWh a year)',legendTitleCs:'Spotřeba elektřiny na obyvatele (kWh za rok)',
+  legendRows:[...rows,...SOURCES.map(([name,nameCs,color])=>({name,nameCs,color,symbol:'point'}))],
+  legendNote:'Circle size: electricity generated in the country.',legendNoteCs:'Velikost kola: elektřina vyrobená ve státě.',
+  credit:'Electricity 2025 (some countries 2022–2024): <a href="https://ember-energy.org/data/yearly-electricity-data/">Ember</a> (CC BY 4.0), via <a href="https://github.com/datasets/electricity-mix">DataHub</a>'
+ });
+},{once:true});
 // Languages (scripts/build-languages.py). Every group has its own colour, its languages
 // five shades of it. Smaller areas lie over the larger ones.
 (function(){

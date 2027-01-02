@@ -310,7 +310,7 @@
   if(!/^\d+$/.test(id)||! /^[a-z][a-z0-9-]*$/.test(key)||! /^[a-z][a-z0-9-]*$/.test(param)||(!['61','63'].includes(id)&&Number(id)<64)||['lat','lng','z','v','g','sat','lsat','msat','lb','lbf','lbc','p','plat','plng','t','space3d'].includes(param))throw Error('Invalid Earth layer identity');
   // A selectable detail shares its parent layer's ID, never its popup or selection parameter.
   if(config.detailOf&&entries.get(config.detailOf)?.id!==id)throw Error('Invalid detail parent: '+key);
-  if(entries.has(key)||Array.from(entries.values()).some(e=>(e.id===id&&!config.detailOf)||e.selectionParam===param||e.type===(config.type||key)))throw Error('Duplicate Earth layer: '+key);
+  if(entries.has(key)||Array.from(entries.values()).some(e=>(e.id===id&&!config.detailOf)||e.selectionParam===param||(e.type===(config.type||key)&&config.type!=='country')))throw Error('Duplicate Earth layer: '+key);
   var e={...config,id,key,selectionParam:param,type:config.type||key,nav:config.nav||key,api:null,rowClass:config.rowClass||'rm-'+key+'-row',inputClass:config.inputClass||'rm-'+key+'-cb',popupClass:config.popupClass||'rm-'+key+'-popup'};
   entries.set(key,e);return e;
  }
@@ -336,12 +336,14 @@
  define({id:'99',detailOf:'airports',key:'flights',type:'flight',geometry:'point',selectionParam:'flight'});
  define({id:'105',key:'sea-routes',type:'port',geometry:'point',selectionParam:'port',name:'Ports & Sea Routes',nameCs:'Přístavy a námořní trasy',priority:36.65});
  define({id:'112',key:'wonders',type:'wonder',geometry:'point',selectionParam:'wonder',name:'Wonders of the World',nameCs:'Divy světa',priority:45.5});
+ define({id:'113',key:'electricity',type:'country',geometry:'polygon',selectionParam:'electricity',name:'Electricity',nameCs:'Elektřina',priority:53.5});
  define({id:'110',key:'resources',type:'resource',selectionParam:'resource',name:'Resources',nameCs:'Suroviny',priority:53.2});
  define({id:'103',key:'trade',geometry:'point',selectionParam:'trade',name:'Trade',nameCs:'Obchod',priority:53.5});
  define({id:'73',key:'music',selectionParam:'music',name:'Music',nameCs:'Hudba',priority:45});
  define({id:'74',key:'leaders',selectionParam:'leaders',name:'Leaders',nameCs:'Lídři',priority:46});
  function all(){return Array.from(entries.values());}
- function get(key){return entries.get(String(key))||all().find(e=>e.id===String(key)||e.type===key||e.nav===key)||null;}
+ // Several layers can show countries; then the one on the map is meant.
+ function get(key){return entries.get(String(key))||all().find(e=>e.type===key&&key==='country'&&isActive(e.key))||all().find(e=>e.id===String(key)||e.type===key||e.nav===key)||null;}
  function layerIds(){return w.RMRouteIdentity.ids(w.RMMapState.params().get('v'));}
  function selected(e,ids){
   if(e.variantOf){const parent=get(e.variantOf);return ids.includes(parent?.id)&&ids.includes(e.id);}
