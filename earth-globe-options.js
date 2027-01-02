@@ -3246,11 +3246,12 @@ window.rmEarthWriteThematicSelection=function(key,id,isActive){
   for(const z of bubbleOrder()){
    if(!bubbleShown(z,zoom))continue;
    const place=bubblePlace(z),q=project(place.lon,place.lat),R=bubbleRadius(z);if(!q||q.x<-R||q.x>w+R||q.y<-R||q.y>h+R)continue;
-   let from=-Math.PI/2;
+   const square=config.bubble(z.f).square;let from=-Math.PI/2,left=q.x-R;
    for(const [share,color] of config.bubble(z.f).parts){
-    const to=from+share*2*Math.PI;ctx.beginPath();if(config.bubble(z.f).square)ctx.rect(q.x-R,q.y-R,2*R,2*R);else{if(share<1)ctx.moveTo(q.x,q.y);ctx.arc(q.x,q.y,R,from,to);}ctx.closePath();ctx.fillStyle=color;ctx.fill();from=to;
+    const to=from+share*2*Math.PI;ctx.beginPath();if(square){ctx.rect(left,q.y-R,2*R*share,2*R);left+=2*R*share;}else{if(share<1)ctx.moveTo(q.x,q.y);ctx.arc(q.x,q.y,R,from,to);}ctx.closePath();ctx.fillStyle=color;ctx.fill();from=to;
    }
-   ctx.beginPath();if(config.bubble(z.f).square)ctx.rect(q.x-R,q.y-R,2*R,2*R);else ctx.arc(q.x,q.y,R,0,2*Math.PI);ctx.strokeStyle=z.id===id?'#ffff00':'#1d2530';ctx.lineWidth=z.id===id?3:1;ctx.stroke();
+   if(config.bubble(z.f).hollow){ctx.fillStyle='#14293c';ctx.fillRect(q.x-R*.45,q.y-R*.45,R*.9,R*.9);}
+   ctx.beginPath();if(square)ctx.rect(q.x-R,q.y-R,2*R,2*R);else ctx.arc(q.x,q.y,R,0,2*Math.PI);ctx.strokeStyle=z.id===id?'#ffff00':'#1d2530';ctx.lineWidth=z.id===id?3:1;ctx.stroke();
   }
   config.overlay?.draw(ctx,w,h,project,zoom,id);
  }
