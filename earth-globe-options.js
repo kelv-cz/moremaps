@@ -5824,6 +5824,76 @@ document.currentScript.addEventListener('load',function(){
   credit:'Electricity 2025 (some countries 2022–2024): <a href="https://ember-energy.org/data/yearly-electricity-data/">Ember</a> (CC BY 4.0), via <a href="https://github.com/datasets/electricity-mix">DataHub</a>'
  });
 },{once:true});
+// Nuclear power: a second view of Electricity (the button beside it). Only countries with a running
+// plant, coloured by its share, and all the plants (scripts/build_nuclear.py).
+document.currentScript.addEventListener('load',function(){
+ 'use strict';
+ const cs=()=>/^cs/i.test(document.documentElement.lang),number=(v,digits=0)=>v.toLocaleString(cs()?'cs-CZ':'en-US',{maximumFractionDigits:digits});
+ const cuts=[5,15,30,50,101],colors=['#eadcf9','#cfb0f0','#ae7fe3','#8a50cf','#5f2b9e'],RUNS='#ffe14a',STANDS='#b4bcc4';
+ const rows=cuts.map((cut,i)=>{const name=(i===4?'≥ 50':i?cuts[i-1]+'–'+cut:'< '+cut)+' %';return {name:name.replace(' %','%'),nameCs:name,color:colors[i]};}).reverse();
+ const power=mw=>mw>=1000?number(mw/1000,2)+' GW':number(mw)+' MW',sum=(list,key)=>list.reduce((a,b)=>a+(key?b[key]:b),0);
+ const plural=(n,one,few,many)=>number(n)+' '+(n===1?one:n>1&&n<5?few:many);
+ async function load(){
+  const [plants,energy]=await Promise.all(['/data/nuclear-plants.json?v=1','/data/electricity-countries.json?v=1'].map(async file=>{const answer=await fetch(file);if(!answer.ok)throw Error('HTTP '+answer.status);return answer.json();}));
+  if(!window.json_countries?.features?.length)await new Promise(resolve=>window.rmEnsureCountriesData(resolve));
+  const names=new Map(),list=[];
+  for(const {geometry,properties:p} of window.json_countries.features){
+   const code=String(p.code2||'').toUpperCase();if(!code)continue;names.set(code,p.name);
+   const own=plants.filter(x=>x.c===code&&x.r.some(r=>r[3]===1)),d=energy[code];if(!own.length||!d)continue;
+   const share=d.p[3]/sum(d.p)*100,running=own.flatMap(x=>x.r).filter(r=>r[3]===1);
+   list.push({type:'Feature',geometry,properties:{id:code.toLowerCase(),name:p.name,share,twh:d.p[3],year:d.y,plants:own.length,reactors:running.length,mw:sum(running,2)}});
+  }
+  for(const [key,rank] of [['share','sharePlace'],['twh','twhPlace']])[...list].sort((a,b)=>b.properties[key]-a.properties[key]).forEach((f,i)=>{f.properties[rank]=i+1;});
+  for(const x of plants){
+   const total=sum(x.r,2),runs=sum(x.r.filter(r=>r[3]===1),2);
+   list.push({type:'Feature',geometry:{type:'Point',coordinates:x.p},properties:{id:'plant-'+x.id,name:x.n,country:names.get(x.c)||x.c,r:x.r,total,runs,
+    bubble:{radius:Math.max(2.2,Math.sqrt(total)*.055),km:Math.max(4,Math.sqrt(total)*.16),parts:[[runs/total,RUNS],[1-runs/total,STANDS]].filter(part=>part[0]>0)}}});
+  }
+  return {type:'FeatureCollection',features:list};
+ }
+ function panel(f){
+  const p=f.properties,c=cs(),row=(name,value)=>'<div class="pop-row"><span>'+name+': '+value+'</span></div>',place=n=>' <small>('+(c?n+'. na světě':'no. '+n+' in the world')+')</small>';
+  let html;
+  if(p.r){
+   const on=p.r.filter(r=>r[3]===1);
+   html=row(c?'Země':'Country',p.country)+row(c?'V provozu':'Running',on.length?(c?plural(on.length,'reaktor','reaktory','reaktorů'):plural(on.length,'reactor','reactors','reactors'))+', '+power(p.runs):(c?'nic':'none'))
+    +(on.length<p.r.length?row(c?'Odstavené dlouhodobě':'Standing for a long time',(c?plural(p.r.length-on.length,'reaktor','reaktory','reaktorů'):plural(p.r.length-on.length,'reactor','reactors','reactors'))+', '+power(p.total-p.runs)):'')
+    +'<strong>'+(c?'Reaktory':'Reactors')+'</strong>'+[...p.r].sort((a,b)=>a[0].localeCompare(b[0],'en',{numeric:true})).map(([unit,type,mw,state,year])=>'<div class="rm-gdp-part"><div><span>'+(unit||f.properties.name)+(type?' <small>'+type+'</small>':'')+(year?' <small>'+(c?'od ':'since ')+year+'</small>':'')+'</span><b>'+number(mw)+' MW</b></div><i style="width:'+Math.min(100,mw/17)+'%;background:'+(state===1?RUNS:STANDS)+'"></i></div>').join('')
+    +'<small>'+(c?'Čistý elektrický výkon. Stav na konci roku 2026.':'Net electrical power. State at the end of 2026.')+'</small>';
+  }else html=row(c?'Podíl jádra na výrobě elektřiny':'Nuclear share of electricity',number(p.share,1)+(c?' %':'%')+place(p.sharePlace))+row(c?'Vyrobí z jádra za rok':'Nuclear electricity in a year',number(p.twh,1)+' TWh'+place(p.twhPlace))
+   +row(c?'Elektráren v provozu':'Running plants',p.plants)+row(c?'Reaktorů v provozu':'Running reactors',p.reactors+', '+power(p.mw))+'<small>'+(c?'Výroba za rok ':'Electricity of ')+p.year+' · Ember</small>';
+  return {__rm_facts_html:'<div class="rm-gdp">'+html+'</div>'};
+ }
+ window.rmRegisterLayer({
+  id:'114',key:'nuclear',variantOf:'electricity',selectionParam:'nuclear',name:'Nuclear Power',nameCs:'Jaderná energie',priority:53.6,data:load,
+  type:'nuclear power',geometry:'polygon',minFeatures:150,background:false,outline:'#5a4a70',outlineWidth:.65,
+  color:f=>f.properties.r?(f.properties.runs?RUNS:STANDS):colors[cuts.findIndex(cut=>f.properties.share<cut)],palette:colors,
+  bubble:f=>f.properties.bubble,popup:panel,
+  legend:'note',legendTitle:'Nuclear share of electricity',legendTitleCs:'Podíl jádra na výrobě elektřiny',
+  legendRows:[...rows,{name:'Running plant',nameCs:'Elektrárna v provozu',color:RUNS,symbol:'point'},{name:'Standing for a long time',nameCs:'Dlouhodobě odstavená',color:STANDS,symbol:'point'}],
+  credit:'Nuclear plants: <a href="https://github.com/cristianst85/GeoNuclearData">GeoNuclearData</a> (<a href="https://opendatacommons.org/licenses/odbl/">ODbL</a>), Wikipedia, adapted · Electricity 2025: <a href="https://ember-energy.org/data/yearly-electricity-data/">Ember</a> (CC BY 4.0)'
+ });
+ // The button: a friendly trefoil in the colour of nuclear power.
+ const button=document.createElement('button'),on=()=>window.RMLayers.isActive('nuclear');
+ button.type='button';button.className='rm-nuclear-only';button.title=cs()?'Jen jaderné elektrárny':'Nuclear power only';button.setAttribute('aria-label',button.title);
+ const blade=turn=>'<path transform="rotate('+turn+' 12 12)" d="M9.9 8.3 7.3 3.9Q6.9 3.1 7.7 2.7 12 .7 16.3 2.7 17.1 3.1 16.7 3.9L14.1 8.3Q13.7 8.9 13 8.6 12 8.2 11 8.6 10.3 8.9 9.9 8.3Z"/>';
+ button.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="#8a50cf" aria-hidden="true">'+blade(60)+blade(180)+blade(300)+'<circle cx="12" cy="12" r="2.3"/></svg>';
+ button.addEventListener('click',event=>{
+  event.preventDefault();event.stopPropagation();
+  window.RMRouteIdentity.writeLayer('114',!on());window.dispatchEvent(new Event('rm-earth-globe-options'));sync();
+ });
+ function sync(){
+  // Another layer puts this view away too.
+  const ids=window.RMRouteIdentity.ids(window.RMMapState.params().get('v'));if(ids.includes('114')&&!ids.includes('113'))window.RMRouteIdentity.writeLayer('114',false);
+  const label=document.querySelector('label:has(>input[data-id="113"])');if(!label)return;
+  let box=label.closest('.rm-nuclear-options');
+  if(!box){box=document.createElement('div');box.className='rm-layer-subcontrol-row rm-nuclear-options';label.before(box);box.append(label,button);}
+  button.setAttribute('aria-pressed',String(on()));
+ }
+ ['rmroute','popstate','rm-earth-globe-options','pageshow'].forEach(type=>window.addEventListener(type,sync));
+ document.addEventListener('change',()=>queueMicrotask(sync));window.map?.on('layeradd layerremove baselayerchange rmroute',sync);
+ let tries=0;const wait=setInterval(()=>{sync();if(button.isConnected||++tries>60)clearInterval(wait);},250);
+},{once:true});
 // Languages (scripts/build-languages.py). Every group has its own colour, its languages
 // five shades of it. Smaller areas lie over the larger ones.
 (function(){

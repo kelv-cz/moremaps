@@ -3184,19 +3184,19 @@ html:lang(cs) #map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#map#m
 }
 /* EEZ filter */
 body.earth #map{
- & .rm-eez-options{display:contents;
+ & :is(.rm-eez-options,.rm-nuclear-options){display:contents;
   &:has(input:checked){display:flex;align-items:center;gap:5px;width:max-content;max-width:100%}
  }
- & .rm-eez-only{display:none;align-items:center;justify-content:center;gap:4px;padding:5px 10px;border:0;border-radius:16px;background:#f4f1e8;color:#202020;font:inherit;font-size:13px;font-weight:600;line-height:1.2;min-height:28px;cursor:pointer;white-space:nowrap;flex:none;padding-inline:7px}
- & .rm-eez-options:has(input:checked) .rm-eez-only{display:inline-flex}
- & .rm-eez-only>span{display:none}
- & .rm-eez-only{
+ & :is(.rm-eez-only,.rm-nuclear-only){display:none;align-items:center;justify-content:center;gap:4px;padding:5px 10px;border:0;border-radius:16px;background:#f4f1e8;color:#202020;font:inherit;font-size:13px;font-weight:600;line-height:1.2;min-height:28px;cursor:pointer;white-space:nowrap;flex:none;padding-inline:7px}
+ & :is(.rm-eez-options,.rm-nuclear-options):has(input:checked) :is(.rm-eez-only,.rm-nuclear-only){display:inline-flex}
+ & :is(.rm-eez-only,.rm-nuclear-only)>span{display:none}
+ & :is(.rm-eez-only,.rm-nuclear-only){
   &[aria-pressed=true]{background:#a8e69a}
   &:focus-visible{outline:2px solid #527f50;outline-offset:2px}
  }
- & .rm-mobile-earth-drawer .rm-eez-options{width:100%!important}
+ & .rm-mobile-earth-drawer :is(.rm-eez-options,.rm-nuclear-options){width:100%!important}
  &#map#map#map#map#map{
-  &#map#map .rm-mobile-earth-drawer .rm-earth-layer-choices .rm-eez-options .rm-countries-eez-row{flex:1 1 auto;min-width:0;max-width:none;width:100%;box-shadow:none}
+  &#map#map .rm-mobile-earth-drawer .rm-earth-layer-choices :is(.rm-eez-options,.rm-nuclear-options) :is(.rm-countries-eez-row,label){flex:1 1 auto;min-width:0;max-width:none;width:100%;box-shadow:none}
   & .rm-planet-lighting-control .rm-earth-layer-choices:has(.rm-countries-eez-cb:checked){max-width:250px}
  }
 }
