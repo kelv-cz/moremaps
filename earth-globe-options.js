@@ -5979,6 +5979,57 @@ document.currentScript.addEventListener('load',function(){
   credit:'Resources: <a href="https://edx.netl.doe.gov/dataset/global-oil-gas-features-database">NETL GOGI</a> with <a href="https://www.prio.org/data/11">PETRODATA</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY</a>), <a href="https://mrdata.usgs.gov/major-deposits/">USGS</a>, <a href="https://climatetrace.org/">Climate TRACE</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), adapted'
  });
 })();
+// Spaceports (scripts/build_spaceports.py): every place from which a rocket left for orbit. The circle
+// grows with the number of launches; zoomed in, the single pads take its place.
+(function(){
+ const cs=()=>/^cs/i.test(document.documentElement.lang),number=(v,digits=0)=>v.toLocaleString(cs()?'cs-CZ':'en-US',{maximumFractionDigits:digits}),YEAR=2026;
+ const KINDS={now:['Launches in '+YEAR,'Starty v roce '+YEAR,'#e8542a'],past:['No launch in '+YEAR,'V roce '+YEAR+' bez startu','#8d99a6'],s:['Launched from the sea','Starty z moře','#2a7fd4'],a:['Launched from an aircraft','Starty z letadla','#8a50cf'],pad:['Launch pad','Startovací rampa','#ffd92e']};
+ const date=d=>new Date(d+'T12:00:00Z').toLocaleDateString(cs()?'cs-CZ':'en-GB',{day:'numeric',month:cs()?'numeric':'short',year:'numeric',timeZone:'UTC'});
+ const inYear=d=>d.years[YEAR-d.from]||0,padName=(name,kind)=>{const run=/^RW(.+)/.exec(name);return run?(cs()?'Dráha ':'Runway ')+run[1]:kind==='s'?(cs()?'Místo ':'Position ')+name:name.replace(/^(S?LC)(\d)/,'$1-$2');};
+ let zoomNow=3;
+ const near=()=>zoomNow>=9;
+ function chart(d){
+  const w=260,h=64,n=YEAR-d.from+1;if(n<2)return '';
+  const top=Math.max(...d.years),step=w/n,bar=Math.max(1,step-(step>4?1:.4));
+  return '<strong>'+(cs()?'Starty po letech':'Launches by year')+'</strong><svg viewBox="0 0 '+w+' '+(h+32)+'" width="100%" style="display:block;max-width:420px" role="img" aria-label="'+d.from+'–'+YEAR+'"><text x="0" y="12" font-size="12" fill="currentColor">'+(cs()?'nejvíc ':'most ')+top+' ('+(d.from+d.years.indexOf(top))+')</text>'
+   +d.years.map((v,i)=>v?'<rect x="'+(i*step).toFixed(2)+'" y="'+(16+h-v/top*h).toFixed(1)+'" width="'+bar.toFixed(2)+'" height="'+(v/top*h).toFixed(1)+'" fill="#e8542a"><title>'+(d.from+i)+': '+v+'</title></rect>':'').join('')
+   +'<path d="M0 '+(16.5+h)+'H'+w+'" stroke="currentColor" stroke-opacity=".3"/><text x="0" y="'+(h+30)+'" font-size="12" fill="currentColor">'+d.from+'</text><text x="'+w+'" y="'+(h+30)+'" font-size="12" text-anchor="end" fill="currentColor">'+YEAR+'</text></svg>';
+ }
+ function panel({properties:p}){
+  const c=cs(),d=p.d,row=(name,value)=>value||value===0?'<div class="pop-row"><span>'+name+': '+value+'</span></div>':'',sum=d.n,rockets=d.rockets.slice(0,6);
+  let html=row(c?'Kosmodrom':'Spaceport',p.site)+row(c?'Země':'Country',p.country)+(d.also?.length?row(c?'Další označení':'Also called',d.also.map(x=>padName(x)).join(', ')):'')
+   +row(c?'Startů celkem':'Launches',number(d.n)+(p.place?' <small>('+(c?p.place+'. na světě':'no. '+p.place+' in the world')+')</small>':''))+row(c?'V roce '+YEAR:'In '+YEAR,number(inYear(d)))
+   +row(c?'Úspěšných':'Successful',number(d.ok)+' <small>('+number(d.ok/d.n*100)+(c?' %':'%')+')</small>')+row(c?'První start':'First launch',date(d.first))+(d.n>1?row(c?'Poslední start':'Last launch',date(d.last)+', '+d.lastRocket):'');
+  if(d.rough)html+=row(c?'Poloha':'Position',c?'přibližná':'approximate');
+  if(p.stars?.length)html+='<strong>'+(c?'Slavné starty':'Famous launches')+'</strong>'+p.stars.map(([day,rocket,en,cz])=>'<div class="pop-row"><span>'+date(day)+': '+(c?cz:en)+' <small>('+rocket+')</small></span></div>').join('');
+  html+=chart(d)+'<strong>'+(c?'Rakety':'Rockets')+'</strong>'+rockets.map(([name,n])=>'<div class="rm-gdp-part"><div><span>'+name+'</span><b>'+number(n)+'</b></div><i style="width:'+n/sum*100+'%;background:#e8542a"></i></div>').join('');
+  if(d.rockets.length>rockets.length)html+='<small>'+(c?'a dalších '+(d.rockets.length-rockets.length)+' typů. ':'and '+(d.rockets.length-rockets.length)+' more types. ')+'</small>';
+  return {__rm_facts_html:(p.w?'<div class="pop-wiki-links"><a href="https://en.wikipedia.org/wiki/'+p.w+'" target="_blank" rel="noopener noreferrer">Wikipedia</a></div>':'')
+   +'<div class="rm-gdp">'+html+'<small>'+(c?'Všechny pokusy o let na oběžnou dráhu nebo dál, i nepovedené, do ':'All attempts to reach orbit or beyond, also the failed ones, until ')+date(p.until)+'.</small></div>'};
+ }
+ window.rmEarthSpaceports=window.rmRegisterLayer({
+  id:'116',key:'spaceports',type:'spaceport',selectionParam:'spaceport',geometry:'point',name:'Spaceports',nameCs:'Kosmodromy',priority:36.7,
+  data:async()=>{
+   const answer=await fetch('/data/spaceports.json?v=1');if(!answer.ok)throw Error('HTTP '+answer.status);
+   const {sites,until}=await answer.json(),c=cs(),names=new Intl.DisplayNames([c?'cs':'en'],{type:'region'}),point=p=>({type:'Point',coordinates:p}),features=[],pads=[];
+   sites.forEach((s,i)=>{
+    const country=s.c?names.of(s.c):(c?'mezinárodní vody':'international waters'),common={country,until,kind:s.k};
+    features.push({type:'Feature',geometry:point(s.p),properties:{...common,id:s.id,name:s.name,place:i+1,w:s.w,stars:s.stars,d:s,split:s.pads.length>0,look:s.k==='g'?inYear(s)?'now':'past':s.k}});
+    s.pads.forEach((d,n)=>pads.push({type:'Feature',geometry:point(d.p),properties:{...common,id:s.id+'-'+(n+1),name:padName(d.name,s.k)+', '+s.name,short:padName(d.name,s.k),site:s.name,d,stars:d.stars,pad:true,look:'pad'}}));
+   });
+   return {type:'FeatureCollection',features:features.concat(pads)};
+  },
+  minFeatures:200,background:false,radius:4,pointZoom:10.5,
+  color:f=>KINDS[f.properties.look][2],
+  pointRadius:f=>f.properties.pad?4+Math.sqrt(f.properties.d.n)*.25:3.5+Math.sqrt(f.properties.d.n)*.44,
+  pointLod:(f,g)=>{zoomNow=window.rmEarthLineZoom(g);return f.properties.pad?near():!(near()&&f.properties.split);},
+  pointLabel:f=>f.properties.short||f.properties.name,
+  popup:panel,
+  legend:'note',legendTitle:'Spaceports',legendTitleCs:'Kosmodromy',
+  legendRows:Object.values(KINDS).map(([name,nameCs,color])=>({name,nameCs,color,symbol:'point'})),
+  credit:'Launches: <a href="https://planet4589.org/space/gcat">GCAT, J. McDowell</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), adapted'
+ });
+})();
 // UNESCO World Heritage (scripts/build_unesco.py): every site of the list with a short description.
 (function(){
  const cs=()=>/^cs/i.test(document.documentElement.lang),KINDS=[['Cultural','Kulturní','#c46a1b'],['Natural','Přírodní','#2f9e5b'],['Mixed','Smíšené','#7a52c7']];
